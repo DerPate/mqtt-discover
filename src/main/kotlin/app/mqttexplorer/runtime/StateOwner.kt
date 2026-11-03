@@ -15,6 +15,9 @@ import kotlin.coroutines.CoroutineContext
 
 interface StateAccess {
     val index: TopicIndex
+    val history: HistoryStore
+    val ledger: PayloadLedger
+    val governor: MemoryGovernor
     val expanded: Set<String>
     val generation: Generation
 
@@ -32,12 +35,18 @@ class StateOwner(
     private val context: CoroutineContext = newSingleThreadContext("state-owner"),
     private val latency: LatencyRecorder? = null,
 ) {
-    private val index = TopicIndex(limits)
+    private val ledger = PayloadLedger(limits.payloadBudgetBytes)
+    private val index = TopicIndex(limits, ledger)
+    private val history = HistoryStore(limits, ledger)
+    private val governor = MemoryGovernor(ledger, history, index)
     private val expanded = HashSet<String>()
     private var generation = Generation(1)
     private var workspaceEpoch = 0
     private val access = object : StateAccess {
         override val index get() = this@StateOwner.index
+        override val history get() = this@StateOwner.history
+        override val ledger get() = this@StateOwner.ledger
+        override val governor get() = this@StateOwner.governor
         override val expanded: Set<String> get() = this@StateOwner.expanded
         override val generation get() = this@StateOwner.generation
         override val workspaceEpoch get() = this@StateOwner.workspaceEpoch
@@ -81,14 +90,19 @@ class StateOwner(
 
     fun clearWorkspace() = post {
         ingress.clear()
-        index.clear()
-        restartCounters()
+        clearState()
     }
 
     /** New environment: old-generation records still queued are discarded as they are drained. */
     fun resetFor(generation: Generation) = post {
         this.generation = generation
+        clearState()
+    }
+
+    private fun clearState() {
         index.clear()
+        history.clear()
+        governor.resetCounters()
         restartCounters()
     }
 
@@ -100,7 +114,8 @@ class StateOwner(
 
     private fun apply(r: MessageRecord) {
         if (r.generation != generation) return
-        index.apply(r)
+        val admitted = governor.admit(r)
+        if (index.apply(admitted) != ApplyResult.UNTRACKED) history.add(admitted)
         processedCount++
         onApply?.invoke()
         latency?.record(LatencyStage.CALLBACK_TO_PROCESSED, System.nanoTime() - r.receivedNanos)

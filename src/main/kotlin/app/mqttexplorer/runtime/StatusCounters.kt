@@ -14,6 +14,7 @@ data class StatusCounters(
     val historyBytes: Long = 0,
     val oldestHistoryAt: Instant? = null,
     val evicted: Long = 0,
+    val latestPayloadsDropped: Long = 0,
     val residentBytes: Long? = null,
     val displayLagMs: Long,
 ) {

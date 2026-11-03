@@ -9,7 +9,7 @@ enum class ApplyResult { NEW_TOPIC, UPDATED, UNTRACKED }
 data class PendingWindow(val oldestReceiveNanos: Long, val firstProcessedNanos: Long)
 
 /** Topic tree with exact-topic latest values and aggregates; state-owner thread only. Work per record is O(depth). */
-class TopicIndex(private val limits: RuntimeLimits) {
+class TopicIndex(private val limits: RuntimeLimits, private val ledger: PayloadLedger = PayloadLedger(limits.payloadBudgetBytes)) {
     var root = TopicNode("", "", 0, null)
         private set
     var exactTopicCount = 0
@@ -20,6 +20,9 @@ class TopicIndex(private val limits: RuntimeLimits) {
         private set
     private var dirty = HashSet<TopicNode>()
     private var window: PendingWindow? = null
+
+    /** Exact topics whose latest record holds payload bytes, least recently active first. */
+    private val payloadOrder = LinkedHashSet<TopicNode>()
 
     fun apply(record: MessageRecord): ApplyResult {
         val levels = TopicNames.levels(record.topic)
@@ -39,7 +42,13 @@ class TopicIndex(private val limits: RuntimeLimits) {
                 a = a.parent
             }
         }
+        node.latest?.payload?.let { ledger.release(it, Holder.LATEST) }
         node.latest = record
+        payloadOrder -= node
+        record.payload?.let {
+            ledger.retain(it, Holder.LATEST)
+            if (it.size > 0) payloadOrder += node
+        }
         val w = window
         if (w == null) {
             window = PendingWindow(record.receivedNanos, System.nanoTime())
@@ -58,6 +67,17 @@ class TopicIndex(private val limits: RuntimeLimits) {
 
     fun find(path: String): TopicNode? = find(TopicNames.levels(path))
 
+    /** Replaces the least recently active latest payload with a not-retained marker; metadata and counters stay. */
+    fun dropLeastRecentlyActiveLatest(): Boolean {
+        val node = payloadOrder.firstOrNull() ?: return false
+        payloadOrder -= node
+        val latest = node.latest!!
+        ledger.release(latest.payload!!, Holder.LATEST)
+        node.latest = latest.copy(payload = null)
+        dirty += node
+        return true
+    }
+
     fun drainDirty(): Set<TopicNode> = dirty.also { dirty = HashSet() }
 
     /** Receive time of the oldest record and processing time of the first record applied since the last call. */
@@ -70,6 +90,8 @@ class TopicIndex(private val limits: RuntimeLimits) {
         inventoryComplete = true
         dirty = HashSet()
         window = null
+        payloadOrder.clear()
+        ledger.releaseAll(Holder.LATEST)
     }
 
     private fun find(levels: List<String>): TopicNode? {

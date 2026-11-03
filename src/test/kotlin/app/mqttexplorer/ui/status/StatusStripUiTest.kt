@@ -45,4 +45,11 @@ class StatusStripUiTest {
         val s = StatusSegments.of(status.copy(historyCount = 12, historyBytes = 3_400, oldestHistoryAt = java.time.Instant.parse("2026-11-03T08:15:42Z")), 250, java.time.ZoneOffset.UTC)
         assertEquals("History 12 msgs · 3.4 kB · oldest 08:15:42", s.single { it.text.startsWith("History") }.text)
     }
+
+    @Test
+    fun `latest payloads dropped shows only when non-zero`() {
+        assertEquals(null, StatusSegments.of(status, 250).firstOrNull { it.text.startsWith("Latest payloads dropped") })
+        assertEquals(StatusSegment("Latest payloads dropped 1,500", warn = true),
+            StatusSegments.of(status.copy(latestPayloadsDropped = 1_500), 250).single { it.text.startsWith("Latest payloads dropped") })
+    }
 }

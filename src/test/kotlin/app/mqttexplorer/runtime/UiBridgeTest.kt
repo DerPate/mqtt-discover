@@ -138,6 +138,30 @@ class UiBridgeTest {
     }
 
     @Test
+    fun `status carries history, eviction, drop and memory rejection counts`() = runTest {
+        val small = RuntimeLimits(historyMaxCount = 2, payloadBudgetBytes = 100)
+        val d = StandardTestDispatcher(testScheduler)
+        val ingress = IngressQueue(small)
+        val owner = StateOwner(small, ingress, d).also { it.start(backgroundScope) }
+        val bridge = UiBridge(owner, small, LatencyRecorder(), { testScheduler.currentTime * 1_000_000 }) { null }
+        bridge.start(backgroundScope)
+        repeat(3) { ingress.offer(rec("h/$it", "abc")) }
+        ingress.offer(rec("too-big", payload = ByteArray(200)))
+        advanceTimeBy(small.flushIntervalMs); runCurrent()
+        val s = bridge.revisions.value.status
+        assertEquals(2, s.historyCount)
+        assertEquals(3, s.historyBytes)
+        assertEquals(2, s.evicted)
+        assertEquals(1, s.payloadsRejected)
+        assertTrue(s.oldestHistoryAt != null)
+        owner.clearWorkspace()
+        advanceTimeBy(small.flushIntervalMs); runCurrent()
+        val c = bridge.revisions.value.status
+        assertEquals(0, c.historyCount); assertEquals(0, c.evicted); assertEquals(0, c.payloadsRejected)
+        assertEquals(0, owner.withState { ledger.usedBytes })
+    }
+
+    @Test
     fun `20_000 new top-level topics in one burst build in under 50 ms`() = runBlocking {
         val ingress = IngressQueue(RuntimeLimits(ingressMaxCount = 100_000))
         val owner = StateOwner(limits, ingress, kotlinx.coroutines.Dispatchers.Default.limitedParallelism(1))

@@ -39,6 +39,7 @@ object StatusSegments {
         val oldest = s.oldestHistoryAt?.let { " · oldest " + time.format(it.atZone(zone)) }.orEmpty()
         add(StatusSegment("History ${s.historyCount.grouped()} msgs · ${PreviewText.sizeLabel(s.historyBytes)}$oldest"))
         add(StatusSegment("Evicted ${s.evicted.grouped()}"))
+        if (s.latestPayloadsDropped > 0) add(StatusSegment("Latest payloads dropped ${s.latestPayloadsDropped.grouped()}", warn = true))
         add(StatusSegment("Ingress loss ${s.ingressLoss.grouped()}", warn = s.ingressLoss > 0))
         if (s.payloadsRejected > 0) add(StatusSegment("Payloads not kept ${s.payloadsRejected.grouped()}", warn = true))
         add(StatusSegment(s.residentBytes?.let { "Memory ${PreviewText.sizeLabel(it)} of ${PreviewText.sizeLabel(MEMORY_CEILING)}" } ?: "Memory n/a"))
