@@ -14,7 +14,7 @@ Update this table when a slice starts, finishes, or is blocked. "Done" means eve
 
 | Slice | Plan | Delivers | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| 1 | [slice-1-profiles-connection](2026-11-03-slice-1-profiles-connection.md) | Project skeleton, profiles dialog, mTLS (PEM + PFX), connection lifecycle, editable subscriptions | — | Not started |
+| 1 | [slice-1-profiles-connection](2026-11-03-slice-1-profiles-connection.md) | Project skeleton, profiles dialog, mTLS (PEM + PFX), connection lifecycle, editable subscriptions | — | Implemented; manual exit checks open ([evidence](../../evidence/slice-1.md)) |
 | 2 | [slice-2-topic-tree](2026-11-03-slice-2-topic-tree.md) | Ingress queue, state owner, topic index and counters, 250 ms UI bridge, virtualized tree, status strip | 1 | Not started |
 | 3 | [slice-3-inspect-publish](2026-11-03-slice-3-inspect-publish.md) | Bounded history, payload memory ledger, large-payload viewer, JSON formatting and search, publisher with MQTT 5 properties and retained clear | 2 | Not started |
 | 4 | [slice-4-hardening-release](2026-11-03-slice-4-hardening-release.md) | Latency/memory instrumentation, load harness, overload and isolation checks, logging, Linux/Windows distributables, release gates | 3 | Not started |
@@ -143,10 +143,10 @@ Copied from the spec or decided here; `RuntimeLimits` holds the configurable one
 | D3 | PEM parsing via BouncyCastle `bcpkix` (PKCS#8, PKCS#1, SEC1, encrypted PEM). Closes spec §10 PEM item | Agreed 2026-11-03 | — |
 | D4 | Large payloads view-only above 1 MB; pure-Compose viewer, no JavaFX/Swing text component | Agreed 2026-11-03 | — |
 | D5 | Layout and profile dialog per `mockup/layout-mockup.html` / spec §14 | Agreed 2026-11-03 | — |
-| D6 | UI theme: Compose Material 3 with a custom dark color scheme built from the mockup tokens; Inter + JetBrains Mono bundled as resources. (Alternative: JetBrains Jewel standalone.) | Proposed — confirm at slice 1 start | Slice 1 task 1 |
-| D7 | Clean start on every connect (MQTT 5 `cleanStart=true`, session expiry 0; MQTT 3.1.1 clean session); desired subscriptions are re-sent after each connect, session-present is ignored | Proposed — confirm at slice 1 start | Slice 1 task 6 |
-| D8 | Own reconnect loop (exponential backoff 1 s → 30 s, max 10 attempts, cancellable) instead of HiveMQ automatic reconnect | Proposed — confirm at slice 1 start | Slice 1 task 6 |
-| D9 | JSON: Jackson (`jackson-core` streaming for payloads, `jackson-module-kotlin` for profiles) | Proposed | Slice 1 task 3 |
+| D6 | UI theme: Compose Material 3 with a custom dark color scheme built from the mockup tokens; Inter + JetBrains Mono bundled as resources. (Alternative: JetBrains Jewel standalone.) | Adopted (slice 1) | Slice 1 task 1 |
+| D7 | Clean start on every connect (MQTT 5 `cleanStart=true`, session expiry 0; MQTT 3.1.1 clean session); desired subscriptions are re-sent after each connect, session-present is ignored | Adopted (slice 1) | Slice 1 task 6 |
+| D8 | Own reconnect loop (exponential backoff 1 s → 30 s, max 10 attempts, cancellable) instead of HiveMQ automatic reconnect | Adopted (slice 1) | Slice 1 task 6 |
+| D9 | JSON: Jackson (`jackson-core` streaming for payloads, `jackson-module-kotlin` for profiles) | Adopted (slice 1) | Slice 1 task 3 |
 | D10 | Logging: JBoss Logging API + JBoss LogManager rotating file handler (global CLAUDE.md rule) | Proposed | Slice 4 task 6 |
 | D11 | Windows resident memory via JNA `Psapi.GetProcessMemoryInfo`; Linux via `/proc/self/status` VmRSS | Proposed | Slice 2 task 7 |
 | D12 | Release artifact: Compose `createDistributable` app image with bundled runtime per OS; installer formats stay open (spec §16) | Proposed | Slice 4 task 7 |
