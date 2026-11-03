@@ -11,7 +11,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpSize
@@ -31,6 +33,8 @@ import app.mqttexplorer.ui.profiles.PasswordPromptContent
 import app.mqttexplorer.ui.profiles.ProfilesDialogContent
 import app.mqttexplorer.ui.profiles.ProfilesDialogState
 import app.mqttexplorer.ui.subscriptions.SubscriptionStrip
+import app.mqttexplorer.ui.tree.SelectionState
+import app.mqttexplorer.ui.tree.TreePane
 import app.mqttexplorer.ui.theme.Tokens
 import kotlinx.coroutines.delay
 import java.awt.FileDialog
@@ -49,6 +53,18 @@ class AppDocument(initial: ProfileLoadResult) {
 fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFractionChange: (Float) -> Unit) {
     val state by graph.connections.state.collectAsState()
     val subs by graph.subscriptions.subscriptions.collectAsState()
+    val revision by graph.uiBridge.revisions.collectAsState()
+    val selection = remember { SelectionState() }
+    val nowNanos by produceState(System.nanoTime()) {
+        while (true) {
+            delay(100)
+            value = System.nanoTime()
+        }
+    }
+    LaunchedEffect(revision.revision) {
+        withFrameNanos { }
+        graph.uiBridge.reportDisplayed(revision.revision, System.nanoTime())
+    }
     var notice by remember { mutableStateOf<String?>(null) }
     var editingProfiles by remember { mutableStateOf(false) }
     val doc = document.doc
@@ -117,7 +133,27 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                 )
             },
             subscriptions = { SubscriptionStrip(subs, graph.subscriptions::add, graph.subscriptions::remove) },
-            left = {},
+            left = {
+                TreePane(
+                    revision = revision,
+                    selectedPath = selection.selectedPath,
+                    nowNanos = nowNanos,
+                    onToggle = { path, expand ->
+                        graph.stateOwner.setExpanded(path, expand)
+                        graph.uiBridge.refresh()
+                    },
+                    onSelect = { selection.selectedPath = it },
+                    onCollapseAll = {
+                        graph.stateOwner.collapseAll()
+                        graph.uiBridge.refresh()
+                    },
+                    onClear = {
+                        graph.stateOwner.clearWorkspace()
+                        graph.uiBridge.refresh()
+                        notice = "Workspace cleared. Counters and history start from zero."
+                    },
+                )
+            },
             right = {
                 Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.TopStart) {
                     Text(

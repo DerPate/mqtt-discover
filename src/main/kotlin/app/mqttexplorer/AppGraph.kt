@@ -4,6 +4,7 @@ import app.mqttexplorer.core.RuntimeLimits
 import app.mqttexplorer.diag.LatencyRecorder
 import app.mqttexplorer.runtime.IngressQueue
 import app.mqttexplorer.runtime.StateOwner
+import app.mqttexplorer.runtime.UiBridge
 import app.mqttexplorer.mqtt.ConnectionManager
 import app.mqttexplorer.mqtt.HiveMqConnectionFactory
 import app.mqttexplorer.mqtt.SessionSecrets
@@ -33,9 +34,11 @@ class AppGraph(val limits: RuntimeLimits = RuntimeLimits(), configFile: Path = C
     val ingress = IngressQueue(limits)
     private val stateThread = newSingleThreadContext("state-owner")
     val stateOwner = StateOwner(limits, ingress, stateThread, latency)
+    val uiBridge = UiBridge(stateOwner, limits, latency)
 
     init {
         stateOwner.start(appScope)
+        uiBridge.start(appScope)
         connections.addMessageSink(ingress::offer)
         appScope.launch { connections.workspaceResets.collect(stateOwner::resetFor) }
     }

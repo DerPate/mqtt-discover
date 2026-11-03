@@ -22,6 +22,7 @@ class UiBridge(
     private val latency: LatencyRecorder,
     private val clock: () -> Long = System::nanoTime,
 ) {
+    private lateinit var scope: CoroutineScope
     private val _revisions = MutableStateFlow(UiRevision.EMPTY)
     val revisions: StateFlow<UiRevision> = _revisions.asStateFlow()
 
@@ -38,12 +39,18 @@ class UiBridge(
     private var displayLagMs = 0L
 
     fun start(scope: CoroutineScope) {
+        this.scope = scope
         scope.launch {
             while (isActive) {
                 delay(limits.flushIntervalMs)
                 tickNow()
             }
         }
+    }
+
+    /** Extra flush after a user action (expand/collapse/clear) so it shows without waiting for the next tick. */
+    fun refresh() {
+        scope.launch { tickNow() }
     }
 
     internal suspend fun tickNow() {
