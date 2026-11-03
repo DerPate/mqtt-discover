@@ -32,6 +32,7 @@ class UiBridge(
     private var revision = 0L
     private var lastProcessed = 0L
     private var rate = 0.0
+    private var epoch = 0
     private var memorySampledAt: Long? = null
     private var residentBytes: Long? = null
 
@@ -58,7 +59,8 @@ class UiBridge(
     }
 
     internal suspend fun tickNow() {
-        _revisions.value = owner.withState { build() }
+        // Published on the owner thread: builds are serialized there, so a stale revision can never land last.
+        owner.withState { _revisions.value = build() }
     }
 
     fun reportDisplayed(revision: Long, displayedNanos: Long) {
@@ -75,6 +77,11 @@ class UiBridge(
 
         val handoff = clock()
         window?.let { latency.record(LatencyStage.PROCESSED_TO_HANDOFF, handoff - it.firstProcessedNanos) }
+        if (workspaceEpoch != epoch) {
+            epoch = workspaceEpoch
+            rate = 0.0
+            lastProcessed = 0
+        }
         val processed = owner.processedCount
         rate = 0.6 * rate + 0.4 * ((processed - lastProcessed) * 1000.0 / limits.flushIntervalMs)
         lastProcessed = processed

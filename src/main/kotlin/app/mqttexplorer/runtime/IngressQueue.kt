@@ -22,6 +22,13 @@ class IngressCounters internal constructor() {
     internal val droppedBytes = AtomicLong()
     internal val payloadsRejected = AtomicLong()
 
+    /** Loss and rejection counts belong to one workspace; queue gauges are not touched. */
+    internal fun resetTotals() {
+        droppedCount.set(0)
+        droppedBytes.set(0)
+        payloadsRejected.set(0)
+    }
+
     fun snapshot() = IngressSnapshot(queuedCount.get(), queuedBytes.get(), droppedCount.get(), droppedBytes.get(), payloadsRejected.get())
 }
 

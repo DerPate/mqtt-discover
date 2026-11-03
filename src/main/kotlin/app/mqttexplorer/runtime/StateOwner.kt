@@ -17,6 +17,9 @@ interface StateAccess {
     val index: TopicIndex
     val expanded: Set<String>
     val generation: Generation
+
+    /** Changes on every clear or environment reset, so readers know counters restarted. */
+    val workspaceEpoch: Int
 }
 
 /**
@@ -32,10 +35,12 @@ class StateOwner(
     private val index = TopicIndex(limits)
     private val expanded = HashSet<String>()
     private var generation = Generation(1)
+    private var workspaceEpoch = 0
     private val access = object : StateAccess {
         override val index get() = this@StateOwner.index
         override val expanded: Set<String> get() = this@StateOwner.expanded
         override val generation get() = this@StateOwner.generation
+        override val workspaceEpoch get() = this@StateOwner.workspaceEpoch
     }
     private lateinit var scope: CoroutineScope
 
@@ -59,7 +64,6 @@ class StateOwner(
                     val n = ingress.drainTo(buf, BATCH)
                     batches++
                     for (r in buf) apply(r)
-                    processedCount += n
                     buf.clear()
                     yield()
                 } while (n == BATCH)
@@ -78,17 +82,26 @@ class StateOwner(
     fun clearWorkspace() = post {
         ingress.clear()
         index.clear()
+        restartCounters()
     }
 
     /** New environment: old-generation records still queued are discarded as they are drained. */
     fun resetFor(generation: Generation) = post {
         this.generation = generation
         index.clear()
+        restartCounters()
+    }
+
+    private fun restartCounters() {
+        processedCount = 0
+        ingress.counters.resetTotals()
+        workspaceEpoch++
     }
 
     private fun apply(r: MessageRecord) {
         if (r.generation != generation) return
         index.apply(r)
+        processedCount++
         onApply?.invoke()
         latency?.record(LatencyStage.CALLBACK_TO_PROCESSED, System.nanoTime() - r.receivedNanos)
     }

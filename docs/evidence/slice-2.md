@@ -4,7 +4,7 @@ Date: 2026-11-03 · Commits ebb6ff6..HEAD on `slice-2-topic-tree`.
 
 ## Step 1: automated suite
 
-`./gradlew test integrationTest`: **129 tests, 0 failures, 0 errors** (119 unit/UI, 10 integration against `hivemq/hivemq-ce:2026.5` with mTLS client auth REQUIRED).
+`./gradlew test integrationTest`: **131 tests, 0 failures, 0 errors** (121 unit/UI, 10 integration against `hivemq/hivemq-ce:2026.5` with mTLS client auth REQUIRED).
 
 | Suite | Tests | Failures | Errors |
 |---|---|---|---|
@@ -21,7 +21,7 @@ Date: 2026-11-03 · Commits ebb6ff6..HEAD on `slice-2-topic-tree`.
 | runtime.StateOwnerTest | 5 | 0 | 0 |
 | runtime.TopicIndexTest | 7 | 0 | 0 |
 | runtime.UiBridgeMemoryTest | 1 | 0 | 0 |
-| runtime.UiBridgeTest | 9 | 0 | 0 |
+| runtime.UiBridgeTest | 11 | 0 | 0 |
 | tls.TlsMaterialLoaderTest | 11 | 0 | 0 |
 | ui.AppWindowTest | 2 | 0 | 0 |
 | ui.connection.ConnectionBarUiTest | 1 | 0 | 0 |
@@ -49,7 +49,7 @@ Date: 2026-11-03 · Commits ebb6ff6..HEAD on `slice-2-topic-tree`.
 | Processed → handoff, p95 | – | 251 ms (the 250 ms tick) |
 | Callback → handoff, sum of p95s | < 1,000 ms | 252 ms |
 
-The 20,000-row revision build stays under the 50 ms budget (`UiBridgeTest`, warm run on this machine).
+The first build after a burst of 20,000 new top-level topics (fresh sort, JIT warmed on another namespace) stays under the 50 ms budget (`UiBridgeTest`).
 
 ## Step 3: real environment (open, for the user)
 

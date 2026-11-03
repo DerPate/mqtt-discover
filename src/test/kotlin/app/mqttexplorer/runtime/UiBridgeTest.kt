@@ -138,25 +138,74 @@ class UiBridgeTest {
     }
 
     @Test
-    fun `20_000 visible rows build in under 50 ms`() = runBlocking {
+    fun `20_000 new top-level topics in one burst build in under 50 ms`() = runBlocking {
         val ingress = IngressQueue(RuntimeLimits(ingressMaxCount = 100_000))
         val owner = StateOwner(limits, ingress, kotlinx.coroutines.Dispatchers.Default.limitedParallelism(1))
         val bridge = UiBridge(owner, limits, LatencyRecorder())
         val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default)
         owner.start(scope)
+        suspend fun burst(prefix: String, expectedProcessed: Long): Long {
+            repeat(20_000) { ingress.offer(rec("$prefix-$it", "v")) }
+            while (owner.processedCount < expectedProcessed) delay(5)
+            return measureNanoTime { bridge.tickNow() } / 1_000_000
+        }
         try {
-            val times = (0 until 4).map { round ->
-                repeat(20_000) { ingress.offer(rec("flat-$it", "v$round")) }
-                while (owner.processedCount < 20_000L * (round + 1)) delay(5)
-                measureNanoTime { bridge.tickNow() }
-            }
+            // Warm-up on a different namespace so JIT is hot but the measured burst still needs a fresh sort.
+            repeat(3) { burst("warm$it", 20_000L * (it + 1)) }
+            owner.clearWorkspace()
+            bridge.tickNow()
+            val ms = burst("flat", 20_000) // the clear restarted processedCount
             assertEquals(20_000, bridge.revisions.value.rows.size)
-            val warm = times.drop(3).single() / 1_000_000
-            assertTrue(warm < 50, "warm revision build took $warm ms (all: ${times.map { it / 1_000_000 }})")
+            assertTrue(ms < 50, "first build with 20,000 new topics took $ms ms")
         } finally {
             scope.coroutineContext[kotlinx.coroutines.Job]!!.cancel()
         }
     }
+
+    @Test
+    fun `clear workspace and environment switch restart the counters`() = runTest {
+        val small = RuntimeLimits(ingressMaxCount = 2, maxPayloadBytes = 10)
+        val d = StandardTestDispatcher(testScheduler)
+        val ingress = IngressQueue(small)
+        val owner = StateOwner(small, ingress, d).also { it.start(backgroundScope) }
+        val bridge = UiBridge(owner, small, LatencyRecorder(), { testScheduler.currentTime * 1_000_000 }) { null }
+        bridge.start(backgroundScope)
+        fun load() {
+            repeat(5) { ingress.offer(rec("t/$it")) }
+            ingress.offer(rec("big", payload = ByteArray(50)))
+            advanceTimeBy(small.flushIntervalMs); runCurrent()
+            val s = bridge.revisions.value.status
+            assertTrue(s.processed > 0 && s.ingressLoss > 0 && s.payloadsRejected > 0, "$s")
+        }
+        for (reset in listOf({ owner.clearWorkspace() }, { owner.resetFor(Generation(2)) })) {
+            load()
+            reset()
+            advanceTimeBy(small.flushIntervalMs); runCurrent()
+            val s = bridge.revisions.value.status
+            assertEquals(0, s.processed)
+            assertEquals(0, s.ingressLoss)
+            assertEquals(0, s.payloadsRejected)
+            assertEquals(0.0, s.receivedPerSecond, 1e-9)
+            if (bridge.revisions.value.generation == Generation(2)) break
+            owner.resetFor(Generation(1))
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun `a revision built earlier never replaces a newer one`() = runTest {
+        val r = rig()
+        val caller = ManualDispatcher()
+        val scope = kotlinx.coroutines.CoroutineScope(caller)
+        scope.launch { r.bridge.tickNow() }
+        caller.runNewest(); runCurrent()
+        scope.launch { r.bridge.tickNow() }
+        caller.runNewest(); runCurrent()
+        // Both builds are done (revisions 1 and 2); their callers now resume in reverse order.
+        caller.runAllNewestFirst()
+        assertEquals(2, r.bridge.revisions.value.revision)
+    }
+
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -174,4 +223,11 @@ class UiBridgeMemoryTest {
         assertEquals(2L, samples)
         assertEquals(2_000_000L, bridge.revisions.value.status.residentBytes)
     }
+}
+
+private class ManualDispatcher : kotlinx.coroutines.CoroutineDispatcher() {
+    private val tasks = ArrayDeque<Runnable>()
+    override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) { tasks.addLast(block) }
+    fun runNewest() = tasks.removeLast().run()
+    fun runAllNewestFirst() { while (tasks.isNotEmpty()) tasks.removeLast().run() }
 }
