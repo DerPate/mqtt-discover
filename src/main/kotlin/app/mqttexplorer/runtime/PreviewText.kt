@@ -42,10 +42,18 @@ sealed interface PreviewText {
             if (!truncated) decoder.flush(out)
             out.flip()
             val sb = StringBuilder(minOf(out.length, maxChars))
-            while (out.hasRemaining() && sb.length < maxChars) {
+            var pendingSpace = false
+            while (out.hasRemaining()) {
                 val c = out.get()
-                if (Character.isHighSurrogate(c) && sb.length == maxChars - 1) break
-                sb.append(if (c == '\n' || c == '\r' || c == '\t') ' ' else c)
+                if (c == ' ' || c == '\n' || c == '\r' || c == '\t') {
+                    pendingSpace = sb.isNotEmpty()
+                    continue
+                }
+                val need = (if (pendingSpace) 1 else 0) + (if (Character.isHighSurrogate(c)) 2 else 1)
+                if (sb.length + need > maxChars) break
+                if (pendingSpace) sb.append(' ')
+                pendingSpace = false
+                sb.append(c)
             }
             return sb.toString()
         }

@@ -74,7 +74,7 @@ fun TreePane(
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Topics", color = Tokens.text, fontWeight = FontWeight.SemiBold, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
-            Text("${revision.totalTopics.grouped()} topics · ${revision.totalMessages.grouped()} messages", color = Tokens.faint, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
+            Text("${revision.totalTopics.grouped()} ${if (revision.totalTopics == 1) "topic" else "topics"} · ${revision.totalMessages.grouped()} ${if (revision.totalMessages == 1L) "message" else "messages"}", color = Tokens.faint, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
             Spacer(Modifier.weight(1f))
             ToolButton("Collapse all", onCollapseAll)
             ToolButton("Clear workspace", onClear)

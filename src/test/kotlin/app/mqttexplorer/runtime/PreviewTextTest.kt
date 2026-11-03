@@ -39,6 +39,14 @@ class PreviewTextTest {
     }
 
     @Test
+    fun `whitespace runs collapse to one space`() {
+        assertEquals("{ \"test\":123456 }", text("{\n    \"test\":123456\n}".encodeToByteArray()))
+        assertEquals("a b", text("a\t\t b".encodeToByteArray()))
+        assertEquals("x y", text(" \r\n x \n y\t ".encodeToByteArray()))
+        assertEquals("a".repeat(70) + " " + "b".repeat(69), text(("a".repeat(70) + " ".repeat(500) + "b".repeat(200)).encodeToByteArray()))
+    }
+
+    @Test
     fun `invalid utf8 uses replacement characters`() {
         assertEquals("�(�", text(byteArrayOf(0xC3.toByte(), 0x28, 0xFF.toByte())))
     }

@@ -31,8 +31,21 @@ class TreePaneUiTest {
     private fun row(path: String, depth: Int, hasChildren: Boolean, expanded: Boolean = false, topics: Int = 0, preview: PreviewText = PreviewText.None, segment: String = path.substringAfterLast('/')) =
         RowSummary(path, segment, depth, hasChildren, expanded, topics, 3, 0, preview)
 
-    private fun revision(rows: List<RowSummary>, complete: Boolean = true) =
-        UiRevision(Generation(1), 1, rows, 1_234, 56_789, complete, StatusCounters.ZERO.copy(untrackedDeliveries = 42), null, 0)
+    private fun revision(rows: List<RowSummary>, complete: Boolean = true, topics: Int = 1_234, messages: Long = 56_789) =
+        UiRevision(Generation(1), 1, rows, topics, messages, complete, StatusCounters.ZERO.copy(untrackedDeliveries = 42), null, 0)
+
+    @Test
+    fun `summary uses singular for one`() = runComposeUiTest {
+        var counts by mutableStateOf(1 to 1L)
+        setContent { AppTheme { TreePane(revision(collapsed, topics = counts.first, messages = counts.second), null, 0, { _, _ -> }, {}, {}, {}) } }
+        onNodeWithText("1 topic · 1 message").assertExists()
+        counts = 0 to 0L
+        waitForIdle()
+        onNodeWithText("0 topics · 0 messages").assertExists()
+        counts = 2 to 2L
+        waitForIdle()
+        onNodeWithText("2 topics · 2 messages").assertExists()
+    }
 
     private val collapsed = listOf(row("fleet", 1, true, topics = 2), row("plant", 1, false, preview = PreviewText.Text("{\"bar\":4.2}")))
     private val expanded = listOf(
