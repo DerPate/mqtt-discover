@@ -50,9 +50,11 @@ class ConnectionManager(
     private val _workspaceResets = MutableSharedFlow<Generation>(extraBufferCapacity = 16)
     val workspaceResets: SharedFlow<Generation> = _workspaceResets.asSharedFlow()
 
-    @Volatile
-    var activeConnection: MqttConnection? = null
-        private set
+    private val _connection = MutableStateFlow<MqttConnection?>(null)
+
+    /** The usable connection, or `null`. Connections compare by identity, so every new one is emitted even after a quick reconnect. */
+    val connection: StateFlow<MqttConnection?> = _connection.asStateFlow()
+    val activeConnection: MqttConnection? get() = _connection.value
 
     private val dropped = AtomicLong()
     val droppedLateMessages: Long get() = dropped.get()
@@ -123,8 +125,8 @@ class ConnectionManager(
         sessionId++
         sessionJob?.cancel()
         sessionJob = null
-        activeConnection?.let(::closeQuietly)
-        activeConnection = null
+        _connection.value?.let(::closeQuietly)
+        _connection.value = null
     }
 
     private fun closeQuietly(c: MqttConnection) {
@@ -170,7 +172,7 @@ class ConnectionManager(
             when (result) {
                 is ConnectResult.Connected -> {
                     established = est
-                    activeConnection = c
+                    _connection.value = c
                     _state.value = ConnectionState.Connected(p.id, c.version, result.capabilities)
                 }
                 is ConnectResult.Failed -> {
@@ -196,8 +198,8 @@ class ConnectionManager(
     }
 
     private fun onLost(c: MqttConnection) = op {
-        if (activeConnection !== c) return@op
-        activeConnection = null
+        if (_connection.value !== c) return@op
+        _connection.value = null
         val p = profile ?: return@op
         val est = established ?: return@op
         sessionId++

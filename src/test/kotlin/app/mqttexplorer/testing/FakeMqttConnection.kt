@@ -25,6 +25,9 @@ class FakeBroker : MqttConnectionFactory {
     val connectResults = ArrayDeque<ConnectResult>()
     /** When set, connect() suspends until the gate completes. */
     var connectGate: CompletableDeferred<Unit>? = null
+    /** When set, subscribe() suspends until the gate completes. */
+    var subscribeGate: CompletableDeferred<Unit>? = null
+    var unsubscribeGate: CompletableDeferred<Unit>? = null
     var subscribeResponder: (SubscriptionSpec) -> SubscribeOutcome = { SubscribeOutcome.Granted(it.filter, it.qos) }
     var receivedPassword: CharArray? = null
 
@@ -67,11 +70,13 @@ class FakeMqttConnection(
 
     override suspend fun subscribe(specs: List<SubscriptionSpec>): List<SubscribeOutcome> {
         subscribeCalls += specs
+        broker.subscribeGate?.await()
         return specs.map(broker.subscribeResponder)
     }
 
     override suspend fun unsubscribe(filters: List<String>): List<UnsubscribeOutcome> {
         unsubscribeCalls += filters
+        broker.unsubscribeGate?.await()
         return filters.map(UnsubscribeOutcome::Removed)
     }
 
