@@ -67,6 +67,8 @@ class StateOwner(
         }
     }
 
+    fun ingressSnapshot() = ingress.counters.snapshot()
+
     suspend fun <T> withState(block: StateAccess.() -> T): T = withContext(context) { access.block() }
 
     fun setExpanded(path: String, expanded: Boolean) = post { if (expanded) this.expanded += path else this.expanded -= path }

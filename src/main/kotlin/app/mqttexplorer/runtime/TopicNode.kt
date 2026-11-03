@@ -23,4 +23,10 @@ class TopicNode internal constructor(val segment: String, val path: String, val 
         internal set
 
     val isExactTopic: Boolean get() = latest != null
+
+    /** Last row built for this node; dropped when the node is dirty (UiBridge, owner thread). */
+    internal var cachedRow: RowSummary? = null
+
+    /** Children in display order; dropped when a child is added. */
+    internal var sortedCache: List<TopicNode>? = null
 }

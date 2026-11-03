@@ -6,6 +6,8 @@ import app.mqttexplorer.core.TopicNames
 
 enum class ApplyResult { NEW_TOPIC, UPDATED, UNTRACKED }
 
+data class PendingWindow(val oldestReceiveNanos: Long, val firstProcessedNanos: Long)
+
 /** Topic tree with exact-topic latest values and aggregates; state-owner thread only. Work per record is O(depth). */
 class TopicIndex(private val limits: RuntimeLimits) {
     var root = TopicNode("", "", 0, null)
@@ -17,6 +19,7 @@ class TopicIndex(private val limits: RuntimeLimits) {
     var inventoryComplete = true
         private set
     private var dirty = HashSet<TopicNode>()
+    private var window: PendingWindow? = null
 
     fun apply(record: MessageRecord): ApplyResult {
         val levels = TopicNames.levels(record.topic)
@@ -37,6 +40,12 @@ class TopicIndex(private val limits: RuntimeLimits) {
             }
         }
         node.latest = record
+        val w = window
+        if (w == null) {
+            window = PendingWindow(record.receivedNanos, System.nanoTime())
+        } else if (record.receivedNanos < w.oldestReceiveNanos) {
+            window = w.copy(oldestReceiveNanos = record.receivedNanos)
+        }
         var n: TopicNode? = node
         while (n != null) {
             n.messageCount++
@@ -51,12 +60,16 @@ class TopicIndex(private val limits: RuntimeLimits) {
 
     fun drainDirty(): Set<TopicNode> = dirty.also { dirty = HashSet() }
 
+    /** Receive time of the oldest record and processing time of the first record applied since the last call. */
+    fun takePendingWindow(): PendingWindow? = window.also { window = null }
+
     fun clear() {
         root = TopicNode("", "", 0, null)
         exactTopicCount = 0
         untrackedDeliveries = 0
         inventoryComplete = true
         dirty = HashSet()
+        window = null
     }
 
     private fun find(levels: List<String>): TopicNode? {
@@ -70,6 +83,7 @@ class TopicIndex(private val limits: RuntimeLimits) {
         for ((i, l) in levels.withIndex()) {
             val parent = n
             n = parent.mutableChildren.getOrPut(l) {
+                parent.sortedCache = null
                 TopicNode(l, if (parent === root) l else parent.path + "/" + l, i + 1, parent)
             }
         }
