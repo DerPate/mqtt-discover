@@ -148,7 +148,7 @@ Copied from the spec or decided here; `RuntimeLimits` holds the configurable one
 | D8 | Own reconnect loop (exponential backoff 1 s → 30 s, max 10 attempts, cancellable) instead of HiveMQ automatic reconnect | Adopted (slice 1) | Slice 1 task 6 |
 | D9 | JSON: Jackson (`jackson-core` streaming for payloads, `jackson-module-kotlin` for profiles) | Adopted (slice 1) | Slice 1 task 3 |
 | D10 | Logging: JBoss Logging API + JBoss LogManager rotating file handler (global CLAUDE.md rule) | Proposed | Slice 4 task 6 |
-| D11 | Windows resident memory via JNA `GetProcessMemoryInfo` (mapped in-app; jna-platform 5.17.0 has no binding); Linux via `/proc/self/status` VmRSS | Adopted (Windows unverified) | Slice 2 task 7 |
+| D11 | Windows resident memory via JNA `GetProcessMemoryInfo` (mapped in-app; jna-platform 5.17.0 has no binding); Linux via `/proc/self/status` VmRSS | Adopted (Windows unverified); to be replaced by OSHI in slice 3 task 0 (user decision) | Slice 2 task 7 |
 | D12 | Release artifact: Compose `createDistributable` app image with bundled runtime per OS; installer formats stay open (spec §16) | Proposed | Slice 4 task 7 |
 | D13 | Payload Format Indicator "omitted vs 0": verify the HiveMQ client can send/receive both; if not, report to the user before changing the editor | Open — checked in slice 3 task 11 | Slice 3 task 12 |
 | O1 | Typical payload distribution and retained-burst duration/cardinality (spec §10) | Open — user input | Slice 4 exit gate |

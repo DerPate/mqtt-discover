@@ -33,6 +33,38 @@
 
 ---
 
+### Task 0: Slice 2 carry-over (found by the user on a real broker; memory provider by user decision)
+
+**Files:**
+- Modify: `src/main/kotlin/app/mqttexplorer/ui/tree/TreePane.kt` (pane summary), `src/main/kotlin/app/mqttexplorer/runtime/PreviewText.kt` (whitespace), `src/main/kotlin/app/mqttexplorer/diag/ProcessMemory.kt`, `gradle/libs.versions.toml`, `build.gradle.kts`
+- Test: `src/test/kotlin/app/mqttexplorer/ui/tree/TreePaneUiTest.kt`, `src/test/kotlin/app/mqttexplorer/runtime/PreviewTextTest.kt`, `src/test/kotlin/app/mqttexplorer/diag/ProcessMemoryTest.kt`
+
+- [ ] **Step 1: Write the failing tests**
+
+```kotlin
+@Test fun `summary uses singular for one`()   // totalTopics=1,totalMessages=1 → "1 topic · 1 message"; 0 → "0 topics · 0 messages"; 2 → "2 topics · 2 messages"
+@Test fun `whitespace runs collapse to one space`()   // "{\n    \"test\":123456\n}" → "{ \"test\":123456 }"; "a\t\t b" → "a b"; leading/trailing whitespace trimmed
+```
+
+- [ ] **Step 2:** Run both tests. Expected: FAIL. The screenshot showed "1 topics · 1 messages" and `{   "test":123456 }`.
+- [ ] **Step 3:** Implement.
+  - In the preview, collapse every run of `\n`, `\r`, `\t` and space into one space before applying the 140-char cut, so the cut counts visible characters.
+  - Trim the ends of the preview.
+  - Do not change the decoded bytes window (2,048).
+- [ ] **Step 4:** Run the tests, then the full `./gradlew test`. Expected: PASS.
+- [ ] **Step 5:** Commit: `git commit -m "fix(ui): singular counts and compact preview whitespace"`
+- [ ] **Step 6: Replace the hand-written Windows memory binding with OSHI (user decision).**
+  - Dependencies: add `com.github.oshi:oshi-core` 6.8.0 (re-check that it is still the latest on Maven Central) to `libs.versions.toml` and `build.gradle.kts`. Remove `jna-platform`; OSHI brings its own JNA.
+  - `ProcessMemory.residentBytes()` becomes one OSHI call: `SystemInfo().operatingSystem.currentProcess.residentSetSize`. Create `SystemInfo` once and keep it. Return `null` when OSHI reports `0` (not available).
+  - Delete the `/proc` parsing, the `PsapiMemory` interface, `ProcessMemoryCounters` and the `parses VmRSS in kB` test.
+  - Keep `resident bytes is plausible` (Linux and Windows). Add `resident bytes match proc VmRSS on Linux` (`@EnabledOnOs(OS.LINUX)`): the value is within 10% of `VmRSS` read in the test.
+  - Run the tests and the full `./gradlew test integrationTest`. Expected: PASS.
+  - Commit: `git commit -m "refactor(diag): resident memory via OSHI"`
+  - On the master board, update D11 to "Resident memory via OSHI `OSProcess.residentSetSize` (Linux, Windows); replaces the hand-written psapi binding".
+  - The Windows check stays open for the user: run `./gradlew test --tests '*ProcessMemoryTest*'` on Windows.
+
+---
+
 ### Task 1: Payload ledger, history store, memory governor
 
 **Files:**
