@@ -18,6 +18,8 @@ interface StateAccess {
     val history: HistoryStore
     val ledger: PayloadLedger
     val governor: MemoryGovernor
+
+    fun selectionSnapshot(): SelectionSnapshot?
     val expanded: Set<String>
     val generation: Generation
 
@@ -39,6 +41,7 @@ class StateOwner(
     private val index = TopicIndex(limits, ledger)
     private val history = HistoryStore(limits, ledger)
     private val governor = MemoryGovernor(ledger, history, index)
+    private val selection = Selection(history, ledger)
     private val expanded = HashSet<String>()
     private var generation = Generation(1)
     private var workspaceEpoch = 0
@@ -47,6 +50,7 @@ class StateOwner(
         override val history get() = this@StateOwner.history
         override val ledger get() = this@StateOwner.ledger
         override val governor get() = this@StateOwner.governor
+        override fun selectionSnapshot() = selection.snapshot(index)
         override val expanded: Set<String> get() = this@StateOwner.expanded
         override val generation get() = this@StateOwner.generation
         override val workspaceEpoch get() = this@StateOwner.workspaceEpoch
@@ -88,6 +92,12 @@ class StateOwner(
 
     fun collapseAll() = post { expanded.clear() }
 
+    fun select(path: String?) = post { selection.select(path) }
+
+    fun pin(receiveId: Long) = post { selection.pin(receiveId, index) }
+
+    fun followLatest() = post { selection.unpin() }
+
     fun clearWorkspace() = post {
         ingress.clear()
         clearState()
@@ -100,6 +110,7 @@ class StateOwner(
     }
 
     private fun clearState() {
+        selection.clear()
         index.clear()
         history.clear()
         governor.resetCounters()
@@ -115,7 +126,10 @@ class StateOwner(
     private fun apply(r: MessageRecord) {
         if (r.generation != generation) return
         val admitted = governor.admit(r)
-        if (index.apply(admitted) != ApplyResult.UNTRACKED) history.add(admitted)
+        if (index.apply(admitted) != ApplyResult.UNTRACKED) {
+            history.add(admitted)
+            selection.onApplied(admitted)
+        }
         processedCount++
         onApply?.invoke()
         latency?.record(LatencyStage.CALLBACK_TO_PROCESSED, System.nanoTime() - r.receivedNanos)

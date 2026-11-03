@@ -13,6 +13,7 @@ data class UiRevision(
     val status: StatusCounters,
     val oldestIncludedReceiveNanos: Long?,
     val handoffNanos: Long,
+    val selection: SelectionSnapshot? = null,
 ) {
     companion object {
         val EMPTY = UiRevision(Generation(1), 0, emptyList(), 0, 0, true, StatusCounters.ZERO, null, 0)
