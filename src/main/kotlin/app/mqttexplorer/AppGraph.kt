@@ -1,6 +1,9 @@
 package app.mqttexplorer
 
 import app.mqttexplorer.core.RuntimeLimits
+import app.mqttexplorer.diag.LatencyRecorder
+import app.mqttexplorer.runtime.IngressQueue
+import app.mqttexplorer.runtime.StateOwner
 import app.mqttexplorer.mqtt.ConnectionManager
 import app.mqttexplorer.mqtt.HiveMqConnectionFactory
 import app.mqttexplorer.mqtt.SessionSecrets
@@ -12,6 +15,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import java.nio.file.Path
@@ -24,10 +29,21 @@ class AppGraph(val limits: RuntimeLimits = RuntimeLimits(), configFile: Path = C
     val secrets = SessionSecrets()
     val connections = ConnectionManager(HiveMqConnectionFactory(), tlsLoader, secrets, appScope)
     val subscriptions = SubscriptionManager(connections, appScope)
+    val latency = LatencyRecorder()
+    val ingress = IngressQueue(limits)
+    private val stateThread = newSingleThreadContext("state-owner")
+    val stateOwner = StateOwner(limits, ingress, stateThread, latency)
+
+    init {
+        stateOwner.start(appScope)
+        connections.addMessageSink(ingress::offer)
+        appScope.launch { connections.workspaceResets.collect(stateOwner::resetFor) }
+    }
 
     fun shutdown() {
         runBlocking { withTimeoutOrNull(2_000) { connections.activeConnection?.disconnect() } }
         secrets.clearAll()
         appScope.cancel()
+        stateThread.close()
     }
 }

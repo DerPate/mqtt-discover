@@ -1,0 +1,101 @@
+package app.mqttexplorer.runtime
+
+import app.mqttexplorer.core.Generation
+import app.mqttexplorer.core.MessageRecord
+import app.mqttexplorer.core.RuntimeLimits
+import app.mqttexplorer.diag.LatencyRecorder
+import app.mqttexplorer.diag.LatencyStage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.newSingleThreadContext
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
+import kotlin.coroutines.CoroutineContext
+
+interface StateAccess {
+    val index: TopicIndex
+    val expanded: Set<String>
+    val generation: Generation
+}
+
+/**
+ * The only mutator of runtime state (spec §6, §15). Everything that reads or changes the index runs on [context],
+ * which must be single-threaded; the MQTT callback only offers to [ingress].
+ */
+class StateOwner(
+    limits: RuntimeLimits,
+    private val ingress: IngressQueue,
+    private val context: CoroutineContext = newSingleThreadContext("state-owner"),
+    private val latency: LatencyRecorder? = null,
+) {
+    private val index = TopicIndex(limits)
+    private val expanded = HashSet<String>()
+    private var generation = Generation(1)
+    private val access = object : StateAccess {
+        override val index get() = this@StateOwner.index
+        override val expanded: Set<String> get() = this@StateOwner.expanded
+        override val generation get() = this@StateOwner.generation
+    }
+    private lateinit var scope: CoroutineScope
+
+    @Volatile
+    var processedCount = 0L
+        private set
+
+    internal var batches = 0
+        private set
+
+    /** Test hook, called on every applied record. */
+    internal var onApply: (() -> Unit)? = null
+
+    fun start(scope: CoroutineScope) {
+        this.scope = scope
+        scope.launch(context) {
+            val buf = ArrayList<MessageRecord>(BATCH)
+            while (isActive) {
+                ingress.awaitNonEmpty()
+                do {
+                    val n = ingress.drainTo(buf, BATCH)
+                    batches++
+                    for (r in buf) apply(r)
+                    processedCount += n
+                    buf.clear()
+                    yield()
+                } while (n == BATCH)
+            }
+        }
+    }
+
+    suspend fun <T> withState(block: StateAccess.() -> T): T = withContext(context) { access.block() }
+
+    fun setExpanded(path: String, expanded: Boolean) = post { if (expanded) this.expanded += path else this.expanded -= path }
+
+    fun collapseAll() = post { expanded.clear() }
+
+    fun clearWorkspace() = post {
+        ingress.clear()
+        index.clear()
+    }
+
+    /** New environment: old-generation records still queued are discarded as they are drained. */
+    fun resetFor(generation: Generation) = post {
+        this.generation = generation
+        index.clear()
+    }
+
+    private fun apply(r: MessageRecord) {
+        if (r.generation != generation) return
+        index.apply(r)
+        onApply?.invoke()
+        latency?.record(LatencyStage.CALLBACK_TO_PROCESSED, System.nanoTime() - r.receivedNanos)
+    }
+
+    private fun post(block: () -> Unit) {
+        scope.launch(context) { block() }
+    }
+
+    private companion object {
+        const val BATCH = 2_000
+    }
+}
