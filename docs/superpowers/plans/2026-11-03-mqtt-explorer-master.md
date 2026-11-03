@@ -15,7 +15,7 @@ Update this table when a slice starts, finishes, or is blocked. "Done" means eve
 | Slice | Plan | Delivers | Depends on | Status |
 | --- | --- | --- | --- | --- |
 | 1 | [slice-1-profiles-connection](2026-11-03-slice-1-profiles-connection.md) | Project skeleton, profiles dialog, mTLS (PEM + PFX), connection lifecycle, editable subscriptions | — | Implemented; manual exit checks open ([evidence](../../evidence/slice-1.md)) |
-| 2 | [slice-2-topic-tree](2026-11-03-slice-2-topic-tree.md) | Ingress queue, state owner, topic index and counters, 250 ms UI bridge, virtualized tree, status strip | 1 | Not started |
+| 2 | [slice-2-topic-tree](2026-11-03-slice-2-topic-tree.md) | Ingress queue, state owner, topic index and counters, 250 ms UI bridge, virtualized tree, status strip | 1 | Implemented; real-environment capture open |
 | 3 | [slice-3-inspect-publish](2026-11-03-slice-3-inspect-publish.md) | Bounded history, payload memory ledger, large-payload viewer, JSON formatting and search, publisher with MQTT 5 properties and retained clear | 2 | Not started |
 | 4 | [slice-4-hardening-release](2026-11-03-slice-4-hardening-release.md) | Latency/memory instrumentation, load harness, overload and isolation checks, logging, Linux/Windows distributables, release gates | 3 | Not started |
 | 5 | [slice-5-diff-export](2026-11-03-slice-5-diff-export.md) | Optional text diff and JSON Lines export | 3 (4 recommended) | Not started |
@@ -148,7 +148,7 @@ Copied from the spec or decided here; `RuntimeLimits` holds the configurable one
 | D8 | Own reconnect loop (exponential backoff 1 s → 30 s, max 10 attempts, cancellable) instead of HiveMQ automatic reconnect | Adopted (slice 1) | Slice 1 task 6 |
 | D9 | JSON: Jackson (`jackson-core` streaming for payloads, `jackson-module-kotlin` for profiles) | Adopted (slice 1) | Slice 1 task 3 |
 | D10 | Logging: JBoss Logging API + JBoss LogManager rotating file handler (global CLAUDE.md rule) | Proposed | Slice 4 task 6 |
-| D11 | Windows resident memory via JNA `Psapi.GetProcessMemoryInfo`; Linux via `/proc/self/status` VmRSS | Proposed | Slice 2 task 7 |
+| D11 | Windows resident memory via JNA `GetProcessMemoryInfo` (mapped in-app; jna-platform 5.17.0 has no binding); Linux via `/proc/self/status` VmRSS | Adopted (Windows unverified) | Slice 2 task 7 |
 | D12 | Release artifact: Compose `createDistributable` app image with bundled runtime per OS; installer formats stay open (spec §16) | Proposed | Slice 4 task 7 |
 | D13 | Payload Format Indicator "omitted vs 0": verify the HiveMQ client can send/receive both; if not, report to the user before changing the editor | Open — checked in slice 3 task 11 | Slice 3 task 12 |
 | O1 | Typical payload distribution and retained-burst duration/cardinality (spec §10) | Open — user input | Slice 4 exit gate |
