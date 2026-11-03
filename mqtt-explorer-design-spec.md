@@ -344,11 +344,25 @@ The catalog supplements the behavioral detail above; it does not replace it. “
 | Publisher tab | Independent draft, topic, payload, QoS/retain, MQTT 5 properties, byte count, explicit Send |
 | Bottom status strip | Receive rate, processed count, queue pressure, history eviction, ingress loss, memory usage and display lag |
 
-Proposed initial navigation uses **Inspect** and **Publish** tabs in the right pane. Copy to publisher activates the Publish tab with a populated draft. Returning to Inspect preserves the draft. A selected history record does not auto-follow new arrivals; an explicit Latest selection restores live inspection. Selection and expansion are separate interactions.
+Navigation uses **Inspect** and **Publish** tabs in the right pane. Copy to publisher activates the Publish tab with a populated draft. Returning to Inspect preserves the draft. A selected history record does not auto-follow new arrivals; an explicit Latest selection restores live inspection. Selection and expansion are separate interactions.
 
 Long topic segments and payload previews use ellipsis with full topic available through a selectable detail field. Use a monospace payload font, selectable text, keyboard navigation, visible focus, and resizable panes. Avoid flashing an entire tree per message; batch activity highlights and include timestamps/counts so status does not rely on color. Errors are shown near the affected control; connection-wide errors also appear in the status area.
 
-This is a proposed layout, not a pixel-perfect mockup. Its acceptance criterion is that tree monitoring, stable inspection, and publishing remain usable during traffic bursts.
+### Agreed layout (2026-11-03)
+
+The clickable mockup `mockup/layout-mockup.html` is the agreed reference for layout and interaction. It is not a pixel-perfect specification. Agreed decisions:
+
+- Workspace: the regions above with **Inspect** and **Publish** tabs in the right pane; a draggable splitter between tree and right pane; subscription panel collapsible to a one-line summary.
+- Visual direction: IDE-native dark theme (IntelliJ New UI style), neutral grays with one blue accent, Inter for UI text and JetBrains Mono for topics, payloads, and numbers. A single amber activity marker; errors red, success green.
+- Topic tree rows: aligned columns — Topic (indented segment), Topics, Messages, Last (age such as `0.3s` or `4m`, not a clock time), and "Payload on this exact topic". Counts right-aligned in tabular figures; structural rows have no preview. The activity marker in the Last column fades after an update and is refreshed per periodic flush, never per message.
+- Inspect: header with the selectable exact topic and the actions Copy topic, Copy to publisher, and Clear retained message…; an always-visible metadata grid (reception time, size, QoS, retain flag, MQTT 5 properties, User Properties in received order); below it a narrow history column to the left of the payload viewer. Selecting a history entry pins it with a banner showing newer-message count and Back to latest.
+- Payload viewer: Raw/Formatted toggle, find, size/row summary, and Copy all. The large-payload viewer shows byte offsets in the gutter and an explanation when formatting is declined.
+- Publish: environment banner at the top; topic, payload with JSON/Text format, QoS, retain with a live explanation of empty/retained behavior, collapsible MQTT 5 properties (replaced by an explanation on MQTT 3.1.1); a pinned bottom bar with byte count, QoS/retain, target environment, and Send; publish result shown above the bar.
+- Profile setup: a single modal dialog opened from **Edit profiles…** in the connection bar; no wizard and no connection test. Profile list on the left (New, Duplicate, Delete; the active profile cannot be deleted) and the selected profile's settings on the right: name, broker host/port, client ID, explicit protocol (MQTT 5 or MQTT 3.1.1, no fallback), server trust (CA certificate file or OS trust store; broker identity always verified), client identity (PEM certificate/chain + private key, or PKCS#12/PFX bundle with identity alias selection), optional username in addition to mTLS, and saved subscription filters with QoS. Each file path shows an inline check result (type, chain length, expiry, key match, or an actionable error). Save validates required fields and duplicate filters; changes to the active profile apply after reconnect. The footer states the configuration location and that no messages, passwords, or keys are stored.
+- Secrets prompt: connecting with a password-protected PFX (or a username) shows a small password dialog once per application session; the secret is kept in memory only and an incorrect password is reported in the dialog.
+- Status strip: receive rate, processed count, ingress queue, history count/bytes/oldest, evictions, ingress loss, process memory against the 4 GB ceiling, display lag, and the update interval.
+
+The acceptance criterion remains that tree monitoring, stable inspection, and publishing remain usable during traffic bursts.
 
 ## 15. Technical contracts and state ownership
 

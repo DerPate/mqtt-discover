@@ -1,0 +1,184 @@
+# MQTT Explorer — Master Plan
+
+> **For agentic workers:** This document orchestrates five slice plans. Execute one slice plan at a time with superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. Before starting a slice, read this document, the spec, and the slice plan. After finishing a slice, update the status board and decision log here.
+
+**Goal:** Deliver the Kotlin/Compose Desktop MQTT Explorer described in the spec, slice by slice. Each slice ends in a usable, tested build.
+
+**Spec:** `mqtt-explorer-design-spec.md`. Layout reference: `mockup/layout-mockup.html` (agreed, spec §14).
+
+---
+
+## 1. Status board
+
+Update this table when a slice starts, finishes, or is blocked. "Done" means every task is checked off and the slice's exit gate passes.
+
+| Slice | Plan | Delivers | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| 1 | [slice-1-profiles-connection](2026-11-03-slice-1-profiles-connection.md) | Project skeleton, profiles dialog, mTLS (PEM + PFX), connection lifecycle, editable subscriptions | — | Not started |
+| 2 | [slice-2-topic-tree](2026-11-03-slice-2-topic-tree.md) | Ingress queue, state owner, topic index and counters, 250 ms UI bridge, virtualized tree, status strip | 1 | Not started |
+| 3 | [slice-3-inspect-publish](2026-11-03-slice-3-inspect-publish.md) | Bounded history, payload memory ledger, large-payload viewer, JSON formatting and search, publisher with MQTT 5 properties and retained clear | 2 | Not started |
+| 4 | [slice-4-hardening-release](2026-11-03-slice-4-hardening-release.md) | Latency/memory instrumentation, load harness, overload and isolation checks, logging, Linux/Windows distributables, release gates | 3 | Not started |
+| 5 | [slice-5-diff-export](2026-11-03-slice-5-diff-export.md) | Optional text diff and JSON Lines export | 3 (4 recommended) | Not started |
+
+First usable release = slices 1–3. Release candidate = slices 1–4. Slice 5 is optional (spec §2, §9).
+
+## 2. Iteration loop
+
+For each slice:
+
+1. **Start.** Set the slice to "In progress" here. Re-read the decision log; if a decision the slice depends on is still open, resolve it with the user first (column "Blocks").
+2. **Execute** the slice plan task by task (TDD, commit per task). Tasks inside a slice are ordered; do not reorder across Interfaces dependencies.
+3. **Review.** Run the whole-slice review (superpowers:requesting-code-review) against the spec sections listed in the slice's header.
+4. **Exit gate.** Run the slice's exit-gate checks (last task of each plan). Record evidence (command output, screenshots, numbers) in `docs/evidence/slice-N.md`.
+5. **Close.** Mark the slice "Done" here, move any newly found work into the next slice's plan or the backlog below, and add any decisions made to the decision log.
+6. **UI changes.** Any visible change that is not in `mockup/layout-mockup.html` or spec §14 is agreed with the user before implementation (update the mockup first, then the spec).
+
+If a task uncovers a spec contradiction or a library limitation, stop that task, add an entry to the decision log with "Open", and ask the user. Do not work around it silently.
+
+## 3. Architecture summary
+
+One Gradle project, one desktop process (spec §6, §16). Data flows one way:
+
+```
+HiveMQ callback ──► IngressQueue ──► StateOwner (single thread) ──► UiBridge tick (250 ms) ──► Compose UI
+                                        │                                   ▲
+                                        └── immutable MessageRecord ──► PayloadJobs (workers) ──┘ (generation/revision checked)
+Compose UI ──► commands (Connect, SetSubscriptions, Select…, SendPublish) ──► ConnectionManager / StateOwner / PublishService
+```
+
+Threading (agreed: coroutines and virtual threads are allowed in this project):
+
+| Context | Implementation |
+| --- | --- |
+| MQTT callback | HiveMQ client threads; only `IngressQueue.offer` |
+| State owner | One coroutine on a dedicated single thread (`newSingleThreadContext("state-owner")`); all `TopicIndex`, `HistoryStore`, `PayloadLedger` mutation happens here |
+| UI bridge tick | Runs on the state-owner context, so snapshots never race mutation |
+| Payload workers | `Dispatchers.Default.limitedParallelism(2)`, cancellable `Job`s |
+| Blocking I/O (profiles, certificates, export) | `Dispatchers.IO` |
+| UI | `Dispatchers.Main` (Swing EDT via `kotlinx-coroutines-swing`); collects `StateFlow<UiRevision>` |
+
+## 4. Shared contracts
+
+Every slice uses these names. A slice that needs to change one updates this section in the same commit.
+
+**Root package:** `app.mqttexplorer`
+
+| Package | Owns | First slice |
+| --- | --- | --- |
+| `app.mqttexplorer` | `Main.kt`, `AppGraph` (manual wiring, no DI framework) | 1 |
+| `.core` | `Generation`, `MqttVersion`, `Qos`, `ByteSource`, `Payload`, `UserProperty`, `PayloadFormat`, `PublishProperties`, `MessageRecord`, `SubscriptionSpec`, `TopicNames`, `RuntimeLimits` | 1 |
+| `.profiles` | `EnvironmentProfile`, `TrustConfig`, `IdentityReference`, `ProfilesDocument`, `ProfileStore`, `ConfigLocation` | 1 |
+| `.tls` | `TlsMaterialLoader`, `TlsMaterial`, `FileCheck`, `TlsError` | 1 |
+| `.mqtt` | `MqttConnection`, `HiveMq5Connection`, `HiveMq3Connection`, `ConnectionManager`, `ConnectionState`, `SubscriptionManager`, `SubscriptionState` | 1 |
+| `.runtime` | `IngressQueue`, `TopicIndex`, `TopicNode`, `StateOwner`, `UiBridge`, `UiRevision`, `RowSummary`, `HistoryStore`, `PayloadLedger` | 2, 3 |
+| `.payload` | `RowIndex`, `JsonStreamFormatter`, `PayloadSearch`, `PayloadJobs` | 3 |
+| `.publisher` | `PublisherDraft`, `DraftValidator`, `DraftFactory`, `PublishService`, `PublishOperation` | 3 |
+| `.diag` | `Metrics`, `LatencyRecorder`, `ProcessMemory`, `Logging` | 2, 4 |
+| `.ui` | `theme/`, `connection/`, `subscriptions/`, `profiles/`, `tree/`, `inspect/`, `publish/`, `status/` | 1–3 |
+| `.compare`, `.export` | Optional features | 5 |
+
+Core types (defined in slice 1, task 2; signatures are binding):
+
+```kotlin
+@JvmInline value class Generation(val value: Long)
+enum class MqttVersion { V5, V3_1_1 }
+enum class Qos(val code: Int) { AT_MOST_ONCE(0), AT_LEAST_ONCE(1), EXACTLY_ONCE(2) }
+interface ByteSource { val size: Int; fun byteAt(i: Int): Byte; fun copyRange(from: Int, to: Int): ByteArray }
+class Payload private constructor(private val bytes: ByteArray) : ByteSource {   // immutable; never exposes its array
+    val size: Int
+    fun copyBytes(): ByteArray
+    fun copyRange(from: Int, to: Int): ByteArray
+    fun byteAt(index: Int): Byte
+    companion object { fun takeOwnership(bytes: ByteArray): Payload; fun utf8(text: String): Payload; val EMPTY: Payload }
+}
+data class UserProperty(val name: String, val value: String)
+enum class PayloadFormat { UNSPECIFIED, UTF_8 }
+data class PublishProperties(
+    val contentType: String? = null,
+    val payloadFormat: PayloadFormat? = null,          // null = omitted
+    val messageExpirySeconds: Long? = null,            // null = no expiry; 0 = immediate
+    val responseTopic: String? = null,
+    val correlationData: Payload? = null,
+    val userProperties: List<UserProperty> = emptyList(),
+)
+data class MessageRecord(
+    val receiveId: Long, val generation: Generation, val topic: String,
+    val receivedAt: java.time.Instant, val receivedNanos: Long,
+    val payload: Payload?,                              // null = payload not retained (rejected)
+    val payloadSize: Int, val qos: Qos, val retain: Boolean,
+    val properties: PublishProperties?,                 // null on MQTT 3.1.1
+)
+data class SubscriptionSpec(val filter: String, val qos: Qos)
+data class RuntimeLimits(/* defaults in §5 */)
+```
+
+## 5. Pinned values
+
+Copied from the spec or decided here; `RuntimeLimits` holds the configurable ones with these defaults.
+
+| Value | Default | Source |
+| --- | --- | --- |
+| UI flush interval | 250 ms, configurable, max 1,000 ms | §6 |
+| Max payload accepted | 26,214,400 bytes (25 MiB) | §3 |
+| Payload edit limit | 1,000,000 bytes | §2, §5 |
+| Formatting budget | 16,000,000 bytes | §5 (agreed mockup) |
+| Viewer wrap | 100 characters per row, on UTF-8 code-point boundaries | §5 |
+| Shared payload storage budget | 512 MiB (536,870,912 bytes) | §6 |
+| Ingress queue budget | 128 MiB (134,217,728 bytes) and 200,000 envelopes | §6 (count decided here) |
+| History count cap | 100,000 records (global) | decided here, tunable in slice 4 |
+| Topology limit | 100,000 exact topics | decided here, tunable in slice 4 |
+| Tree preview | first 2,048 bytes decoded, 140 characters shown | decided here |
+| Max heap | `-Xmx2g` | §6 |
+| Process memory ceiling | 4,000,000,000 resident bytes | §6 |
+| Normal workload | 250 topics, 500 msg/s | §3 |
+| Burst workload | ≥ 2,000 callback deliveries/s, 20,000 retained topics | §3, §17 |
+| Interaction target | p95 < 100 ms, no stall > 250 ms | §17 |
+
+## 6. Decision log
+
+| # | Decision | Status | Blocks |
+| --- | --- | --- | --- |
+| D1 | Coroutines and virtual threads are allowed (non-production Kotlin code) | Agreed 2026-11-03 | — |
+| D2 | Internal brokers run HiveMQ; integration tests use the `hivemq/hivemq-ce` Testcontainers image | Agreed 2026-11-03 | — |
+| D3 | PEM parsing via BouncyCastle `bcpkix` (PKCS#8, PKCS#1, SEC1, encrypted PEM). Closes spec §10 PEM item | Agreed 2026-11-03 | — |
+| D4 | Large payloads view-only above 1 MB; pure-Compose viewer, no JavaFX/Swing text component | Agreed 2026-11-03 | — |
+| D5 | Layout and profile dialog per `mockup/layout-mockup.html` / spec §14 | Agreed 2026-11-03 | — |
+| D6 | UI theme: Compose Material 3 with a custom dark color scheme built from the mockup tokens; Inter + JetBrains Mono bundled as resources. (Alternative: JetBrains Jewel standalone.) | Proposed — confirm at slice 1 start | Slice 1 task 1 |
+| D7 | Clean start on every connect (MQTT 5 `cleanStart=true`, session expiry 0; MQTT 3.1.1 clean session); desired subscriptions are re-sent after each connect, session-present is ignored | Proposed — confirm at slice 1 start | Slice 1 task 6 |
+| D8 | Own reconnect loop (exponential backoff 1 s → 30 s, max 10 attempts, cancellable) instead of HiveMQ automatic reconnect | Proposed — confirm at slice 1 start | Slice 1 task 6 |
+| D9 | JSON: Jackson (`jackson-core` streaming for payloads, `jackson-module-kotlin` for profiles) | Proposed | Slice 1 task 3 |
+| D10 | Logging: JBoss Logging API + JBoss LogManager rotating file handler (global CLAUDE.md rule) | Proposed | Slice 4 task 6 |
+| D11 | Windows resident memory via JNA `Psapi.GetProcessMemoryInfo`; Linux via `/proc/self/status` VmRSS | Proposed | Slice 2 task 7 |
+| D12 | Release artifact: Compose `createDistributable` app image with bundled runtime per OS; installer formats stay open (spec §16) | Proposed | Slice 4 task 7 |
+| D13 | Payload Format Indicator "omitted vs 0": verify the HiveMQ client can send/receive both; if not, report to the user before changing the editor | Open — checked in slice 3 task 11 | Slice 3 task 12 |
+| O1 | Typical payload distribution and retained-burst duration/cardinality (spec §10) | Open — user input | Slice 4 exit gate |
+| O2 | Benchmark machines, supported Linux distributions and Windows versions | Open — user input | Slice 4 exit gate |
+| O3 | Final memory split and topology pruning behavior, from measurements | Open — decided in slice 4 | Slice 4 exit gate |
+
+## 7. Requirement traceability
+
+| Requirement (spec §13) | Slice / task |
+| --- | --- |
+| FR-01 profiles, one active connection | 1 / 3, 6, 8 |
+| FR-02 mTLS PEM or PFX, broker identity validation | 1 / 4, 5 |
+| FR-03 add/edit/remove filters and QoS | 1 / 7, 8 |
+| FR-04 expand/collapse, aggregate counters | 2 / 2, 6 |
+| FR-05 preview only from exact topic | 2 / 2, 5 |
+| FR-06 JSON/text inspection up to 25 MB | 3 / 3, 4, 5, 7 |
+| FR-07 bounded session-only history, visible eviction | 3 / 1, 2 |
+| FR-08 copy/edit/publish with QoS/retain | 3 / 8, 9, 10, 12 |
+| FR-09 MQTT 5 properties | 3 / 8, 10, 11, 12 |
+| FR-10 zero-byte publish, retained clear | 3 / 9, 10, 11 |
+| FR-11 compare | 5 / 1, 2 |
+| FR-12 export | 5 / 3, 4 |
+| NFR-01 message processing off the UI thread | 2 / 3, 4; 4 / 1 |
+| NFR-02 display update ≤ 1 s | 2 / 4; 4 / 1, 2 |
+| NFR-03 500/2,000 msg/s, zero ingress drops in envelope | 4 / 2, 3 |
+| NFR-04 process memory ≤ 4 GB | 4 / 5 |
+| NFR-05 Linux/Windows parity | 4 / 7, 8 |
+
+## 8. Backlog
+
+Work found during execution that belongs to no current task goes here with the slice it should land in.
+
+- (empty)
