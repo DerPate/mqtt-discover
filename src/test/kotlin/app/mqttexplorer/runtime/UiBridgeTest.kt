@@ -158,3 +158,20 @@ class UiBridgeTest {
         }
     }
 }
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class UiBridgeMemoryTest {
+    @Test
+    fun `memory is sampled at most once per second`() = runTest {
+        val limits = RuntimeLimits()
+        val d = StandardTestDispatcher(testScheduler)
+        val owner = StateOwner(limits, IngressQueue(limits), d).also { it.start(backgroundScope) }
+        var samples = 0L
+        val bridge = UiBridge(owner, limits, LatencyRecorder(), { testScheduler.currentTime * 1_000_000 }) { ++samples * 1_000_000 }
+        bridge.start(backgroundScope)
+        advanceTimeBy(2_001); runCurrent()
+        assertEquals(8, bridge.revisions.value.revision)
+        assertEquals(2L, samples)
+        assertEquals(2_000_000L, bridge.revisions.value.status.residentBytes)
+    }
+}

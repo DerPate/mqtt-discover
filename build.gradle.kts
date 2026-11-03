@@ -21,6 +21,7 @@ dependencies {
     implementation(libs.bcpkix)
     implementation(libs.jackson.kotlin)
     implementation(libs.jackson.core)
+    implementation(libs.jna.platform)
 
     testImplementation(kotlin("test-junit5"))
     testImplementation(platform(libs.junit.bom))

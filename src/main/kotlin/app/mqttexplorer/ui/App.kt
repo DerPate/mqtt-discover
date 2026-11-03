@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.background
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpSize
@@ -32,6 +33,7 @@ import app.mqttexplorer.ui.profiles.FileField
 import app.mqttexplorer.ui.profiles.PasswordPromptContent
 import app.mqttexplorer.ui.profiles.ProfilesDialogContent
 import app.mqttexplorer.ui.profiles.ProfilesDialogState
+import app.mqttexplorer.ui.status.StatusStrip
 import app.mqttexplorer.ui.subscriptions.SubscriptionStrip
 import app.mqttexplorer.ui.tree.SelectionState
 import app.mqttexplorer.ui.tree.TreePane
@@ -61,9 +63,13 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
             value = System.nanoTime()
         }
     }
+    var flushed by remember { mutableStateOf(false) }
     LaunchedEffect(revision.revision) {
         withFrameNanos { }
         graph.uiBridge.reportDisplayed(revision.revision, System.nanoTime())
+        flushed = true
+        withFrameNanos { }
+        flushed = false
     }
     var notice by remember { mutableStateOf<String?>(null) }
     var editingProfiles by remember { mutableStateOf(false) }
@@ -162,7 +168,15 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                     )
                 }
             },
-            status = { notice?.let { Text(it, color = Tokens.muted, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont, modifier = Modifier.padding(horizontal = 10.dp)) } },
+            status = {
+                StatusStrip(revision.status, graph.limits.flushIntervalMs, flushed)
+                notice?.let {
+                    Text(
+                        it, color = Tokens.text, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont,
+                        modifier = Modifier.align(Alignment.CenterEnd).background(Tokens.panel).padding(horizontal = 12.dp),
+                    )
+                }
+            },
             initialTreeFraction = treeFraction,
             onTreeFractionChange = onTreeFractionChange,
         )

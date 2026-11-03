@@ -3,6 +3,7 @@ package app.mqttexplorer.runtime
 import app.mqttexplorer.core.RuntimeLimits
 import app.mqttexplorer.diag.LatencyRecorder
 import app.mqttexplorer.diag.LatencyStage
+import app.mqttexplorer.diag.ProcessMemory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,7 @@ class UiBridge(
     private val limits: RuntimeLimits,
     private val latency: LatencyRecorder,
     private val clock: () -> Long = System::nanoTime,
+    private val memory: () -> Long? = ProcessMemory::residentBytes,
 ) {
     private lateinit var scope: CoroutineScope
     private val _revisions = MutableStateFlow(UiRevision.EMPTY)
@@ -30,6 +32,8 @@ class UiBridge(
     private var revision = 0L
     private var lastProcessed = 0L
     private var rate = 0.0
+    private var memorySampledAt: Long? = null
+    private var residentBytes: Long? = null
 
     private class Handoff(val handoffNanos: Long, val oldestReceiveNanos: Long?)
 
@@ -78,6 +82,11 @@ class UiBridge(
         handoffs[revision] = Handoff(handoff, window?.oldestReceiveNanos)
         handoffs.keys.removeIf { it < revision - KEPT_HANDOFFS }
 
+        val sampledAt = memorySampledAt
+        if (sampledAt == null || handoff - sampledAt >= MEMORY_SAMPLE_NANOS) {
+            residentBytes = memory()
+            memorySampledAt = handoff
+        }
         val ingress = owner.ingressSnapshot()
         val status = StatusCounters(
             receivedPerSecond = rate,
@@ -87,6 +96,7 @@ class UiBridge(
             ingressLoss = ingress.droppedCount,
             payloadsRejected = ingress.payloadsRejected,
             untrackedDeliveries = index.untrackedDeliveries,
+            residentBytes = residentBytes,
             displayLagMs = displayLagMs,
         )
         return UiRevision(
@@ -112,6 +122,7 @@ class UiBridge(
 
     companion object {
         private const val KEPT_HANDOFFS = 16
+        private const val MEMORY_SAMPLE_NANOS = 1_000_000_000L
 
         /** Case-insensitive, with digit runs compared as numbers ("truck-2" before "truck-10"); exact string breaks ties. */
         val SEGMENT_ORDER: Comparator<TopicNode> = Comparator { a, b -> compareSegments(a.segment, b.segment) }

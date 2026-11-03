@@ -8,6 +8,7 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,7 +38,7 @@ fun AppWindowContent(
     subscriptions: @Composable () -> Unit,
     left: @Composable () -> Unit,
     right: @Composable () -> Unit,
-    status: @Composable () -> Unit,
+    status: @Composable BoxScope.() -> Unit,
     initialTreeFraction: Float = 0.56f,
     onTreeFractionChange: (Float) -> Unit = {},
 ) {
