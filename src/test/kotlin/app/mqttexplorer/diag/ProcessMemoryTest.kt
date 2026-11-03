@@ -2,8 +2,10 @@ package app.mqttexplorer.diag
 
 import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.math.abs
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ProcessMemoryTest {
@@ -15,8 +17,12 @@ class ProcessMemoryTest {
     }
 
     @Test
-    fun `parses VmRSS in kB`() {
-        assertEquals(662_600L * 1024, ProcessMemory.parseVmRss(listOf("Name:\tjava", "VmRSS:\t  662600 kB", "VmSwap:\t0 kB")))
-        assertEquals(null, ProcessMemory.parseVmRss(listOf("Name:\tjava")))
+    @EnabledOnOs(OS.LINUX)
+    fun `resident bytes match proc VmRSS on Linux`() {
+        val r = ProcessMemory.residentBytes()!!
+        val vmRss = Files.readAllLines(Path.of("/proc/self/status")).first { it.startsWith("VmRSS:") }
+            .removePrefix("VmRSS:").trim().substringBefore(' ').toLong() * 1024
+        assertTrue(abs(r - vmRss) <= vmRss / 10, "oshi=$r vmRss=$vmRss")
     }
+
 }
