@@ -1,0 +1,181 @@
+package app.mqttexplorer.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindow
+import androidx.compose.ui.window.rememberDialogState
+import app.mqttexplorer.AppGraph
+import app.mqttexplorer.mqtt.ConnectionState
+import app.mqttexplorer.mqtt.SecretKind
+import app.mqttexplorer.profiles.EnvironmentProfile
+import app.mqttexplorer.profiles.ProfileLoadResult
+import app.mqttexplorer.profiles.ProfilesDocument
+import app.mqttexplorer.ui.connection.ConnectionBar
+import app.mqttexplorer.ui.profiles.ConfigErrorBanner
+import app.mqttexplorer.ui.profiles.FileField
+import app.mqttexplorer.ui.profiles.PasswordPromptContent
+import app.mqttexplorer.ui.profiles.ProfilesDialogContent
+import app.mqttexplorer.ui.profiles.ProfilesDialogState
+import app.mqttexplorer.ui.subscriptions.SubscriptionStrip
+import app.mqttexplorer.ui.theme.Tokens
+import kotlinx.coroutines.delay
+import java.awt.FileDialog
+import java.awt.Frame
+import java.io.IOException
+import java.nio.file.Path
+
+/** Holds the profiles document and whether it may be written back (never over a file that failed to load). */
+class AppDocument(initial: ProfileLoadResult) {
+    var loadResult by mutableStateOf(initial)
+    var doc by mutableStateOf((initial as? ProfileLoadResult.Loaded)?.doc ?: ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null))
+    val writable: Boolean get() = loadResult !is ProfileLoadResult.Malformed
+}
+
+@Composable
+fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFractionChange: (Float) -> Unit) {
+    val state by graph.connections.state.collectAsState()
+    val subs by graph.subscriptions.subscriptions.collectAsState()
+    var notice by remember { mutableStateOf<String?>(null) }
+    var editingProfiles by remember { mutableStateOf(false) }
+    val doc = document.doc
+    val active = doc.profiles.firstOrNull { it.id == doc.lastActiveProfileId } ?: doc.profiles.firstOrNull()
+
+    LaunchedEffect(active?.id) { graph.subscriptions.load(active?.subscriptions.orEmpty()) }
+    LaunchedEffect(notice) {
+        if (notice != null) {
+            delay(6_000)
+            notice = null
+        }
+    }
+
+    fun select(p: EnvironmentProfile) {
+        if (p.id == active?.id) return
+        if (state !is ConnectionState.Disconnected && state !is ConnectionState.Error) graph.connections.switchTo(p)
+        document.doc = doc.copy(lastActiveProfileId = p.id)
+    }
+
+    fun save(profiles: List<EnvironmentProfile>) {
+        val activeId = active?.id?.takeIf { id -> profiles.any { it.id == id } } ?: profiles.firstOrNull()?.id
+        val next = doc.copy(profiles = profiles, lastActiveProfileId = activeId)
+        try {
+            if (!document.writable) {
+                graph.profileStore.quarantineBrokenFile()
+                document.loadResult = ProfileLoadResult.NotFound
+            }
+            graph.profileStore.save(next)
+        } catch (e: IOException) {
+            notice = "Profiles could not be saved: ${e.message}"
+            return
+        }
+        document.doc = next
+        editingProfiles = false
+        val edited = profiles.firstOrNull { it.id == active?.id }
+        notice = if (active != null && edited != active && state !is ConnectionState.Disconnected) {
+            "Profiles saved. Changes to ${edited?.name ?: active.name} apply after you reconnect."
+        } else {
+            "Profiles saved."
+        }
+        if (edited != null && state is ConnectionState.Disconnected) graph.subscriptions.load(edited.subscriptions)
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        (document.loadResult as? ProfileLoadResult.Malformed)?.let { bad ->
+            ConfigErrorBanner(bad.message) {
+                try {
+                    graph.profileStore.quarantineBrokenFile()
+                    document.loadResult = ProfileLoadResult.NotFound
+                    document.doc = ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null)
+                } catch (e: IOException) {
+                    notice = "The file could not be moved: ${e.message}"
+                }
+            }
+        }
+        AppWindowContent(
+            topBar = {
+                ConnectionBar(
+                    profiles = doc.profiles,
+                    active = active,
+                    state = state,
+                    onSelectProfile = ::select,
+                    onConnect = { active?.let(graph.connections::connect) },
+                    onDisconnect = graph.connections::disconnect,
+                    onEditProfiles = { editingProfiles = true },
+                )
+            },
+            subscriptions = { SubscriptionStrip(subs, graph.subscriptions::add, graph.subscriptions::remove) },
+            left = {},
+            right = {
+                Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.TopStart) {
+                    Text(
+                        if (state is ConnectionState.Connected) "Select a topic in the tree to inspect its latest message." else "Connect to an environment to start receiving messages.",
+                        color = Tokens.muted, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont,
+                    )
+                }
+            },
+            status = { notice?.let { Text(it, color = Tokens.muted, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont, modifier = Modifier.padding(horizontal = 10.dp)) } },
+            initialTreeFraction = treeFraction,
+            onTreeFractionChange = onTreeFractionChange,
+        )
+    }
+
+    if (editingProfiles) {
+        DialogWindow(
+            onCloseRequest = { editingProfiles = false },
+            title = "Environment profiles",
+            state = rememberDialogState(size = DpSize(900.dp, 760.dp)),
+        ) {
+            val dialogState = remember { ProfilesDialogState(doc.profiles, active?.id, graph.tlsLoader) }
+            ProfilesDialogContent(dialogState, graph.profileStore.file, ::pickFile, onCancel = { editingProfiles = false }, onSave = ::save)
+        }
+    }
+
+    (state as? ConnectionState.SecretRequired)?.let { prompt ->
+        val profile = doc.profiles.firstOrNull { it.id == prompt.profileId }
+        DialogWindow(
+            onCloseRequest = graph.connections::cancelSecretPrompt,
+            title = "Password",
+            state = rememberDialogState(size = DpSize(440.dp, 240.dp)),
+            resizable = false,
+        ) {
+            PasswordPromptContent(
+                fileName = prompt.file?.fileName?.toString() ?: profile?.username.orEmpty(),
+                profileName = profile?.name.orEmpty(),
+                error = prompt.error,
+                onSubmit = { graph.connections.provideSecret(prompt.profileId, prompt.kind, it) },
+                onCancel = graph.connections::cancelSecretPrompt,
+                emptyMessage = when (prompt.kind) {
+                    SecretKind.BUNDLE_PASSWORD -> "Enter the bundle password."
+                    SecretKind.KEY_PASSWORD -> "Enter the key password."
+                    SecretKind.USERNAME_PASSWORD -> "Enter the password."
+                },
+            )
+        }
+    }
+}
+
+private fun pickFile(field: FileField): Path? {
+    val title = when (field) {
+        FileField.CA -> "Choose the CA certificate"
+        FileField.CERT -> "Choose the client certificate"
+        FileField.KEY -> "Choose the private key"
+        FileField.PFX -> "Choose the PKCS#12 / PFX bundle"
+    }
+    val dialog = FileDialog(null as Frame?, title, FileDialog.LOAD).apply { isVisible = true }
+    val dir = dialog.directory ?: return null
+    val file = dialog.file ?: return null
+    return Path.of(dir, file)
+}

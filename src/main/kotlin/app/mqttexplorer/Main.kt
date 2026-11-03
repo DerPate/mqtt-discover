@@ -1,28 +1,44 @@
 package app.mqttexplorer
 
-import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import app.mqttexplorer.ui.AppWindowContent
+import app.mqttexplorer.profiles.WindowSettings
+import app.mqttexplorer.ui.App
+import app.mqttexplorer.ui.AppDocument
 import app.mqttexplorer.ui.theme.AppTheme
+import java.io.IOException
 
-fun main() = application {
-    Window(
-        onCloseRequest = ::exitApplication,
-        title = "MQTT Explorer",
-        state = rememberWindowState(size = DpSize(1600.dp, 900.dp)),
-    ) {
-        AppTheme {
-            AppWindowContent(
-                topBar = { Text("MQTT Explorer") },
-                subscriptions = {},
-                left = {},
-                right = {},
-                status = {},
-            )
+fun main() {
+    val graph = AppGraph()
+    val document = AppDocument(graph.profileStore.load())
+    application {
+        val saved = document.doc.window
+        val windowState = rememberWindowState(size = saved?.let { DpSize(it.width.dp, it.height.dp) } ?: DpSize(1600.dp, 900.dp))
+        var treeFraction by remember { mutableFloatStateOf(saved?.treeWidthFraction ?: 0.56f) }
+        Window(
+            onCloseRequest = {
+                if (document.writable) {
+                    val window = WindowSettings(windowState.size.width.value.toInt(), windowState.size.height.value.toInt(), treeFraction)
+                    try {
+                        graph.profileStore.save(document.doc.copy(window = window))
+                    } catch (_: IOException) {
+                        // Window size is a convenience; failing to store it must not block closing the app.
+                    }
+                }
+                graph.shutdown()
+                exitApplication()
+            },
+            title = "MQTT Explorer",
+            state = windowState,
+        ) {
+            AppTheme { App(graph, document, treeFraction) { treeFraction = it } }
         }
     }
 }

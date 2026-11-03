@@ -1,0 +1,88 @@
+package app.mqttexplorer.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import app.mqttexplorer.ui.theme.Tokens
+
+private val corner = RoundedCornerShape(4.dp)
+
+@Composable
+fun ToolButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true) {
+    val bg = when {
+        !enabled -> Tokens.panel
+        primary -> Tokens.accent
+        else -> Tokens.hover
+    }
+    Box(
+        modifier
+            .background(bg, corner)
+            .border(1.dp, if (primary) Tokens.accent else Tokens.line, corner)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    ) {
+        Text(text, color = if (enabled) Tokens.text else Tokens.faint, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
+    }
+}
+
+@Composable
+fun TextInput(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    mono: Boolean = false,
+    password: Boolean = false,
+    tag: String? = null,
+    onSubmit: (() -> Unit)? = null,
+) {
+    val style = TextStyle(
+        color = Tokens.text,
+        fontSize = if (mono) Tokens.monoSize else Tokens.uiSize,
+        fontFamily = if (mono) Tokens.monoFont else Tokens.uiFont,
+    )
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        textStyle = style,
+        cursorBrush = SolidColor(Tokens.text),
+        visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
+        keyboardOptions = KeyboardOptions(imeAction = if (onSubmit != null) ImeAction.Done else ImeAction.Default),
+        keyboardActions = KeyboardActions(onDone = { onSubmit?.invoke() }),
+        modifier = modifier
+            .let { if (tag != null) it.testTag(tag) else it }
+            .background(Tokens.bg, corner)
+            .border(1.dp, Tokens.line, corner)
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        decorationBox = { inner ->
+            Box {
+                if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, style = style.copy(color = Tokens.faint))
+                inner()
+            }
+        },
+    )
+}
+
+@Composable
+fun Hint(text: String, color: Color = Tokens.faint) {
+    Text(text, color = color, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont)
+}

@@ -37,4 +37,5 @@ object Tokens {
     )
     val uiSize = 13.sp
     val monoSize = 12.sp
+    val hintSize = 11.5.sp
 }

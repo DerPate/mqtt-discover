@@ -1,0 +1,65 @@
+package app.mqttexplorer.ui.profiles
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.runComposeUiTest
+import app.mqttexplorer.profiles.sampleProfile
+import app.mqttexplorer.tls.TlsMaterialLoader
+import app.mqttexplorer.ui.theme.AppTheme
+import kotlin.io.path.Path
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalTestApi::class)
+class ProfilesDialogUiTest {
+    @Test
+    fun `password prompt shows wrong-password error and stays open`() = runComposeUiTest {
+        var cancelled = false
+        var submitted: String? = null
+        setContent {
+            AppTheme {
+                PasswordPromptContent(
+                    fileName = "prod-eu-client.pfx",
+                    profileName = "prod-eu",
+                    error = "Wrong password. The bundle could not be opened.",
+                    onSubmit = { submitted = String(it) },
+                    onCancel = { cancelled = true },
+                )
+            }
+        }
+        onNodeWithText("Password for prod-eu-client.pfx").assertIsDisplayed()
+        onNodeWithText("Needed to connect to prod-eu. It is kept in memory until the app closes and is never saved.").assertIsDisplayed()
+        onNodeWithText("Wrong password. The bundle could not be opened.").assertIsDisplayed()
+        onNodeWithText("Unlock and connect").performClick()
+        onNodeWithText("Enter the bundle password.").assertIsDisplayed()
+        assertEquals(null, submitted)
+        onNodeWithTag("password").performTextInput("s3cret")
+        onNodeWithText("Unlock and connect").performClick()
+        assertEquals("s3cret", submitted)
+        onNodeWithText("Cancel").performClick()
+        assertTrue(cancelled)
+    }
+
+    @Test
+    fun `profile dialog shows the agreed sections, hints and footer`() = runComposeUiTest {
+        val state = ProfilesDialogState(listOf(sampleProfile()), "1", TlsMaterialLoader())
+        setContent {
+            AppTheme { ProfilesDialogContent(state, configFile = Path("/home/u/.config/mqtt-explorer/profiles.json"), onPickFile = { null }, onCancel = {}, onSave = {}) }
+        }
+        listOf(
+            "Connection", "Server trust", "Client certificate (mTLS)", "Subscriptions",
+            "Used as chosen; the connection never falls back to another version.",
+            "The broker's certificate and host name are always verified.",
+            "Only file paths are saved. Keys and passwords stay in their files and are asked for each session.",
+            "Subscribed automatically after each connect.",
+            "Saved to /home/u/.config/mqtt-explorer/profiles.json. No messages, passwords, or keys are stored.",
+        ).forEach { onNodeWithText(it).assertExists() }
+        onNodeWithText("Delete").performClick()
+        onNodeWithText("This is the active profile. Switch to another profile before deleting it.").assertExists()
+    }
+}

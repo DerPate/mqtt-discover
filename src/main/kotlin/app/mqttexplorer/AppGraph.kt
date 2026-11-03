@@ -1,0 +1,33 @@
+package app.mqttexplorer
+
+import app.mqttexplorer.core.RuntimeLimits
+import app.mqttexplorer.mqtt.ConnectionManager
+import app.mqttexplorer.mqtt.HiveMqConnectionFactory
+import app.mqttexplorer.mqtt.SessionSecrets
+import app.mqttexplorer.mqtt.SubscriptionManager
+import app.mqttexplorer.profiles.ConfigLocation
+import app.mqttexplorer.profiles.ProfileStore
+import app.mqttexplorer.tls.TlsMaterialLoader
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
+import java.nio.file.Path
+
+/** Composition root. Slices 2 and 3 add their components here. */
+class AppGraph(val limits: RuntimeLimits = RuntimeLimits(), configFile: Path = ConfigLocation.profilesFile()) {
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val profileStore = ProfileStore(configFile)
+    val tlsLoader = TlsMaterialLoader()
+    val secrets = SessionSecrets()
+    val connections = ConnectionManager(HiveMqConnectionFactory(), tlsLoader, secrets, appScope)
+    val subscriptions = SubscriptionManager(connections, appScope)
+
+    fun shutdown() {
+        runBlocking { withTimeoutOrNull(2_000) { connections.activeConnection?.disconnect() } }
+        secrets.clearAll()
+        appScope.cancel()
+    }
+}
