@@ -1,0 +1,234 @@
+package app.mqttexplorer.mqtt
+
+import app.mqttexplorer.core.Generation
+import app.mqttexplorer.core.MessageRecord
+import app.mqttexplorer.profiles.EnvironmentProfile
+import app.mqttexplorer.profiles.IdentityReference
+import app.mqttexplorer.profiles.TrustConfig
+import app.mqttexplorer.profiles.sampleProfile
+import app.mqttexplorer.testing.FakeBroker
+import app.mqttexplorer.testing.KeyFormat
+import app.mqttexplorer.testing.TestPki
+import app.mqttexplorer.tls.TlsMaterialLoader
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ConnectionManagerTest {
+    @TempDir
+    lateinit var dir: Path
+    private val pki by lazy { TestPki(dir) }
+    private val broker = FakeBroker()
+
+    private fun pemProfile(id: String = "1", name: String = "prod-eu"): EnvironmentProfile {
+        val f = pki.writePem(pki.clientCert("explorer"), KeyFormat.PKCS8)
+        return sampleProfile(id = id, name = name, identity = IdentityReference.PemFiles(f.cert, f.key)).copy(trust = TrustConfig.CaFile(pki.caPem))
+    }
+
+    private fun TestScope.manager(): ConnectionManager {
+        val d = StandardTestDispatcher(testScheduler)
+        return ConnectionManager(broker, TlsMaterialLoader(), SessionSecrets(), this, BackoffPolicy(), ioDispatcher = d)
+    }
+
+    private fun TestScope.states(m: ConnectionManager): List<ConnectionState> {
+        val out = CopyOnWriteArrayList<ConnectionState>()
+        backgroundScope.launch(StandardTestDispatcher(testScheduler)) { m.state.collect { out += it } }
+        return out
+    }
+
+    @Test
+    fun `connect emits Connecting then Connected`() = runTest {
+        val m = manager()
+        val seen = states(m)
+        runCurrent()
+        m.connect(pemProfile())
+        advanceUntilIdle()
+        runCurrent() // the collector lives in backgroundScope, which advanceUntilIdle does not drive
+        assertIs<ConnectionState.Disconnected>(seen[0])
+        assertEquals(ConnectionState.Connecting("1"), seen[1])
+        assertIs<ConnectionState.Connected>(seen.last())
+        assertEquals(broker.last, m.activeConnection)
+    }
+
+    @Test
+    fun `PFX without a cached password asks for it, wrong password asks again with the error`() = runTest {
+        val pw = "s3cret".toCharArray()
+        val bundle = pki.writePkcs12("explorer" to pki.clientCert("explorer"), password = pw)
+        val p = sampleProfile(identity = IdentityReference.Pkcs12(bundle, "explorer")).copy(trust = TrustConfig.CaFile(pki.caPem))
+        val m = manager()
+        m.connect(p)
+        advanceUntilIdle()
+        assertEquals(ConnectionState.SecretRequired("1", SecretKind.BUNDLE_PASSWORD, bundle, null), m.state.value)
+        m.provideSecret("1", SecretKind.BUNDLE_PASSWORD, "wrong".toCharArray())
+        advanceUntilIdle()
+        assertEquals(ConnectionState.SecretRequired("1", SecretKind.BUNDLE_PASSWORD, bundle, "Wrong password. The bundle could not be opened."), m.state.value)
+        m.provideSecret("1", SecretKind.BUNDLE_PASSWORD, "s3cret".toCharArray())
+        advanceUntilIdle()
+        assertIs<ConnectionState.Connected>(m.state.value)
+        m.disconnect()
+        advanceUntilIdle()
+        m.connect(p)
+        advanceUntilIdle()
+        assertIs<ConnectionState.Connected>(m.state.value, "password is cached for the session")
+    }
+
+    @Test
+    fun `cancelling the password prompt returns to Disconnected`() = runTest {
+        val bundle = pki.writePkcs12("explorer" to pki.clientCert("explorer"), password = "pw".toCharArray())
+        val m = manager()
+        m.connect(sampleProfile(identity = IdentityReference.Pkcs12(bundle, null)))
+        advanceUntilIdle()
+        m.cancelSecretPrompt()
+        assertEquals(ConnectionState.Disconnected, m.state.value)
+    }
+
+    @Test
+    fun `username password is requested and passed to the connection`() = runTest {
+        val m = manager()
+        m.connect(pemProfile().copy(username = "svc"))
+        advanceUntilIdle()
+        assertEquals(ConnectionState.SecretRequired("1", SecretKind.USERNAME_PASSWORD, null, null), m.state.value)
+        m.provideSecret("1", SecretKind.USERNAME_PASSWORD, "pw".toCharArray())
+        advanceUntilIdle()
+        assertIs<ConnectionState.Connected>(m.state.value)
+        assertEquals("pw", String(broker.receivedPassword!!))
+    }
+
+    @Test
+    fun `lost connection reconnects with backoff 1s 2s 4s and gives up after 10 attempts`() = runTest {
+        val m = manager()
+        m.connect(pemProfile())
+        advanceUntilIdle()
+        repeat(10) { broker.connectResults.addLast(ConnectResult.Failed(ConnectError.Unreachable("h", 1))) }
+        broker.last.loseConnection()
+        runCurrent()
+        assertEquals(ConnectionState.Reconnecting("1", 1, 1_000), m.state.value)
+        advanceTimeBy(1_001); runCurrent()
+        assertEquals(ConnectionState.Reconnecting("1", 2, 2_000), m.state.value)
+        advanceTimeBy(2_001); runCurrent()
+        assertEquals(ConnectionState.Reconnecting("1", 3, 4_000), m.state.value)
+        advanceUntilIdle()
+        assertEquals(ConnectionState.Error("1", ConnectError.Unreachable("h", 1)), m.state.value)
+        assertEquals(1 + 10, broker.connections.size)
+    }
+
+    @Test
+    fun `reconnect to the same profile keeps the generation`() = runTest {
+        val m = manager()
+        m.connect(pemProfile())
+        advanceUntilIdle()
+        val gen = m.generation.value
+        broker.last.loseConnection()
+        advanceUntilIdle()
+        assertIs<ConnectionState.Connected>(m.state.value)
+        assertEquals(gen, m.generation.value)
+        assertEquals(broker.last, m.activeConnection)
+    }
+
+    @Test
+    fun `user disconnect cancels pending reconnect`() = runTest {
+        val m = manager()
+        m.connect(pemProfile())
+        advanceUntilIdle()
+        broker.last.loseConnection()
+        runCurrent()
+        assertIs<ConnectionState.Reconnecting>(m.state.value)
+        m.disconnect()
+        advanceUntilIdle()
+        assertEquals(ConnectionState.Disconnected, m.state.value)
+        assertEquals(1, broker.connections.size)
+    }
+
+    @Test
+    fun `switch increments generation, emits workspace reset and closes the old connection`() = runTest {
+        val m = manager()
+        val resets = mutableListOf<Generation>()
+        backgroundScope.launch(StandardTestDispatcher(testScheduler)) { m.workspaceResets.collect { resets += it } }
+        m.connect(pemProfile())
+        advanceUntilIdle()
+        val old = broker.last
+        val before = m.generation.value
+        m.switchTo(pemProfile(id = "2", name = "staging"))
+        advanceUntilIdle()
+        assertEquals(before.next(), m.generation.value)
+        assertEquals(listOf(before.next()), resets)
+        assertTrue(old.disconnected)
+        assertEquals(ConnectionState.Connected("2", broker.last.version, (m.state.value as ConnectionState.Connected).capabilities), m.state.value)
+        assertEquals(before.next(), broker.last.generation)
+    }
+
+    @Test
+    fun `late connect result after switch is closed and ignored`() = runTest {
+        val m = manager()
+        val gate = CompletableDeferred<Unit>()
+        broker.connectGate = gate
+        m.connect(pemProfile())
+        advanceUntilIdle()
+        val slow = broker.last
+        broker.connectGate = null
+        m.switchTo(pemProfile(id = "2", name = "staging"))
+        advanceUntilIdle()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(slow.disconnected)
+        assertEquals("2", (m.state.value as ConnectionState.Connected).profileId)
+        assertEquals(broker.last, m.activeConnection)
+    }
+
+    @Test
+    fun `messages from an old generation are dropped`() = runTest {
+        val m = manager()
+        val got = CopyOnWriteArrayList<MessageRecord>()
+        m.addMessageSink { got += it }
+        m.connect(pemProfile())
+        advanceUntilIdle()
+        val old = broker.last
+        old.emit("a")
+        m.switchTo(pemProfile(id = "2", name = "staging"))
+        advanceUntilIdle()
+        old.emit("late")
+        broker.last.emit("b")
+        assertEquals(listOf("a", "b"), got.map { it.topic })
+        assertEquals(1, m.droppedLateMessages)
+    }
+
+    @Test
+    fun `unreachable broker ends in Error, not Connecting`() = runTest {
+        val m = manager()
+        broker.connectResults.addLast(ConnectResult.Failed(ConnectError.Unreachable("mqtt.prod-eu.internal", 8883)))
+        m.connect(pemProfile())
+        advanceUntilIdle()
+        assertEquals(ConnectionState.Error("1", ConnectError.Unreachable("mqtt.prod-eu.internal", 8883)), m.state.value)
+        assertEquals(null, m.activeConnection)
+    }
+
+    @Test
+    fun `missing certificate file ends in a TLS error`() = runTest {
+        val m = manager()
+        val missing = dir.resolve("gone.pem")
+        m.connect(sampleProfile(identity = IdentityReference.PemFiles(missing, missing)))
+        advanceUntilIdle()
+        val err = assertIs<ConnectionState.Error>(m.state.value).error
+        assertIs<ConnectError.Tls>(err)
+    }
+
+    @Test
+    fun `backoff doubles and caps`() {
+        val b = BackoffPolicy()
+        assertEquals(listOf(1_000L, 2_000, 4_000, 8_000, 16_000, 30_000, 30_000), (1..7).map(b::delayFor))
+    }
+}

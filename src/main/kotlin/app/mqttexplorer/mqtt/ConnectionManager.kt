@@ -1,0 +1,224 @@
+package app.mqttexplorer.mqtt
+
+import app.mqttexplorer.core.Generation
+import app.mqttexplorer.core.MessageRecord
+import app.mqttexplorer.profiles.EnvironmentProfile
+import app.mqttexplorer.profiles.IdentityReference
+import app.mqttexplorer.tls.TlsError
+import app.mqttexplorer.tls.TlsException
+import app.mqttexplorer.tls.TlsMaterial
+import app.mqttexplorer.tls.TlsMaterialLoader
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * Owns the single active broker connection. Every state transition runs as an operation serialized by [lock];
+ * network waits happen outside the lock in a session job whose result is posted back and discarded when a newer
+ * session (disconnect, switch, reconnect) has started in the meantime.
+ */
+class ConnectionManager(
+    private val factory: MqttConnectionFactory,
+    private val tls: TlsMaterialLoader,
+    private val secrets: SessionSecrets,
+    private val scope: CoroutineScope,
+    private val backoff: BackoffPolicy = BackoffPolicy(),
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) {
+    private val _state = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
+    val state: StateFlow<ConnectionState> = _state.asStateFlow()
+
+    private val _generation = MutableStateFlow(Generation(1))
+    val generation: StateFlow<Generation> = _generation.asStateFlow()
+
+    private val _workspaceResets = MutableSharedFlow<Generation>(extraBufferCapacity = 16)
+    val workspaceResets: SharedFlow<Generation> = _workspaceResets.asSharedFlow()
+
+    @Volatile
+    var activeConnection: MqttConnection? = null
+        private set
+
+    private val dropped = AtomicLong()
+    val droppedLateMessages: Long get() = dropped.get()
+
+    private val sinks = CopyOnWriteArrayList<(MessageRecord) -> Unit>()
+    private val lock = Mutex()
+
+    // Guarded by lock.
+    private var profile: EnvironmentProfile? = null
+    private var sessionId = 0L
+    private var sessionJob: Job? = null
+    private var established: Established? = null
+
+    private class Established(val material: TlsMaterial, val username: String?, val password: CharArray?)
+
+    fun addMessageSink(sink: (MessageRecord) -> Unit) {
+        sinks += sink
+    }
+
+    fun connect(profile: EnvironmentProfile) = op {
+        val previous = this.profile
+        start(profile, newGeneration = previous != null && previous.id != profile.id)
+    }
+
+    fun switchTo(profile: EnvironmentProfile) = op { start(profile, newGeneration = true) }
+
+    fun disconnect() = op {
+        _state.value = ConnectionState.Disconnecting
+        endSession()
+        _state.value = ConnectionState.Disconnected
+    }
+
+    fun provideSecret(profileId: String, kind: SecretKind, value: CharArray) = op {
+        val p = profile
+        val s = _state.value
+        if (p == null || p.id != profileId || s !is ConnectionState.SecretRequired || s.kind != kind) return@op
+        secrets.put(profileId, kind, value)
+        start(p, newGeneration = false)
+    }
+
+    fun cancelSecretPrompt() = op {
+        if (_state.value !is ConnectionState.SecretRequired) return@op
+        endSession()
+        _state.value = ConnectionState.Disconnected
+    }
+
+    // UNDISPATCHED keeps lock acquisition in call order; Mutex is fair, so operations apply FIFO.
+    private fun op(block: suspend () -> Unit) {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { lock.withLock { block() } }
+    }
+
+    private fun start(p: EnvironmentProfile, newGeneration: Boolean) {
+        endSession()
+        if (newGeneration) {
+            val next = _generation.value.next()
+            _generation.value = next
+            _workspaceResets.tryEmit(next)
+        }
+        profile = p
+        established = null
+        _state.value = ConnectionState.Connecting(p.id)
+        val sid = sessionId
+        val gen = _generation.value
+        sessionJob = scope.launch { establishAndConnect(sid, p, gen) }
+    }
+
+    private fun endSession() {
+        sessionId++
+        sessionJob?.cancel()
+        sessionJob = null
+        activeConnection?.let(::closeQuietly)
+        activeConnection = null
+    }
+
+    private fun closeQuietly(c: MqttConnection) {
+        scope.launch { runCatching { c.disconnect() } }
+    }
+
+    private suspend fun establishAndConnect(sid: Long, p: EnvironmentProfile, gen: Generation) {
+        val secretKind = if (p.identity is IdentityReference.Pkcs12) SecretKind.BUNDLE_PASSWORD else SecretKind.KEY_PASSWORD
+        val material = try {
+            withContext(ioDispatcher) { tls.load(p.trust, p.identity, secrets.get(p.id, secretKind)) }
+        } catch (e: TlsException) {
+            val next = when (val err = e.error) {
+                is TlsError.PasswordRequired -> ConnectionState.SecretRequired(p.id, secretKind, err.path, null)
+                is TlsError.WrongPassword -> {
+                    secrets.remove(p.id, secretKind)
+                    ConnectionState.SecretRequired(p.id, secretKind, err.path, err.message)
+                }
+                else -> ConnectionState.Error(p.id, ConnectError.Tls(err))
+            }
+            post(sid) { _state.value = next }
+            return
+        }
+        val password = p.username?.let {
+            secrets.get(p.id, SecretKind.USERNAME_PASSWORD) ?: run {
+                post(sid) { _state.value = ConnectionState.SecretRequired(p.id, SecretKind.USERNAME_PASSWORD, null, null) }
+                return
+            }
+        }
+        attempt(sid, p, gen, Established(material, p.username, password), reconnectAttempt = 0)
+    }
+
+    private suspend fun attempt(sid: Long, p: EnvironmentProfile, gen: Generation, est: Established, reconnectAttempt: Int) {
+        val link = Link(gen)
+        val c = factory.create(p, est.material, gen, est.username, est.password, link)
+        link.connection = c
+        val result = try {
+            c.connect()
+        } catch (e: CancellationException) {
+            closeQuietly(c)
+            throw e
+        }
+        post(sid, onStale = { closeQuietly(c) }) {
+            when (result) {
+                is ConnectResult.Connected -> {
+                    established = est
+                    activeConnection = c
+                    _state.value = ConnectionState.Connected(p.id, c.version, result.capabilities)
+                }
+                is ConnectResult.Failed -> {
+                    closeQuietly(c)
+                    if (reconnectAttempt in 1 until backoff.maxAttempts) {
+                        scheduleReconnect(p, gen, est, reconnectAttempt + 1)
+                    } else {
+                        _state.value = ConnectionState.Error(p.id, result.error)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun scheduleReconnect(p: EnvironmentProfile, gen: Generation, est: Established, attemptNo: Int) {
+        val wait = backoff.delayFor(attemptNo)
+        _state.value = ConnectionState.Reconnecting(p.id, attemptNo, wait)
+        val sid = sessionId
+        sessionJob = scope.launch {
+            delay(wait)
+            attempt(sid, p, gen, est, attemptNo)
+        }
+    }
+
+    private fun onLost(c: MqttConnection) = op {
+        if (activeConnection !== c) return@op
+        activeConnection = null
+        val p = profile ?: return@op
+        val est = established ?: return@op
+        sessionId++
+        scheduleReconnect(p, _generation.value, est, 1)
+    }
+
+    /** Applies [block] under the lock only if session [sid] is still current; otherwise runs [onStale]. */
+    private fun post(sid: Long, onStale: () -> Unit = {}, block: () -> Unit) = op {
+        if (sid == sessionId) block() else onStale()
+    }
+
+    private inner class Link(private val gen: Generation) : ConnectionListener {
+        @Volatile
+        var connection: MqttConnection? = null
+
+        override fun onMessage(record: MessageRecord) {
+            if (gen == _generation.value && record.generation == gen) sinks.forEach { it(record) } else dropped.incrementAndGet()
+        }
+
+        override fun onConnectionLost(cause: Throwable?) {
+            connection?.let(::onLost)
+        }
+    }
+}
