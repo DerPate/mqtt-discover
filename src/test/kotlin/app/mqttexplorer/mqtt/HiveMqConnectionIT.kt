@@ -14,8 +14,11 @@ import app.mqttexplorer.testing.HiveMqTlsBroker
 import app.mqttexplorer.testing.TestPki
 import app.mqttexplorer.testing.use
 import app.mqttexplorer.tls.TlsMaterialLoader
+import com.hivemq.client.mqtt.MqttClientState
 import com.hivemq.client.mqtt.datatypes.MqttQos
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.AfterAll
@@ -139,5 +142,22 @@ class HiveMqConnectionIT {
         assertEquals(listOf(SubscribeOutcome.Granted("g/a", Qos.AT_MOST_ONCE), SubscribeOutcome.Granted("g/b/#", Qos.EXACTLY_ONCE)), out)
         assertEquals(listOf(UnsubscribeOutcome.Removed("g/a")), c.unsubscribe(listOf("g/a")))
         c.disconnect()
+    }
+
+    @Test
+    fun `connect cancelled mid-handshake is closed once it completes`() = runBlocking {
+        val c = connection(profile(MqttVersion.V5, pemIdentity())) as HiveMq5Connection
+        broker.pause()
+        try {
+            val pending = launch { c.connect() }
+            delay(1_500)
+            pending.cancel()
+            c.disconnect()
+        } finally {
+            broker.unpause()
+        }
+        withTimeout(15.seconds) { while (c.clientState.isConnectedOrReconnect && c.clientState != MqttClientState.CONNECTED) delay(100) }
+        delay(3_000)
+        assertEquals(MqttClientState.DISCONNECTED, c.clientState)
     }
 }

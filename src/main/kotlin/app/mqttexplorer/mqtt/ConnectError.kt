@@ -2,7 +2,9 @@ package app.mqttexplorer.mqtt
 
 import app.mqttexplorer.tls.TlsError
 import com.hivemq.client.mqtt.mqtt3.exceptions.Mqtt3ConnAckException
+import com.hivemq.client.mqtt.mqtt3.message.connect.connack.Mqtt3ConnAckReturnCode
 import com.hivemq.client.mqtt.mqtt5.exceptions.Mqtt5ConnAckException
+import com.hivemq.client.mqtt.mqtt5.message.connect.connack.Mqtt5ConnAckReasonCode
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.UnknownHostException
@@ -23,7 +25,7 @@ sealed interface ConnectError {
     data object ClientCertificateRejected : ConnectError {
         override val message get() = "The broker rejected the client certificate. Check the certificate and that the broker trusts its CA."
     }
-    data class Refused(val reason: String) : ConnectError {
+    data class Refused(val reason: String, val credentialsRejected: Boolean = false) : ConnectError {
         override val message get() = "The broker refused the connection: $reason."
     }
     data class Unreachable(val host: String, val port: Int) : ConnectError {
@@ -42,8 +44,16 @@ sealed interface ConnectError {
     companion object {
         fun from(t: Throwable, host: String, port: Int): ConnectError {
             val chain = generateSequence(t) { it.cause }.take(16).toList()
-            chain.firstNotNullOfOrNull { it as? Mqtt5ConnAckException }?.let { return Refused(ReasonText.of(it.mqttMessage.reasonCode)) }
-            chain.firstNotNullOfOrNull { it as? Mqtt3ConnAckException }?.let { return Refused(ReasonText.of(it.mqttMessage.returnCode.name, it.mqttMessage.returnCode.code)) }
+            chain.firstNotNullOfOrNull { it as? Mqtt5ConnAckException }?.let {
+                val code = it.mqttMessage.reasonCode
+                val credentials = code == Mqtt5ConnAckReasonCode.BAD_USER_NAME_OR_PASSWORD || code == Mqtt5ConnAckReasonCode.NOT_AUTHORIZED
+                return Refused(ReasonText.of(code), credentials)
+            }
+            chain.firstNotNullOfOrNull { it as? Mqtt3ConnAckException }?.let {
+                val code = it.mqttMessage.returnCode
+                val credentials = code == Mqtt3ConnAckReturnCode.BAD_USER_NAME_OR_PASSWORD || code == Mqtt3ConnAckReturnCode.NOT_AUTHORIZED
+                return Refused(ReasonText.of(code.name, code.code), credentials)
+            }
             if (chain.any { it is CertPathValidatorException || it.javaClass.simpleName == "SunCertPathBuilderException" }) return UntrustedServer
             if (chain.any { it is CertificateException && (it.message ?: "").contains("match", ignoreCase = true) }) return HostnameMismatch(host)
             if (chain.any { it is SSLException && (it.message ?: "").contains("alert", ignoreCase = true) }) return ClientCertificateRejected

@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.mqttexplorer.core.MqttVersion
 import app.mqttexplorer.mqtt.ConnectionState
@@ -57,8 +57,15 @@ fun ConnectionBar(
         }
         val (dot, label) = stateLabel(state)
         Box(Modifier.size(8.dp).background(dot, CircleShape))
-        Text(label, color = if (state is ConnectionState.Error) Tokens.err else Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
-        Spacer(Modifier.weight(1f))
+        Text(
+            label,
+            color = if (state is ConnectionState.Error) Tokens.err else Tokens.text,
+            fontSize = Tokens.uiSize,
+            fontFamily = Tokens.uiFont,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
         val idle = state is ConnectionState.Disconnected || state is ConnectionState.Error
         ToolButton(
             if (idle) "Connect" else "Disconnect",

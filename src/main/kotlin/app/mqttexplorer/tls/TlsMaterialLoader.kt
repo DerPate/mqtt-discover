@@ -73,7 +73,11 @@ class TlsMaterialLoader {
             is IdentityReference.PemFiles -> loadPem(identity, secret)
             is IdentityReference.Pkcs12 -> loadPkcs12(identity, secret)
         }
-        if (!keyMatches(key, chain.first())) throw TlsException(TlsError.KeyDoesNotMatchCertificate)
+        val keyPath = when (identity) {
+            is IdentityReference.PemFiles -> identity.privateKey
+            is IdentityReference.Pkcs12 -> identity.bundle
+        }
+        if (!keyMatches(key, chain.first(), keyPath)) throw TlsException(TlsError.KeyDoesNotMatchCertificate)
         val memoryPassword = CharArray(0)
         val ks = KeyStore.getInstance("PKCS12").apply {
             load(null, null)
@@ -194,8 +198,13 @@ class TlsMaterialLoader {
         false
     }
 
-    private fun keyMatches(key: PrivateKey, cert: X509Certificate): Boolean {
-        val alg = if (key.algorithm == "EC") "SHA256withECDSA" else "SHA256withRSA"
+    private fun keyMatches(key: PrivateKey, cert: X509Certificate, keyPath: Path): Boolean {
+        val alg = when (key.algorithm) {
+            "RSA" -> "SHA256withRSA"
+            "EC" -> "SHA256withECDSA"
+            "Ed25519", "Ed448", "EdDSA" -> key.algorithm
+            else -> throw TlsException(TlsError.Unreadable(keyPath, "${key.algorithm} keys are not supported"))
+        }
         val probe = "mqtt-explorer key check".toByteArray()
         val sig = Signature.getInstance(alg).apply { initSign(key); update(probe) }.sign()
         return Signature.getInstance(alg).apply { initVerify(cert.publicKey); update(probe) }.verify(sig)
@@ -209,8 +218,12 @@ class TlsMaterialLoader {
         if (bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte()) {
             bytes = bytes.copyOfRange(3, bytes.size)
         }
-        return PEMParser(bytes.inputStream().reader(Charsets.US_ASCII)).use { parser ->
-            generateSequence { parser.readObject() }.toList()
+        return try {
+            PEMParser(bytes.inputStream().reader(Charsets.US_ASCII)).use { parser ->
+                generateSequence { parser.readObject() }.toList()
+            }
+        } catch (e: IOException) {
+            throw TlsException(TlsError.Unreadable(path, e.message ?: "malformed PEM data"))
         }
     }
 

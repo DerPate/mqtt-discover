@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicLong
 
@@ -40,6 +41,7 @@ class ConnectionManager(
     private val scope: CoroutineScope,
     private val backoff: BackoffPolicy = BackoffPolicy(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val connectTimeoutMs: Long = 10_000,
 ) {
     private val _state = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
     val state: StateFlow<ConnectionState> = _state.asStateFlow()
@@ -148,6 +150,11 @@ class ConnectionManager(
             }
             post(sid) { _state.value = next }
             return
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            post(sid) { _state.value = ConnectionState.Error(p.id, ConnectError.Other(e.message ?: e.javaClass.simpleName)) }
+            return
         }
         val password = p.username?.let {
             secrets.get(p.id, SecretKind.USERNAME_PASSWORD) ?: run {
@@ -163,7 +170,7 @@ class ConnectionManager(
         val c = factory.create(p, est.material, gen, est.username, est.password, link)
         link.connection = c
         val result = try {
-            c.connect()
+            withTimeoutOrNull(connectTimeoutMs) { c.connect() } ?: ConnectResult.Failed(ConnectError.Timeout)
         } catch (e: CancellationException) {
             closeQuietly(c)
             throw e
@@ -172,12 +179,22 @@ class ConnectionManager(
             when (result) {
                 is ConnectResult.Connected -> {
                     established = est
-                    _connection.value = c
-                    _state.value = ConnectionState.Connected(p.id, c.version, result.capabilities)
+                    if (link.lost) {
+                        // The loss arrived before this result was applied, so onLost could not recognise the connection.
+                        closeQuietly(c)
+                        scheduleReconnect(p, gen, est, 1)
+                    } else {
+                        _connection.value = c
+                        _state.value = ConnectionState.Connected(p.id, c.version, result.capabilities)
+                    }
                 }
                 is ConnectResult.Failed -> {
                     closeQuietly(c)
-                    if (reconnectAttempt in 1 until backoff.maxAttempts) {
+                    val error = result.error
+                    if (reconnectAttempt == 0 && p.username != null && error is ConnectError.Refused && error.credentialsRejected) {
+                        secrets.remove(p.id, SecretKind.USERNAME_PASSWORD)
+                        _state.value = ConnectionState.SecretRequired(p.id, SecretKind.USERNAME_PASSWORD, null, error.message)
+                    } else if (reconnectAttempt in 1 until backoff.maxAttempts) {
                         scheduleReconnect(p, gen, est, reconnectAttempt + 1)
                     } else {
                         _state.value = ConnectionState.Error(p.id, result.error)
@@ -215,11 +232,15 @@ class ConnectionManager(
         @Volatile
         var connection: MqttConnection? = null
 
+        @Volatile
+        var lost = false
+
         override fun onMessage(record: MessageRecord) {
             if (gen == _generation.value && record.generation == gen) sinks.forEach { it(record) } else dropped.incrementAndGet()
         }
 
         override fun onConnectionLost(cause: Throwable?) {
+            lost = true
             connection?.let(::onLost)
         }
     }

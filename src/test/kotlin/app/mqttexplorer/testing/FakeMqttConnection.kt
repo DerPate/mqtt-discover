@@ -30,6 +30,8 @@ class FakeBroker : MqttConnectionFactory {
     var unsubscribeGate: CompletableDeferred<Unit>? = null
     var subscribeResponder: (SubscriptionSpec) -> SubscribeOutcome = { SubscribeOutcome.Granted(it.filter, it.qos) }
     var receivedPassword: CharArray? = null
+    /** The next connect reports a connection loss before it returns Connected (loss racing the CONNACK). */
+    var loseOnNextConnect = false
 
     val last: FakeMqttConnection get() = connections.last()
 
@@ -61,6 +63,10 @@ class FakeMqttConnection(
 
     override suspend fun connect(): ConnectResult {
         broker.connectGate?.await()
+        if (broker.loseOnNextConnect) {
+            broker.loseOnNextConnect = false
+            listener.onConnectionLost(RuntimeException("lost during connect"))
+        }
         return broker.connectResults.removeFirstOrNull() ?: ConnectResult.Connected(BrokerCapabilities(Qos.EXACTLY_ONCE, true, null))
     }
 

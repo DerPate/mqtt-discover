@@ -18,8 +18,10 @@ import com.hivemq.client.mqtt.mqtt3.message.subscribe.Mqtt3Subscribe
 import com.hivemq.client.mqtt.mqtt3.message.subscribe.Mqtt3Subscription
 import com.hivemq.client.mqtt.mqtt3.message.subscribe.suback.Mqtt3SubAckReturnCode
 import com.hivemq.client.mqtt.mqtt3.message.unsubscribe.Mqtt3Unsubscribe
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.future.await
 import java.time.Instant
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
@@ -36,6 +38,9 @@ internal class HiveMq3Connection(
     private val connected = AtomicBoolean(false)
     private val closing = AtomicBoolean(false)
 
+    @Volatile
+    private var pendingConnect: CompletableFuture<*>? = null
+
     private val client: Mqtt3AsyncClient = MqttClient.builder().useMqttVersion3()
         .identifier(profile.clientId)
         .transportConfig(transport)
@@ -43,6 +48,9 @@ internal class HiveMq3Connection(
             if (connected.getAndSet(false) && !closing.get()) listener.onConnectionLost(ctx.cause)
         }
         .buildAsync()
+
+    /** Test hook: lets integration tests verify that no socket outlives a cancelled connect. */
+    internal val clientState get() = client.state
 
     private val auth = username?.let { u ->
         Mqtt3SimpleAuth.builder().username(u).apply { password?.let { password(String(it).toByteArray()) } }.build()
@@ -69,9 +77,14 @@ internal class HiveMq3Connection(
     }
 
     override suspend fun connect(): ConnectResult = try {
-        client.connectWith().cleanSession(true).keepAlive(30).apply { auth?.let(::simpleAuth) }.send().await()
+        val future = client.connectWith().cleanSession(true).keepAlive(30).apply { auth?.let(::simpleAuth) }.send()
+        pendingConnect = future
+        // await() cancels the future it waits on, but not HiveMQ's handshake; awaiting a copy keeps `future` observable for disconnect().
+        future.thenApply { it }.await()
         connected.set(true)
         ConnectResult.Connected(BrokerCapabilities(null, null, null))
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         ConnectResult.Failed(ConnectError.from(e, profile.host, profile.port))
     }
@@ -79,6 +92,7 @@ internal class HiveMq3Connection(
     override suspend fun disconnect() {
         closing.set(true)
         connected.set(false)
+        pendingConnect?.takeUnless { it.isDone }?.whenComplete { _, error -> if (error == null) client.disconnect() }
         runCatching { client.disconnect().await() }
     }
 

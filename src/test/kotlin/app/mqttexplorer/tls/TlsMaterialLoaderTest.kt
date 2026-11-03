@@ -109,6 +109,13 @@ class TlsMaterialLoaderTest {
     }
 
     @Test
+    fun `corrupt PEM is reported as unreadable`() {
+        val a = pki.writePem(pki.clientCert("a"), KeyFormat.PKCS8)
+        val corrupt = dir.resolve("corrupt.key").apply { toFile().writeText("-----BEGIN PRIVATE KEY-----\n!!!not base64!!!\n-----END PRIVATE KEY-----\n") }
+        assertIs<TlsError.Unreadable>(failure { loader.load(TrustConfig.SystemStore, IdentityReference.PemFiles(a.cert, corrupt), null) })
+    }
+
+    @Test
     fun `non-ascii path with spaces loads`() {
         val sub = dir.resolve("Jürgen Ö/certs").toFile().apply { mkdirs() }.toPath()
         val files = pki.writePem(pki.clientCert("explorer"), KeyFormat.PKCS8)

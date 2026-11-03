@@ -227,6 +227,59 @@ class ConnectionManagerTest {
     }
 
     @Test
+    fun `certificate file that cannot be parsed ends in Error, not Connecting`() = runTest {
+        val f = pki.writePem(pki.clientCert("explorer"), KeyFormat.PKCS8)
+        val corrupt = dir.resolve("corrupt.key").apply { toFile().writeText("-----BEGIN PRIVATE KEY-----\n!!!not base64!!!\n-----END PRIVATE KEY-----\n") }
+        val m = manager()
+        m.connect(sampleProfile(identity = IdentityReference.PemFiles(f.cert, corrupt)).copy(trust = TrustConfig.CaFile(pki.caPem)))
+        advanceUntilIdle()
+        assertIs<ConnectionState.Error>(m.state.value)
+    }
+
+    @Test
+    fun `rejected username password asks again with the broker reason`() = runTest {
+        val m = manager()
+        val p = pemProfile().copy(username = "svc")
+        m.connect(p)
+        advanceUntilIdle()
+        broker.connectResults.addLast(ConnectResult.Failed(ConnectError.Refused("Bad user name or password (0x86)", credentialsRejected = true)))
+        m.provideSecret("1", SecretKind.USERNAME_PASSWORD, "typo".toCharArray())
+        advanceUntilIdle()
+        assertEquals(
+            ConnectionState.SecretRequired("1", SecretKind.USERNAME_PASSWORD, null, "The broker refused the connection: Bad user name or password (0x86)."),
+            m.state.value,
+        )
+        m.provideSecret("1", SecretKind.USERNAME_PASSWORD, "right".toCharArray())
+        advanceUntilIdle()
+        assertIs<ConnectionState.Connected>(m.state.value)
+        assertEquals("right", String(broker.receivedPassword!!))
+    }
+
+    @Test
+    fun `connection lost before Connected is applied reconnects instead of showing a dead connection`() = runTest {
+        val m = manager()
+        broker.loseOnNextConnect = true
+        m.connect(pemProfile())
+        advanceUntilIdle()
+        assertIs<ConnectionState.Connected>(m.state.value)
+        assertEquals(2, broker.connections.size)
+        assertEquals(broker.last, m.activeConnection)
+    }
+
+    @Test
+    fun `connect without an answer ends in Timeout after 10 s and closes the attempt`() = runTest {
+        val m = manager()
+        broker.connectGate = CompletableDeferred()
+        m.connect(pemProfile())
+        advanceTimeBy(9_999); runCurrent()
+        assertEquals(ConnectionState.Connecting("1"), m.state.value)
+        advanceTimeBy(2); runCurrent()
+        advanceUntilIdle()
+        assertEquals(ConnectionState.Error("1", ConnectError.Timeout), m.state.value)
+        assertTrue(broker.last.disconnected)
+    }
+
+    @Test
     fun `backoff doubles and caps`() {
         val b = BackoffPolicy()
         assertEquals(listOf(1_000L, 2_000, 4_000, 8_000, 16_000, 30_000, 30_000), (1..7).map(b::delayFor))
