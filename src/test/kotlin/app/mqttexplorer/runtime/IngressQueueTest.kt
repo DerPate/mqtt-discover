@@ -1,5 +1,6 @@
 package app.mqttexplorer.runtime
 
+import app.mqttexplorer.core.Generation
 import app.mqttexplorer.core.MessageRecord
 import app.mqttexplorer.core.RuntimeLimits
 import kotlinx.coroutines.async
@@ -20,6 +21,19 @@ class IngressQueueTest {
         (1L..5L).forEach { q.offer(rec(id = it)) }
         assertEquals(listOf(3L, 4L, 5L), q.drainAll().map { it.receiveId })
         assertEquals(2, q.counters.snapshot().droppedCount)
+    }
+
+    @Test
+    fun `old-environment records pushed out by a newer environment are not counted as loss`() {
+        val q = IngressQueue(RuntimeLimits(ingressMaxCount = 2))
+        q.offer(rec(id = 1, generation = Generation(1)))
+        q.offer(rec(id = 2, generation = Generation(1)))
+        q.offer(rec(id = 3, generation = Generation(2)))
+        q.offer(rec(id = 4, generation = Generation(2)))
+        assertEquals(listOf(3L, 4L), q.drainAll().map { it.receiveId })
+        val c = q.counters.snapshot()
+        assertEquals(0, c.droppedCount)
+        assertNull(c.lossSince)
     }
 
     @Test

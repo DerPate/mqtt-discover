@@ -63,6 +63,8 @@ class IngressQueue(private val limits: RuntimeLimits, private val clock: () -> I
                 val dropped = queue.removeFirst()
                 val size = estimatedBytes(dropped)
                 bytes -= size
+                // A record of an earlier environment would be discarded on drain anyway; its loss is not the new workspace's.
+                if (dropped.generation != accepted.generation) continue
                 counters.droppedCount.incrementAndGet()
                 counters.droppedBytes.addAndGet(size)
                 if (counters.lossSince.get() == null) counters.lossSince.set(clock())
