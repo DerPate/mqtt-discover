@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Read the master plan first: `docs/superpowers/plans/2026-11-03-mqtt-explorer-master.md`.
 
-**Goal:** Produce the evidence that the first usable release meets the spec's performance, memory and isolation gates on Linux and Windows. Make overload visible, add diagnostics and logging, and ship distributables with a bundled runtime.
+**Goal:** Produce the evidence that the first usable release meets the spec's performance, memory and isolation gates on Linux and Windows. Make overload visible, add diagnostics and logging, and ship distributables with a bundled runtime and a generated repository wiki (OpenWiki).
 
 **Architecture:** No new runtime components. This slice adds instrumentation (latency stages, frame stalls, resident memory, all written to a JSON diagnostics report), a separate `loadtest` source set holding a load generator and scenario runner, overload and isolation tests, JBoss Logging with a rotating file, and Compose `createDistributable` packaging.
 
@@ -25,7 +25,7 @@
 1. **Network drop and resume** (laptop sleep, Wi-Fi switch): the app goes from Reconnecting through a bounded backoff back to Connected, and subscriptions are re-applied. There is no reconnect storm and no duplicate tree. Test is in task 4.
 2. **Broker restart during a retained burst**: ingress keeps working, counters stay consistent, and the subscriptions come back. Test is in task 4.
 3. **Log directory not writable** (locked-down Windows profile): the app starts and runs, the status area shows a warning, and nothing crashes. Test is in task 6.
-4. **Windows display scaling at 150 % and 200 %**: the tree columns, history column and publish bar stay usable and readable. This is a manual check in task 8.
+4. **Windows display scaling at 150 % and 200 %**: the tree columns, history column and publish bar stay usable and readable. This is a manual check in task 9.
 5. **An 8-hour session that crosses a daylight-saving change**: ages and history timestamps stay correct (monotonic ages, local wall-clock display). Check this in the soak run in task 5.
 
 ---
@@ -155,7 +155,39 @@
 
 ---
 
-### Task 8: Release gates
+### Task 8: Repository wiki (OpenWiki)
+
+The release candidate ships with its documentation. The wiki is generated from the finished source in this slice, not written afterwards.
+
+**Files:**
+- Create: `.openwikiignore` (`build/`, `.gradle/`, `.superpowers/`, `.kotlin/`), and `openwiki/**`, which the OpenWiki lifecycle generates
+- No source changes: wiki generation never modifies source code (openwiki skill boundary)
+
+- [ ] **Step 1:** Make sure tasks 1–7 are committed and the tree is clean, so the wiki describes what ships. Resolve the root with `git rev-parse --show-toplevel`.
+- [ ] **Step 2:** Follow the `openwiki` skill exactly. Call `openwiki_begin` with mode `init` (or `update` if `openwiki/` already exists). In the planning phase:
+  - **Taxonomy:** around systems and workflows, not directories. At least:
+    - connection lifecycle and mTLS
+    - profiles and configuration
+    - ingress → state owner → UI bridge
+    - topic index and tree
+    - history, payload ledger and memory governor
+    - payload viewer, formatting and search
+    - publisher and outcomes
+    - diagnostics and logging
+    - load harness and release gates
+    - packaging
+    - testing (unit, Compose UI, Testcontainers ITs)
+  - Include `/openwiki/quickstart.md`.
+  - Use the spec (`mqtt-explorer-design-spec.md`), the master decision log and `docs/evidence/` as seed context. The code is the authority: where the spec and the code disagree, the page describes the code and names the gap.
+  - Submit the plan with `openwiki_submit_plan`, with meaningful `relatedPages`.
+- [ ] **Step 3:** Run the page loop: `openwiki_next_page` → research → write exactly that page with OKF frontmatter → `openwiki_submit_page`, with at least one Claim citing `repo://` spans. Work sequentially. Spawn no subagents, and never edit `openwiki/.claims`, `.run.json`, indexes or provenance.
+- [ ] **Step 4:** When `openwiki_next_page` returns `complete`, call `openwiki_finish`. Expected: `complete`. Do not report the wiki as done before that.
+- [ ] **Step 5:** Spot-check with `openwiki_search` for three questions a new maintainer would ask: "how is a QoS 2 publish outcome reported", "what happens to the draft on environment switch", and "where is resident memory measured". Each must return a relevant section.
+- [ ] **Step 6:** Commit: `git commit -m "docs: repository wiki (OpenWiki) for the release candidate"`
+
+---
+
+### Task 9: Release gates
 
 **Files:**
 - Create: `docs/evidence/release-gates.md`
@@ -165,4 +197,5 @@
 - [ ] **Step 3:** During each load run, drive the interactions §17 lists by hand or by script (tree expansion, scrolling, history selection, publisher editing) and record `FrameStats` (target p95 < 100 ms, no stalls > 250 ms).
 - [ ] **Step 4:** Walk through the full §9 acceptance list and mark each item pass/fail with a link to its evidence.
 - [ ] **Step 5:** Run the platform smoke checklist (task 7) on the release build for both OSes.
-- [ ] **Step 6:** Update the master status board (slice 4 → Done, "release candidate") and commit: `git commit -m "docs: release gate evidence"`
+- [ ] **Step 6:** Release gate: `openwiki/` exists, its last run finished `complete`, and it was generated after the last source commit of the release. If the source changed after task 8, run `openwiki_begin` in `update` mode and finish it. Link `openwiki/quickstart.md` from `docs/evidence/release-gates.md`.
+- [ ] **Step 7:** Update the master status board (slice 4 → Done, "release candidate") and commit: `git commit -m "docs: release gate evidence"`

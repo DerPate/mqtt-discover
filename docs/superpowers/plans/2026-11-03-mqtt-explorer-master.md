@@ -17,7 +17,7 @@ Update this table when a slice starts, finishes, or is blocked. "Done" means eve
 | 1 | [slice-1-profiles-connection](2026-11-03-slice-1-profiles-connection.md) | Project skeleton, profiles dialog, mTLS (PEM + PFX), connection lifecycle, editable subscriptions | — | Implemented; manual exit checks open ([evidence](../../evidence/slice-1.md)) |
 | 2 | [slice-2-topic-tree](2026-11-03-slice-2-topic-tree.md) | Ingress queue, state owner, topic index and counters, 250 ms UI bridge, virtualized tree, status strip | 1 | Implemented; real-environment capture open |
 | 3 | [slice-3-inspect-publish](2026-11-03-slice-3-inspect-publish.md) | Bounded history, payload memory ledger, large-payload viewer, JSON formatting and search, publisher with MQTT 5 properties and retained clear | 2 | Exit gate: automated suite passed (docs/evidence/slice-3.md); manual Linux/Windows checks open for the user |
-| 4 | [slice-4-hardening-release](2026-11-03-slice-4-hardening-release.md) | Latency/memory instrumentation, load harness, overload and isolation checks, logging, Linux/Windows distributables, release gates | 3 | Not started |
+| 4 | [slice-4-hardening-release](2026-11-03-slice-4-hardening-release.md) | Latency/memory instrumentation, load harness, overload and isolation checks, logging, Linux/Windows distributables, repository wiki (OpenWiki), release gates | 3 | Not started |
 | 5 | [slice-5-diff-export](2026-11-03-slice-5-diff-export.md) | Optional text diff and JSON Lines export | 3 (4 recommended) | Not started |
 
 First usable release = slices 1–3. Release candidate = slices 1–4. Slice 5 is optional (spec §2, §9).

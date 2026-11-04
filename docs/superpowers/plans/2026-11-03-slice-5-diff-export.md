@@ -95,7 +95,18 @@
 
 ---
 
-### Task 5: Slice 5 exit gate
+### Task 5: Wiki update
+
+**Files:**
+- Modify: `openwiki/**` (generated)
+
+- [ ] **Step 1:** With tasks 1–4 committed, follow the `openwiki` skill and call `openwiki_begin` with mode `update`. If it returns `noop`, record that and skip to the commit. Otherwise, plan pages for the diff engine and budgets, and for JSON Lines export and its UI; update quickstart, because pages are added.
+- [ ] **Step 2:** Run the page loop, then `openwiki_finish`. Expected: `complete`.
+- [ ] **Step 3:** Commit: `git commit -m "docs: wiki update for diff and export"`
+
+---
+
+### Task 6: Slice 5 exit gate
 
 - [ ] **Step 1:** Run `./gradlew test integrationTest`. Expected: PASS.
 - [ ] **Step 2:** On Linux and Windows: compare two history entries of a JSON topic in both modes, cancel a large comparison, export a subtree, then open the file and check the line count and a Base64 record. Record the results in `docs/evidence/slice-5.md`.
