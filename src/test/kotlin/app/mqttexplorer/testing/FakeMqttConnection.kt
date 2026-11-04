@@ -38,7 +38,7 @@ class FakeBroker : MqttConnectionFactory {
         when (it.qos) {
             Qos.AT_MOST_ONCE -> PublishOutcome.Submitted
             Qos.AT_LEAST_ONCE -> PublishOutcome.Acknowledged("PUBACK Success (0x00)")
-            Qos.EXACTLY_ONCE -> PublishOutcome.Acknowledged("PUBREC/PUBCOMP Success (0x00)")
+            Qos.EXACTLY_ONCE -> PublishOutcome.Acknowledged("PUBREC Success (0x00)")
         }
     }
 

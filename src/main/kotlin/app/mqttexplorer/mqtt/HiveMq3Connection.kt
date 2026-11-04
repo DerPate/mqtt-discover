@@ -135,7 +135,7 @@ internal class HiveMq3Connection(
         return when (request.qos) {
             app.mqttexplorer.core.Qos.AT_MOST_ONCE -> PublishOutcome.Submitted
             app.mqttexplorer.core.Qos.AT_LEAST_ONCE -> PublishOutcome.Acknowledged("PUBACK received")
-            app.mqttexplorer.core.Qos.EXACTLY_ONCE -> PublishOutcome.Acknowledged("PUBREC/PUBCOMP received")
+            app.mqttexplorer.core.Qos.EXACTLY_ONCE -> PublishOutcome.Acknowledged("PUBREC received")
         }
     }
 }

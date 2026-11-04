@@ -90,7 +90,7 @@ class PublishServiceTest {
         r.service.send(draft(qos = Qos.AT_LEAST_ONCE), MqttVersion.V5); advanceUntilIdle()
         assertEquals(OperationStatus.Done("Published to t/1 on prod-eu: PUBACK Success (0x00)."), r.status())
         r.service.send(draft(qos = Qos.EXACTLY_ONCE), MqttVersion.V5); advanceUntilIdle()
-        assertEquals(OperationStatus.Done("Published to t/1 on prod-eu: PUBREC/PUBCOMP Success (0x00)."), r.status())
+        assertEquals(OperationStatus.Done("Published to t/1 on prod-eu: PUBREC Success (0x00)."), r.status())
         assertEquals(3, r.service.operations.value.size)
     }
 
