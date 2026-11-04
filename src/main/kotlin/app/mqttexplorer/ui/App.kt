@@ -29,6 +29,11 @@ import app.mqttexplorer.payload.ViewMode
 import app.mqttexplorer.ui.inspect.Clipboard
 import app.mqttexplorer.ui.inspect.InspectActions
 import app.mqttexplorer.ui.inspect.InspectPane
+import app.mqttexplorer.publisher.PublisherDraft
+import app.mqttexplorer.ui.publish.PublishActions
+import app.mqttexplorer.ui.publish.PublishPane
+import app.mqttexplorer.ui.publish.PublishTarget
+import app.mqttexplorer.ui.publish.PublishUiState
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -104,8 +109,14 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                 Clipboard.setText(path)
                 notice = "Topic copied."
             }
-            override fun copyToPublisher(r: MessageRecord) { rightTab = RightTab.PUBLISH }
-            override fun prepareRetainedClear(topic: String) { rightTab = RightTab.PUBLISH }
+            override fun copyToPublisher(r: MessageRecord) {
+                graph.publisher.copyFrom(r)
+                rightTab = RightTab.PUBLISH
+            }
+            override fun prepareRetainedClear(topic: String) {
+                graph.publisher.prepareRetainedClear(topic)
+                rightTab = RightTab.PUBLISH
+            }
             override fun pin(id: Long) {
                 graph.stateOwner.pin(id)
                 graph.uiBridge.refresh()
@@ -130,6 +141,19 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     val active = doc.profiles.firstOrNull { it.id == doc.lastActiveProfileId } ?: doc.profiles.firstOrNull()
 
     LaunchedEffect(active?.id) { graph.subscriptions.load(active?.subscriptions.orEmpty()) }
+    LaunchedEffect(doc.profiles) { graph.profileNames = doc.profiles.associate { it.id to it.name } }
+    val connected = state as? ConnectionState.Connected
+    val publishTarget = active?.let {
+        val live = connected?.takeIf { c -> c.profileId == it.id }
+        PublishTarget(it.id, it.name, it.host, live?.version ?: it.version, live != null, live?.capabilities)
+    }
+    LaunchedEffect(publishTarget) { graph.publisher.setTarget(publishTarget) }
+    val publishActions = remember(graph) {
+        object : PublishActions {
+            override fun edit(transform: (PublisherDraft) -> PublisherDraft) = graph.publisher.edit(transform)
+            override fun send() = graph.publisher.send()
+        }
+    }
     LaunchedEffect(notice) {
         if (notice != null) {
             delay(6_000)
@@ -232,7 +256,22 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                             actions = inspectActions,
                         )
                     },
-                    publish = {},
+                    publish = {
+                        val p = graph.publisher
+                        PublishPane(
+                            PublishUiState(
+                                draft = p.draft.collectAsState().value,
+                                errors = p.errors.collectAsState().value,
+                                summary = p.summary.collectAsState().value,
+                                canSend = p.canSend.collectAsState().value,
+                                result = p.result.collectAsState().value,
+                                target = publishTarget,
+                                original = p.original.collectAsState().value,
+                                editLimitBytes = graph.limits.editLimitBytes,
+                            ),
+                            publishActions,
+                        )
+                    },
                 )
             },
             status = {

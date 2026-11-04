@@ -3,6 +3,9 @@ package app.mqttexplorer
 import app.mqttexplorer.core.RuntimeLimits
 import app.mqttexplorer.diag.LatencyRecorder
 import app.mqttexplorer.payload.PayloadJobs
+import app.mqttexplorer.publisher.DraftFactory
+import app.mqttexplorer.publisher.PublishService
+import app.mqttexplorer.ui.publish.PublisherController
 import app.mqttexplorer.runtime.IngressQueue
 import app.mqttexplorer.runtime.StateOwner
 import app.mqttexplorer.runtime.UiBridge
@@ -38,11 +41,21 @@ class AppGraph(val limits: RuntimeLimits = RuntimeLimits(), configFile: Path = C
     val uiBridge = UiBridge(stateOwner, limits, latency)
     val payloadJobs = PayloadJobs(stateOwner, limits)
 
+    /** Profile id → name, kept current by the UI so publish outcomes can name the environment. */
+    @Volatile var profileNames: Map<String, String> = emptyMap()
+    val publishService = PublishService(connections, appScope, profileName = { profileNames[it] })
+    val publisher = PublisherController(DraftFactory(limits), publishService, stateOwner, appScope, limits)
+
     init {
         stateOwner.start(appScope)
         uiBridge.start(appScope)
         connections.addMessageSink(ingress::offer)
-        appScope.launch { connections.workspaceResets.collect(stateOwner::resetFor) }
+        appScope.launch {
+            connections.workspaceResets.collect {
+                stateOwner.resetFor(it)
+                publisher.resetWorkspace()
+            }
+        }
     }
 
     fun shutdown() {

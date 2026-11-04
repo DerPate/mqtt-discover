@@ -17,24 +17,30 @@ import kotlinx.coroutines.launch
  * Sends drafts on the connection that is active at Send and reports what the protocol said (spec §5 Dispatch and
  * feedback). A send is never rerouted or resent: when that connection closes first, the outcome is unknown.
  */
+/** What the publisher UI needs from the publish service. */
+interface PublishSink {
+    val operations: StateFlow<List<PublishOperation>>
+    fun send(draft: PublisherDraft, version: MqttVersion): SendResult
+}
+
 class PublishService(
     private val connections: ConnectionManager,
     private val scope: CoroutineScope,
     private val maxOutstanding: Int = 8,
     private val profileName: (String) -> String? = { null },
     private val serializer: CoroutineDispatcher = Dispatchers.Default,
-) {
+) : PublishSink {
     private val lock = Any()
     private val _operations = MutableStateFlow<List<PublishOperation>>(emptyList())
 
     /** The last [KEPT] operations, newest first. */
-    val operations: StateFlow<List<PublishOperation>> = _operations.asStateFlow()
+    override val operations: StateFlow<List<PublishOperation>> = _operations.asStateFlow()
 
     // Guarded by lock.
     private var nextId = 0L
     private var outstanding = 0
 
-    fun send(draft: PublisherDraft, version: MqttVersion): SendResult {
+    override fun send(draft: PublisherDraft, version: MqttVersion): SendResult {
         val env = name(draft.profileId)
         val state = connections.state.value
         val activeProfile = state.profileIdOrNull()

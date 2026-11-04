@@ -23,7 +23,9 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.mqttexplorer.core.ByteSource
 import app.mqttexplorer.core.grouped
+import app.mqttexplorer.payload.RowIndex
 import app.mqttexplorer.payload.GutterMode
 import app.mqttexplorer.payload.PayloadView
 import app.mqttexplorer.payload.SearchState
@@ -35,27 +37,32 @@ import app.mqttexplorer.ui.theme.Tokens
  */
 @Composable
 fun PayloadViewer(view: PayloadView.Ready, search: SearchState, query: String, modifier: Modifier = Modifier) {
-    val listState = remember(view.record, view.mode) { LazyListState() }
     val firstMatch = (search as? SearchState.Done)?.takeIf { it.selectionRevision == view.selectionRevision }?.result?.matchRows?.firstOrNull()
-    LaunchedEffect(view, firstMatch) { if (firstMatch != null) listState.scrollToItem(firstMatch) }
+    PayloadRows(view.src, view.index, view.json, view.gutter, view.record to view.mode, firstMatch, query, modifier)
+}
+
+/** Rows of [src]; [key] identifies the content so the scroll position resets when it changes. */
+@Composable
+fun PayloadRows(src: ByteSource, index: RowIndex, json: Boolean, gutter: GutterMode, key: Any, firstMatch: Int?, query: String, modifier: Modifier = Modifier) {
+    val listState = remember(key) { LazyListState() }
+    LaunchedEffect(key, firstMatch) { if (firstMatch != null) listState.scrollToItem(firstMatch) }
     Box(modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), state = listState) {
-            items(view.index.rowCount) { row -> PayloadRow(view, row, query) }
+            items(index.rowCount) { row -> PayloadRow(src, index, json, gutter, row, query) }
         }
         VerticalScrollbar(rememberScrollbarAdapter(listState), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
     }
 }
 
 @Composable
-private fun PayloadRow(view: PayloadView.Ready, row: Int, query: String) {
-    val index = view.index
-    val gutter = when (view.gutter) {
+private fun PayloadRow(src: ByteSource, index: RowIndex, json: Boolean, gutterMode: GutterMode, row: Int, query: String) {
+    val gutter = when (gutterMode) {
         GutterMode.BYTE_OFFSETS -> index.rowStarts[row].grouped()
         GutterMode.LINE_NUMBERS -> if (row > 0 && index.lineOfRow[row] == index.lineOfRow[row - 1]) "↪" else (index.lineOfRow[row] + 1).grouped()
     }
-    val text = remember(view, row, query) {
-        val raw = index.rowText(view.src, row)
-        val base = if (view.json) JsonRowHighlighter.highlight(raw, index.inJsonStringAtRowStart[row]) else AnnotatedString(raw)
+    val text = remember(src, index, row, query, json) {
+        val raw = index.rowText(src, row)
+        val base = if (json) JsonRowHighlighter.highlight(raw, index.inJsonStringAtRowStart[row]) else AnnotatedString(raw)
         markMatches(base, query)
     }
     Row(Modifier.fillMaxWidth().height(18.dp)) {
