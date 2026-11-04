@@ -62,7 +62,7 @@ configurations[loadtest.runtimeOnlyConfigurationName].extendsFrom(configurations
 
 /** Shared by `run`, the distributables and the app process the load runner starts. */
 val appJvmArgs = listOf(
-    "-Xmx2g", "-XX:MaxDirectMemorySize=512m", "-XX:+ExitOnOutOfMemoryError",
+    "-Xmx2g", "-XX:+UseZGC", "-XX:MaxDirectMemorySize=512m", "-XX:+ExitOnOutOfMemoryError",
     "-Djava.util.logging.manager=org.jboss.logmanager.LogManager",
 )
 
