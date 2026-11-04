@@ -3,8 +3,9 @@ package app.mqttexplorer.runtime
 import app.mqttexplorer.core.MessageRecord
 
 /**
- * Admits a new payload into the shared budget (spec §6, §15 step 3): evict the oldest unpinned history, then drop the
- * least-recently-active latest payloads (metadata stays), and only then decline the payload. Owner thread only.
+ * Admits a new payload into the shared budget (spec §6, §15 step 3): evict the oldest history whose payload nothing
+ * else holds, then drop the least-recently-active latest payloads (metadata stays; the history entry that becomes the
+ * sole holder goes next), and only then decline the payload. Owner thread only.
  */
 class MemoryGovernor(private val ledger: PayloadLedger, private val history: HistoryStore, private val index: TopicIndex) {
     var latestPayloadsDropped = 0L
@@ -16,7 +17,7 @@ class MemoryGovernor(private val ledger: PayloadLedger, private val history: His
         val need = r.payload?.size?.toLong() ?: return r
         if (need > ledger.budgetBytes) return reject(r)
         while (ledger.usedBytes + need > ledger.budgetBytes) {
-            if (history.evictOldestUnpinned()) continue
+            if (history.evictOldestFreeing()) continue
             if (index.dropLeastRecentlyActiveLatest()) {
                 latestPayloadsDropped++
                 continue

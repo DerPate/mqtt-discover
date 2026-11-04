@@ -43,6 +43,24 @@ class StateOwnerTest {
     }
 
     @Test
+    fun `an untracked delivery never costs memory admission`() = runTest {
+        val small = RuntimeLimits(topologyMaxTopics = 1, payloadBudgetBytes = 1_000)
+        val ingress = IngressQueue(small)
+        val o = StateOwner(small, ingress, StandardTestDispatcher(testScheduler)).also { it.start(backgroundScope) }
+        ingress.offer(rec("kept", payload = ByteArray(800)))
+        ingress.offer(rec("kept", payload = ByteArray(100)))
+        ingress.offer(rec("untracked", payload = ByteArray(900)))
+        runCurrent()
+        o.withState {
+            assertEquals(2, history.count)
+            assertEquals(0, history.evicted)
+            assertEquals(0, governor.latestPayloadsDropped)
+            assertEquals(0, governor.payloadsRejected)
+            assertEquals(1, index.untrackedDeliveries)
+        }
+    }
+
+    @Test
     fun `records from an old generation are ignored`() = runTest {
         val ingress = IngressQueue(limits)
         val o = owner(ingress)

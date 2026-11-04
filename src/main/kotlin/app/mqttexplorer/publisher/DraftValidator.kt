@@ -115,7 +115,7 @@ object DraftValidator {
     }
 
     private fun isJson(text: String): Boolean =
-        JsonStreamFormatter.format(ByteArraySource(text.encodeToByteArray()), Int.MAX_VALUE) { true } is FormatResult.Formatted
+        JsonStreamFormatter.format(ByteArraySource(text.encodeToByteArray()), Int.MAX_VALUE) { true }.let { it is FormatResult.Formatted || it is FormatResult.Unsupported }
 
     private fun estimatedPacketBytes(d: PublisherDraft, version: MqttVersion): Long {
         var n = encodedPayloadBytes(d).toLong() + d.topic.encodeToByteArray().size + PACKET_OVERHEAD

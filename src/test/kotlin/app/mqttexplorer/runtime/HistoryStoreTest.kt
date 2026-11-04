@@ -43,8 +43,8 @@ class HistoryStoreTest {
     fun `pinned record survives eviction and stays counted`() {
         val r1 = rec("a", "11"); val r2 = rec("a", "222")
         h.add(r1); h.add(r2); h.pin(r1)
-        assertTrue(h.evictOldestUnpinned())
-        assertFalse(h.evictOldestUnpinned())
+        assertTrue(h.evictOldestFreeing())
+        assertFalse(h.evictOldestFreeing())
         assertEquals(1, h.count)
         assertEquals(2, h.bytes)
         assertSame(r1, h.forTopic("a").single())

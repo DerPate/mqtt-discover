@@ -182,9 +182,11 @@ class PublisherController(
         }
     }
 
+    /** An operation still sending keeps its line: its outcome (possibly "Outcome unknown…") must stay visible. */
     private fun clearResult() {
         blocked.value = null
-        sentOpId.value = null
+        val id = sentOpId.value
+        if (id == null || service.operations.value.firstOrNull { it.id == id }?.status != OperationStatus.Sending) sentOpId.value = null
     }
 
     private fun profileId() = target.value?.profileId ?: _draft.value.profileId

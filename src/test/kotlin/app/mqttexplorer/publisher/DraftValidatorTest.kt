@@ -37,6 +37,11 @@ class DraftValidatorTest {
     private fun withExpiry(s: String) = draft(props = DraftProperties(expiryEnabled = true, expiryText = s))
 
     @Test
+    fun `deep but valid json passes the JSON check`() {
+        assertTrue(v(draft(text = "[".repeat(5_000) + "]".repeat(5_000))).isEmpty())
+    }
+
+    @Test
     fun `empty payload is 0 bytes and skips JSON check`() {
         assertEquals(0, DraftValidator.encodedPayloadBytes(draft(text = "", format = JSON)))
         assertTrue(DraftValidator.validate(draft(text = "", format = JSON), V5, null).isEmpty())

@@ -9,6 +9,7 @@ import com.fasterxml.jackson.core.JsonProcessingException
 import com.fasterxml.jackson.core.JsonToken
 import com.fasterxml.jackson.core.json.JsonWriteFeature
 import com.fasterxml.jackson.core.StreamReadConstraints
+import com.fasterxml.jackson.core.exc.StreamConstraintsException
 import com.fasterxml.jackson.core.util.DefaultIndenter
 import com.fasterxml.jackson.core.util.DefaultPrettyPrinter
 import com.fasterxml.jackson.core.util.Separators
@@ -16,10 +17,15 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 
+enum class FormatLimit { NESTING, NUMBER, KEY }
+
 sealed interface FormatResult {
     data class Formatted(val output: ByteArraySource) : FormatResult
     data class TooLarge(val size: Int, val budget: Int) : FormatResult
     data class Invalid(val message: String, val byteOffset: Long) : FormatResult
+
+    /** Well-formed as far as read, but beyond a parser limit: not evidence that the payload is invalid. */
+    data class Unsupported(val limit: FormatLimit) : FormatResult
     data object Cancelled : FormatResult
 }
 
@@ -65,6 +71,14 @@ object JsonStreamFormatter {
             }
         } catch (_: BoundedOutput.Overflow) {
             return FormatResult.TooLarge(out.written, budgetBytes)
+        } catch (e: StreamConstraintsException) {
+            return FormatResult.Unsupported(
+                when {
+                    e.message.orEmpty().contains("nesting depth", ignoreCase = true) -> FormatLimit.NESTING
+                    e.message.orEmpty().contains("Number", ignoreCase = false) -> FormatLimit.NUMBER
+                    else -> FormatLimit.KEY
+                },
+            )
         } catch (e: JsonProcessingException) {
             return FormatResult.Invalid(e.originalMessage, e.location?.byteOffset?.coerceAtLeast(0) ?: 0)
         }

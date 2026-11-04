@@ -134,6 +134,23 @@ class PublisherControllerTest {
     }
 
     @Test
+    fun `environment switch during a send keeps the unknown outcome visible`() = runTest {
+        val r = rig()
+        r.c.edit { it.copy(topic = "t/1") }
+        runCurrent()
+        r.c.send(); runCurrent()
+        val op = r.sink.operations.value.single()
+        r.c.resetWorkspace()
+        r.c.setTarget(prod.copy(profileId = "2", profileName = "staging"))
+        runCurrent()
+        assertEquals("", r.c.draft.value.topic)
+        val unknown = "Outcome unknown: the connection to prod-eu closed while sending. The message was not resent to staging."
+        r.sink.operations.value = listOf(op.copy(status = OperationStatus.Unknown(unknown)))
+        runCurrent()
+        assertEquals(ResultLine(unknown, ResultKind.ERR), r.c.result.value)
+    }
+
+    @Test
     fun `copy and retained clear prepare drafts for the active profile and send nothing`() = runTest {
         val r = rig()
         r.c.prepareRetainedClear("plant/t")

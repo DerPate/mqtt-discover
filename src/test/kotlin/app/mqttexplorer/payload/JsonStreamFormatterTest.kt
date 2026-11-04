@@ -34,9 +34,13 @@ class JsonStreamFormatterTest {
     }
 
     @Test
-    fun `deep nesting returns Invalid instead of overflowing`() {
-        val r = run("[".repeat(10_000) + "]".repeat(10_000))
-        assertIs<FormatResult.Invalid>(r)
+    fun `deep nesting is unsupported, not invalid, and never overflows`() {
+        assertEquals(FormatResult.Unsupported(FormatLimit.NESTING), run("[".repeat(10_000) + "]".repeat(10_000)))
+    }
+
+    @Test
+    fun `a number beyond the length limit is unsupported, not invalid`() {
+        assertEquals(FormatResult.Unsupported(FormatLimit.NUMBER), run("[" + "1".repeat(10_001) + "]"))
     }
 
     @Test

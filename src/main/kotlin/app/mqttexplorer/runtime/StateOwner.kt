@@ -125,7 +125,7 @@ class StateOwner(
 
     private fun apply(r: MessageRecord) {
         if (r.generation != generation) return
-        val admitted = governor.admit(r)
+        val admitted = if (index.wouldTrack(r.topic)) governor.admit(r) else r
         if (index.apply(admitted) != ApplyResult.UNTRACKED) {
             history.add(admitted)
             selection.onApplied(admitted)

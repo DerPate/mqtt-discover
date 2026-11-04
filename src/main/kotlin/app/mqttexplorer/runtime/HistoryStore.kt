@@ -36,8 +36,10 @@ class HistoryStore(private val limits: RuntimeLimits, private val ledger: Payloa
 
     fun contains(r: MessageRecord): Boolean = byTopic[r.topic]?.any { it === r } == true
 
-    fun evictOldestUnpinned(): Boolean {
-        val i = all.indexOfFirst { it !in pinned }
+    /** Evicts the oldest unpinned entry whose payload only history keeps, so the eviction actually frees bytes. */
+    fun evictOldestFreeing(): Boolean {
+        if (ledger.countHeldOnlyBy(Holder.HISTORY) == 0) return false
+        val i = all.indexOfFirst { r -> r !in pinned && r.payload?.let { ledger.isHeldOnlyBy(it, Holder.HISTORY) } == true }
         if (i < 0) return false
         remove(i)
         return true

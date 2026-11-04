@@ -15,15 +15,18 @@ class PayloadLedger(val budgetBytes: Long) {
     var usedBytes = 0L
         private set
 
+    /** Per holder, how many payloads that holder alone keeps; lets eviction skip work that would free nothing. */
+    private val soleCounts = IntArray(HOLDERS)
+
     fun retain(p: ByteSource, h: Holder) {
         val counts = holds.getOrPut(p) { IntArray(HOLDERS).also { usedBytes += p.size } }
-        counts[h.ordinal]++
+        change(counts) { counts[h.ordinal]++ }
     }
 
     fun release(p: ByteSource, h: Holder) {
         val counts = holds[p] ?: return
         if (counts[h.ordinal] == 0) return
-        counts[h.ordinal]--
+        change(counts) { counts[h.ordinal]-- }
         if (counts.all { it == 0 }) {
             holds.remove(p)
             usedBytes -= p.size
@@ -34,12 +37,32 @@ class PayloadLedger(val budgetBytes: Long) {
         val it = holds.entries.iterator()
         while (it.hasNext()) {
             val (p, counts) = it.next()
-            counts[h.ordinal] = 0
+            change(counts) { counts[h.ordinal] = 0 }
             if (counts.all { c -> c == 0 }) {
                 it.remove()
                 usedBytes -= p.size
             }
         }
+    }
+
+    fun isHeldOnlyBy(p: ByteSource, h: Holder): Boolean = holds[p]?.let { soleHolder(it) == h.ordinal } == true
+
+    fun countHeldOnlyBy(h: Holder): Int = soleCounts[h.ordinal]
+
+    private inline fun change(counts: IntArray, mutate: () -> Unit) {
+        soleHolder(counts).let { if (it >= 0) soleCounts[it]-- }
+        mutate()
+        soleHolder(counts).let { if (it >= 0) soleCounts[it]++ }
+    }
+
+    private fun soleHolder(counts: IntArray): Int {
+        var sole = -1
+        for (i in counts.indices) {
+            if (counts[i] == 0) continue
+            if (sole >= 0) return -1
+            sole = i
+        }
+        return sole
     }
 
     fun bytesHeldOnlyBy(h: Holder): Long = holds.entries.sumOf { (p, counts) ->

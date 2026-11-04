@@ -53,4 +53,25 @@ class PayloadLedgerTest {
         assertEquals(100, l.usedBytes)
         assertEquals(100, l.bytesHeldOnlyBy(PINNED))
     }
+
+    @Test
+    fun `sole-holder count follows retain, release and releaseAll`() {
+        val l = PayloadLedger(1_000)
+        val a = app.mqttexplorer.core.Payload.takeOwnership(ByteArray(10))
+        val b = app.mqttexplorer.core.Payload.takeOwnership(ByteArray(20))
+        l.retain(a, Holder.HISTORY); l.retain(b, Holder.HISTORY); l.retain(b, Holder.LATEST)
+        kotlin.test.assertEquals(1, l.countHeldOnlyBy(Holder.HISTORY))
+        kotlin.test.assertTrue(l.isHeldOnlyBy(a, Holder.HISTORY))
+        kotlin.test.assertFalse(l.isHeldOnlyBy(b, Holder.HISTORY))
+        l.release(b, Holder.LATEST)
+        kotlin.test.assertEquals(2, l.countHeldOnlyBy(Holder.HISTORY))
+        l.retain(a, Holder.PINNED)
+        kotlin.test.assertEquals(1, l.countHeldOnlyBy(Holder.HISTORY))
+        l.releaseAll(Holder.HISTORY)
+        kotlin.test.assertEquals(0, l.countHeldOnlyBy(Holder.HISTORY))
+        kotlin.test.assertEquals(1, l.countHeldOnlyBy(Holder.PINNED))
+        l.release(a, Holder.PINNED)
+        kotlin.test.assertEquals(0, l.countHeldOnlyBy(Holder.PINNED))
+        kotlin.test.assertEquals(0, l.usedBytes)
+    }
 }

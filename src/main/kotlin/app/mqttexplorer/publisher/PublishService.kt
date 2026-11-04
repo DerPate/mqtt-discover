@@ -42,10 +42,12 @@ class PublishService(
 
     override fun send(draft: PublisherDraft, version: MqttVersion): SendResult {
         val env = name(draft.profileId)
+        // Connection before state: the manager publishes a new connection before its Connected state, so a
+        // connection read here can only belong to the profile the state names, never to a newer one.
+        val conn = connections.activeConnection
         val state = connections.state.value
         val activeProfile = state.profileIdOrNull()
         if (activeProfile != null && activeProfile != draft.profileId) return SendResult.Blocked("Not sent: $env is no longer the active environment.")
-        val conn = connections.activeConnection
         if (state !is ConnectionState.Connected || conn == null) return SendResult.Blocked("Not connected to $env.")
         val op = synchronized(lock) {
             if (outstanding >= maxOutstanding) return SendResult.Blocked("Wait for earlier messages to finish sending ($outstanding in progress).")

@@ -27,7 +27,7 @@ class DraftFactory(private val limits: RuntimeLimits) {
             val text = strictUtf8(payload.copyBytes())
             when {
                 text == null -> DraftPayload.Original(payload, OriginalReason.NOT_UTF8)
-                text.isEmpty() || JsonStreamFormatter.format(ByteArraySource(payload.copyBytes()), Int.MAX_VALUE) { true } is FormatResult.Formatted ->
+                text.isEmpty() || JsonStreamFormatter.format(ByteArraySource(payload.copyBytes()), Int.MAX_VALUE) { true }.let { it is FormatResult.Formatted || it is FormatResult.Unsupported } ->
                     DraftPayload.Text(text, TextFormat.JSON)
                 else -> DraftPayload.Text(text, TextFormat.TEXT)
             }

@@ -67,6 +67,9 @@ class TopicIndex(private val limits: RuntimeLimits, private val ledger: PayloadL
 
     fun find(path: String): TopicNode? = find(TopicNames.levels(path))
 
+    /** False when [apply] would count the record as untracked (topology full and the topic is new). */
+    fun wouldTrack(topic: String): Boolean = exactTopicCount < limits.topologyMaxTopics || find(TopicNames.levels(topic))?.latest != null
+
     /** Replaces the least recently active latest payload with a not-retained marker; metadata and counters stay. */
     fun dropLeastRecentlyActiveLatest(): Boolean {
         val node = payloadOrder.firstOrNull() ?: return false

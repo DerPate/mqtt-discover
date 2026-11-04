@@ -13,8 +13,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,10 +59,13 @@ class PayloadJobs(
             val token = ++viewToken
             val prev = viewJob
             cancelSearchLocked()
+            prev?.cancel()
             viewJob = scope.launch {
-                prev?.cancelAndJoin()
+                // A cancellable join would let a cancelled successor finish early and break the one-at-a-time chain.
+                withContext(NonCancellable) { prev?.join() }
+                ensureActive()
                 releaseFormatted()
-                val result = compute(record, mode, selectionRevision) ?: return@launch
+                val result = compute(record, mode, selectionRevision, token) ?: return@launch
                 val publish = synchronized(lock) {
                     if (token != viewToken) return@synchronized false
                     _view.value = result
@@ -109,11 +112,11 @@ class PayloadJobs(
         job.invokeOnCompletion { if (it is CancellationException) cancelled.incrementAndGet() }
     }
 
-    private suspend fun compute(record: MessageRecord?, mode: ViewMode, rev: Long): PayloadView? {
+    private suspend fun compute(record: MessageRecord?, mode: ViewMode, rev: Long, token: Long): PayloadView? {
         if (record == null) return PayloadView.None(rev)
         val payload = record.payload ?: return if (record.payloadSize == 0) PayloadView.Empty(rev) else PayloadView.NotRetained(rev)
         if (payload.size == 0) return PayloadView.Empty(rev)
-        synchronized(lock) { if (_view.value.selectionRevision != rev) _view.value = PayloadView.Loading(rev) }
+        synchronized(lock) { if (token == viewToken && _view.value.selectionRevision != rev) _view.value = PayloadView.Loading(rev) }
         val job = currentCoroutineContext().job
         val isActive = { job.isActive }
 
@@ -131,6 +134,16 @@ class PayloadJobs(
                     NoticeKind.WARN,
                     "Formatted view isn’t available: ${PreviewText.sizeLabel(f.size.toLong())} is above the " +
                         "${PreviewText.sizeLabel(f.budget.toLong())} formatting budget. The raw view below is complete.",
+                )
+                is FormatResult.Unsupported -> notice = Notice(
+                    NoticeKind.WARN,
+                    "Formatted view isn’t available: ${
+                        when (f.limit) {
+                            FormatLimit.NESTING -> "nesting deeper than 1,000 levels"
+                            FormatLimit.NUMBER -> "a number longer than 10,000 digits"
+                            FormatLimit.KEY -> "a key longer than 50,000 characters"
+                        }
+                    }. The raw view below is complete.",
                 )
                 is FormatResult.Invalid -> {
                     json = false

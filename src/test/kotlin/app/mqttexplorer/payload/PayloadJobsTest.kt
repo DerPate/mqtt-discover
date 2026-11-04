@@ -63,6 +63,35 @@ class PayloadJobsTest {
     }
 
     @Test
+    fun `re-selection while the owner is busy never leaks formatted bytes`() = runBlocking<Unit> {
+        val gate = java.util.concurrent.CountDownLatch(1)
+        val busy = CoroutineScope(Dispatchers.IO).launch { owner.withState { gate.await() } }
+        jobs.show(rec("a", payload = json(2_000)), ViewMode.FORMATTED, 1)
+        kotlinx.coroutines.delay(500) // job A has formatted and now waits in its non-cancellable hold on the busy owner
+        jobs.show(rec("b", payload = json(3_000)), ViewMode.FORMATTED, 2)
+        kotlinx.coroutines.delay(100)
+        val c = rec("c", payload = json(4_000))
+        jobs.show(c, ViewMode.FORMATTED, 3)
+        kotlinx.coroutines.delay(500)
+        gate.countDown()
+        busy.join()
+        val v = ready(3)
+        assertSame(c, v.record)
+        kotlinx.coroutines.delay(200)
+        assertIs<PayloadView.Ready>(jobs.view.value)
+        assertEquals(v.src.size.toLong(), owner.withState { ledger.bytesHeldOnlyBy(Holder.FORMATTED) })
+    }
+
+    @Test
+    fun `deep but valid json explains the nesting limit instead of claiming invalid`() = runBlocking<Unit> {
+        val r = rec("t", "[".repeat(10_000) + "]".repeat(10_000))
+        jobs.show(r, ViewMode.FORMATTED, 1)
+        val v = ready(1)
+        assertSame<Any?>(r.payload, v.src)
+        assertEquals(Notice(NoticeKind.WARN, "Formatted view isn’t available: nesting deeper than 1,000 levels. The raw view below is complete."), v.notice)
+    }
+
+    @Test
     fun `formatted mode falls back to raw with notice when invalid`() = runBlocking<Unit> {
         val r = rec("t", "mps=1.2")
         jobs.show(r, ViewMode.FORMATTED, 1)

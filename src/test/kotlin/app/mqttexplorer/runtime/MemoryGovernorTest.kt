@@ -45,7 +45,8 @@ class MemoryGovernorTest {
         assertEquals(16_000_001, g.ledger.usedBytes)
         g.ingest(big("d", 9_000_000))
         assertEquals(1, g.governor.latestPayloadsDropped)
-        assertEquals(4, g.history.evicted) // three by the count cap, then x by memory pressure
+        assertEquals(4, g.history.evicted) // all by the count cap; x (a's latest too) frees nothing, so pressure skipped it
+        assertEquals(listOf("d"), listOf("a", "b", "c", "d").filter { g.history.forTopic(it).isNotEmpty() })
         val b = g.index.find("b")!!
         assertNull(b.latest!!.payload)
         assertEquals(8_000_000, b.latest!!.payloadSize)
@@ -69,6 +70,17 @@ class MemoryGovernorTest {
         assertEquals(25_000_000, g.ledger.usedBytes)
         assertEquals(PreviewText.NotRetained, PreviewText.of(g.index.find("t")!!.latest, g.limits))
         assertEquals(1, g.history.count)
+    }
+
+    @Test
+    fun `memory pressure never evicts history that frees no bytes`() {
+        val g = Rig(1_200)
+        for (t in listOf("a", "b", "c")) g.ingest(big(t, 400))
+        g.ingest(big("d", 400))
+        assertEquals(1, g.governor.latestPayloadsDropped)
+        assertEquals(1, g.history.evicted) // a's entry, once dropping a's latest made history its only holder
+        assertEquals(listOf("b", "c", "d"), listOf("a", "b", "c", "d").filter { g.history.forTopic(it).isNotEmpty() })
+        assertEquals(1_200, g.ledger.usedBytes)
     }
 
     @Test
