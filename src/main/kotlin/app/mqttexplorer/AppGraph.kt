@@ -2,6 +2,7 @@ package app.mqttexplorer
 
 import app.mqttexplorer.core.RuntimeLimits
 import app.mqttexplorer.diag.LatencyRecorder
+import app.mqttexplorer.payload.PayloadJobs
 import app.mqttexplorer.runtime.IngressQueue
 import app.mqttexplorer.runtime.StateOwner
 import app.mqttexplorer.runtime.UiBridge
@@ -35,6 +36,7 @@ class AppGraph(val limits: RuntimeLimits = RuntimeLimits(), configFile: Path = C
     private val stateThread = newSingleThreadContext("state-owner")
     val stateOwner = StateOwner(limits, ingress, stateThread, latency)
     val uiBridge = UiBridge(stateOwner, limits, latency)
+    val payloadJobs = PayloadJobs(stateOwner, limits)
 
     init {
         stateOwner.start(appScope)

@@ -22,6 +22,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.rememberDialogState
 import app.mqttexplorer.AppGraph
+import app.mqttexplorer.core.MessageRecord
+import app.mqttexplorer.core.MqttVersion
+import app.mqttexplorer.core.grouped
+import app.mqttexplorer.payload.ViewMode
+import app.mqttexplorer.ui.inspect.Clipboard
+import app.mqttexplorer.ui.inspect.InspectActions
+import app.mqttexplorer.ui.inspect.InspectPane
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import app.mqttexplorer.mqtt.ConnectionState
 import app.mqttexplorer.mqtt.SecretKind
 import app.mqttexplorer.profiles.EnvironmentProfile
@@ -72,6 +83,48 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
         flushed = false
     }
     var notice by remember { mutableStateOf<String?>(null) }
+    val payloadView by graph.payloadJobs.view.collectAsState()
+    val payloadSearch by graph.payloadJobs.search.collectAsState()
+    val inspected = revision.selection
+    var viewMode by remember { mutableStateOf(ViewMode.FORMATTED) }
+    var rightTab by remember { mutableStateOf(RightTab.INSPECT) }
+    val uiScope = rememberCoroutineScope()
+    LaunchedEffect(revision.generation) { selection.selectedPath = null }
+    LaunchedEffect(inspected?.path) {
+        viewMode = ViewMode.FORMATTED
+        graph.payloadJobs.find("")
+    }
+    LaunchedEffect(inspected?.path, inspected?.selectionRevision, viewMode) {
+        graph.payloadJobs.show(inspected?.shown, viewMode, inspected?.selectionRevision ?: 0)
+    }
+    val inspectActions = remember(graph) {
+        object : InspectActions {
+            override fun copyTopic() {
+                val path = graph.uiBridge.revisions.value.selection?.path ?: return
+                Clipboard.setText(path)
+                notice = "Topic copied."
+            }
+            override fun copyToPublisher(r: MessageRecord) { rightTab = RightTab.PUBLISH }
+            override fun prepareRetainedClear(topic: String) { rightTab = RightTab.PUBLISH }
+            override fun pin(id: Long) {
+                graph.stateOwner.pin(id)
+                graph.uiBridge.refresh()
+            }
+            override fun followLatest() {
+                graph.stateOwner.followLatest()
+                graph.uiBridge.refresh()
+            }
+            override fun setMode(m: ViewMode) { viewMode = m }
+            override fun find(q: String) = graph.payloadJobs.find(q)
+            override fun copyAll() {
+                val payload = graph.uiBridge.revisions.value.selection?.shown?.payload ?: return
+                uiScope.launch {
+                    withContext(Dispatchers.IO) { Clipboard.setText(payload.copyBytes().decodeToString()) }
+                    notice = "Copied ${payload.size.grouped()} bytes from the original payload."
+                }
+            }
+        }
+    }
     var editingProfiles by remember { mutableStateOf(false) }
     val doc = document.doc
     val active = doc.profiles.firstOrNull { it.id == doc.lastActiveProfileId } ?: doc.profiles.firstOrNull()
@@ -148,25 +201,39 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                         graph.stateOwner.setExpanded(path, expand)
                         graph.uiBridge.refresh()
                     },
-                    onSelect = { selection.selectedPath = it },
+                    onSelect = {
+                        selection.selectedPath = it
+                        graph.stateOwner.select(it)
+                        graph.uiBridge.refresh()
+                    },
                     onCollapseAll = {
                         graph.stateOwner.collapseAll()
                         graph.uiBridge.refresh()
                     },
                     onClear = {
                         graph.stateOwner.clearWorkspace()
+                        selection.selectedPath = null
                         graph.uiBridge.refresh()
                         notice = "Workspace cleared. Counters and history start from zero."
                     },
                 )
             },
             right = {
-                Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.TopStart) {
-                    Text(
-                        if (state is ConnectionState.Connected) "Select a topic in the tree to inspect its latest message." else "Connect to an environment to start receiving messages.",
-                        color = Tokens.muted, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont,
-                    )
-                }
+                RightPane(
+                    tab = rightTab,
+                    onTab = { rightTab = it },
+                    inspect = {
+                        InspectPane(
+                            selection = inspected,
+                            view = payloadView,
+                            search = payloadSearch,
+                            version = (state as? ConnectionState.Connected)?.version ?: active?.version ?: MqttVersion.V5,
+                            connected = state is ConnectionState.Connected,
+                            actions = inspectActions,
+                        )
+                    },
+                    publish = {},
+                )
             },
             status = {
                 StatusStrip(revision.status, graph.limits.flushIntervalMs, flushed)
