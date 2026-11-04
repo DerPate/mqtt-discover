@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -21,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.mqttexplorer.core.ByteSource
 import app.mqttexplorer.core.grouped
@@ -33,7 +31,8 @@ import app.mqttexplorer.ui.theme.Tokens
 
 /**
  * Virtualized, read-only payload rows (spec §5): only visible rows are decoded and highlighted, so a 25 MB payload
- * costs one row index, not one text layout.
+ * costs one row index, not one text layout. Rows and gutter are painted by [PaintedRowText], which frees each row's
+ * native text objects right after drawing.
  */
 @Composable
 fun PayloadViewer(view: PayloadView.Ready, search: SearchState, query: String, modifier: Modifier = Modifier) {
@@ -66,11 +65,8 @@ private fun PayloadRow(src: ByteSource, index: RowIndex, json: Boolean, gutterMo
         markMatches(base, query)
     }
     Row(Modifier.fillMaxWidth().height(18.dp)) {
-        Text(
-            gutter, color = Tokens.faint, fontFamily = Tokens.monoFont, fontSize = Tokens.monoSize, textAlign = TextAlign.End, maxLines = 1,
-            modifier = Modifier.width(92.dp).padding(end = 12.dp).testTag("gutter"),
-        )
-        Text(text, color = Tokens.text, fontFamily = Tokens.monoFont, fontSize = Tokens.monoSize, maxLines = 1, softWrap = false)
+        PaintedRowText(AnnotatedString(gutter), Modifier.width(92.dp).padding(end = 12.dp).testTag("gutter"), color = Tokens.faint, alignEnd = true)
+        PaintedRowText(text, Modifier.weight(1f).testTag("payload-row"))
     }
 }
 

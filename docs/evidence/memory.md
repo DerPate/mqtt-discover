@@ -83,12 +83,26 @@ The final review questioned attributing the soak's stalls to machine activity, b
 
 The 124 trims took 1.3 ms median and 7 ms at most, far below a 250 ms stall. The trim flag does not cause the stalls; the frame-gap count varies widely between runs on this machine with or without it, which is why the frame target stays open for the benchmark machine (O2).
 
+## Iteration 4: payload rows painted with explicit native lifetimes (2026-11-04)
+
+Backlog item "fewer native objects per payload row". `./gradlew viewerProbe` renders the real `PayloadRows` off-screen (`ImageComposeScene`, Skia raster, 1200×900 at density 1.5) over a 25,000,000-byte single-line minified JSON (249,999 rows) and scrolls it with in-scene wheel events (no OS input), one event per frame, 6,000 frames, shipped JVM settings (D15). It scrolls much faster than a hand, so it is a harsher stand-in for the manual scroll above, not the same measurement.
+
+| Variant | Peak RSS | RSS after warm-up | Time for 6,000 frames |
+| --- | --- | --- | --- |
+| Before: Compose `Text` per row and per gutter, one span per JSON token | 7,380 MB | 5.6–7.1 GB, no plateau | 138 s |
+| Diagnosis: same without spans (500 frames) | 2,028 MB at frame 500, rising | — | — |
+| After: `PaintedRowText`, Skia paragraph built per draw and closed right after painting, shared font collection and text styles | **1,247 MB** | 1.11–1.22 GB, flat | 61 s |
+
+Cause: every Compose text layout holds a Skia paragraph (plus one native text style per span) that is released only when the GC collects its small Java wrapper; with a 1 GB heap target that happens rarely, so native memory grew without bound while scrolling — the hand scroll's 2.6 GB was this effect at hand speed, and the probe's 7.4 GB shows it was above the 4 GB ceiling at higher speed. Spans roughly doubled it; the per-row paragraph itself, including the gutter's, was the rest. Plain `TextLine` shaping was ruled out (32 ms per row on this machine).
+
+Rendering parity is a test, not a promise: `RowPainterTest` compares a painted row (JSON colors plus a search-match background) and a right-aligned gutter with Compose `Text` of the same styles, pixel by pixel (≤ 2 % of inked pixels may differ by more than 24 per channel). Font fallback (umlauts, CJK, symbols) comes from the same system font manager Compose uses. Manual re-check by the user (hand-scroll of the minified JSON in `loadLarge`, as in iteration 2) is open.
+
 ## Verdict (Linux)
 
-- **4 GB ceiling: pass.** Highest RSS in any automated run 1.29 GB with the shipped settings; 2.6 GB while hand-scrolling a 25 MB JSON payload.
+- **4 GB ceiling: pass.** Highest RSS in any automated run 1.29 GB with the shipped settings; 2.6 GB while hand-scrolling a 25 MB JSON payload before iteration 4, and 1.25 GB in the faster off-screen scroll probe after it (7.4 GB before).
 - **Plateau: pass** with the shipped settings (−14.2 MB/min over the last 10 minutes; history at its 100,000-record cap and evicting throughout). G1 and plain ZGC failed it.
 - **Zero ingress loss: pass** in every run, including the burst at up to 11,200 callbacks/s.
-- Open: Windows (working-set measurement, D11), benchmark hardware (O2), the scroll peak (backlog).
+- Open: Windows (working-set measurement, D11), benchmark hardware (O2), a manual hand-scroll re-check of iteration 4.
 
 ## Memory split (O3)
 

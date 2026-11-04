@@ -159,6 +159,7 @@ class InspectPaneUiTest {
     fun `viewer rows, gutter and search info`() = runComposeUiTest {
         pane(snapshot(), view = ready("{\n  \"t\": 70.2\n}"), search = SearchState.Done(1, SearchResult(intArrayOf(1, 1), 2, false)))
         assertEquals(listOf("1", "2", "3"), texts("gutter"))
+        assertEquals(listOf("{", "  \"t\": 70.2", "}"), texts("payload-row"))
         onNodeWithTag("find").performTextInput("t")
         onNodeWithText("2 matches").assertExists()
         onNodeWithText("10 B · 3 lines").assertExists()

@@ -152,3 +152,12 @@ val stageArch by tasks.registering(Sync::class) {
     into("native") { from(skikoRuntime.map { jars -> jars.map { zipTree(it) } }) { include("*.so") } }
     into("bin") { from(archLauncher) { filePermissions { unix("rwxr-xr-x") } } }
 }
+
+tasks.register<JavaExec>("viewerProbe") {
+    description = "Scrolls the payload viewer off-screen over a 25 MB minified JSON and reports RSS (docs/evidence/memory.md)."
+    group = "verification"
+    classpath = loadtest.runtimeClasspath
+    mainClass = "app.mqttexplorer.load.ViewerScrollProbeKt"
+    jvmArgs(appJvmArgs)
+    args(providers.gradleProperty("variant").getOrElse("styled"), providers.gradleProperty("frames").getOrElse("6000"))
+}
