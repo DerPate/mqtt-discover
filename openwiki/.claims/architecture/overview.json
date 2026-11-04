@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e1de197f9dd64b767bc9ed078aa8a3ecd2eb27a221d2249d0536bf4e2b0e891b",
+  "pageVersion": "sha256:5fa885cc97fcd7720337e9db229abe67cd2f8b87bc7ce85fc63a99db37ac5307",
   "claims": [
     {
       "id": "claim_c7480fbc040f4d2f9b5666615f9f719c",
@@ -62,17 +62,17 @@
     },
     {
       "id": "claim_a0905d01cce243118c8a054499637d70",
-      "statement": "AppGraph.shutdown disconnects with a 2-second bound, clears session secrets, writes the final diagnostics report when enabled, cancels the application scope and closes the state thread.",
+      "statement": "AppGraph.shutdown disconnects with a 2-second bound, clears session secrets, cancels the application scope, closes the state thread and then writes the final diagnostics report when enabled.",
       "evidence": [
         {
           "resource": "repo://src/main/kotlin/app/mqttexplorer/AppGraph.kt#L80-L86",
-          "version": "repo-lines-v1:sha256:72b83759e0ffb03637f4afd5fd931abdbb665de07018234119ded82817b25545:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzc1NjE5Yzg5Mjg2OGVhZGU1NGRjZTMzYjkwYWE4OTg1MTc4NDBhYWE0MmY4MzU2Nzk4ZjcxYWUwNWM2YzFhNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTk5YmRlZmVlYWNhNjM0MGUwMjkwZGM4NmU4ODljODlkNWUxODlhYTViYTQ0YjU4NWIzYjcwNzM0ZjRhNjJkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+          "version": "repo-lines-v1:sha256:2dabdd8e6ca63ce6e0e97166545380db16fe2ecbea72012939ff8f4e421b5005:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzc1NjE5Yzg5Mjg2OGVhZGU1NGRjZTMzYjkwYWE4OTg1MTc4NDBhYWE0MmY4MzU2Nzk4ZjcxYWUwNWM2YzFhNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTk5YmRlZmVlYWNhNjM0MGUwMjkwZGM4NmU4ODljODlkNWUxODlhYTViYTQ0YjU4NWIzYjcwNzM0ZjRhNjJkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-11-04T07:42:12.144Z"
+    "at": "2026-11-04T10:37:29.057Z"
   }
 }

@@ -3,9 +3,6 @@ type: guide
 title: Quickstart
 description: Orientation for a new maintainer of the Kotlin/Compose Desktop MQTT Explorer — what it does, the toolchain, how to build, run, test, load-test and package it, and which wiki page to read for each kind of task.
 tags: [quickstart, build, onboarding, gradle]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-11-04T07:42:12.144Z
 sources:
   - id: openwiki-source-2a9daaac1604f238ef4c63fb
     resource: repo://build.gradle.kts
@@ -16,6 +13,9 @@ sources:
   - id: openwiki-source-c1dcf81f0ae2e9c249dea0bf
     resource: repo://src/main/kotlin/app/mqttexplorer/Main.kt
 generated: { by: "claude-code", at: "2026-11-04T07:42:12.144Z" }
+verified:
+  - by: openwiki/0.7.2
+    at: 2026-11-04T09:08:33.213Z
 ---
 
 # Quickstart

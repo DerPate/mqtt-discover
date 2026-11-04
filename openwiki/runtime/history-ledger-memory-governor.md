@@ -3,10 +3,11 @@ type: architecture
 title: History, payload ledger and memory governor
 description: How received payloads are shared and counted once across history, latest values, pins, drafts and formatted views; how bounded session history evicts; how the memory governor admits, evicts or declines a payload; and how the 4 GB process envelope is divided.
 tags: [memory, history, payload-ledger, eviction, budget]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-11-04T07:42:12.144Z
 sources:
+  - id: openwiki-source-2a9daaac1604f238ef4c63fb
+    resource: repo://build.gradle.kts
+  - id: openwiki-source-91cbb74f96608b0aa0c87839
+    resource: repo://docs/evidence/memory.md
   - id: openwiki-source-90fa7e4c9572b5c6ef6a884a
     resource: repo://src/main/kotlin/app/mqttexplorer/core/Payload.kt
   - id: openwiki-source-74232f4d0c2820e48dd8ff1b
@@ -21,7 +22,10 @@ sources:
     resource: repo://src/main/kotlin/app/mqttexplorer/runtime/StateOwner.kt
   - id: openwiki-source-c25dd4e22d4ec554cfa7dd19
     resource: repo://src/main/kotlin/app/mqttexplorer/runtime/TopicIndex.kt
-generated: { by: "claude-code", at: "2026-11-04T07:42:12.144Z" }
+generated: { by: "claude-code", at: "2026-11-04T09:08:33.213Z" }
+verified:
+  - by: openwiki/0.7.2
+    at: 2026-11-04T10:37:29.057Z
 ---
 
 # History, payload ledger and memory governor
@@ -62,11 +66,13 @@ The spec's ceiling is 4,000,000,000 resident bytes for the whole process, not he
 
 | Part | Bound |
 | --- | --- |
-| Java heap | `-Xmx2g` (payload budget 512 MiB, ingress queue 128 MiB, topology, history metadata, formatter output up to 16 MB, UI) |
+| Java heap | `-Xmx2g`, with `-XX:SoftMaxHeapSize=1g` so generational ZGC (`-XX:+UseZGC`) aims to stay near 1 GB and only grows beyond it under pressure (payload budget 512 MiB, ingress queue 128 MiB, topology, history metadata, formatter output up to 16 MB, UI) |
 | Direct buffers (Netty, TLS) | `-XX:MaxDirectMemorySize=512m` |
-| Native, Compose/Skia, thread stacks, metaspace | remaining headroom |
+| Native, Compose/Skia, thread stacks, metaspace | remaining headroom; `-XX:TrimNativeHeapInterval=5000` returns freed native memory to the OS on Linux |
 
-`-XX:+ExitOnOutOfMemoryError` makes a heap exhaustion end the process instead of leaving it half-working. Measured runs are recorded in `docs/evidence/memory.md`; resident memory is read with OSHI (see [Diagnostics and logging](../operations/diagnostics-and-logging.md)).
+`-XX:+ExitOnOutOfMemoryError` makes a heap exhaustion end the process instead of leaving it half-working. ZGC also uncommits heap that stays unused for 5 minutes, so a long-open client gives memory back.
+
+Native memory matters more than it looks: every visible payload row is a Skia paragraph with one style span per JSON token, and the native objects behind it are freed only when the GC collects their Java wrappers. Scrolling hard through a 25 MB JSON payload therefore raises resident memory by over 1 GB until the next collections; the soft heap limit makes those collections come sooner and the native trim hands the memory back afterwards. Measured runs, the diagnosis and the remaining peak (about 2.6 GB while scrolling) are in `docs/evidence/memory.md`; resident memory is read with OSHI (see [Diagnostics and logging](../operations/diagnostics-and-logging.md)). Fewer native objects per row is a backlog item.
 
 ## Tests
 

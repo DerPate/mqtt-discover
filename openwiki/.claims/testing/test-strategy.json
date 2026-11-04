@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:661e4e487f41408d45d86e78b877dc7c0a782f57bf91aa816000006451edefe6",
+  "pageVersion": "sha256:100b501a07868bf8d593905263d340cebc67ea7edd8491d82e50e8d6c383d92c",
   "claims": [
     {
       "id": "claim_51af20320b5448d7bd5bc973ee244df6",
@@ -8,27 +8,27 @@
       "evidence": [
         {
           "resource": "repo://build.gradle.kts",
-          "version": "repo-file-v1:sha256:64289eb4163a12248bc0f7638706e11f71924e3bf2a4be64767eabe0b628bc71"
+          "version": "repo-file-v1:sha256:b0a2bae88e0a7719447ccfb81386a88c748a43dd6372d75197ea9c5fee62ca4e"
         }
       ]
     },
     {
       "id": "claim_f28b079aa5024706bdd53ba2a2d8f18a",
-      "statement": "HiveMqTlsBroker runs HiveMQ CE with a client-auth-required TLS listener and a plain helper listener, supports pause/unpause, and can restart the container only when created with fixed host ports.",
+      "statement": "HiveMqTlsBroker runs HiveMQ CE with a client-auth-required TLS listener and a plain helper listener, supports pause/unpause, and, only when created with fixed host ports, a graceful restart and a kill-and-start crash; retained messages do not survive either because the broker holds them in memory.",
       "evidence": [
         {
-          "resource": "repo://src/test/kotlin/app/mqttexplorer/testing/HiveMqTlsBroker.kt",
-          "version": "repo-file-v1:sha256:43dff9b72423a55f9fc7974ad1a3f88e87f3954b50c15b68eae59e5da35a4e55"
+          "resource": "repo://src/test/kotlin/app/mqttexplorer/testing/HiveMqTlsBroker.kt#L56-L80",
+          "version": "repo-lines-v1:sha256:0ecb5f24e281154ddbb235dba87f256930a58075aac82eec61abb55a33fcdd26:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkZmIxMTVkMTZiM2U3OWVjNDIxYjIwMjM2ZGQxZWI2YWE2MDQyMzFjNTExNzRiNDhkY2VjZGQ4NDg4ZjEyMDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzOWY2NTZhZDM5OTU1OGY1YjI0OWE5Mjc5ODhhMTg1OWU2NGQ2YWE3MGFmZjgxMjc4YTkxYmIzMDY3ZDgwNWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1M2FjYzMwZTA0NjE4ZWRiMjFiYTIyM2E3MTI2NTU5NjY1NDRmODdkODc1OWFhOTFmYmRjN2FjNTgzMjVmZDkifQ"
         }
       ]
     },
     {
       "id": "claim_08c5e18ebf9c40c3ae472fa0cb2f37b9",
-      "statement": "IsolationIT verifies that rapid switching between two brokers never mixes prefixes in revisions or the workspace, that a draft from one environment is never published to the other, that reconnect after a dead link uses increasing attempts and re-subscribes, that a broker restart during a retained burst keeps counters consistent, and that disconnect during reconnect stops retries.",
+      "statement": "IsolationIT verifies that rapid switching between two brokers never mixes prefixes in revisions or the workspace, that a draft from one environment is never published to the other, that reconnect after a dead link uses increasing attempts and re-subscribes, that a broker crash that cuts a retained burst short leaves pre-crash topics and consistent counters while fresh retained messages arrive after reconnect, and that disconnect during reconnect stops retries.",
       "evidence": [
         {
           "resource": "repo://src/test/kotlin/app/mqttexplorer/IsolationIT.kt",
-          "version": "repo-file-v1:sha256:6923834f109599f0e1b8bef32fe11c6801c04af6b5a2ddfc145ad9c40b9c9d0c"
+          "version": "repo-file-v1:sha256:913313842591a7260f614098e24226debf96367af55c0223a599f60c45e0813f"
         }
       ]
     },
@@ -55,6 +55,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-11-04T07:42:12.144Z"
+    "at": "2026-11-04T10:37:29.057Z"
   }
 }

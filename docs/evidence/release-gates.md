@@ -63,7 +63,7 @@ Notes:
 
 ## Wiki gate
 
-`openwiki/` exists with 13 pages; the run finished `complete` on 2026-11-04. The update run below covers the D15 flag change; a last update after the final review fixes is recorded at the end.
+`openwiki/` exists with 13 pages; the run finished `complete` on 2026-11-04. The update run below covers the D15 flag change; a last update after the final review fixes (6 pages, finished `complete`) is committed with the wiki; no source changed after it.
 
 Update run on 2026-11-04 after the D15 flag change: 7 pages rechecked (packaging and the memory page rewritten for the new JVM settings), finished `complete`.
 

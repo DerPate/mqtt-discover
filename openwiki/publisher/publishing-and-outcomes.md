@@ -3,9 +3,6 @@ type: architecture
 title: Publisher and outcomes
 description: The publish draft (text or original bytes), copy-from-incoming and retained clear, validation including MQTT 5 properties and broker capabilities, and PublishService's generation-bound sends with honest outcomes — including how a QoS 2 publish is reported and what happens to the draft when the environment changes.
 tags: [publisher, mqtt5-properties, qos, retained, outcomes, isolation]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-11-04T07:42:12.144Z
 sources:
   - id: openwiki-source-5428bbda3c55e6580e8107b1
     resource: repo://docs/superpowers/plans/2026-11-03-mqtt-explorer-master.md
@@ -24,6 +21,9 @@ sources:
   - id: openwiki-source-9d4be60d49db38ab40755414
     resource: repo://src/main/kotlin/app/mqttexplorer/ui/publish/PublisherController.kt
 generated: { by: "claude-code", at: "2026-11-04T07:42:12.144Z" }
+verified:
+  - by: openwiki/0.7.2
+    at: 2026-11-04T10:37:29.057Z
 ---
 
 # Publisher and outcomes

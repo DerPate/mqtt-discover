@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:08d313c6fb405a3bfad32d0b57d3da4573b994226352bfad910baeed343ba176",
+  "pageVersion": "sha256:246c86a68dff3e8fe5bb3673d3bfdcc64a089346c99603d31194bbc970c76b3e",
   "claims": [
     {
       "id": "claim_6ee2df504e87486fa86d99370f03183a",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://docs/superpowers/plans/2026-11-03-mqtt-explorer-master.md",
-          "version": "repo-file-v1:sha256:8dd49aca73c5e25039680837ef92add34a7bcb25859ac0fcabe726691dcc96e8"
+          "version": "repo-file-v1:sha256:13a22ff9cc0f4110bc82c9bc0abcf2117c3e6c4b270e4f4b5827ad3cba6fc349"
         },
         {
           "resource": "repo://src/main/kotlin/app/mqttexplorer/mqtt/HiveMq5Connection.kt#L165-L185",
@@ -87,6 +87,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-11-04T07:42:12.144Z"
+    "at": "2026-11-04T10:37:29.057Z"
   }
 }

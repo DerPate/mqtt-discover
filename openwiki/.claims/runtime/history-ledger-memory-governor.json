@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b69efbb4fdf230767c6e3d3d6b591bf33eadd70af8707ab4f825877f85facc89",
+  "pageVersion": "sha256:e0adf94dff7784df89359171de881c2298a7ff23114b09e8fa59368a4bd94c00",
   "claims": [
     {
       "id": "claim_05043e99a1b24697afa02d8363368146",
@@ -77,10 +77,30 @@
           "version": "repo-file-v1:sha256:cc127f671b706d317cee012a0e71655ea361a50d4663a19386805f45f8c40162"
         }
       ]
+    },
+    {
+      "id": "claim_849d2c4535be4ef99ae180131fa2993d",
+      "statement": "The app JVM runs generational ZGC with a 2 GiB maximum heap, a 1 GiB soft maximum heap, a 5-second native heap trim interval, 512 MiB of direct memory and exit on OutOfMemoryError.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle.kts#L63-L67",
+          "version": "repo-lines-v1:sha256:dd1e7274ef036c4ee2869a98e0d71bd88ebf9132c6c82bff2bb4dce0659784df:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUzNDFiMWE2ZmQ1ZTBlODZmYjk2NzQ1YzNkNmYyOGU5YmM0MzUyNWQyZTM4MjcyNTIyNGQ2NzhkYzUzYzMyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzYwM2VhOTdkYjgzNjllODI5NDkyMjQxNmYzMWJlMTBhZWJlZDc0MWYzYjEwZGRhMTU3NDk0MWU5MTI4Nzc4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGNlNDg0MWY5MzdjNzcwNDdhOThhOGI0MjM5OTUzN2JkZjQ3ZDU3ZjlhZGU1NDQ1NzdiYzZmMDc5ZjU3ZGRmZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_91269559dcb34076bb97f46cd5087065",
+      "statement": "Scrolling a 25 MB JSON payload raised resident memory by more than 1 GB outside the Java heap because Skia text objects are freed only when the GC collects their wrappers; with the soft heap limit and native trim, memory returned to about 1.4 GB after scrolling stopped.",
+      "evidence": [
+        {
+          "resource": "repo://docs/evidence/memory.md",
+          "version": "repo-file-v1:sha256:8f551158851877fbd5e4ce1a9e4f1381160409fc492975ef126c8eff48415db4"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-11-04T07:42:12.144Z"
+    "at": "2026-11-04T10:37:29.057Z"
   }
 }

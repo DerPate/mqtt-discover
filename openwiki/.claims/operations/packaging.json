@@ -1,14 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e386957b60b0d0e4d83315ff5d50a8dd4e924165ba624bf9a33f50a5aedcb9af",
+  "pageVersion": "sha256:f1a197647d489c2305471cf40e2fc51e6538ac6f665688e909cf2129d943a2d8",
   "claims": [
     {
       "id": "claim_28b2c6b81ce440248f612fd0f46ee845",
-      "statement": "A single appJvmArgs list in the build (2 GiB heap, 512 MiB direct memory, exit on OutOfMemoryError, JBoss LogManager) is used for the Compose application/distributables and passed to the load runner.",
+      "statement": "A single appJvmArgs list in the build (2 GiB heap, generational ZGC with a 1 GiB soft maximum heap, periodic native heap trim, 512 MiB direct memory, exit on OutOfMemoryError, JBoss LogManager) is used for the Compose application/distributables and passed to the load runner.",
       "evidence": [
         {
-          "resource": "repo://build.gradle.kts",
-          "version": "repo-file-v1:sha256:64289eb4163a12248bc0f7638706e11f71924e3bf2a4be64767eabe0b628bc71"
+          "resource": "repo://build.gradle.kts#L63-L67",
+          "version": "repo-lines-v1:sha256:dd1e7274ef036c4ee2869a98e0d71bd88ebf9132c6c82bff2bb4dce0659784df:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUzNDFiMWE2ZmQ1ZTBlODZmYjk2NzQ1YzNkNmYyOGU5YmM0MzUyNWQyZTM4MjcyNTIyNGQ2NzhkYzUzYzMyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzYwM2VhOTdkYjgzNjllODI5NDkyMjQxNmYzMWJlMTBhZWJlZDc0MWYzYjEwZGRhMTU3NDk0MWU5MTI4Nzc4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGNlNDg0MWY5MzdjNzcwNDdhOThhOGI0MjM5OTUzN2JkZjQ3ZDU3ZjlhZGU1NDQ1NzdiYzZmMDc5ZjU3ZGRmZiJ9"
+        },
+        {
+          "resource": "repo://build.gradle.kts#L81-L88",
+          "version": "repo-lines-v1:sha256:cea4ea4c834945f61accae388140348c89695737fa3e1a2a512175085f475409:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjVhMGFmOWMzMjM5YmE5OWFlNjE3OTk1OGY1N2E3YjBkOWZiNmE5ZTk2YmMyZjA2YWQyMmM3YWJiNmM3OGM5YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDIyZTI4ZjIzNzVmZDlhNGIxMTEwNDVlOGFlMDAwOGQ5ZDY5NjVmOWM5OTE1MGI0Y2ZjOGU5NTljNDkxN2EyNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGI4YzlhNDVkNDE2ZTZhZWI1MDRhNjJkYzIxNzFhZWY0N2U0MzcxM2Y4ZTc0NTBkNWJkNjI2NTM3N2U0YzExMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWNhNjBhNTI2NjgwOWMwNzMxOTAyMTkyYjIzMzJkZDEzNWZmOWM0NzdiMTNjNGMwOWM4ODVlMGY4YzI0MWM4OSJ9"
         }
       ]
     },
@@ -18,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://build.gradle.kts",
-          "version": "repo-file-v1:sha256:64289eb4163a12248bc0f7638706e11f71924e3bf2a4be64767eabe0b628bc71"
+          "version": "repo-file-v1:sha256:b0a2bae88e0a7719447ccfb81386a88c748a43dd6372d75197ea9c5fee62ca4e"
         }
       ]
     },
@@ -31,10 +35,20 @@
           "version": "repo-file-v1:sha256:448022f2726af8c19c1760dfdb2eb9c34c15e06d7b3c2c06ce8c2ad486f35cd9"
         }
       ]
+    },
+    {
+      "id": "claim_eae60c724ee6431b927703333df75e4a",
+      "statement": "A backlog item in the master plan compares Compose native distribution, plain jpackage and an Arch Linux package that uses the system Java runtime.",
+      "evidence": [
+        {
+          "resource": "repo://docs/superpowers/plans/2026-11-03-mqtt-explorer-master.md",
+          "version": "repo-file-v1:sha256:13a22ff9cc0f4110bc82c9bc0abcf2117c3e6c4b270e4f4b5827ad3cba6fc349"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-11-04T07:42:12.144Z"
+    "at": "2026-11-04T10:37:29.057Z"
   }
 }

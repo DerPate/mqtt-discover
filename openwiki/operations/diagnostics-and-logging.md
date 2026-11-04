@@ -3,9 +3,6 @@ type: operations
 title: Diagnostics and logging
 description: What the status strip shows, where resident process memory is measured (OSHI), the latency stages, frame-gap and callback-rate recorders, the JSON diagnostics report enabled by -Dmqttexplorer.report, and the rotating JBoss log that never contains payloads or secrets.
 tags: [diagnostics, logging, memory, latency, observability]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-11-04T07:42:12.144Z
 sources:
   - id: openwiki-source-2a9daaac1604f238ef4c63fb
     resource: repo://build.gradle.kts
@@ -13,6 +10,8 @@ sources:
     resource: repo://src/main/kotlin/app/mqttexplorer/AppGraph.kt
   - id: openwiki-source-f978c77bdd77eb4f6ec3ca5e
     resource: repo://src/main/kotlin/app/mqttexplorer/diag/DiagnosticsReport.kt
+  - id: openwiki-source-cd9ef93cf01fa4e1e1249a6f
+    resource: repo://src/main/kotlin/app/mqttexplorer/diag/FrameStallRecorder.kt
   - id: openwiki-source-4568c4e87c79983c7f985b31
     resource: repo://src/main/kotlin/app/mqttexplorer/diag/Logging.kt
   - id: openwiki-source-a6fec23cfbbdf9d10efc00d8
@@ -25,9 +24,14 @@ sources:
     resource: repo://src/main/kotlin/app/mqttexplorer/ui/App.kt
   - id: openwiki-source-207fe22f786e4840b7970f22
     resource: repo://src/test/kotlin/app/mqttexplorer/diag/DiagnosticsReportTest.kt
+  - id: openwiki-source-976affd9494bcd030b4bf9eb
+    resource: repo://src/test/kotlin/app/mqttexplorer/diag/FrameStallRecorderTest.kt
   - id: openwiki-source-ef89652e333a355aa8cf2e4e
     resource: repo://src/test/kotlin/app/mqttexplorer/diag/LoggingTest.kt
-generated: { by: "claude-code", at: "2026-11-04T07:42:12.144Z" }
+generated: { by: "claude-code", at: "2026-11-04T10:37:29.057Z" }
+verified:
+  - by: openwiki/0.7.2
+    at: 2026-11-04T10:37:29.057Z
 ---
 
 # Diagnostics and logging
@@ -59,12 +63,12 @@ Display lag (receive time of the oldest record in the displayed window → displ
 
 ## Frame gaps and callback rate
 
-- `FrameStallRecorder` records the gap between consecutive Compose frames: frame count, p95 gap, max gap, and the number of gaps above 250 ms (stalls, §17). The app drives it with a `withFrameNanos` loop only when the report is enabled, because the loop keeps Compose rendering continuously.
+- `FrameStallRecorder` records the gap between consecutive Compose frames: frame count, p95 gap, max gap, and the number of gaps above 250 ms (stalls, §17). The app drives it with a `withFrameNanos` loop only when the report is enabled, because the loop keeps Compose rendering continuously (which also adds rendering work to every measured run). Gaps are timed on `System.nanoTime` read by the recorder, not on the frame time Compose passes in: the first frame time is on another time base and used to turn the first gap into the machine's uptime.
 - `CallbackRateRecorder` counts deliveries at the MQTT callback, before the ingress queue (§17: measure at the callback, not at the generator), with one bucket per second for the last hour and the peak second.
 
 ## Diagnostics report
 
-With `-Dmqttexplorer.report=<path>`, `DiagnosticsReport` samples memory every second, writes the JSON file every 10 s (atomic temp-file move), and writes it again on exit — both from `AppGraph.shutdown` and from a JVM shutdown hook, so a load run that ends the app with SIGTERM still gets a final report. Contents (`ReportDocument`):
+With `-Dmqttexplorer.report=<path>`, `DiagnosticsReport` samples memory every second, writes the JSON file every 10 s (a uniquely named temp file moved into place), and writes it again on exit — both from `AppGraph.shutdown` (last, after the scope is cancelled) and from a JVM shutdown hook, so a load run that ends the app with SIGTERM still gets a final report. A failed periodic write (Windows refuses the replace while another process has the file open) is logged and retried 10 s later; sampling continues. On Windows the load runner's `Process.destroy()` terminates the app without running the hook, so the last periodic write is the final report. Contents (`ReportDocument`):
 
 - `environment`: OS, CPU model and count, total RAM, Java version/vendor, JVM arguments, max heap, app and HiveMQ client versions
 - `latency`: count, p50, p95 and max per stage

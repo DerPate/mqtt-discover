@@ -5,7 +5,7 @@ description: How the MQTT Explorer desktop app is put together — one process, 
 tags: [architecture, threading, data-flow, composition-root, generation]
 verified:
   - by: openwiki/0.7.2
-    at: 2026-11-04T07:42:12.144Z
+    at: 2026-11-04T10:37:29.057Z
 sources:
   - id: openwiki-source-fff836af5bcd52e8a5a5a30b
     resource: repo://src/main/kotlin/app/mqttexplorer/AppGraph.kt
@@ -17,7 +17,7 @@ sources:
     resource: repo://src/main/kotlin/app/mqttexplorer/runtime/StateOwner.kt
   - id: openwiki-source-cc242a05b3a138a87e76487b
     resource: repo://src/main/kotlin/app/mqttexplorer/runtime/UiBridge.kt
-generated: { by: "claude-code", at: "2026-11-04T07:42:12.144Z" }
+generated: { by: "claude-code", at: "2026-11-04T10:37:29.057Z" }
 ---
 
 # Architecture overview
@@ -55,7 +55,7 @@ See [Ingress, state owner and UI bridge](../runtime/ingress-state-owner-ui-bridg
 
 ## Composition root and lifetime
 
-`Main.kt` initialises logging, builds an `AppGraph`, loads the profiles document and opens the window. `AppGraph` owns an application `CoroutineScope` (supervisor job on `Dispatchers.Default`), starts the state owner and the UI bridge, registers the ingress sink, optionally starts the diagnostics report, and links workspace resets: when the connection manager starts a new generation, the state owner clears the workspace and the publisher discards its draft. `shutdown()` disconnects (bounded to 2 s), clears session secrets, writes the final diagnostics report if enabled, cancels the scope and closes the state thread.
+`Main.kt` initialises logging, builds an `AppGraph`, loads the profiles document and opens the window. `AppGraph` owns an application `CoroutineScope` (supervisor job on `Dispatchers.Default`), starts the state owner and the UI bridge, registers the ingress sink, optionally starts the diagnostics report, and links workspace resets: when the connection manager starts a new generation, the state owner clears the workspace and the publisher discards its draft. `shutdown()` disconnects (bounded to 2 s), clears session secrets, cancels the scope, closes the state thread, and then writes the final diagnostics report if enabled.
 
 ## Generations: environment isolation
 

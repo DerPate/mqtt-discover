@@ -3,9 +3,6 @@ type: workflow
 title: Load harness and release gates
 description: The loadtest source set that reproduces the spec §17 runs — scenarios, the paced load generator, the scenario runner that starts the app as a child JVM with autoconnect and a diagnostics report — and how to read run.json and report.json against the release gates.
 tags: [load-test, performance, release, evidence, hivemq]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-11-04T07:42:12.144Z
 sources:
   - id: openwiki-source-2a9daaac1604f238ef4c63fb
     resource: repo://build.gradle.kts
@@ -18,6 +15,9 @@ sources:
   - id: openwiki-source-c3d86d21e2c8de5af3384155
     resource: repo://src/loadtest/kotlin/app/mqttexplorer/load/Scenarios.kt
 generated: { by: "claude-code", at: "2026-11-04T07:42:12.144Z" }
+verified:
+  - by: openwiki/0.7.2
+    at: 2026-11-04T09:08:33.213Z
 ---
 
 # Load harness and release gates
