@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f234dfe593dcb978fdf1e52e8226edda34f9171da499109eebd6c5b2447a1a65",
+  "claims": [
+    {
+      "id": "claim_73eab9cf66494c2790027a3bc27d0c75",
+      "statement": "Topic levels are obtained by splitting on '/' only, so topics are never trimmed, case-folded or normalized and empty levels are preserved.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/core/TopicNames.kt#L3-L7",
+          "version": "repo-lines-v1:sha256:f3dcd92f19c9750c2fdc6db79bdefaf8ea6fa9997d50a4e768edb1591a71e310:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTlhYjFlYTNlMjMxNzg5YjdmZmRkMzZkZWRiMmFmYmE4OGUwMzI5YzMzYzhlNWMzOWFkZTRkNjQ3YjMyYjdjYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU5ZDc1OTBhNmZhMGY4OWRmYTBiY2QzYTAxZjU0Y2M0MjdlM2EzZDBlYTFlNjdmNGJlZGFjNTlkMTI1ZjJkNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGNhNjVkMDFmNWEyYjAyNjdkZmEzNzYwZTY2YjE0N2FiZWJjYzY2YWY5ODA2MDVhNTkzM2ZlNzg5NTBkNDNjNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjc1OTY0ZWZhZGZhNzFhMmQ1MTcyYWMwNmI4ZmJlOGY4NTk3NjJlZGJjYjU1NDlkYmRhNmMwMjFhOWNlOTc4MyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5bf0ca6bbbd147cab15c8f09ed9d65bf",
+      "statement": "TopicIndex.apply updates a record's exact topic and walks up its ancestors to increment message counts, last activity and new-topic counts, so work per record is proportional to topic depth.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/TopicIndex.kt#L27-L66",
+          "version": "repo-lines-v1:sha256:1b1cd6092b740246d6882be673f2041778c161b86b8009a03a989ceb04e72030:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkZTk5MmE1OTZkNDllYzBlOThiNTkyYmUxZmU2ZTJhODU0N2E1OWY0OWJhOWRjMTIzN2U5OTIwNTg2N2YwOWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVkYWU5MjQ3NWZkNWM3MmE4MDAxZWFmYzg0YzBhYTQwZTE4Y2Y2Mjk5YmNjYTZlZWI4YzA4MTUxOGQ3OTI5ZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmMzYyNjk3NTIzYTMzZWE1MzQ1NTFiMDk1ZGE4ZjdhYmRlMDAwYmU5N2M3ODY3Y2I5MjRmYmM0NzVlMGI5NmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d8e12ed6c8e54151a301c5f4a54c8f43",
+      "statement": "When the topology limit is reached, a delivery to a new topic is not added; it is counted as untracked and marks the inventory incomplete, while known topics keep updating.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/TopicIndex.kt#L27-L34",
+          "version": "repo-lines-v1:sha256:d3734c59caffe4e2c3c3de0e614421800df3d818323d774a96ad58626f0524f5:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RlOTkyYTU5NmQ0OWVjMGU5OGI1OTJiZTFmZTZlMmE4NTQ3YTU5ZjQ5YmE5ZGMxMjM3ZTk5MjA1ODY3ZjA5YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWRhZTkyNDc1ZmQ1YzcyYTgwMDFlYWZjODRjMGFhNDBlMThjZjYyOTliY2NhNmVlYjhjMDgxNTE4ZDc5MjllZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGE5Mzc5M2NmOWRhZWYzOWYyNTk4ZDIwMjZjYmU1ZmNiZjYyZGFjYzM5ZThjOTQzMzdhYzkyODRmODU4MWIwMiJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/TopicIndex.kt#L69-L72",
+          "version": "repo-lines-v1:sha256:1366542a482c147699cf0ae93ad501eebe22031f3c25b535cb2a1b9becc840fa:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGY3ODNiYmVjYjczYzE0ZjI5NjI3MmJjYjNjZjU0NjRkMWRkYWIxZjc0Njc5N2ViOTAzMDY0NGYxMjEwOWZiOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTc5ZDcyNzNlYThiNjM4YjliYjNhZjdmYzIzODg5MGI3YzZkMjQwZTkwZjcyYzE1ZTc2M2NjY2YxMzI5ODA3NCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_949f4256ef494ad291a376a5df4b9178",
+      "statement": "A node's preview comes only from its own latest record, decodes at most the configured preview bytes, shows at most the configured number of characters and collapses whitespace.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/PreviewText.kt#L18-L59",
+          "version": "repo-lines-v1:sha256:ac12bcc7db8703f991045b3b2247889b55d8796930290f2658bac1e3d1a0f4ff:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmMzMwMjdiYzIwYjViY2M0YjEzOTBiNjM2YjJhY2E4YjA4NTNiZjUwMjA0YjAyMDlhMTdiOGY0ODQwN2M3OGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzMDJlMmY3Y2Y4Y2Y1YjZiMTk1MmIzMTc5NWI4MWZlOThmODVhNDY4Y2Y1YjA2ODQ1Y2QwNWEyMGY5OWI1MWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OTRkMDJhODEyMTk0NGQxNzZkMjY1ZTliYjljYzU5ZjZhYjg5MGJjYWRmOGFlZmRlYmRiYmI0ZjJlYTg0NDQifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/TopicNode.kt",
+          "version": "repo-file-v1:sha256:f55f84ef2da55f918ea5d90216fd20c1c0bc1880309b0b5c3d6f5e5a5ed6d00f"
+        }
+      ]
+    },
+    {
+      "id": "claim_b984c72bc1d44649a179e54c9955bf3d",
+      "statement": "Children are ordered case-insensitively with digit runs compared numerically and the exact string as tie-breaker.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/UiBridge.kt",
+          "version": "repo-file-v1:sha256:a38e2f1af949011489c376034f0b2d9a24916fcc8c262233e9f033def6d7bd6b"
+        }
+      ]
+    },
+    {
+      "id": "claim_a3242b8f763b44158ce273d898be63a5",
+      "statement": "In the tree, Right expands a collapsed branch or moves to its first child and Left collapses an expanded branch or selects the parent.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/ui/tree/TreeKeyboard.kt",
+          "version": "repo-file-v1:sha256:afdeda28275ea519916cd9a177893f7afe118a8655237dfc0af48cf3b5cd1168"
+        }
+      ]
+    },
+    {
+      "id": "claim_007296a9dc7b4acf8aecec8c80341dde",
+      "statement": "Row ages are computed from monotonic nanoseconds, not wall-clock time.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/ui/tree/AgeFormat.kt",
+          "version": "repo-file-v1:sha256:dcb94ca6af42a4c1c5453507d77a9aa29c190d98b209bba1828e7b11afb42ec5"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-11-04T07:42:12.144Z"
+  }
+}

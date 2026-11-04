@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:91c7a5eea57fbe5139e105b6bad0595bdfd3391d9ac4266afc3d94424571a0dd",
+  "claims": [
+    {
+      "id": "claim_38a4a9da1310410ca1e039b20682bcdd",
+      "statement": "IngressQueue.offer never blocks: it replaces payloads above the maximum size with a null payload and counts a rejection, then drops the oldest records while the count or byte bound is exceeded, counting each as ingress loss and recording the time of the first loss.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/IngressQueue.kt#L52-L75",
+          "version": "repo-lines-v1:sha256:f5a212091f2ea34a6c09c512eb583cf42c16c39353940ed5904c5bf918efaaf8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjZmZhODZjODE4MGZkZjgyNjY4ZDIyYWJkYTA4YzlhZDczYjg2MDc2ODgxZGM1MjRkOTkzN2YyZGU4ZTU1NGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmODkxODJkZTkwOTMyNTg0MmY4NmIzNjk3Y2FhNmRjZjBiZWI5NTI1ZjM5NGI3NDJkNzcyYjRjNWJlYTc3NTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNTE4YmRiZDZhYmMwNGNkYTJkMWIzMmE0NjIwNTVjMzY5Y2E1MmZlZmViZWVmMWMzYzBkNDUxM2JjMjM3MzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwN2RmN2ZhZmFhMzcwMzc0YzdhMmY4NTdkNmVhZTNlZDQ5YmVlMGU2Y2JmMWE5ZTc1MzMwYjk5Nzc4Mzk3MWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ead65e03c0db48fbbe05c6a7f510b890",
+      "statement": "The state owner drains the ingress queue in batches of at most 2,000 records and yields between batches.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/StateOwner.kt#L141-L144",
+          "version": "repo-lines-v1:sha256:f3484c2e61b1db23c4cf9612b2f50095b68a1d914fe2951b02cf8732603fa1a3:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWQ2YzExNjE1ZDA3NDcxMzNlZjg4ZWY1NjhhYWFkMTc2ZWNiYmQxMWEwY2FlNTcwMTBlZDBjYzg4MGEwODUyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/StateOwner.kt#L70-L85",
+          "version": "repo-lines-v1:sha256:1844a52ee82ec92f24f06a4aae8475725d648550c182bc718714f65e53955678:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhOGJkYTBmZTkyMjAxZDE3M2MyNDc2OWU3NWJiOTc2ZTg0ZDhmNjk5N2ZkNzI4YmI3MGFmYTAyYWMwYzFmYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwN2U5YzA2M2NhYzA1ZDE1ZjdlODMyMjE3YzQ3NDZjYjg2NTg3OTdlOWFjNTI3MjJiZGIwODRjMmFiNjcyNjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkNzM5M2NlNTkzNGM4MWQzOGZkYmRhMWIxZDZmODU1NjFmZmFmMzExYzI3ZWUxYmRkMWEwNGUzNWI1YWIwMDIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6509e8bcbdc14b16831defc48cd71583",
+      "statement": "UI commands such as expand, select, pin, clear workspace and generation reset are posted to the state owner's context and thus serialized with message processing; clear workspace also empties the ingress queue.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/StateOwner.kt#L91-L140",
+          "version": "repo-lines-v1:sha256:8c580b8cbde9f5198f65313b9069667d3c55bc2d94193b024f5f534ea1b029b0:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmNGMwMTFlMWE3YWFmMDdmMjBiZjVjZGU2NjQ3NWEyMTVjMGJlOThkZjkzNjdlMTcwNDNlYzA5MzEzZmI3YWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1OTBmOTdkY2NiNjIxYjIwNGU2N2RjOTBiYmIyODg0OGM2ODRhMzE2NzdlOGEwZDNjNDdmNzBmY2NiOWZhNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyY2JjYTA5YWVhYzk3ODYxYjQ0ZWJhMDRiODJjZDg2YjIyYzAxZGNjM2ZkNDc3NTZmNWViMTFiMmI2NzE5NmMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_219b3eff40934205ad0e3ff005c7c40f",
+      "statement": "UiBridge builds a full revision every flush interval regardless of arrivals, reusing cached rows except for dirty nodes or rows whose expansion changed.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/UiBridge.kt#L120-L134",
+          "version": "repo-lines-v1:sha256:70654d61a6207c550a6caa959d22558d604646c752b8bb09cd4c9e1b53899580:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjNDk2YmI4NGE1NGZmODc3YmVlMTA1YTY3ZTg0YjM3MTc3Nzk3ODgwODA5MTgxNWM3YTQ3ZTI5MTBiYTYxOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhMzRlMjg2MDMwMTg2YWY5YTI5NDE4ZmUwMTU1YmU2MjZhOGRhYTRmMzI0OTU4ODBlNzNmZGQ5ZjAyMTJhYTQifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/UiBridge.kt#L46-L64",
+          "version": "repo-lines-v1:sha256:a70f7dc60b8e5deedf3e56528fc1151f95c1ab0f67ff150abba7594711b0aa5f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhOGJkYTBmZTkyMjAxZDE3M2MyNDc2OWU3NWJiOTc2ZTg0ZDhmNjk5N2ZkNzI4YmI3MGFmYTAyYWMwYzFmYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1Zjg1OWE3MGQ1Y2FiMzEwMjUxOWZiZGQzMGI4Y2M4ODUxOWM4Yzk1ZWZmMGM2M2NhNzFiNDU1ODNjZGFjOTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyMDllNDUxZjk0ZTVhZDhjZDMwNTZiZTIwNzk4ZGNmNmJjYWM1MDA3ZTJmMGJhYzQxMzM2NmM5NmJlODZkYzEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e854781d9bb94ee88fe17cb64738bb18",
+      "statement": "Ingress loss, payload rejection, history eviction and the topology limit each change only their own counters, and ingress loss additionally sets countsIncompleteSince until the workspace is cleared.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/UiBridge.kt#L98-L114",
+          "version": "repo-lines-v1:sha256:10884656bfcea0030d65d61eaa9dbb215aacf495e9e750f8cc3fd2d218fbbc60:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzNmE3NzBhMzBmMmNlYzg1OGE4NmEzOTk3ZjY3MjU1OWZkNzAyMzI4NjQxZjJlYzUxNmU1NTEwMGZjMTAzMjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIyYjdlOTgzMzBiNGU2MjA4YzA1MmY1NmQ4MzkxYWQ4MTlhOWU4ZWU0YzkyNjM3ZTNiMjg5NWNmZmEyMTcyMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2MmQ4OGUxNzc2YWJmMzdlZTk2OWFkMGEzYjEzODk0ZDM4NjE1MWM5OTQzNzMzYzNiMzUzMzBlMTliZWQ5ZWUifQ"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttexplorer/runtime/OverloadOutcomesTest.kt",
+          "version": "repo-file-v1:sha256:4ff0ac9ae79a1bdf0897f64e445a5054754f127c190f0aecbc3ebd093607940a"
+        }
+      ]
+    },
+    {
+      "id": "claim_c4c493cbdc1d47749506963fd4775b4c",
+      "statement": "The tree header shows \"Counts incomplete since HH:MM:SS: N messages were dropped before processing.\" after an ingress loss and \"Topic limit reached: N deliveries to new topics are not shown.\" when the inventory is incomplete.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/ui/tree/TreePane.kt#L82-L95",
+          "version": "repo-lines-v1:sha256:e7676f90d78f30c149d94421433c0f7bee8839770832df22bbefff36685e9ea4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlYWVjZTc4OThjMjRjMjg4NjY1MTAxMjk2NTY5MWFiZmNlM2U0ZGZjMWI0MWM4ZmYzMDc2YTZjNTQzMzQyY2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5OTI1ODhjOWVjNTg1NWQ0ZGUyYzM5YTU2MjcwYTkyMTdiOWRmNDAwMmQ5NWU3YzAzYmE2ZTFiYTRmNmUwM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2YjBmMjIyYWI1ZWJjNmJiMGIxODZiZjA1YmQ4M2QzOTQ3OTUwMzVlMDY5YTZkZDM2OGFhMmU1YWFkMDJiYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1Yjk3YTg4Nzg0NzlmZmJhNzg4YmI2ZDI2MTI1MTUxNjUzYzk5OWM2YWMyYTBjMDhiYTk4YzIzNzBjZTgzMjkifQ"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttexplorer/ui/status/OverloadUiTest.kt",
+          "version": "repo-file-v1:sha256:f5871e255ec352fcccdde9b155a787f65ef4c04102cbfaf65d2d5014b4cb86bc"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-11-04T07:42:12.144Z"
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:08d313c6fb405a3bfad32d0b57d3da4573b994226352bfad910baeed343ba176",
+  "claims": [
+    {
+      "id": "claim_6ee2df504e87486fa86d99370f03183a",
+      "statement": "On MQTT 5 a QoS 2 publish is reported with the PUBREC reason code (\"PUBREC Success (0x00)\") because the HiveMQ client completes it at PUBREC; a complete QoS 2 result would be reported as PUBREC/PUBCOMP.",
+      "evidence": [
+        {
+          "resource": "repo://docs/superpowers/plans/2026-11-03-mqtt-explorer-master.md",
+          "version": "repo-file-v1:sha256:8dd49aca73c5e25039680837ef92add34a7bcb25859ac0fcabe726691dcc96e8"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/mqtt/HiveMq5Connection.kt#L165-L185",
+          "version": "repo-lines-v1:sha256:228ed3f165a2173c8ae844c0ab347b91381638d35660b4063bb940c3797b5c2f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1Y2JkMjI0ZDNkNTA0Mzg0NmJlNjYyZDkzOTAyOWY0Y2JjNzYzNWQxYzcwOWRjMmRmNGUxMWZkMmIzYWVkMWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkZWQ1N2NkZjYyOGU3YmNmYjdkNzY2MzJhOGQ3MTQ4NzM0YzA0MWJjNjUwMjBkZDg5NmJlZjE4OGE3YTIyMTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OTRkMDJhODEyMTk0NGQxNzZkMjY1ZTliYjljYzU5ZjZhYjg5MGJjYWRmOGFlZmRlYmRiYmI0ZjJlYTg0NDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_52f6db515a2f4e2cbe21b4338ab8dec3",
+      "statement": "On an environment switch the workspace reset makes PublisherController.resetWorkspace replace the draft with a blank one and clear its result line, while an operation still sending keeps its line.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/AppGraph.kt#L72-L77",
+          "version": "repo-lines-v1:sha256:98ce4a01ad5c1594244af9b6d848a1221c767540c0bc18647cc547af5fd9277b:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzI4ZTllNDZmMTZmZThiYzJjODMwZWE3YTdjMWYwNGQ0ZjYyYzM3NmJkMGRhYzdmMjFkNjNhNmM2ZjQ5MjVlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDY5MTczNWI0MmIyYTZhYzBjMzFhNzM2MjgyNDM0YjZhMTRmNTJjOWFiYmYyYzNhODQ5YzUzN2I4MWViNTEyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzkxNjNjZGU2ODdlYjVkNzA3OGY4ZjNhMzM4NWM3OTU3ZTY1OTcyMTUxNTJiMGJjNjQ4Y2QxZTcyOTNhZjVjYSJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/ui/publish/PublisherController.kt#L139-L192",
+          "version": "repo-lines-v1:sha256:cf463075a55e2003db6fb14674ae4972054235d918423132d899e3436c16a3bc:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZjczNGQxYjE2MzcwNmYyMzhiYmZjZDIzZDRlOGJkZGZiMzNlMDhmMDU3NzcwNWNlMTMwNWM5MDQ4NzdiZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhYmIzODlhOGNmNDVjZWQ5MDI3NjYzYTg1ZThkNTc4OTkyMTRiMDEwZTdjMTVmMDg2OWE4YWQyMWNkYzBhZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_503ffe4d8ab945efa9476ebb2596022e",
+      "statement": "PublishService refuses a draft whose profile is not the active environment, limits outstanding operations to 8, and sends through the connection captured at send time, failing instead of using a newer connection.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/publisher/PublishService.kt#L43-L87",
+          "version": "repo-lines-v1:sha256:32e3f670f911aefaaf0d075e6066b11b91640f72bfcb46dd4b85bbb02f5e7127:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUxMzk1OWE5ZTk2NTVhZGM5NmY5YmQ2ZGIzYjA0NDYyYTBmZWIxMDZiN2E5ZDZjYmIzYWFjYWU3NmU0YTgwZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlZWUxZGQyMmEyZTQwYWVmN2U3ZTk1ZTgzOTk0MDRjY2I1N2RmZTFlYjhjZTMzNmQ0N2Q1NDQzYjMyMTVmZWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7f100294cac54335b8eaafff3f3c4213",
+      "statement": "When the connection closes before an outcome arrives, the operation is marked Outcome unknown and the message is never resent to the current environment.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/mqtt/PublishOutcome.kt",
+          "version": "repo-file-v1:sha256:5a0d0b8168ca660c6ba1609a86045f3ac42b8af7838449b121b0856251e6175f"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/publisher/PublishService.kt#L62-L72",
+          "version": "repo-lines-v1:sha256:976f95e13ba391aa3851c32e6d9c1fcb777e7a99a32997ba9e4ab6f45d9f5cae:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmOTdjY2I2MGQ1OTJjZjdkMzE3Y2JjYzI5MGJiNjZjNmIyNzE1ZDA5MzZjZGUyZDk5MzU5ODY3ZTA3ODMyNzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjNzIxMmRiYmNkM2QyZTViMTEyZTQwYThkM2YyOTlhYTgxYzEzNGNkNGZiNzQ1YjEzYjM5YjJiOGMyYzc2ZGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5MDIwMjIwODdlZDIyZTNiOTYwNzgwM2EzODUyZGM1NmQxNmIyODBhNzk2YTExNWM2ZTIwMWYwZjkwMjNkMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyZDQ0YmNlZGU1ZDFiNmNhMWU0NzZkZDQxZTBiMGNhYzFiZjFjNzAwM2I3NmIyNjQ4ODVjYWVjZjM0ZmM4NjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8ecbeffa13594550928a9239c3d3b52f",
+      "statement": "Copy from incoming keeps topic, QoS and MQTT 5 properties but always turns retain off, and keeps the original bytes read-only when the payload exceeds the edit limit or is not valid UTF-8.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/publisher/DraftFactory.kt#L21-L62",
+          "version": "repo-lines-v1:sha256:3a62d6c50d0a85c15532e22f7038669cefc1ba654edcbfd8aaf2caf47086b1e4:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNzA2YjQxN2M0ODQ4M2QyNTQ2MGYyMzFjYzBhZWU0MDIxNzMwMzU1NWI2MTZmYmUyOTNkZDIwZTRiZTFkYjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4YWZiNTMwNDI4N2E3MDk5ZGU4MTg0NjNhNDgwMzAzYWRmNjhhZGUzODM2MjQxZTMxNWU3ZTAxZDEzZmQ1YjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5MTRmMjQ5ZGUxNTdmZWMwYTFjMzEzMzI5YTg1ZjY3M2E0YmU3YWJkMDIyOTI4NjA5OTNjZTAzMWYzNjhmYTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a6d07a3cfd90497a8258b886b670dcaf",
+      "statement": "A retained-clear draft is zero bytes with retain on, QoS 1 and no properties, and preparing it sends nothing.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/publisher/DraftFactory.kt#L64-L66",
+          "version": "repo-lines-v1:sha256:7ed55202734f27740f1df37cc3700396845d74df45fa4554cf43fbc686887d53:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTEyNDVmYjA4N2JmYmQ0ZmI0Y2NkZWY2NjZiMzI4ZjhlNGVmZDA3Zjk3ZGRhN2EzMGY1Mjc1ZDc0Mjg5NTA2MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzRhYzVjZjY5YThiODdmZjVmOTVhMDNjYjlmZTExZjFhZjQ1MzFlZmM0NzgwNDQ0NWUwODhlOWMwNDRkYjMyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjM5ZTQyZDc0NmM4NWI0Zjg5ZjJhNjA2MmM3MzUyNTA1MzRiYmQ3NDAzMzg2ODU3M2Q4NDFkYTAwMTA5NTdmMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_31f782b12a0e44aba2bd4c1e06ef628c",
+      "statement": "Draft validation checks topic name rules, JSON validity for non-empty JSON drafts, MQTT 5 properties or their absence on 3.1.1, and the broker's maximum QoS, retain availability and maximum packet size.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/publisher/DraftValidator.kt#L22-L43",
+          "version": "repo-lines-v1:sha256:8c2d09eafa45e489b5632633876ed778fe2e5b44b49a39d0d8e05cf63febf400:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkMmJlOTFmNzllZDM5NDZjMGRiNGQwZWIzNDlhYTU1N2ViOTE5OTUxMzc0MGE1N2ViZmNmMDM3Yjc4YTBhMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5ODkwZjgxMjQwYTVkMTQ0Yzk2NmIwN2U1YWUzZTE1OGQ3NzY0NzE4ZjE5OTk4MmJjNzZhNGQ3MGZmMjJmYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyNzgyNDZkN2QyYTZjYjdkYWU0ZjVjNDJkNWZlMjA1MjZlZmQ5NGFhYmFhOGRhYWY2MjY0YzI4MjcyYjcxMzYifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-11-04T07:42:12.144Z"
+  }
+}

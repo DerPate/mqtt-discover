@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f7c3009e100178f442f0dce54e21f079823636b739cf72d917cd8c65d5333c99",
+  "claims": [
+    {
+      "id": "claim_04d49865ac9b48a79495f6629de7cc0b",
+      "statement": "The load generator publishes over four async MQTT 5 clients, routes topic index i through client i mod connections to keep per-topic order, and bounds unacknowledged sends with a semaphore of 2,000.",
+      "evidence": [
+        {
+          "resource": "repo://src/loadtest/kotlin/app/mqttexplorer/load/LoadGenerator.kt#L15-L41",
+          "version": "repo-lines-v1:sha256:fda7c5b229d030d0c53a067dfc303946d38ff19df213a986432f519c05e64de9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1ZDM0ODZlNzk5MTY5MjJjY2UyNTdiMGEyMWY2YzcwZGM4YmEyMzg2OTk4MTk1ZjgyNjJiMTFhODVlYzlkOTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjZjE3MzU0OTllODllMWJmYzgyMWZjNTllMWEzMzE5MTU3M2UzMWZlYzMwMmY3NGNhYTkzOGM5M2MwYzI5MTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_38678a0583f5412e976afbdac57a2fd3",
+      "statement": "Paced sending computes how many messages are due from elapsed time and catches up after a late tick instead of skipping.",
+      "evidence": [
+        {
+          "resource": "repo://src/loadtest/kotlin/app/mqttexplorer/load/LoadGenerator.kt#L42-L60",
+          "version": "repo-lines-v1:sha256:b203341c808217c078155a900b45dcb929542b0cc166fc7fdb10b61e5aedc3d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzZjMwYTAxNGI2N2Q3OGE0MDdkYzc2NDhhOTg0NzVkZGEzMDkyMDBiMmNiZDA5NGFjMGZiOTk5MTg4MjJmNjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkNjc5MzdlM2EyM2IzYzg1MzIxYjIxMWZhYTk2ZGQ0OTk0MTU2ZGEwNzU5ZTc1YTE5ODJlZTQxYjE5NTU2NmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzZTZlMjQ4MzhhNTIxMzQxNzA1OTIxOGEwN2UzNWUyZjFjNmNkZTk0Mjg3NDZhZGNlOWVhNmI4ZTFmN2Y2M2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmODU4NDIyYzU4YWU0NTM2MDU3ZTNmNTQzMWY2MWQ1NDFkZGE0ODVjZmQ1ZmRiOGVhNmM2ZDZmZmZlM2YyYzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_07a2708f3fef47af86291b4b062a0e36",
+      "statement": "The scenario runner starts the app as a child JVM on its own classpath with the report and autoconnect system properties and with XDG_CONFIG_HOME and APPDATA pointing at the run directory.",
+      "evidence": [
+        {
+          "resource": "repo://src/loadtest/kotlin/app/mqttexplorer/load/ScenarioRunner.kt#L79-L96",
+          "version": "repo-lines-v1:sha256:764d07c049e4f2dc0cf6404925a97a0841ccdf1733c0238a95f2660cee164d92:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkMWViYTVjZGYzMWM4ZWQ5ODg5MGFhYjY2YjE4NzM0ZWI4NDdjYzEyNzE1OTE1Y2NhNmE2YWNhYjQwZDhkOWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxNGI1NDk4NjMxZmJjYmEzMDkxN2UzMTllYmFhOTNmODM5MDA3ZTI0MTdhYjM4NmFjNzM5ZGYzY2U2Yjk2ZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1ODhiM2ZiOTA2ZjJlNmE4MzQ2NDI3ZWNkZGEyODA1NjAzYjZkNGZlZDY4MWU3NGU1NGNmNTMzODdhMDM3ZjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e23558ac9b1d47bba95c07fbf2c12708",
+      "statement": "The runner treats the app as subscribed once its report shows the retained probe (and for the burst scenario the whole retained preload) as received, and stops the app only after the received count covers everything sent.",
+      "evidence": [
+        {
+          "resource": "repo://src/loadtest/kotlin/app/mqttexplorer/load/ScenarioRunner.kt#L140-L185",
+          "version": "repo-lines-v1:sha256:b09e246b928ce90fc9a2044e654eb9b720d19ce86f4a7938193f5c7cdb755e2a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExZGY4N2E0NzMxNmM3MDhjNTUwMjA5OGU5YWY2YzQ0NTM0ZWI4MGJlYWRjZjYwNjMwMjhlZmNhODU5MzdhYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyOTdmNzZmYjNlMTFhNjg5N2U2YmEyYzc3ZTNkYTAzNTQ2YmY2Mjg4NTQxMGYyMWY0MWE2YjdiZmU2NzM3MzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZmMTE1NGI3OTMzZmM1NmMwMjhlOTkzZTZjY2YzMTQwMjFjNGNlZTYyN2FkNDYyMTgxMTlmYjkxMTExMzM3YTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyMGY1NjliNjBmNjYxNDY4NmIwNmYwMzZhNWE3ZDVhZDc2OGIzMTdiYjRkZTNmYzlkZWYzYmFkZmUwY2RjNDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f19dafda666740b0b992a3eeef231abb",
+      "statement": "The scenario fixtures are 250 topics at 500 msg/s with 1 KiB payloads for 30 minutes, a 20,000-topic retained preload, 25,000,000-byte large messages halfway through normal traffic, and 1,000 new topics per second for 130 seconds.",
+      "evidence": [
+        {
+          "resource": "repo://src/loadtest/kotlin/app/mqttexplorer/load/Scenarios.kt",
+          "version": "repo-file-v1:sha256:b3d86cab03b7dcd362ba2d17c658d2d3dd6ce0cc709ef9ba02fb04a79756a2b4"
+        }
+      ]
+    },
+    {
+      "id": "claim_78d56a6368a147aba5eb394451a50f80",
+      "statement": "RunRecord.summarize derives the gate values from the app report, including the peak callback rate, peak resident bytes and a least-squares resident-memory slope over the last 10 minutes of samples.",
+      "evidence": [
+        {
+          "resource": "repo://src/loadtest/kotlin/app/mqttexplorer/load/RunRecord.kt",
+          "version": "repo-file-v1:sha256:76db49487b900d26b56c75f453dd2e7b8554eb19216fc6b527a10dcf2e83b341"
+        }
+      ]
+    },
+    {
+      "id": "claim_ad42b52173ed4425a728e631a64e8110",
+      "statement": "Gradle registers loadNormal, loadBurst, loadLarge and loadCardinality as JavaExec tasks on the loadtest source set, passing duration, broker and tls project properties and the shared app JVM arguments.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle.kts",
+          "version": "repo-file-v1:sha256:64289eb4163a12248bc0f7638706e11f71924e3bf2a4be64767eabe0b628bc71"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-11-04T07:42:12.144Z"
+  }
+}

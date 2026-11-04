@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:661e4e487f41408d45d86e78b877dc7c0a782f57bf91aa816000006451edefe6",
+  "claims": [
+    {
+      "id": "claim_51af20320b5448d7bd5bc973ee244df6",
+      "statement": "The test task excludes tests tagged integration and a separate integrationTest task runs only those, and every Test task sets the JBoss LogManager as JUL manager.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle.kts",
+          "version": "repo-file-v1:sha256:64289eb4163a12248bc0f7638706e11f71924e3bf2a4be64767eabe0b628bc71"
+        }
+      ]
+    },
+    {
+      "id": "claim_f28b079aa5024706bdd53ba2a2d8f18a",
+      "statement": "HiveMqTlsBroker runs HiveMQ CE with a client-auth-required TLS listener and a plain helper listener, supports pause/unpause, and can restart the container only when created with fixed host ports.",
+      "evidence": [
+        {
+          "resource": "repo://src/test/kotlin/app/mqttexplorer/testing/HiveMqTlsBroker.kt",
+          "version": "repo-file-v1:sha256:43dff9b72423a55f9fc7974ad1a3f88e87f3954b50c15b68eae59e5da35a4e55"
+        }
+      ]
+    },
+    {
+      "id": "claim_08c5e18ebf9c40c3ae472fa0cb2f37b9",
+      "statement": "IsolationIT verifies that rapid switching between two brokers never mixes prefixes in revisions or the workspace, that a draft from one environment is never published to the other, that reconnect after a dead link uses increasing attempts and re-subscribes, that a broker restart during a retained burst keeps counters consistent, and that disconnect during reconnect stops retries.",
+      "evidence": [
+        {
+          "resource": "repo://src/test/kotlin/app/mqttexplorer/IsolationIT.kt",
+          "version": "repo-file-v1:sha256:6923834f109599f0e1b8bef32fe11c6801c04af6b5a2ddfc145ad9c40b9c9d0c"
+        }
+      ]
+    },
+    {
+      "id": "claim_df7724aa712b4784b6cc33c1472ebccd",
+      "statement": "AppGraphIT walks through connecting over mTLS with a password-protected PFX bundle, subscribing, receiving and disconnecting, and checks that callbacks are counted and the diagnostics report is written on shutdown.",
+      "evidence": [
+        {
+          "resource": "repo://src/test/kotlin/app/mqttexplorer/AppGraphIT.kt",
+          "version": "repo-file-v1:sha256:59800aceb55fdc66cc2ac21685c23bdabc6082c1d40e7129349d6379e50e0f07"
+        }
+      ]
+    },
+    {
+      "id": "claim_6f94885a648d4978ace5290b6f57c4ce",
+      "statement": "FakeBroker is an in-memory MqttConnectionFactory used by unit tests to script connect results, gate publishes and inject connection loss.",
+      "evidence": [
+        {
+          "resource": "repo://src/test/kotlin/app/mqttexplorer/testing/FakeMqttConnection.kt",
+          "version": "repo-file-v1:sha256:a4806f4e1733295b3a07a8fe4972e9fa705690a218181ea2be42ca586468fffc"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-11-04T07:42:12.144Z"
+  }
+}

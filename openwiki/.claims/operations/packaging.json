@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:e386957b60b0d0e4d83315ff5d50a8dd4e924165ba624bf9a33f50a5aedcb9af",
+  "claims": [
+    {
+      "id": "claim_28b2c6b81ce440248f612fd0f46ee845",
+      "statement": "A single appJvmArgs list in the build (2 GiB heap, 512 MiB direct memory, exit on OutOfMemoryError, JBoss LogManager) is used for the Compose application/distributables and passed to the load runner.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle.kts",
+          "version": "repo-file-v1:sha256:64289eb4163a12248bc0f7638706e11f71924e3bf2a4be64767eabe0b628bc71"
+        }
+      ]
+    },
+    {
+      "id": "claim_a1fb665b414d447b8535bbb2c107a8f4",
+      "statement": "The distribution bundles the runtime modules java.instrument, java.management, java.naming, java.prefs, java.sql and jdk.unsupported, and is built for JDK 25 via the Kotlin JVM toolchain.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle.kts",
+          "version": "repo-file-v1:sha256:64289eb4163a12248bc0f7638706e11f71924e3bf2a4be64767eabe0b628bc71"
+        }
+      ]
+    },
+    {
+      "id": "claim_92243ef998524ee78c71caeb27b82ff5",
+      "statement": "The platform smoke checklist covers packaged launch without Java, native certificate dialogs, PFX password prompts, clipboard, publishing, configuration and log paths, an unwritable log directory, HiDPI scaling and restart behavior on Linux and Windows.",
+      "evidence": [
+        {
+          "resource": "repo://docs/release/platform-smoke.md",
+          "version": "repo-file-v1:sha256:448022f2726af8c19c1760dfdb2eb9c34c15e06d7b3c2c06ce8c2ad486f35cd9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-11-04T07:42:12.144Z"
+  }
+}

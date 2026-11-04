@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:e1de197f9dd64b767bc9ed078aa8a3ecd2eb27a221d2249d0536bf4e2b0e891b",
+  "claims": [
+    {
+      "id": "claim_c7480fbc040f4d2f9b5666615f9f719c",
+      "statement": "AppGraph is the manual composition root: it builds every component, starts the state owner and UI bridge, routes each MQTT delivery through a callback-rate counter into the ingress queue, and links workspace resets to clearing runtime state and discarding the publish draft.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/AppGraph.kt#L33-L78",
+          "version": "repo-lines-v1:sha256:99686c747519ee857812f6dc93bd82e30b16a90a43daab595e7c700a7b755131:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZDE3ZWU4MzQ0MjFhNWM1MDk5ZGYzMTE2NjMwNWY0NDBmZWJkYWYzMzI3YWYyODZhZWNlYjA2YTgwZDNhMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJmNzcyZTJkMDNhYTIzNmY4ZDUxNjZiNDJiYTljOGViYzZkY2ZlYmNhMTRlN2Q1NDdiODI2OWNjMzVkZGYxNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2OGE4YmZlNmYwOWQ1NTg0OTE3NTAzOTM0MjMyODgxMzE0ZjNlYmUzNzdmM2RhMzBiNTQxNTU4NDNhZjkzMGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7c54f57b1c754b0c9348fff86b750603",
+      "statement": "All reads of runtime state go through StateOwner.withState, which runs the block on the single state-owner context, and the UI bridge builds each revision inside withState.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/StateOwner.kt#L89-L89",
+          "version": "repo-lines-v1:sha256:a3e37b7a6025d0e15dd547422fea3cf58795a6c78e2b40c19295305d1efc70db:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNlMzdiN2E2MDI1ZDBlMTVkZDU0NzQyMmZlYTNjZjU4Nzk1YTZjNzhlMmI0MGMxOTI5NTMwNWQxZWZjNzBkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNlMzdiN2E2MDI1ZDBlMTVkZDU0NzQyMmZlYTNjZjU4Nzk1YTZjNzhlMmI0MGMxOTI5NTMwNWQxZWZjNzBkYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGQ3MzkzY2U1OTM0YzgxZDM4ZmRiZGExYjFkNmY4NTU2MWZmYWYzMTFjMjdlZTFiZGQxYTA0ZTM1YjVhYjAwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGVhM2U2MzhkYWVlZDkzMWJiZGZkODcyZDRmYmVmMDdiZmY2YmRlZDgzNmM4ZDIxOWZkNDgzYzAwOTJkODdkNCJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/UiBridge.kt#L46-L64",
+          "version": "repo-lines-v1:sha256:a70f7dc60b8e5deedf3e56528fc1151f95c1ab0f67ff150abba7594711b0aa5f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhOGJkYTBmZTkyMjAxZDE3M2MyNDc2OWU3NWJiOTc2ZTg0ZDhmNjk5N2ZkNzI4YmI3MGFmYTAyYWMwYzFmYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1Zjg1OWE3MGQ1Y2FiMzEwMjUxOWZiZGQzMGI4Y2M4ODUxOWM4Yzk1ZWZmMGM2M2NhNzFiNDU1ODNjZGFjOTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyMDllNDUxZjk0ZTVhZDhjZDMwNTZiZTIwNzk4ZGNmNmJjYWM1MDA3ZTJmMGJhYzQxMzM2NmM5NmJlODZkYzEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d5d5d7c660a14ca8b8eb8ef92ecacce5",
+      "statement": "Environment isolation is enforced twice: the connection listener forwards a callback only if its generation is current, and the state owner ignores records from any other generation.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/mqtt/ConnectionManager.kt#L247-L249",
+          "version": "repo-lines-v1:sha256:120aab8a359e84bd0e37cc74201b5bceb1e553cf9abb69bc1edc29703fdbda14:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDY3MmIyMGYwZTExYTZjNWY1OGE1ZGIzMGJmZmVlYjI4MzQ2Yzg1NTkxMjMzODBjYWZlYjc2NTE3ZWE0N2QxZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzllMzExMjY2MTU4ZWNlNDAzNTllZjEwYWM5MDc3YWI5YzE5ZDE3YjNjMWRlYzVmYTliNzE1NmZiOTExZDYzMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjQ2YmE0NjQwYTRjYjhkZGJhNzIwYzM2ODUxODhiNDQ1Nzc5NGE0YmU5NmZlNjk3MDQ5MTBlNTU5NjI4MzBmYyJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/StateOwner.kt#L126-L127",
+          "version": "repo-lines-v1:sha256:e3f8da82b4103d7eb3ed41737a8278dbf4a8a37e8615c7c824552da12a7c19bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmYxYjAyYmE1NThlY2Q5NDA3NjI0Yjg2OTU2ZjM4NWJiOTgxYzVkYzgyZWIxN2EzYmY2YmVjNzc2NGQwNjI5NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjI3NmMwZGY2NGNhMzlhNjc5Yjc1MGNjNWE0YWY5ODNhNjMxNTJkNGQ0OGFlNGU0MTEyYWZjMWVhZDZhZjcwOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2YxZWJiYmRlNDc1ODkwNTRjMDI0Mjc5MTdjOWUwZjUyMTkyZjk0YTQzOWQ1ZmFmN2E0MGQ5ZjAwMmE1YWFkNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzQwOGMwNjRkODU0YzNjMGQ1NTNjN2I5ODZjN2MxNjMxYWUxNzc0MjkwYjhmZWEyZjIwMjdlOGRjZjNiOTA4NiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_bf503783515d412f83fc8583b464c9dc",
+      "statement": "A profile switch increments the generation and emits a workspace reset before the new connection starts.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/mqtt/ConnectionManager.kt#L113-L125",
+          "version": "repo-lines-v1:sha256:71d10aff8b3201b31eb69c0f78ca37c28f5993e9ef1c28766f1474e8d91ea1d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5ZjU4MDM0NzI3YjkyOGEyMjUwY2U2MzUzYjE2ZjRkY2E2NWQxYTVmNmZkMjk5NWQ1OGY0MDFmN2U2NTE2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhYjgyYzdlYzk0MWNiMzZmZDc1NDAxNDhlZDhkN2I3ZjhiYmM1NDg1OWVkMDJjZmQxYTc2YTc4MmNiMGVhZGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjMDY1OGI4MTBlNGNkYTM2YmQxNDlmMzg2MTczMzg4YTk1NGVjYTE1Mjk0MmY1YjMxZDBmMThkZmE5MWU2M2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiMmI0ZGQyODhkNjhjMzBhNjg2ODc3NWFjYjJmMGIwMDI4YWNiZWY5NmYyZDdhYTcyMTQ3NjM5NjMzMWY1YjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e3226334349f475ba23aa9668c979572",
+      "statement": "Payload jobs run on Dispatchers.Default limited to a parallelism of two.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/payload/PayloadJobs.kt#L35-L35",
+          "version": "repo-lines-v1:sha256:402ff9601fc7705628f6ba107ba833ee925e656504caef0d81fae9edc53056b1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDAyZmY5NjAxZmM3NzA1NjI4ZjZiYTEwN2JhODMzZWU5MjVlNjU2NTA0Y2FlZjBkODFmYWU5ZWRjNTMwNTZiMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDAyZmY5NjAxZmM3NzA1NjI4ZjZiYTEwN2JhODMzZWU5MjVlNjU2NTA0Y2FlZjBkODFmYWU5ZWRjNTMwNTZiMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDIwZjBiOWUyMjA2MWY2ODMzZTExOWQ3ZjA0NzJhNDIzNmJjZjlmZWY2ZGZiYTY5YTM5MzNlM2U0YmFhZDBjYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGQ2NzA2NDU3NjYyYTg3NDg1ZjhlNzI0ZDA5YWYxMzJiZTMxOGQ3ZjFmY2M2MTQ3MTZlNjFlZmMwOWMyMjMzYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a0905d01cce243118c8a054499637d70",
+      "statement": "AppGraph.shutdown disconnects with a 2-second bound, clears session secrets, writes the final diagnostics report when enabled, cancels the application scope and closes the state thread.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/AppGraph.kt#L80-L86",
+          "version": "repo-lines-v1:sha256:72b83759e0ffb03637f4afd5fd931abdbb665de07018234119ded82817b25545:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzc1NjE5Yzg5Mjg2OGVhZGU1NGRjZTMzYjkwYWE4OTg1MTc4NDBhYWE0MmY4MzU2Nzk4ZjcxYWUwNWM2YzFhNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTk5YmRlZmVlYWNhNjM0MGUwMjkwZGM4NmU4ODljODlkNWUxODlhYTViYTQ0YjU4NWIzYjcwNzM0ZjRhNjJkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-11-04T07:42:12.144Z"
+  }
+}

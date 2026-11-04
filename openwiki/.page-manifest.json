@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "pages": {
+    "/openwiki/architecture/overview.md": {
+      "pageVersion": "sha256:e1de197f9dd64b767bc9ed078aa8a3ecd2eb27a221d2249d0536bf4e2b0e891b",
+      "completedBy": "claude-code",
+      "completedRunId": "f295bf67-7a59-4187-8744-5129e5da2c5d",
+      "gitHead": "3109134280942bb17a4be136718ffed9558b7900",
+      "sourceFingerprint": "sha256:84f6cf9feb0a587459a9a7d341eabe3a9fbbbfaeb3c6f1b73c463ed8a62006df"
+    },
+    "/openwiki/configuration/profiles.md": {
+      "pageVersion": "sha256:d5993911c64b98d3e134c8bfba5c7341396ecd91d622776145443e30d01e5b44",
+      "completedBy": "claude-code",
+      "completedRunId": "f295bf67-7a59-4187-8744-5129e5da2c5d",
+      "gitHead": "3109134280942bb17a4be136718ffed9558b7900",
+      "sourceFingerprint": "sha256:84f6cf9feb0a587459a9a7d341eabe3a9fbbbfaeb3c6f1b73c463ed8a62006df"
+    },
+    "/openwiki/connection/lifecycle-and-mtls.md": {
+      "pageVersion": "sha256:c0f889eb865c7c416083da288af2d17b040f4d98e6ee93911bb143a6b0fd2012",
+      "completedBy": "claude-code",
+      "completedRunId": "f295bf67-7a59-4187-8744-5129e5da2c5d",
+      "gitHead": "3109134280942bb17a4be136718ffed9558b7900",
+      "sourceFingerprint": "sha256:84f6cf9feb0a587459a9a7d341eabe3a9fbbbfaeb3c6f1b73c463ed8a62006df"
+    },
+    "/openwiki/operations/diagnostics-and-logging.md": {
+      "pageVersion": "sha256:8d971e93c2069bf413070534e05c20554fad92a37728bcba16981099aee4f6ee",
+      "completedBy": "claude-code",
+      "completedRunId": "f295bf67-7a59-4187-8744-5129e5da2c5d",
+      "gitHead": "3109134280942bb17a4be136718ffed9558b7900",
+      "sourceFingerprint": "sha256:84f6cf9feb0a587459a9a7d341eabe3a9fbbbfaeb3c6f1b73c463ed8a62006df"
+    },
+    "/openwiki/operations/load-harness-and-release-gates.md": {
+      "pageVersion": "sha256:f7c3009e100178f442f0dce54e21f079823636b739cf72d917cd8c65d5333c99",
+      "completedBy": "claude-code",
+      "completedRunId": "f295bf67-7a59-4187-8744-5129e5da2c5d",
+      "gitHead": "3109134280942bb17a4be136718ffed9558b7900",
+      "sourceFingerprint": "sha256:84f6cf9feb0a587459a9a7d341eabe3a9fbbbfaeb3c6f1b73c463ed8a62006df"
+    },
+    "/openwiki/operations/packaging.md": {
+      "pageVersion": "sha256:e386957b60b0d0e4d83315ff5d50a8dd4e924165ba624bf9a33f50a5aedcb9af",
+      "completedBy": "claude-code",
+      "completedRunId": "f295bf67-7a59-4187-8744-5129e5da2c5d",
+      "gitHead": "3109134280942bb17a4be136718ffed9558b7900",
+      "sourceFingerprint": "sha256:84f6cf9feb0a587459a9a7d341eabe3a9fbbbfaeb3c6f1b73c463ed8a62006df"
+    },
+    "/openwiki/payload/viewer-formatting-search.md": {
+      "pageVersion": "sha256:9e5e670bfcc5a91077badedea7baee7bf69181739c3231ca1375241653d04243",
+      "completedBy": "claude-code",
+      "completedRunId": "f295bf67-7a59-4187-8744-5129e5da2c5d",
+      "gitHead": "3109134280942bb17a4be136718ffed9558b7900",
+      "sourceFingerprint": "sha256:84f6cf9feb0a587459a9a7d341eabe3a9fbbbfaeb3c6f1b73c463ed8a62006df"
+    },
+    "/openwiki/publisher/publishing-and-outcomes.md": {
+      "pageVersion": "sha256:08d313c6fb405a3bfad32d0b57d3da4573b994226352bfad910baeed343ba176",
+      "completedBy": "claude-code",
+      "completedRunId": "f295bf67-7a59-4187-8744-5129e5da2c5d",
+      "gitHead": "3109134280942bb17a4be136718ffed9558b7900",
+      "sourceFingerprint": "sha256:84f6cf9feb0a587459a9a7d341eabe3a9fbbbfaeb3c6f1b73c463ed8a62006df"
+    },
+    "/openwiki/quickstart.md": {
+      "pageVersion": "sha256:75b0dc7a8b8cf8faa4c1bcf478794ab031a8f21e7bfc1a501338da624e825298",
+      "completedBy": "claude-code",
+      "completedRunId": "f295bf67-7a59-4187-8744-5129e5da2c5d",
+      "gitHead": "3109134280942bb17a4be136718ffed9558b7900",
+      "sourceFingerprint": "sha256:84f6cf9feb0a587459a9a7d341eabe3a9fbbbfaeb3c6f1b73c463ed8a62006df"
+    },
+    "/openwiki/runtime/history-ledger-memory-governor.md": {
+      "pageVersion": "sha256:b69efbb4fdf230767c6e3d3d6b591bf33eadd70af8707ab4f825877f85facc89",
+      "completedBy": "claude-code",
+      "completedRunId": "f295bf67-7a59-4187-8744-5129e5da2c5d",
+      "gitHead": "3109134280942bb17a4be136718ffed9558b7900",
+      "sourceFingerprint": "sha256:84f6cf9feb0a587459a9a7d341eabe3a9fbbbfaeb3c6f1b73c463ed8a62006df"
+    },
+    "/openwiki/runtime/ingress-state-owner-ui-bridge.md": {
+      "pageVersion": "sha256:91c7a5eea57fbe5139e105b6bad0595bdfd3391d9ac4266afc3d94424571a0dd",
+      "completedBy": "claude-code",
+      "completedRunId": "f295bf67-7a59-4187-8744-5129e5da2c5d",
+      "gitHead": "3109134280942bb17a4be136718ffed9558b7900",
+      "sourceFingerprint": "sha256:84f6cf9feb0a587459a9a7d341eabe3a9fbbbfaeb3c6f1b73c463ed8a62006df"
+    },
+    "/openwiki/runtime/topic-index-and-tree.md": {
+      "pageVersion": "sha256:f234dfe593dcb978fdf1e52e8226edda34f9171da499109eebd6c5b2447a1a65",
+      "completedBy": "claude-code",
+      "completedRunId": "f295bf67-7a59-4187-8744-5129e5da2c5d",
+      "gitHead": "3109134280942bb17a4be136718ffed9558b7900",
+      "sourceFingerprint": "sha256:84f6cf9feb0a587459a9a7d341eabe3a9fbbbfaeb3c6f1b73c463ed8a62006df"
+    },
+    "/openwiki/testing/test-strategy.md": {
+      "pageVersion": "sha256:661e4e487f41408d45d86e78b877dc7c0a782f57bf91aa816000006451edefe6",
+      "completedBy": "claude-code",
+      "completedRunId": "f295bf67-7a59-4187-8744-5129e5da2c5d",
+      "gitHead": "3109134280942bb17a4be136718ffed9558b7900",
+      "sourceFingerprint": "sha256:84f6cf9feb0a587459a9a7d341eabe3a9fbbbfaeb3c6f1b73c463ed8a62006df"
+    }
+  }
+}

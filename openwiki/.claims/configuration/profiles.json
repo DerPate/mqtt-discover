@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:d5993911c64b98d3e134c8bfba5c7341396ecd91d622776145443e30d01e5b44",
+  "claims": [
+    {
+      "id": "claim_bd3ef68a9973413b8eb585ee09b77be2",
+      "statement": "ProfileStore writes the profiles document atomically by writing a sibling .tmp file and moving it over the target with ATOMIC_MOVE and REPLACE_EXISTING.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/profiles/ProfileStore.kt#L47-L53",
+          "version": "repo-lines-v1:sha256:798ccbddb88455f1045b7e418b2e8f7fa3b77157dac6e0a97d5a03a46871ea78:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTI4MjQxZGNlMTEzMzMxYjNiZTA5NjRkNDc0MmJkMTlmNjM5NTY4M2E0NzRmNjUxOTNiYTAzNzE3YzJhMjliNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTk5YmRlZmVlYWNhNjM0MGUwMjkwZGM4NmU4ODljODlkNWUxODlhYTViYTQ0YjU4NWIzYjcwNzM0ZjRhNjJkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2ZhMjZiZjFjYWJmZTRhMWY2NmEwMjc5MjQ3NjQ5ZDVlODFhNmIwODdhNTFlN2YwNTQ5NGVhNTY2NDBiM2NlZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2577005948fc450cbdd548f7e2a3cb36",
+      "statement": "A profiles document that fails to parse is reported as Malformed rather than replaced; it is only moved aside as profiles.json.broken-<timestamp> through an explicit quarantine, either from the error banner or when the user saves new profiles.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/profiles/ProfileStore.kt#L36-L60",
+          "version": "repo-lines-v1:sha256:388623c83017fb8e8d168af81eb4ce70c22150084584397976d2ddb3687a2b61:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0MTUxOTVkN2NkMThiMzk1Y2JjMTliMjQ4NDgzZjBjNTU5YzljZDA2ODIwZjkwZWQzODIzM2JiODhlZjYxYzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2NzAwMjkwNWY4N2ZhNmNlMzRkZGQ0ZGVlYjA1NGY2M2Q2OWUxZTMyYWMwMjE5Njg2YTJlYzA3OTNkMWU0ZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIwNTZiNTkzZDQ0YTk5MDE5YjlhYjM0OWEzY2JmY2VhNmM3NzllM2VhMTJkMzFjMDFmOWRkNDBhNWQ4YmZlMzkifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/ui/App.kt#L174-L208",
+          "version": "repo-lines-v1:sha256:10245df48b2cb6f6a2d52eb56da2829238104df406bbf04e7f8e4cede7bedbfc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2OTY0NDNlZTc4MmYxOWI4NTQwYWI0YTAyYjAzOTBjYTU2OTE2ZmZkYjRkZDZkMGE4NjFhMWZlNTdkYjVhMmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiYjQxNjgxY2IxYjVhZmJkN2NiYTQwNTdhMzIzOWM0MDRhMTBkYzU3M2NlMzRhODQxMTljZDU0ZTRiMjgzZGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE1OTZjM2MwYWEyY2I3MWJhZDFhZGRhOTZmMTVlNmRjMWI4MzRjY2ZkMWQ5MzRiODk0NGQ0NWZmNDhhYjM4MjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1336bfa735fc4358b3e772ab7b7dad7b",
+      "statement": "Secrets are kept only in the in-memory SessionSecrets map keyed by profile id and secret kind; replaced or removed char arrays are zeroed and clearAll empties the map.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/mqtt/SessionSecrets.kt#L7-L28",
+          "version": "repo-lines-v1:sha256:638d1049396f6ea2a066fe9216f1f00fcf2473c0bb5ee0db8375acd6c5f0cd52:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5ZGE0ZDkwNzdiMDc2NmMxODFhMjdlMGJiNjNiNzNlYjBhNWNiZWU2ZjU4ZTI3MjZlMTZlOGNlZWJiNDFmOTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlMzNjZmVkNjA4N2I1YTM1ZDI5ZmJiNTkyYjlhYjVkODljNmM2MTJjY2MwZWExNTM1ZDU4NTYyYmQwOGU4YTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_74d0e77b4e094e058d9e80db8f2a8982",
+      "statement": "The configuration directory is APPDATA/mqtt-explorer on Windows and XDG_CONFIG_HOME (or ~/.config)/mqtt-explorer elsewhere; the log directory is LOCALAPPDATA/mqtt-explorer/logs on Windows and XDG_STATE_HOME (or ~/.local/state)/mqtt-explorer elsewhere.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/profiles/ConfigLocation.kt",
+          "version": "repo-file-v1:sha256:7f22082ba18285393fa902cdec057e617fe571132b524396723eebe9335b4ae5"
+        }
+      ]
+    },
+    {
+      "id": "claim_6599af40fab04c588eddffc0ec23af96",
+      "statement": "RuntimeLimits defaults include a 250 ms flush interval constrained to 1..1000 ms, a 25 MiB maximum payload, a 512 MiB shared payload budget, a 128 MiB / 200,000-record ingress queue, and 100,000-record history and topology limits.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/core/RuntimeLimits.kt",
+          "version": "repo-file-v1:sha256:7c64c6949f922f58d18adbcb54c35ea42b550e0a83f8adc2b02ed80d576acfad"
+        }
+      ]
+    },
+    {
+      "id": "claim_323698fef818467b8866ce818f6ca607",
+      "statement": "ProfileValidator requires a unique non-blank name, host, port in 1..65535, client id, CA path when CA-file trust is chosen, identity paths, and valid non-duplicate subscription filters.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/profiles/ProfileValidator.kt#L8-L36",
+          "version": "repo-lines-v1:sha256:61aa3c64f870e891e744915ce270cd76f9e8fe6a48b5d7e993db560cb0caa998:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiY2MwNmFiMDViYjczMzE4MmU1YTA4MDA4YTZkY2FiNGMyZTliY2Q3ZTg2OWEzZDNiZGU3MWYyZWQ0MmI2NmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY0NjVlZjlkMDFlMzI1ZDlhMmE3N2ZlMzNkMWJkNGIwYzkwNmU3ODMzMGYwNmE0YzhjNGNiMzY0NTFmYjZkYjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-11-04T07:42:12.144Z"
+  }
+}

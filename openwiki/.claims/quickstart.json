@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:75b0dc7a8b8cf8faa4c1bcf478794ab031a8f21e7bfc1a501338da624e825298",
+  "claims": [
+    {
+      "id": "claim_229ed33fb62840ef9538caaf890f232e",
+      "statement": "The project is one Gradle build targeting a JDK 25 toolchain with Compose Desktop, HiveMQ MQTT client 1.4.1, BouncyCastle, Jackson, OSHI and JBoss Logging/LogManager.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle.kts",
+          "version": "repo-file-v1:sha256:64289eb4163a12248bc0f7638706e11f71924e3bf2a4be64767eabe0b628bc71"
+        },
+        {
+          "resource": "repo://gradle/libs.versions.toml",
+          "version": "repo-file-v1:sha256:c37ac6f3d23e963ad22d8d5a6b429fa432c06519fdca779f97dde9cb6738b82c"
+        }
+      ]
+    },
+    {
+      "id": "claim_d9448a2c8c4f40caa72f5e1e715fb701",
+      "statement": "Main initialises file logging, builds the AppGraph with a logging warning when the log directory is unwritable, loads the profiles document and opens the window.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/Main.kt",
+          "version": "repo-file-v1:sha256:59ec1ff59050037ff9dcb439ae8fb1c10d1560afd7c7ad36974ff03e09f565c9"
+        }
+      ]
+    },
+    {
+      "id": "claim_23ff6bd54011498e859bd42ce47438ea",
+      "statement": "The app's optional system properties are mqttexplorer.report (diagnostics report path) and mqttexplorer.autoconnect (connect the last active profile on start).",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/AppGraph.kt#L33-L42",
+          "version": "repo-lines-v1:sha256:d42446569c62df73ff82b094f9d8f7570ea46e28c0920a1ed8ecfd1cdc10a266:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZDE3ZWU4MzQ0MjFhNWM1MDk5ZGYzMTE2NjMwNWY0NDBmZWJkYWYzMzI3YWYyODZhZWNlYjA2YTgwZDNhMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmMTYzZjc3ODZjNDJjYTg4OTI3MGY3NTNhNzgwNjI2NDI2YzAzZjk3M2EwNWFkZWFlZGQ0ZmE0ZDI3MGYwZDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJmNzcyZTJkMDNhYTIzNmY4ZDUxNjZiNDJiYTljOGViYzZkY2ZlYmNhMTRlN2Q1NDdiODI2OWNjMzVkZGYxNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwNzlmMmRiYzIyOTNiMGRkMmUwNmZlZmE5Y2NlN2IyY2ZhNDk2NzM0YzAzZGRhZmU3NTg2NTdjOTE4MDczN2MifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-11-04T07:42:12.144Z"
+  }
+}

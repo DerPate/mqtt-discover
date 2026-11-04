@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:8d971e93c2069bf413070534e05c20554fad92a37728bcba16981099aee4f6ee",
+  "claims": [
+    {
+      "id": "claim_41c688b1ada9478495508cceb019a88d",
+      "statement": "Resident process memory is measured by ProcessMemory.residentBytes through OSHI's current-process resident memory, not the JVM heap.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/diag/ProcessMemory.kt",
+          "version": "repo-file-v1:sha256:f7afff358087063c6995ae5da558f7ddad3914791de93f2894dab69fb746f932"
+        }
+      ]
+    },
+    {
+      "id": "claim_f71634fd866c4587a6c287398d6bd965",
+      "statement": "UiBridge samples resident memory at most once per second while building a revision and exposes it as StatusCounters.residentBytes.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/UiBridge.kt#L136-L139",
+          "version": "repo-lines-v1:sha256:d41bc1b815cb23a47ce2a8fd30e92405bafa77555e7b23d94201fce418b65908:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmYzMzAyN2JjMjBiNWJjYzRiMTM5MGI2MzZiMmFjYThiMDg1M2JmNTAyMDRiMDIwOWExN2I4ZjQ4NDA3Yzc4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTk5YmRlZmVlYWNhNjM0MGUwMjkwZGM4NmU4ODljODlkNWUxODlhYTViYTQ0YjU4NWIzYjcwNzM0ZjRhNjJkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTM1ODBmMjRjMTEyNWMzMjRmNTU5YzMwMmU2YjAxMWFjYWEyZDE5MzZmZjJiNDViYzZjNzhlY2IyNjk5ZTQyNCJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/UiBridge.kt#L90-L96",
+          "version": "repo-lines-v1:sha256:ac2c5d256f9b033f20c061ff412575c104135ebfe70d73925d178ed13ed37ce0:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdlYWJkMGZkNmMwMjgzZGYxNzYzZWY5ZDA3ODkzMjVlMDhlODE5NDE3NDYzMWFlZTE2NjU1NjlmZWQ4NDhhYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTFhNzAzMzQ3YTNjNTIwMDYyNzBlMmY5NGQzMjVmNDhiMGZhMzVjNjljNDhiNTQ2MDg0ZDM0N2FhODMzNGExZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzRiOTUzZDk4MzdhYmM4ZTI4NjA3NTI5YjA0ZjQzYWE5M2VjNTM2NmI5ZGFiZmMzYTdiOTY2NjNjZDZjNDRhZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0b8ccd05d8804d75a905772d9ed79445",
+      "statement": "The handoff-to-display latency and the display lag are recorded when the UI reports that a revision was displayed, measuring from the revision's handoff time and from the oldest receive time in its window respectively.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/UiBridge.kt#L66-L70",
+          "version": "repo-lines-v1:sha256:c7015dd0233a6cdefa4219bbf8490168ad7627a542dbd3f3076b4ebfc7a261d4:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDE3Njk3M2EwMDRlMzg0ZWE1Nzg3YjAwNGQxMTI2NWVkODViMjE0MjE1ZjVhNDk0Y2I2MjRiZjJjZDFiOTE4OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjU5ZTdhZGU0NjEwODc2MTZhZWMzMzk0NmQzMDY0ZjUxYzQ5NDdjMGZhMThjZDA5MGZkMGZlYzA5ODA3MjVjYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWU4ZWM4MmM5NmVlNzM3Mjg0MmE4MGZjYmY1MDMyZDJhODFjZDc3YWI4YmM4MTIyMjdmYjI2NDlmNmE1MTdmMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_75fd7ea98c924fa0a4163aea745d3339",
+      "statement": "When -Dmqttexplorer.report is set, DiagnosticsReport samples memory every second and writes the JSON report every 10 seconds, and the report is written again on exit from both AppGraph.shutdown and a JVM shutdown hook.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/AppGraph.kt#L80-L86",
+          "version": "repo-lines-v1:sha256:72b83759e0ffb03637f4afd5fd931abdbb665de07018234119ded82817b25545:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzc1NjE5Yzg5Mjg2OGVhZGU1NGRjZTMzYjkwYWE4OTg1MTc4NDBhYWE0MmY4MzU2Nzk4ZjcxYWUwNWM2YzFhNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTk5YmRlZmVlYWNhNjM0MGUwMjkwZGM4NmU4ODljODlkNWUxODlhYTViYTQ0YjU4NWIzYjcwNzM0ZjRhNjJkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/Main.kt#L24-L28",
+          "version": "repo-lines-v1:sha256:97375679b046f102173beec699546197896c8649bedc3a0a39c813a7fdcda9e5:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTUyZWZhOGU5ZDBiY2M5ZDNhZDIwZThmY2RjNmM3YmVjOGJiM2FlNTFhYmRjMmI2NjQwMmQwYzYxZTU1MTExZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjcxMWFkZmY4Y2Q5MTA5NWM4ZDNhNDE0ZjI5YjU2ZWZhMWNhYWE3NDVkYTgwZmIyZjYzMzkwNjU4ZmVmNjdkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTQwZGVkMjcwMjc5YWYyMzgxMGE1NDM0MjRmZjdiZjE0N2RlMzY4OWFiYzljODU5ZTExNWI3MTNhMTU1Zjk1ZSJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/diag/DiagnosticsReport.kt#L117-L134",
+          "version": "repo-lines-v1:sha256:641681b9189afbe75a0e75234181cfe4888b9fd6af301d5edaed3fff4782c0a1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1ZjAzZTc2ZThhYTE3MTczMTM2MTA1YzQ1YzA3MjIwZTYwYWRhYzlmN2Q5NTIwN2M1ZDRlMDc0MDI2YTI0NmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmMGQ3NTk1MGRmMGZmOWEzZWU5NjYzOWRjYzhmZjVlYWVkYjQwZDY4MmJlYTkyNjIyYjUyMGRkODg3ZDkzZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwMmNmY2EzYTk4ZjdlYTFiNWE2NGYwZDJmNzA0NjQ1ODdmN2JhMjY1OGM3ZmQ4YzIwODIwNmQ5Mjc3M2YxNTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c2fc148a8ca34e818aab8fd92044c445",
+      "statement": "The frame-gap loop that feeds FrameStallRecorder only runs when a report path is configured.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/ui/App.kt#L90-L92",
+          "version": "repo-lines-v1:sha256:ee32a3a1aac2e245cd3ae060b39b8935bd112df971a9beb3c1640c672e0bdd93:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTE3NTc0ZmZjYzk3MTg3ZWRmZWFlY2MxYmJlMjE0Nzk3ZjQxYmNiNjhkNTMwMmNlNjE3MjhlNDAxY2E4YzlmYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjljZGEwNzZiZjZkNmM1Yjk2NDdiNGU1NGU4N2NkMTEyOTA1MmZjYzk2ODRjMmI4MjEyZjZkMTQ2NDU1N2YwOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWVkY2ZhZmRhYzFlNGNmYjFmNTkzZTBjMDliYzE4YWNmNDQxOTY5YTBiMzRlMjY0MDFkMzcwNTZiYzVlMzZjMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6380289ebb2245b99426781375fe73b3",
+      "statement": "Logging.init adds a size-rotating file handler (mqtt-explorer.log, 10 MB, four backups) to the root logger and returns null without failing when the log directory cannot be created or written.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttexplorer/diag/Logging.kt#L15-L44",
+          "version": "repo-lines-v1:sha256:94831df52538956082a70a84181bd84bfe36bdf513990176f97a961a0fa6a2f8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhOWI4ZTQ2NTQ3YTcyZGNmN2FkNmRhNWNlZTJkNTFhYTBkODk0MTM1MDVlMjI2NzM3ZTE3MDNjY2IxZmU0MDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxZGQwZWM3ODNiYjA0OGZmMzkzZjU5NTU4OWU4MmIzZTYzNWRhNzM0OGU2NDJlOTE5YTNkZTMwODk1NjhhNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzOWFlMDJkMzYzNWQ4ZDAxMzM4NjBiNDI0YjczYWJkODBhZDU4ZTE1MjE2MmU2ODlmZGE5MGI4NDgwOGU1ZTQifQ"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttexplorer/diag/LoggingTest.kt",
+          "version": "repo-file-v1:sha256:a92920497de4ed03632b10ca26eb96889767d5fab4d3e77a172ff9663b16d982"
+        }
+      ]
+    },
+    {
+      "id": "claim_ae8981dec0334f898de1f5fbba9ac89e",
+      "statement": "The build sets the JBoss LogManager as java.util.logging manager for the app JVM arguments and for every Test task.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle.kts",
+          "version": "repo-file-v1:sha256:64289eb4163a12248bc0f7638706e11f71924e3bf2a4be64767eabe0b628bc71"
+        }
+      ]
+    },
+    {
+      "id": "claim_696d5cc3344840998d2e3c8b3050f18a",
+      "statement": "The diagnostics report contains no topics or payloads; a test feeds records with a known payload and topic and asserts neither appears in the written file.",
+      "evidence": [
+        {
+          "resource": "repo://src/test/kotlin/app/mqttexplorer/diag/DiagnosticsReportTest.kt",
+          "version": "repo-file-v1:sha256:97279c24f28fc3558ced58583e94c47d2d2a4a476604f127669324b941118e66"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-11-04T07:42:12.144Z"
+  }
+}
