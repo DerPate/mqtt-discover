@@ -197,3 +197,22 @@ tasks.register<JavaExec>("viewerProbe") {
     jvmArgs(appJvmArgs)
     args(providers.gradleProperty("variant").getOrElse("styled"), providers.gradleProperty("frames").getOrElse("6000"))
 }
+
+/** The release artifact per OS (D12): the app image as one archive, named with version, OS and architecture. */
+val osTag: String = System.getProperty("os.name").lowercase().let { if (it.startsWith("windows")) "windows" else if (it.startsWith("mac")) "macos" else "linux" }
+val archTag: String = System.getProperty("os.arch").let { if (it == "amd64" || it == "x86_64") "x64" else it }
+
+val appImageArchive = if (osTag == "windows") {
+    tasks.register<Zip>("appImageArchive")
+} else {
+    tasks.register<Tar>("appImageArchive") { compression = Compression.GZIP; archiveExtension = "tar.gz" }
+}
+appImageArchive.configure {
+    description = "Packs the createDistributable app image into build/release/mqtt-explorer-<version>-<os>-<arch>."
+    group = "distribution"
+    from(tasks.named("createDistributable"))
+    // The archive does not carry the image's executable bits over by itself (launcher, jspawnhelper, runtime bin/).
+    eachFile { if (file.canExecute()) permissions { unix("rwxr-xr-x") } }
+    archiveFileName = "mqtt-explorer-$appVersion-$osTag-$archTag.${if (osTag == "windows") "zip" else "tar.gz"}"
+    destinationDirectory = layout.buildDirectory.dir("release")
+}
