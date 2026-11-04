@@ -1,10 +1,14 @@
 package app.mqttexplorer.testing
 
+import com.github.dockerjava.api.model.ExposedPort
+import com.github.dockerjava.api.model.PortBinding
+import com.github.dockerjava.api.model.Ports
 import com.hivemq.client.mqtt.MqttClient
 import com.hivemq.client.mqtt.mqtt5.Mqtt5BlockingClient
 import org.testcontainers.hivemq.HiveMQContainer
 import org.testcontainers.utility.DockerImageName
 import org.testcontainers.utility.MountableFile
+import java.net.ServerSocket
 import java.nio.file.Files
 import java.util.UUID
 import kotlin.io.path.writeText
@@ -15,6 +19,8 @@ class HiveMqTlsBroker(
     private val serverSan: String = "localhost",
     private val retainAvailable: Boolean = true,
     private val maxQos: Int = 2,
+    /** Host ports kept across [restart]; random ports would change when the container restarts. */
+    private val fixedPorts: Boolean = false,
 ) : AutoCloseable {
     private val password = "changeit"
     private val container = HiveMQContainer(DockerImageName.parse(IMAGE)).withExposedPorts(1883, 8883)
@@ -28,6 +34,16 @@ class HiveMqTlsBroker(
         val keystore = pki.writeKeyStore("JKS", "broker", pki.serverCert(serverSan), password.toCharArray())
         val truststore = pki.writeTrustStore("JKS", pki.ca, password = password.toCharArray())
         val config = dir.resolve("config.xml").apply { writeText(config()) }
+        if (fixedPorts) {
+            val tls = ServerSocket(0).use { it.localPort }
+            val plain = ServerSocket(0).use { it.localPort }
+            container.withCreateContainerCmdModifier { cmd ->
+                cmd.hostConfig!!.withPortBindings(
+                    PortBinding(Ports.Binding.bindPort(tls), ExposedPort(8883)),
+                    PortBinding(Ports.Binding.bindPort(plain), ExposedPort(1883)),
+                )
+            }
+        }
         container
             .withHiveMQConfig(MountableFile.forHostPath(config))
             .withFileInHomeFolder(MountableFile.forHostPath(keystore, 0b110_100_100), "/conf/server.jks")
@@ -46,6 +62,12 @@ class HiveMqTlsBroker(
     fun pause() = container.dockerClient.pauseContainerCmd(container.containerId).exec()
 
     fun unpause() = container.dockerClient.unpauseContainerCmd(container.containerId).exec()
+
+    /** Docker restart: open connections drop, retained messages survive (file persistence), ports stay with [fixedPorts]. */
+    fun restart() {
+        check(fixedPorts) { "restart needs fixedPorts" }
+        container.dockerClient.restartContainerCmd(container.containerId).withTimeout(30).exec()
+    }
 
     override fun close() = stop()
 
