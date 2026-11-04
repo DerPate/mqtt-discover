@@ -10,6 +10,7 @@ junit = "6.1.3"
 testcontainers = "2.0.5"
 jboss-logging = "3.6.3.Final"
 jboss-logmanager = "3.2.2.Final"
+slf4j-jboss-logmanager = "2.1.0.Final"
 
 [libraries]
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -22,6 +23,7 @@ jackson-kotlin = { module = "com.fasterxml.jackson.module:jackson-module-kotlin"
 jackson-core = { module = "com.fasterxml.jackson.core:jackson-core", version.ref = "jackson" }
 jboss-logging = { module = "org.jboss.logging:jboss-logging", version.ref = "jboss-logging" }
 jboss-logmanager = { module = "org.jboss.logmanager:jboss-logmanager", version.ref = "jboss-logmanager" }
+slf4j-jboss-logmanager = { module = "org.jboss.slf4j:slf4j-jboss-logmanager", version.ref = "slf4j-jboss-logmanager" }
 oshi-core = { module = "com.github.oshi:oshi-core", version.ref = "oshi" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }

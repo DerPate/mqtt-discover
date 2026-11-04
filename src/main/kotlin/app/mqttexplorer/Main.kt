@@ -18,6 +18,7 @@ import app.mqttexplorer.ui.theme.AppTheme
 import java.io.IOException
 
 fun main() {
+    Logging.configureProviders()
     val logDir = ConfigLocation.logDirectory()
     val logFile = Logging.init(logDir)
     val graph = AppGraph(loggingWarning = if (logFile == null) Logging.warning(logDir) else null)

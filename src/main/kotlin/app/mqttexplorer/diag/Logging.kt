@@ -1,12 +1,12 @@
 package app.mqttexplorer.diag
 
 import app.mqttexplorer.profiles.ConfigLocation
+import org.jboss.logmanager.LogContext
 import org.jboss.logmanager.formatters.PatternFormatter
 import org.jboss.logmanager.handlers.SizeRotatingFileHandler
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.logging.Level
-import java.util.logging.Logger
 
 /**
  * Rotating file log, 10 MB × 5 (§16). Callers log events with topics, sizes and outcomes only; payloads, passwords,
@@ -16,7 +16,20 @@ object Logging {
     private const val FILE = "mqtt-explorer.log"
     private const val ROTATE_BYTES = 10L * 1024 * 1024
     private const val BACKUPS = 4
+    private const val JUL_MANAGER = "java.util.logging.manager"
     private var handler: SizeRotatingFileHandler? = null
+
+    // The LogManager root rather than the JUL root: if JUL was initialised before configureProviders, the two differ.
+    private fun rootLogger() = LogContext.getLogContext().getLogger("")
+
+    /**
+     * Routes jboss-logging explicitly to JBoss LogManager instead of letting it probe the classpath. Call first in
+     * `main`, before anything logs; the JUL manager property is set only when the launcher did not pass it.
+     */
+    fun configureProviders() {
+        System.setProperty("org.jboss.logging.provider", "jboss")
+        if (System.getProperty(JUL_MANAGER) == null) System.setProperty(JUL_MANAGER, "org.jboss.logmanager.LogManager")
+    }
 
     /** Returns the log file, or null when [dir] can't be written; the app then runs without a file log. */
     @Synchronized
@@ -37,7 +50,7 @@ object Logging {
         } catch (_: Exception) {
             return null
         }
-        Logger.getLogger("").addHandler(h)
+        rootLogger().addHandler(h)
         handler = h
         return file
     }
@@ -52,7 +65,7 @@ object Logging {
     @Synchronized
     fun close() {
         handler?.let {
-            Logger.getLogger("").removeHandler(it)
+            rootLogger().removeHandler(it)
             it.close()
         }
         handler = null

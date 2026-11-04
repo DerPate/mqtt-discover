@@ -24,6 +24,8 @@ dependencies {
     implementation(libs.oshi.core)
     implementation(libs.jboss.logging)
     implementation(libs.jboss.logmanager)
+    // HiveMQ client (Netty), OSHI and Testcontainers log through slf4j; without a provider slf4j drops it all.
+    runtimeOnly(libs.slf4j.jboss.logmanager)
 
     testImplementation(kotlin("test-junit5"))
     testImplementation(platform(libs.junit.bom))
