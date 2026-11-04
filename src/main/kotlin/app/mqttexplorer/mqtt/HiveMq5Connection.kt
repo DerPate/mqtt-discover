@@ -4,12 +4,20 @@ import app.mqttexplorer.core.Generation
 import app.mqttexplorer.core.MessageRecord
 import app.mqttexplorer.core.MqttVersion
 import app.mqttexplorer.core.Payload
+import app.mqttexplorer.core.PayloadFormat
 import app.mqttexplorer.core.SubscriptionSpec
 import app.mqttexplorer.profiles.EnvironmentProfile
 import com.hivemq.client.mqtt.MqttClient
 import com.hivemq.client.mqtt.MqttClientTransportConfig
 import com.hivemq.client.mqtt.MqttGlobalPublishFilter
 import com.hivemq.client.mqtt.mqtt5.Mqtt5AsyncClient
+import com.hivemq.client.mqtt.mqtt5.datatypes.Mqtt5UserProperties
+import com.hivemq.client.mqtt.mqtt5.datatypes.Mqtt5UserProperty
+import com.hivemq.client.mqtt.mqtt5.exceptions.Mqtt5PubAckException
+import com.hivemq.client.mqtt.mqtt5.exceptions.Mqtt5PubRecException
+import com.hivemq.client.mqtt.mqtt5.message.publish.Mqtt5PayloadFormatIndicator
+import com.hivemq.client.mqtt.mqtt5.message.publish.Mqtt5Publish
+import com.hivemq.client.mqtt.mqtt5.message.publish.Mqtt5PublishResult
 import com.hivemq.client.mqtt.mqtt5.exceptions.Mqtt5SubAckException
 import com.hivemq.client.mqtt.mqtt5.exceptions.Mqtt5UnsubAckException
 import com.hivemq.client.mqtt.mqtt5.message.subscribe.Mqtt5Subscription
@@ -130,6 +138,50 @@ internal class HiveMq5Connection(
             } else {
                 UnsubscribeOutcome.Refused(f, ReasonText.of(code))
             }
+        }
+    }
+
+    override suspend fun publish(request: PublishRequest): PublishOutcome {
+        val props = request.properties
+        val publish = Mqtt5Publish.builder()
+            .topic(request.topic)
+            .qos(PropertyMapping.mqttQos(request.qos))
+            .retain(request.retain)
+            .payload(request.payload.copyBytes())
+            .apply {
+                if (props != null) {
+                    props.contentType?.let(::contentType)
+                    props.payloadFormat?.let {
+                        payloadFormatIndicator(if (it == PayloadFormat.UTF_8) Mqtt5PayloadFormatIndicator.UTF_8 else Mqtt5PayloadFormatIndicator.UNSPECIFIED)
+                    }
+                    props.messageExpirySeconds?.let(::messageExpiryInterval) ?: noMessageExpiry()
+                    props.responseTopic?.let(::responseTopic)
+                    props.correlationData?.let { correlationData(it.copyBytes()) }
+                    if (props.userProperties.isNotEmpty()) {
+                        userProperties(Mqtt5UserProperties.of(props.userProperties.map { Mqtt5UserProperty.of(it.name, it.value) }))
+                    }
+                }
+            }
+            .build()
+        val result = try {
+            client.publish(publish).thenApply { it }.await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return if (PublishOutcome.isConnectionLoss(e)) PublishOutcome.ConnectionLost else PublishOutcome.Refused(e.message ?: e.javaClass.simpleName)
+        }
+        result.error.orElse(null)?.let { error ->
+            return when (error) {
+                is Mqtt5PubAckException -> PublishOutcome.Refused(ReasonText.of(error.mqttMessage.reasonCode))
+                is Mqtt5PubRecException -> PublishOutcome.Refused(ReasonText.of(error.mqttMessage.reasonCode))
+                else -> if (PublishOutcome.isConnectionLoss(error)) PublishOutcome.ConnectionLost else PublishOutcome.Refused(error.message ?: error.javaClass.simpleName)
+            }
+        }
+        return when (result) {
+            is Mqtt5PublishResult.Mqtt5Qos2CompleteResult -> PublishOutcome.Acknowledged("PUBREC/PUBCOMP ${ReasonText.of(result.pubComp.reasonCode)}")
+            is Mqtt5PublishResult.Mqtt5Qos2Result -> PublishOutcome.Acknowledged("PUBREC ${ReasonText.of(result.pubRec.reasonCode)}")
+            is Mqtt5PublishResult.Mqtt5Qos1Result -> PublishOutcome.Acknowledged("PUBACK ${ReasonText.of(result.pubAck.reasonCode)}")
+            else -> PublishOutcome.Submitted
         }
     }
 }

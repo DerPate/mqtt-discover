@@ -14,6 +14,7 @@ import com.hivemq.client.mqtt.datatypes.MqttTopicFilter
 import com.hivemq.client.mqtt.mqtt3.Mqtt3AsyncClient
 import com.hivemq.client.mqtt.mqtt3.exceptions.Mqtt3SubAckException
 import com.hivemq.client.mqtt.mqtt3.message.auth.Mqtt3SimpleAuth
+import com.hivemq.client.mqtt.mqtt3.message.publish.Mqtt3Publish
 import com.hivemq.client.mqtt.mqtt3.message.subscribe.Mqtt3Subscribe
 import com.hivemq.client.mqtt.mqtt3.message.subscribe.Mqtt3Subscription
 import com.hivemq.client.mqtt.mqtt3.message.subscribe.suback.Mqtt3SubAckReturnCode
@@ -114,5 +115,27 @@ internal class HiveMq3Connection(
     override suspend fun unsubscribe(filters: List<String>): List<UnsubscribeOutcome> {
         client.unsubscribe(Mqtt3Unsubscribe.builder().addTopicFilters(filters.map(MqttTopicFilter::of)).build()).await()
         return filters.map(UnsubscribeOutcome::Removed)
+    }
+
+    /** MQTT 3.1.1 has no reason codes and no properties; [PublishRequest.properties] is ignored by contract (validated as absent). */
+    override suspend fun publish(request: PublishRequest): PublishOutcome {
+        val publish = Mqtt3Publish.builder()
+            .topic(request.topic)
+            .qos(PropertyMapping.mqttQos(request.qos))
+            .retain(request.retain)
+            .payload(request.payload.copyBytes())
+            .build()
+        try {
+            client.publish(publish).thenApply { it }.await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return if (PublishOutcome.isConnectionLoss(e)) PublishOutcome.ConnectionLost else PublishOutcome.Refused(e.message ?: e.javaClass.simpleName)
+        }
+        return when (request.qos) {
+            app.mqttexplorer.core.Qos.AT_MOST_ONCE -> PublishOutcome.Submitted
+            app.mqttexplorer.core.Qos.AT_LEAST_ONCE -> PublishOutcome.Acknowledged("PUBACK received")
+            app.mqttexplorer.core.Qos.EXACTLY_ONCE -> PublishOutcome.Acknowledged("PUBREC/PUBCOMP received")
+        }
     }
 }

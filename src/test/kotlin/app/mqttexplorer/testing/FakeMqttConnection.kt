@@ -11,6 +11,8 @@ import app.mqttexplorer.mqtt.ConnectResult
 import app.mqttexplorer.mqtt.ConnectionListener
 import app.mqttexplorer.mqtt.MqttConnection
 import app.mqttexplorer.mqtt.MqttConnectionFactory
+import app.mqttexplorer.mqtt.PublishOutcome
+import app.mqttexplorer.mqtt.PublishRequest
 import app.mqttexplorer.mqtt.SubscribeOutcome
 import app.mqttexplorer.mqtt.UnsubscribeOutcome
 import app.mqttexplorer.profiles.EnvironmentProfile
@@ -30,6 +32,16 @@ class FakeBroker : MqttConnectionFactory {
     var unsubscribeGate: CompletableDeferred<Unit>? = null
     var subscribeResponder: (SubscriptionSpec) -> SubscribeOutcome = { SubscribeOutcome.Granted(it.filter, it.qos) }
     var receivedPassword: CharArray? = null
+    /** When set, publish() suspends until the gate completes. */
+    var publishGate: CompletableDeferred<Unit>? = null
+    var publishResponder: (PublishRequest) -> PublishOutcome = {
+        when (it.qos) {
+            Qos.AT_MOST_ONCE -> PublishOutcome.Submitted
+            Qos.AT_LEAST_ONCE -> PublishOutcome.Acknowledged("PUBACK Success (0x00)")
+            Qos.EXACTLY_ONCE -> PublishOutcome.Acknowledged("PUBREC/PUBCOMP Success (0x00)")
+        }
+    }
+
     /** The next connect reports a connection loss before it returns Connected (loss racing the CONNACK). */
     var loseOnNextConnect = false
 
@@ -59,6 +71,8 @@ class FakeMqttConnection(
         private set
     val subscribeCalls = CopyOnWriteArrayList<List<SubscriptionSpec>>()
     val unsubscribeCalls = CopyOnWriteArrayList<List<String>>()
+    val published = CopyOnWriteArrayList<PublishRequest>()
+    val publishThreads = CopyOnWriteArrayList<String>()
     private var nextId = 0L
 
     override suspend fun connect(): ConnectResult {
@@ -84,6 +98,14 @@ class FakeMqttConnection(
         unsubscribeCalls += filters
         broker.unsubscribeGate?.await()
         return filters.map(UnsubscribeOutcome::Removed)
+    }
+
+    override suspend fun publish(request: PublishRequest): PublishOutcome {
+        publishThreads += Thread.currentThread().name
+        if (disconnected) return PublishOutcome.ConnectionLost
+        published += request
+        broker.publishGate?.await()
+        return if (disconnected) PublishOutcome.ConnectionLost else broker.publishResponder(request)
     }
 
     fun emit(topic: String, payload: String = "x") = listener.onMessage(

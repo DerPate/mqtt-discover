@@ -15,6 +15,7 @@ interface MqttConnection {
     suspend fun disconnect()
     suspend fun subscribe(specs: List<SubscriptionSpec>): List<SubscribeOutcome>
     suspend fun unsubscribe(filters: List<String>): List<UnsubscribeOutcome>
+    suspend fun publish(request: PublishRequest): PublishOutcome
 }
 
 fun interface MqttConnectionFactory {
