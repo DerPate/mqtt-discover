@@ -8,11 +8,13 @@ Start-up is measured from process launch to the autoconnect log line "Connecting
 
 | Route | Build | On disk | Download (zstd -19) | Start-up (3 runs) | RSS at UI | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| A. Compose `createDistributable` (current) | `./gradlew createDistributable` | 168 MB (runtime 82 MB, jars + Skiko 84 MB) | 83 MB | 3.29 / 2.55 / 2.67 s | 368–393 MB | Extracts Skiko's native library into the image and sets `skiko.library.path` and `compose.application.resources.dir`; one `appJvmArgs` list feeds the `.cfg` |
+| A. Compose `createDistributable` app directory (current; jars + bundled jlink runtime, not an AppImage) | `./gradlew createDistributable` | 168 MB (runtime 82 MB, jars + Skiko 84 MB) | 83 MB | 3.29 / 2.55 / 2.67 s | 368–393 MB | Extracts Skiko's native library into the image and sets `skiko.library.path` and `compose.application.resources.dir`; one `appJvmArgs` list feeds the `.cfg` |
 | A′. Compose release build (ProGuard) | `./gradlew createReleaseDistributable` | — | — | — | — | Fails out of the box: 1,102 unresolved references (Netty optional codecs/SSL engines 700+, jboss-logging optional providers 79, HiveMQ websocket/proxy, Jackson-Kotlin, SmallRye). Needs a maintained keep/dontwarn list over reflective and service-loaded code (HiveMQ/Dagger, BouncyCastle, LogManager) for a few tens of MB of jars. Rejected |
 | A″. Compose `packageDeb` / `packageRpm` | `./gradlew packageDeb` | — | — | — | — | Not testable here: jpackage needs `dpkg-deb` / `rpmbuild`, which this Arch machine does not have |
 | B. Plain `jlink` + `jpackage --type app-image` | by hand (below) | 121 MB (runtime 52 MB with `--strip-debug --compress=zip-6`) | 97 MB | 2.45 / 2.44 / 2.60 s | 367–386 MB | Smaller on disk, larger to download (zip-6 modules do not recompress). Without Compose's extraction step Skiko unpacks into each user's `~/.skiko`; we would have to replicate that, the resources directory and the jar hashing in our own Gradle task |
 | C. Arch package, system `java-runtime>=25` | `cd packaging/arch && makepkg -si` | 93 MB (+ shared system JRE) | 76 MB `.pkg.tar.zst` | 3.14 / 2.89 / 2.62 s | 344–355 MB | Follows the Arch Java guidelines: jars in `/usr/share/java/mqtt-explorer/`, generated launcher in `/usr/bin` calling `/usr/bin/java -cp`, Skiko in `/usr/lib/mqtt-explorer` (verified in `/proc/<pid>/maps`; `~/.skiko` untouched), desktop entry. JVM: `/usr/lib/jvm/java-25-openjdk/bin/java` |
+
+| D. AppImage (type 2) of the Compose app directory | `./gradlew appImage` | single file | 91 MB `.AppImage` (squashfs zstd) | FUSE: 3.90 / 2.64 / 3.03 s; `--appimage-extract-and-run`: 2.38 / 2.16 / 2.33 s | 384–405 MB | AppDir = Compose app directory + `AppRun` + desktop entry + icon; runtime `AppImage/type2-runtime` release `20251108` (static, pinned by SHA-256, downloaded by the build, not executed on the build host); squashfs built with the host's `mksquashfs`. No `appimagetool` needed. Runs from the read-only mount, bundled runtime and Skiko inside. First FUSE run is slower (cold squashfs) |
 
 Start-up differences (±0.4 s) are within the run-to-run spread; no route is meaningfully faster.
 
@@ -33,6 +35,13 @@ jpackage --type app-image --name mqtt-explorer --app-version 0.1.0 --input build
 - `arch=('x86_64')` only: the build pulls Skiko's `linux-x64` runtime (`compose.desktop.currentOs`). aarch64 needs a build on aarch64 or the `linux_arm64` Compose artifact.
 - makepkg strips `libskiko-linux-x64.so` (29.6 → 27 MB); the stripped library loads and renders.
 - No icon: the project has none yet; the Compose image currently shows Compose's default icon.
+
+## AppImage details
+
+- The AppImage contains the same Compose app directory as route A (bundled JDK 25 runtime, `.cfg` with D15's options), so it needs no Java on the host and behaves like the tar.gz; it adds single-file distribution and an embedded desktop entry and icon.
+- Host requirements: FUSE (`fusermount`/`fusermount3`) to mount; without it, `./mqtt-explorer-X.Y.Z-x86_64.AppImage --appimage-extract-and-run` unpacks to `/tmp/appimage_extracted_<hash>` and runs from there.
+- x86_64 only (the runtime and Skiko's native library are per architecture).
+- Not done: AppStream metadata (`usr/share/metainfo`), update information (zsync) and signing. The icon is a placeholder (`packaging/linux/icons/`), also used by the Arch package.
 
 ## Windows (open)
 
