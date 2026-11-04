@@ -55,7 +55,7 @@ configurations[loadtest.implementationConfigurationName].extendsFrom(configurati
 configurations[loadtest.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
 
 /** Shared by `run`, the distributables and the app process the load runner starts. */
-val appJvmArgs = listOf("-Xmx2g")
+val appJvmArgs = listOf("-Xmx2g", "-XX:MaxDirectMemorySize=512m", "-XX:+ExitOnOutOfMemoryError")
 
 mapOf("loadNormal" to "normal", "loadBurst" to "retainedBurst", "loadLarge" to "largeMessage", "loadCardinality" to "cardinalityGrowth")
     .forEach { (taskName, scenario) ->
