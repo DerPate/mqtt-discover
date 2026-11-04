@@ -1,0 +1,107 @@
+# Building MQTT Explorer
+
+How to build, run, test and package the app on Linux and Windows. Background for the packaging choices is in `docs/evidence/packaging.md` (decision D16) and for versioning in `docs/release/README.md` (D17).
+
+## Prerequisites
+
+| What | Needed for | Notes |
+| --- | --- | --- |
+| JDK 25 | everything | The build uses a Gradle toolchain (`jvmToolchain(25)`) with no download resolver: a JDK 25 must be installed where Gradle finds it (`/usr/lib/jvm/…`, `JAVA_HOME`, SDKMAN, …). Arch: `jdk25-openjdk`. Gradle itself runs on any JDK ≥ 17. |
+| Gradle | — | Use the wrapper (`./gradlew`, Windows `gradlew.bat`); it pins Gradle 9.8.2. |
+| git | build info | The commit goes into the build; outside a git checkout it is recorded as `unknown`. |
+| Docker | `integrationTest`, load runs | Testcontainers starts `hivemq/hivemq-ce` with mTLS. |
+| `mksquashfs` (squashfs-tools) | `appImage` | Linux only. |
+| `makepkg` | Arch package | Arch Linux only. |
+| WiX 3 or 4 on `PATH` | `packageMsi` | Windows only; not set up yet (D16). |
+| `dpkg-deb` / `rpmbuild` | `packageDeb` / `packageRpm` | Untested so far. |
+
+Compose Desktop cannot cross-build: Windows artifacts are built on Windows, Linux artifacts on Linux.
+
+## Version
+
+The version is set in exactly one place, `version=` in `gradle.properties`. It must be `MAJOR.MINOR.PATCH` with numbers only (MAJOR, MINOR ≤ 255, PATCH ≤ 65535, the MSI rule); the build stops with an error otherwise. Every build writes `app/mqttexplorer/build-info.properties` into the jar (`generateBuildInfo`): version, commit (`-dirty` if tracked files had uncommitted changes) and HiveMQ client version. The app reads it as `BuildInfo`, and the diagnostics report records it.
+
+## Build and run from source
+
+```
+./gradlew run          # starts the app with the shipped JVM options
+./gradlew jar          # build/libs/mqtt-explorer-<version>.jar (app classes only)
+```
+
+JVM options live in one list, `appJvmArgs` in `build.gradle.kts` (D15: `-Xmx2g`, generational ZGC, `SoftMaxHeapSize=1g`, native heap trim, …). `run`, every distributable, the Arch launcher and the load runner take them from there; change them only there.
+
+Useful system properties: `-Dmqttexplorer.report=<file>` writes a JSON diagnostics report, `-Dmqttexplorer.autoconnect=true` connects the last active profile on start.
+
+## Tests
+
+```
+./gradlew test               # unit and Compose UI tests (no Docker)
+./gradlew integrationTest    # tests tagged "integration": HiveMQ CE in Docker, mTLS
+```
+
+Load scenarios and the payload viewer memory probe are described in `docs/evidence/README.md`:
+
+```
+./gradlew loadNormal -Pduration=PT2M      # also loadBurst, loadLarge, loadCardinality
+./gradlew loadBurst -PappDir              # same, against the packaged app directory instead of the classpath
+./gradlew viewerProbe -Pvariant=styled    # off-screen scroll of a 25 MB JSON, prints peak RSS
+```
+
+## Packaging
+
+All release artifacts land in `build/release/`.
+
+| Artifact | Platform | Command | Output |
+| --- | --- | --- | --- |
+| App directory | Linux, Windows | `./gradlew createDistributable` | `build/compose/binaries/main/app/mqtt-explorer/` — app jars, a bundled jlink'd JDK 25 (`lib/runtime`), launcher `bin/mqtt-explorer` (Windows `mqtt-explorer.exe`). Run it with `./gradlew runDistributable`. |
+| App directory archive | Linux, Windows | `./gradlew appDirArchive` | `mqtt-explorer-<version>-linux-x64.tar.gz` / `…-windows-x64.zip` |
+| AppImage | Linux x86_64 | `./gradlew appImage` | `mqtt-explorer-<version>-x86_64.AppImage` |
+| Arch package | Arch Linux | `cd packaging/arch && makepkg -si` | `mqtt-explorer-<version>.r<N>.g<hash>-1-x86_64.pkg.tar.zst`, installed |
+| MSI | Windows | `gradlew.bat packageMsi` | `build\compose\binaries\main\msi\` (needs WiX; open) |
+
+### App directory
+
+The base of the Linux and Windows artifacts. `createDistributable` copies the jars, unpacks Skiko's native library next to them, writes `lib/app/mqtt-explorer.cfg` with `appJvmArgs`, and builds a minimal runtime with jlink from the modules listed in `nativeDistributions.modules(...)`. After adding a dependency that needs another JDK module, run `./gradlew suggestRuntimeModules` and update that list; a missing module shows up only at run time as `ClassNotFoundException`. The app directory needs no installed Java.
+
+### AppImage
+
+`appImage` puts the app directory into an AppDir together with `AppRun`, the desktop entry and the icon from `packaging/linux/`, packs it with the host's `mksquashfs` (zstd), and prepends the AppImage type-2 runtime. The build downloads that runtime from a pinned release (`AppImage/type2-runtime` 20251108) and checks its SHA-256; it is embedded, not executed during the build. To bump it, change `appImageRuntimeUrl` and `appImageRuntimeSha256` in `build.gradle.kts`.
+
+Running it needs FUSE; without FUSE use `./mqtt-explorer-<version>-x86_64.AppImage --appimage-extract-and-run`.
+
+### Arch Linux package
+
+`packaging/arch/PKGBUILD` follows the Arch Java guidelines: it depends on the system `java-runtime>=25` instead of bundling one. It clones the **committed** HEAD of this repository (uncommitted changes are not packaged), runs `./gradlew stageArch`, and installs:
+
+- jars to `/usr/share/java/mqtt-explorer/`
+- Skiko's native library to `/usr/lib/mqtt-explorer/`
+- the launcher to `/usr/bin/mqtt-explorer`, generated from `appJvmArgs`; it uses `/usr/bin/java` (`archlinux-java`) and falls back to the newest installed Java ≥ 25 when the default is older
+- the desktop entry and icons from `packaging/linux/`
+
+`pkgver` is derived from `gradle.properties` plus commit count and hash. makepkg rewrites the `pkgver=` line in the PKGBUILD on every build; don't commit that change.
+
+### Windows
+
+```
+gradlew.bat createDistributable
+gradlew.bat appDirArchive
+gradlew.bat packageMsi
+```
+
+The MSI still needs WiX, a fixed `upgradeUuid` and the per-user vs. machine-wide decision (D16).
+
+## Build outputs
+
+| Path | Contents |
+| --- | --- |
+| `build/libs/` | app jar |
+| `build/compose/binaries/main/app/` | app directory (`createDistributable`) |
+| `build/package/jars/` | app jar plus runtime dependencies (`stageJars`) |
+| `build/package/arch/` | Arch package input (`stageArch`) |
+| `build/appimage/` | AppDir and the downloaded AppImage runtime |
+| `build/release/` | release artifacts |
+| `build/loadtest/<scenario>-<timestamp>/` | load run records |
+
+## Releasing
+
+Version bump, gates, tag and per-OS builds are described in `docs/release/README.md`.
