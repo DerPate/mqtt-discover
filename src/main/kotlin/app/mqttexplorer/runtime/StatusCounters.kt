@@ -16,6 +16,8 @@ data class StatusCounters(
     val evicted: Long = 0,
     val latestPayloadsDropped: Long = 0,
     val residentBytes: Long? = null,
+    /** Set after an ingress loss: counters then represent processed deliveries only (§6). */
+    val countsIncompleteSince: Instant? = null,
     val displayLagMs: Long,
 ) {
     companion object {

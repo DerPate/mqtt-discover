@@ -3,7 +3,9 @@ package app.mqttexplorer.runtime
 import app.mqttexplorer.core.MessageRecord
 import app.mqttexplorer.core.RuntimeLimits
 import kotlinx.coroutines.channels.Channel
+import java.time.Instant
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -13,6 +15,8 @@ data class IngressSnapshot(
     val droppedCount: Long,
     val droppedBytes: Long,
     val payloadsRejected: Long,
+    /** When the first ingress loss of this workspace happened; counts are incomplete from then on (§6). */
+    val lossSince: Instant? = null,
 )
 
 class IngressCounters internal constructor() {
@@ -21,22 +25,24 @@ class IngressCounters internal constructor() {
     internal val droppedCount = AtomicLong()
     internal val droppedBytes = AtomicLong()
     internal val payloadsRejected = AtomicLong()
+    internal val lossSince = AtomicReference<Instant?>()
 
     /** Loss and rejection counts belong to one workspace; queue gauges are not touched. */
     internal fun resetTotals() {
         droppedCount.set(0)
         droppedBytes.set(0)
         payloadsRejected.set(0)
+        lossSince.set(null)
     }
 
-    fun snapshot() = IngressSnapshot(queuedCount.get(), queuedBytes.get(), droppedCount.get(), droppedBytes.get(), payloadsRejected.get())
+    fun snapshot() = IngressSnapshot(queuedCount.get(), queuedBytes.get(), droppedCount.get(), droppedBytes.get(), payloadsRejected.get(), lossSince.get())
 }
 
 /**
  * Bounded hand-off from MQTT callback threads to the state owner (spec §6, §15 step 1). [offer] never blocks:
  * when the count or byte bound is exceeded the oldest records are dropped and counted as ingress loss.
  */
-class IngressQueue(private val limits: RuntimeLimits) {
+class IngressQueue(private val limits: RuntimeLimits, private val clock: () -> Instant = Instant::now) {
     private val lock = ReentrantLock()
     private val queue = ArrayDeque<MessageRecord>()
     private var bytes = 0L
@@ -59,6 +65,7 @@ class IngressQueue(private val limits: RuntimeLimits) {
                 bytes -= size
                 counters.droppedCount.incrementAndGet()
                 counters.droppedBytes.addAndGet(size)
+                if (counters.lossSince.get() == null) counters.lossSince.set(clock())
             }
             publishSize()
         }

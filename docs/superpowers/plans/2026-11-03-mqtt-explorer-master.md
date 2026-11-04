@@ -154,7 +154,7 @@ Copied from the spec or decided here; `RuntimeLimits` holds the configurable one
 | D14 | QoS 2 feedback: HiveMQ client 1.4.1 completes a QoS 2 publish when PUBREC arrives (internal `QOS_2_COMPLETE_RESULT` is a compile-time `false`), so the outcome reads "PUBREC Success (0x00)" instead of the planned "PUBREC/PUBCOMP Success (0x00)"; also, brokers answer "No matching subscribers (0x10)" (a success code) and that is shown as is | Adopted in slice 3 task 11; user confirmation open | Slice 3 exit gate |
 | O1 | Typical payload distribution and retained-burst duration/cardinality (spec §10) | Open — user input | Slice 4 exit gate |
 | O2 | Benchmark machines, supported Linux distributions and Windows versions | Open — user input | Slice 4 exit gate |
-| O3 | Final memory split and topology pruning behavior, from measurements | Open — decided in slice 4 | Slice 4 exit gate |
+| O3 | Final memory split and topology pruning behavior, from measurements | Topology: **provisional** (slice 4 task 3, user confirmation open) — keep the slice 2 policy: at the topology limit new topics are not added, their deliveries count as untracked, and the tree header says "Topic limit reached: N deliveries to new topics are not shown." No pruning. Evidence: cardinality run 2026-11-04 (130,000 deliveries, 100,000 topics, 29,997 untracked, no ingress loss, peak RSS 730 MB). Ingress-loss marker copy in the tree header: "Counts incomplete since HH:MM:SS: N messages were dropped before processing.", reset by Clear workspace and environment switch. Memory split: see slice 4 task 5 | Slice 4 exit gate |
 
 ## 7. Requirement traceability
 

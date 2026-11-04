@@ -109,6 +109,7 @@ class UiBridge(
             evicted = history.evicted,
             latestPayloadsDropped = governor.latestPayloadsDropped,
             residentBytes = residentBytes,
+            countsIncompleteSince = ingress.lossSince,
             displayLagMs = displayLagMs,
         )
         return UiRevision(

@@ -43,6 +43,8 @@ import app.mqttexplorer.runtime.UiRevision
 import app.mqttexplorer.ui.ToolButton
 import app.mqttexplorer.ui.theme.Tokens
 import kotlinx.coroutines.launch
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** Selected topic shared with the Inspect tab (slice 3). */
 class SelectionState {
@@ -80,10 +82,13 @@ fun TreePane(
             ToolButton("Clear workspace", onClear)
         }
         if (!revision.inventoryComplete) {
-            Text(
-                "Topic limit reached: ${revision.status.untrackedDeliveries.grouped()} deliveries to new topics are not shown.",
-                color = Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont,
-                modifier = Modifier.fillMaxWidth().background(Tokens.warn.copy(alpha = 0.15f)).padding(horizontal = 10.dp, vertical = 4.dp),
+            Banner("Topic limit reached: ${revision.status.untrackedDeliveries.grouped()} deliveries to new topics are not shown.")
+        }
+        revision.status.countsIncompleteSince?.let { since ->
+            val n = revision.status.ingressLoss
+            Banner(
+                "Counts incomplete since ${INCOMPLETE_TIME.format(since.atZone(ZoneId.systemDefault()))}: " +
+                    "${n.grouped()} ${if (n == 1L) "message was" else "messages were"} dropped before processing.",
             )
         }
         HorizontalDivider(color = Tokens.line)
@@ -134,4 +139,15 @@ private fun ColumnHeader() {
         Text("Last", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(TreeColumns.last))
         Text("Payload on this exact topic", style = style, maxLines = 1, modifier = Modifier.weight(TreeColumns.PREVIEW_WEIGHT))
     }
+}
+
+private val INCOMPLETE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
+
+@Composable
+private fun Banner(text: String) {
+    Text(
+        text,
+        color = Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont,
+        modifier = Modifier.fillMaxWidth().background(Tokens.warn.copy(alpha = 0.15f)).padding(horizontal = 10.dp, vertical = 4.dp),
+    )
 }
