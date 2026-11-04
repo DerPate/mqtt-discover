@@ -15,12 +15,18 @@ import app.mqttdiscover.profiles.WindowSettings
 import app.mqttdiscover.ui.App
 import app.mqttdiscover.ui.AppDocument
 import app.mqttdiscover.ui.theme.AppTheme
+import org.jboss.logging.Logger
 import java.io.IOException
 
 fun main() {
     Logging.configureProviders()
     val logDir = ConfigLocation.logDirectory()
     val logFile = Logging.init(logDir)
+    try {
+        if (ConfigLocation.migrateLegacyProfiles()) LOG.infof("Copied profiles of the former mqtt-explorer from %s", ConfigLocation.legacyProfilesFile())
+    } catch (e: IOException) {
+        LOG.warnf("Could not copy profiles of the former mqtt-explorer from %s: %s", ConfigLocation.legacyProfilesFile(), e.message)
+    }
     val graph = AppGraph(loggingWarning = if (logFile == null) Logging.warning(logDir) else null)
     val document = AppDocument(graph.profileStore.load())
     graph.reportPath?.let { path ->
@@ -51,3 +57,5 @@ fun main() {
         }
     }
 }
+
+private val LOG: Logger = Logger.getLogger("app.mqttdiscover.Main")

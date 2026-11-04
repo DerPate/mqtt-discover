@@ -1,10 +1,15 @@
 package app.mqttdiscover.profiles
 
+import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.io.path.exists
 import kotlin.io.path.Path
 
 object ConfigLocation {
     private const val APP_DIR = "mqtt-discover"
+
+    /** Directory name before the app was renamed to mqtt-discover (2026-11-04). */
+    private const val LEGACY_APP_DIR = "mqtt-explorer"
 
     fun profilesFile(
         osName: String = System.getProperty("os.name"),
@@ -23,13 +28,32 @@ object ConfigLocation {
         (env["XDG_STATE_HOME"]?.takeIf { it.isNotBlank() }?.let(::Path) ?: home.resolve(".local/state")).resolve(APP_DIR)
     }
 
+    fun legacyProfilesFile(
+        osName: String = System.getProperty("os.name"),
+        env: Map<String, String> = System.getenv(),
+        home: Path = Path(System.getProperty("user.home")),
+    ): Path = configBase(osName, env, home).resolve(LEGACY_APP_DIR).resolve("profiles.json")
+
+    /**
+     * Copies the profiles of the app's former name once, when [current] does not exist yet; [legacy] stays untouched.
+     * Returns whether a copy was made.
+     */
+    fun migrateLegacyProfiles(current: Path = profilesFile(), legacy: Path = legacyProfilesFile()): Boolean {
+        if (current.exists() || !legacy.exists()) return false
+        Files.createDirectories(current.parent)
+        Files.copy(legacy, current)
+        return true
+    }
+
     fun configDirectory(
         osName: String = System.getProperty("os.name"),
         env: Map<String, String> = System.getenv(),
         home: Path = Path(System.getProperty("user.home")),
-    ): Path = if (osName.startsWith("Windows", ignoreCase = true)) {
-        (env["APPDATA"]?.let(::Path) ?: home.resolve("AppData/Roaming")).resolve(APP_DIR)
+    ): Path = configBase(osName, env, home).resolve(APP_DIR)
+
+    private fun configBase(osName: String, env: Map<String, String>, home: Path): Path = if (osName.startsWith("Windows", ignoreCase = true)) {
+        env["APPDATA"]?.let(::Path) ?: home.resolve("AppData/Roaming")
     } else {
-        (env["XDG_CONFIG_HOME"]?.takeIf { it.isNotBlank() }?.let(::Path) ?: home.resolve(".config")).resolve(APP_DIR)
+        env["XDG_CONFIG_HOME"]?.takeIf { it.isNotBlank() }?.let(::Path) ?: home.resolve(".config")
     }
 }
