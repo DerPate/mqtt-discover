@@ -1,0 +1,94 @@
+package app.mqttdiscover.ui.inspect
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import app.mqttdiscover.core.MessageRecord
+import app.mqttdiscover.core.MqttVersion
+import app.mqttdiscover.core.PayloadFormat
+import app.mqttdiscover.core.grouped
+import app.mqttdiscover.core.strictUtf8
+import app.mqttdiscover.ui.theme.Tokens
+import java.time.ZoneId
+import java.util.Base64
+
+/** Always-visible metadata of the shown record (spec §5, §14); absent values are a faint "not set". */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun MetadataGrid(r: MessageRecord, version: MqttVersion, zone: ZoneId) {
+    val faint = SpanStyle(color = Tokens.faint)
+    fun notSet() = buildAnnotatedString { withStyle(faint) { append("not set") } }
+    fun plain(s: String?) = s?.let(::AnnotatedString) ?: notSet()
+
+    FlowRow(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Cell("Received", plain(r.receivedAt.clock(zone)))
+        Cell("Size", plain("${r.payloadSize.grouped()} bytes"))
+        Cell("QoS", plain(r.qos.code.toString()))
+        Cell("Retain flag", plain(if (r.retain) "set (retained delivery)" else "not set"))
+        if (version == MqttVersion.V3_1_1) {
+            Wide("MQTT 5 properties") { Text("Not available on an MQTT 3.1.1 connection", color = Tokens.faint, fontFamily = Tokens.monoFont, fontSize = Tokens.monoSize) }
+            return@FlowRow
+        }
+        val p = r.properties
+        Cell("Content type", plain(p?.contentType))
+        Cell("Payload format", plain(when (p?.payloadFormat) { PayloadFormat.UTF_8 -> "UTF-8 (1)"; PayloadFormat.UNSPECIFIED -> "unspecified (0)"; null -> null }))
+        Cell(
+            "Message expiry",
+            p?.messageExpirySeconds?.let { s -> buildAnnotatedString { append("${s.grouped()} s "); withStyle(faint) { append("(as received)") } } } ?: notSet(),
+        )
+        Cell("Response topic", plain(p?.responseTopic))
+        Cell(
+            "Correlation data",
+            p?.correlationData?.let { c ->
+                val bytes = c.copyBytes()
+                val text = strictUtf8(bytes)
+                buildAnnotatedString {
+                    append(text ?: Base64.getEncoder().encodeToString(bytes))
+                    withStyle(faint) { append(if (text != null) " UTF-8" else " Base64") }
+                }
+            } ?: notSet(),
+        )
+        val ups = p?.userProperties.orEmpty()
+        Wide("User properties (${ups.size}, in received order)") {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (ups.isEmpty()) Text("none", color = Tokens.faint, fontFamily = Tokens.monoFont, fontSize = Tokens.monoSize)
+                for (u in ups) Text("${u.name} = ${u.value}", color = Tokens.text, fontFamily = Tokens.monoFont, fontSize = Tokens.monoSize, modifier = Modifier.testTag("userprop"))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Cell(label: String, value: AnnotatedString) {
+    Column(Modifier.width(150.dp)) {
+        Text(label, color = Tokens.faint, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont)
+        Text(value, color = Tokens.text, fontFamily = Tokens.monoFont, fontSize = Tokens.monoSize, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun Wide(label: String, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(label, color = Tokens.faint, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont)
+        content()
+    }
+}
+

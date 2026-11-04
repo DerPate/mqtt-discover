@@ -12,12 +12,12 @@ Proposed process (D17 in the master plan); nothing here is automated yet, and no
 
 1. Set `version=` in `gradle.properties`; commit (`build: release X.Y.Z`).
 2. Run the gates on that commit: `./gradlew test integrationTest`, the load runs in `docs/evidence/README.md` (at least `loadBurst -PappDir`), the platform smoke checklist (`platform-smoke.md`) on each OS. Record results in `docs/evidence/release-gates.md` with the version and commit.
-3. Tag the commit: `git tag -a vX.Y.Z -m "mqtt-explorer X.Y.Z"` and push the tag.
+3. Tag the commit: `git tag -a vX.Y.Z -m "mqtt-discover X.Y.Z"` and push the tag.
 4. Build the artifacts from the tag, on each OS (Compose cannot cross-build):
-   - Linux: `./gradlew appImage` → `build/release/mqtt-explorer-X.Y.Z-x86_64.AppImage` (single file; needs `mksquashfs` on the build host); `./gradlew appDirArchive` → `build/release/mqtt-explorer-X.Y.Z-linux-x64.tar.gz` as the plain-directory alternative
-   - Windows: `gradlew.bat appDirArchive` → `build\release\mqtt-explorer-X.Y.Z-windows-x64.zip`
-   - Arch Linux: `cd packaging/arch && makepkg -f` → `mqtt-explorer-X.Y.Z.rN.gHASH-1-x86_64.pkg.tar.zst` (version plus commit count and hash, so pacman upgrades between commits; makepkg rewrites the `pkgver=` line in the PKGBUILD — don't commit that change)
-5. Check that the artifact reports the right build: the first line of a diagnostics report or `unzip -p <jar> app/mqttexplorer/build-info.properties` shows version and a commit without `-dirty`.
+   - Linux: `./gradlew appImage` → `build/release/mqtt-discover-X.Y.Z-x86_64.AppImage` (single file; needs `mksquashfs` on the build host); `./gradlew appDirArchive` → `build/release/mqtt-discover-X.Y.Z-linux-x64.tar.gz` as the plain-directory alternative
+   - Windows: `gradlew.bat appDirArchive` → `build\release\mqtt-discover-X.Y.Z-windows-x64.zip`
+   - Arch Linux: `cd packaging/arch && makepkg -f` → `mqtt-discover-X.Y.Z.rN.gHASH-1-x86_64.pkg.tar.zst` (version plus commit count and hash, so pacman upgrades between commits; makepkg rewrites the `pkgver=` line in the PKGBUILD — don't commit that change)
+5. Check that the artifact reports the right build: the first line of a diagnostics report or `unzip -p <jar> app/mqttdiscover/build-info.properties` shows version and a commit without `-dirty`.
 
 ## Open
 

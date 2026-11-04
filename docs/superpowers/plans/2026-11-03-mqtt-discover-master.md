@@ -1,0 +1,202 @@
+# MQTT Discover — Master Plan
+
+> **For agentic workers:** This document orchestrates five slice plans. Execute one slice plan at a time with superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. Before starting a slice, read this document, the spec, and the slice plan. After finishing a slice, update the status board and decision log here.
+
+**Goal:** Deliver the Kotlin/Compose Desktop MQTT Discover described in the spec, slice by slice. Each slice ends in a usable, tested build.
+
+**Spec:** `mqtt-discover-design-spec.md`. Layout reference: `mockup/layout-mockup.html` (agreed, spec §14).
+
+---
+
+## 1. Status board
+
+Update this table when a slice starts, finishes, or is blocked. "Done" means every task is checked off and the slice's exit gate passes.
+
+| Slice | Plan | Delivers | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| 1 | [slice-1-profiles-connection](2026-11-03-slice-1-profiles-connection.md) | Project skeleton, profiles dialog, mTLS (PEM + PFX), connection lifecycle, editable subscriptions | — | Implemented; manual exit checks open ([evidence](../../evidence/slice-1.md)) |
+| 2 | [slice-2-topic-tree](2026-11-03-slice-2-topic-tree.md) | Ingress queue, state owner, topic index and counters, 250 ms UI bridge, virtualized tree, status strip | 1 | Implemented; real-environment capture open |
+| 3 | [slice-3-inspect-publish](2026-11-03-slice-3-inspect-publish.md) | Bounded history, payload memory ledger, large-payload viewer, JSON formatting and search, publisher with MQTT 5 properties and retained clear | 2 | Exit gate: automated suite passed (docs/evidence/slice-3.md); manual Linux/Windows checks open for the user |
+| 4 | [slice-4-hardening-release](2026-11-03-slice-4-hardening-release.md) | Latency/memory instrumentation, load harness, overload and isolation checks, logging, Linux/Windows distributables, repository wiki (OpenWiki), release gates | 3 | Implemented — release candidate; Linux gates measured ([release gates](../../evidence/release-gates.md)); Windows runs, O1/O2 and manual checks open for the user |
+| 5 | [slice-5-diff-export](2026-11-03-slice-5-diff-export.md) | Optional text diff and JSON Lines export | 3 (4 recommended) | Not started |
+
+First usable release = slices 1–3. Release candidate = slices 1–4. Slice 5 is optional (spec §2, §9).
+
+## 2. Iteration loop
+
+For each slice:
+
+1. **Start.** Set the slice to "In progress" here. Re-read the decision log; if a decision the slice depends on is still open, resolve it with the user first (column "Blocks").
+2. **Execute** the slice plan task by task (TDD, commit per task). Tasks inside a slice are ordered; do not reorder across Interfaces dependencies.
+3. **Review.** Run the whole-slice review (superpowers:requesting-code-review) against the spec sections listed in the slice's header.
+4. **Exit gate.** Run the slice's exit-gate checks (last task of each plan). Record evidence (command output, screenshots, numbers) in `docs/evidence/slice-N.md`.
+5. **Close.** Mark the slice "Done" here, move any newly found work into the next slice's plan or the backlog below, and add any decisions made to the decision log.
+6. **UI changes.** Any visible change that is not in `mockup/layout-mockup.html` or spec §14 is agreed with the user before implementation (update the mockup first, then the spec).
+
+If a task uncovers a spec contradiction or a library limitation, stop that task, add an entry to the decision log with "Open", and ask the user. Do not work around it silently.
+
+## 3. Architecture summary
+
+One Gradle project, one desktop process (spec §6, §16). Data flows one way:
+
+```
+HiveMQ callback ──► IngressQueue ──► StateOwner (single thread) ──► UiBridge tick (250 ms) ──► Compose UI
+                                        │                                   ▲
+                                        └── immutable MessageRecord ──► PayloadJobs (workers) ──┘ (generation/revision checked)
+Compose UI ──► commands (Connect, SetSubscriptions, Select…, SendPublish) ──► ConnectionManager / StateOwner / PublishService
+```
+
+Threading (agreed: coroutines and virtual threads are allowed in this project):
+
+| Context | Implementation |
+| --- | --- |
+| MQTT callback | HiveMQ client threads; only `IngressQueue.offer` |
+| State owner | One coroutine on a dedicated single thread (`newSingleThreadContext("state-owner")`); all `TopicIndex`, `HistoryStore`, `PayloadLedger` mutation happens here |
+| UI bridge tick | Runs on the state-owner context, so snapshots never race mutation |
+| Payload workers | `Dispatchers.Default.limitedParallelism(2)`, cancellable `Job`s |
+| Blocking I/O (profiles, certificates, export) | `Dispatchers.IO` |
+| UI | `Dispatchers.Main` (Swing EDT via `kotlinx-coroutines-swing`); collects `StateFlow<UiRevision>` |
+
+## 4. Shared contracts
+
+Every slice uses these names. A slice that needs to change one updates this section in the same commit.
+
+**Root package:** `app.mqttdiscover`
+
+| Package | Owns | First slice |
+| --- | --- | --- |
+| `app.mqttdiscover` | `Main.kt`, `AppGraph` (manual wiring, no DI framework) | 1 |
+| `.core` | `Generation`, `MqttVersion`, `Qos`, `ByteSource`, `Payload`, `UserProperty`, `PayloadFormat`, `PublishProperties`, `MessageRecord`, `SubscriptionSpec`, `TopicNames`, `RuntimeLimits` | 1 |
+| `.profiles` | `EnvironmentProfile`, `TrustConfig`, `IdentityReference`, `ProfilesDocument`, `ProfileStore`, `ConfigLocation` | 1 |
+| `.tls` | `TlsMaterialLoader`, `TlsMaterial`, `FileCheck`, `TlsError` | 1 |
+| `.mqtt` | `MqttConnection`, `HiveMq5Connection`, `HiveMq3Connection`, `ConnectionManager`, `ConnectionState`, `SubscriptionManager`, `SubscriptionState` | 1 |
+| `.runtime` | `IngressQueue`, `TopicIndex`, `TopicNode`, `StateOwner`, `UiBridge`, `UiRevision`, `RowSummary`, `HistoryStore`, `PayloadLedger` | 2, 3 |
+| `.payload` | `RowIndex`, `JsonStreamFormatter`, `PayloadSearch`, `PayloadJobs` | 3 |
+| `.publisher` | `PublisherDraft`, `DraftValidator`, `DraftFactory`, `PublishService`, `PublishOperation` | 3 |
+| `.diag` | `Metrics`, `LatencyRecorder`, `ProcessMemory`, `Logging` | 2, 4 |
+| `.ui` | `theme/`, `connection/`, `subscriptions/`, `profiles/`, `tree/`, `inspect/`, `publish/`, `status/` | 1–3 |
+| `.compare`, `.export` | Optional features | 5 |
+
+Core types (defined in slice 1, task 2; signatures are binding):
+
+```kotlin
+@JvmInline value class Generation(val value: Long)
+enum class MqttVersion { V5, V3_1_1 }
+enum class Qos(val code: Int) { AT_MOST_ONCE(0), AT_LEAST_ONCE(1), EXACTLY_ONCE(2) }
+interface ByteSource { val size: Int; fun byteAt(i: Int): Byte; fun copyRange(from: Int, to: Int): ByteArray }
+class Payload private constructor(private val bytes: ByteArray) : ByteSource {   // immutable; never exposes its array
+    val size: Int
+    fun copyBytes(): ByteArray
+    fun copyRange(from: Int, to: Int): ByteArray
+    fun byteAt(index: Int): Byte
+    companion object { fun takeOwnership(bytes: ByteArray): Payload; fun utf8(text: String): Payload; val EMPTY: Payload }
+}
+data class UserProperty(val name: String, val value: String)
+enum class PayloadFormat { UNSPECIFIED, UTF_8 }
+data class PublishProperties(
+    val contentType: String? = null,
+    val payloadFormat: PayloadFormat? = null,          // null = omitted
+    val messageExpirySeconds: Long? = null,            // null = no expiry; 0 = immediate
+    val responseTopic: String? = null,
+    val correlationData: Payload? = null,
+    val userProperties: List<UserProperty> = emptyList(),
+)
+data class MessageRecord(
+    val receiveId: Long, val generation: Generation, val topic: String,
+    val receivedAt: java.time.Instant, val receivedNanos: Long,
+    val payload: Payload?,                              // null = payload not retained (rejected)
+    val payloadSize: Int, val qos: Qos, val retain: Boolean,
+    val properties: PublishProperties?,                 // null on MQTT 3.1.1
+)
+data class SubscriptionSpec(val filter: String, val qos: Qos)
+data class RuntimeLimits(/* defaults in §5 */)
+```
+
+## 5. Pinned values
+
+Copied from the spec or decided here; `RuntimeLimits` holds the configurable ones with these defaults.
+
+| Value | Default | Source |
+| --- | --- | --- |
+| UI flush interval | 250 ms, configurable, max 1,000 ms | §6 |
+| Max payload accepted | 26,214,400 bytes (25 MiB) | §3 |
+| Payload edit limit | 1,000,000 bytes | §2, §5 |
+| Formatting budget | 16,000,000 bytes | §5 (agreed mockup) |
+| Viewer wrap | 100 characters per row, on UTF-8 code-point boundaries | §5 |
+| Shared payload storage budget | 512 MiB (536,870,912 bytes) | §6 |
+| Ingress queue budget | 128 MiB (134,217,728 bytes) and 200,000 envelopes | §6 (count decided here) |
+| History count cap | 100,000 records (global) | decided here, tunable in slice 4 |
+| Topology limit | 100,000 exact topics | decided here, tunable in slice 4 |
+| Tree preview | first 2,048 bytes decoded, 140 characters shown | decided here |
+| Max heap | `-Xmx2g` | §6 |
+| Process memory ceiling | 4,000,000,000 resident bytes | §6 |
+| Normal workload | 250 topics, 500 msg/s | §3 |
+| Burst workload | ≥ 2,000 callback deliveries/s, 20,000 retained topics | §3, §17 |
+| Interaction target | p95 < 100 ms, no stall > 250 ms | §17 |
+
+## 6. Decision log
+
+| # | Decision | Status | Blocks |
+| --- | --- | --- | --- |
+| D1 | Coroutines and virtual threads are allowed (non-production Kotlin code) | Agreed 2026-11-03 | — |
+| D2 | Internal brokers run HiveMQ; integration tests use the `hivemq/hivemq-ce` Testcontainers image | Agreed 2026-11-03 | — |
+| D3 | PEM parsing via BouncyCastle `bcpkix` (PKCS#8, PKCS#1, SEC1, encrypted PEM). Closes spec §10 PEM item | Agreed 2026-11-03 | — |
+| D4 | Large payloads view-only above 1 MB; pure-Compose viewer, no JavaFX/Swing text component | Agreed 2026-11-03 | — |
+| D5 | Layout and profile dialog per `mockup/layout-mockup.html` / spec §14 | Agreed 2026-11-03 | — |
+| D6 | UI theme: Compose Material 3 with a custom dark color scheme built from the mockup tokens; Inter + JetBrains Mono bundled as resources. (Alternative: JetBrains Jewel standalone.) | Adopted (slice 1) | Slice 1 task 1 |
+| D7 | Clean start on every connect (MQTT 5 `cleanStart=true`, session expiry 0; MQTT 3.1.1 clean session); desired subscriptions are re-sent after each connect, session-present is ignored | Adopted (slice 1) | Slice 1 task 6 |
+| D8 | Own reconnect loop (exponential backoff 1 s → 30 s, max 10 attempts, cancellable) instead of HiveMQ automatic reconnect | Adopted (slice 1) | Slice 1 task 6 |
+| D9 | JSON: Jackson (`jackson-core` streaming for payloads, `jackson-module-kotlin` for profiles) | Adopted (slice 1) | Slice 1 task 3 |
+| D10 | Logging: JBoss Logging API + JBoss LogManager rotating file handler (global CLAUDE.md rule); `mqtt-discover.log`, 10 MB × 5, in `ConfigLocation.logDirectory()`; unwritable directory → app runs without a file log and the status strip warns. Providers are pinned, not probed (2026-11-04): `main` sets `org.jboss.logging.provider=jboss` (and the JUL manager if the launcher did not), the file handler sits on the LogManager root context, and `slf4j-jboss-logmanager` routes the libraries' slf4j logging (HiveMQ client/Netty, OSHI) into the same log instead of slf4j's NOP fallback | Adopted (slice 4 task 6; provider pinning in backlog cleanup) | Slice 4 task 6 |
+| D11 | Resident memory via OSHI `OSProcess.residentSetSize` (Linux, Windows); replaces the hand-written psapi binding. OSHI 7.7.3 names the getter `getResidentMemory()` | Adopted (slice 3 task 0); Windows check open for the user: `./gradlew test --tests '*ProcessMemoryTest*'` on Windows | Slice 2 task 7 |
+| D12 | Release artifact: Compose `createDistributable` app directory with bundled runtime per OS, shipped as one archive per OS (`appDirArchive`, D17); installer formats stay open (spec §16) | Proposed; supported by D16 | Slice 4 task 7 |
+| D13 | Payload Format Indicator "omitted vs 0": verify the HiveMQ client can send/receive both; if not, report to the user before changing the editor | Verified 2026-11-04 (slice 3 task 11: omitted → absent, 0 → UNSPECIFIED, 1 → UTF-8 arrive distinctly on HiveMQ CE 2026.5; editor keeps three choices) | — |
+| D14 | QoS 2 feedback: HiveMQ client 1.4.1 completes a QoS 2 publish when PUBREC arrives (internal `QOS_2_COMPLETE_RESULT` is a compile-time `false`), so the outcome reads "PUBREC Success (0x00)" instead of the planned "PUBREC/PUBCOMP Success (0x00)"; also, brokers answer "No matching subscribers (0x10)" (a success code) and that is shown as is | Adopted in slice 3 task 11; user confirmation open | Slice 3 exit gate |
+| D15 | App JVM settings: `-Xmx2g -XX:+UseZGC -XX:SoftMaxHeapSize=1g -XX:TrimNativeHeapInterval=5000 -XX:MaxDirectMemorySize=512m -XX:+ExitOnOutOfMemoryError`; generational ZGC by user decision 2026-11-04 (prefer modern collectors; ZGC uncommits idle heap, so a long-open client gives memory back), replacing the plan's G1 default. `SoftMaxHeapSize=1g` makes ZGC collect early enough that Skia native objects behind text layouts are released while scrolling large payloads; `TrimNativeHeapInterval` (Linux) returns freed native memory to the OS — without both, scrolling a 25 MB JSON payload left RSS at 3.2 GB (docs/evidence/memory.md); one list `appJvmArgs` in `build.gradle.kts` feeds `run`, the distributables and the load runner | Adopted (slice 4 task 5); evidence in `docs/evidence/memory.md` | Slice 4 task 7 |
+| D16 | Packaging route per platform (backlog packaging exploration, evidence in `docs/evidence/packaging.md`): **Linux generic** ships an **AppImage** (`./gradlew appImage`, single 91 MB file wrapping the Compose app directory with its bundled runtime; pinned type-2 runtime, host `mksquashfs`), with the app-directory tar.gz (`appDirArchive`) as the unpack-and-run alternative. **Arch Linux** gets a native package (`packaging/arch/PKGBUILD`, system `java-runtime>=25`, launcher generated from `appJvmArgs`). **Windows** keeps the Compose app directory (zip) and, later, an MSI (needs WiX, a fixed `upgradeUuid` and the per-user decision). Rejected: plain jpackage (47 MB smaller on disk, 14 MB larger download, no faster, re-implements Skiko extraction) and the ProGuard build (1,102 unresolved references). DEB/RPM untested (no `dpkg-deb`/`rpmbuild` on the build machine). Icon is a placeholder | Proposed 2026-11-04 — user confirmation, the Windows run and a real icon open | — |
+| D17 | Versioning and release artifacts (`docs/release/README.md`): one version source (`gradle.properties`), numeric `MAJOR.MINOR.PATCH` enforced by the build (MSI limits), every build records version, commit (`-dirty` aware) and HiveMQ client version in `build-info.properties` (`BuildInfo`, diagnostics report); release = annotated tag `vX.Y.Z` on a gated commit; per-OS artifact `build/release/mqtt-discover-X.Y.Z-<os>-<arch>.{tar.gz,zip}` from `appDirArchive`, Arch package versioned `X.Y.Z.rN.gHASH`. Before this the version was set in three places and every report said `appVersion: null` | Proposed 2026-11-04 — user confirmation open (tag scheme, publish location, showing the version in the UI) | — |
+| O1 | Typical payload distribution and retained-burst duration/cardinality (spec §10) | Open — user input | Slice 4 exit gate |
+| O2 | Benchmark machines, supported Linux distributions and Windows versions | Open — user input | Slice 4 exit gate |
+| O3 | Final memory split and topology pruning behavior, from measurements | Topology: **provisional** (slice 4 task 3, user confirmation open) — keep the slice 2 policy: at the topology limit new topics are not added, their deliveries count as untracked, and the tree header says "Topic limit reached: N deliveries to new topics are not shown." No pruning. Evidence: cardinality run 2026-11-04 (130,000 deliveries, 100,000 topics, 29,997 untracked, no ingress loss, peak RSS 730 MB). Ingress-loss marker copy in the tree header: "Counts incomplete since HH:MM:SS: N messages were dropped before processing.", reset by Clear workspace and environment switch. Memory split: **decided** (D15, measured in docs/evidence/memory.md) — heap `-Xmx2g` with a 1 GB soft target (payload budget 512 MiB, ingress 128 MiB), direct 512 MiB, native the rest; peak RSS 1.29 GB in the 30-min soak, 2.6 GB while hand-scrolling a 25 MB JSON payload | Slice 4 exit gate |
+
+## 7. Requirement traceability
+
+| Requirement (spec §13) | Slice / task |
+| --- | --- |
+| FR-01 profiles, one active connection | 1 / 3, 6, 8 |
+| FR-02 mTLS PEM or PFX, broker identity validation | 1 / 4, 5 |
+| FR-03 add/edit/remove filters and QoS | 1 / 7, 8 |
+| FR-04 expand/collapse, aggregate counters | 2 / 2, 6 |
+| FR-05 preview only from exact topic | 2 / 2, 5 |
+| FR-06 JSON/text inspection up to 25 MB | 3 / 3, 4, 5, 7 |
+| FR-07 bounded session-only history, visible eviction | 3 / 1, 2 |
+| FR-08 copy/edit/publish with QoS/retain | 3 / 8, 9, 10, 12 |
+| FR-09 MQTT 5 properties | 3 / 8, 10, 11, 12 |
+| FR-10 zero-byte publish, retained clear | 3 / 9, 10, 11 |
+| FR-11 compare | 5 / 1, 2 |
+| FR-12 export | 5 / 3, 4 |
+| NFR-01 message processing off the UI thread | 2 / 3, 4; 4 / 1 |
+| NFR-02 display update ≤ 1 s | 2 / 4; 4 / 1, 2 |
+| NFR-03 500/2,000 msg/s, zero ingress drops in envelope | 4 / 2, 3 |
+| NFR-04 process memory ≤ 4 GB | 4 / 5 |
+| NFR-05 Linux/Windows parity | 4 / 7, 8 |
+
+## 8. Backlog
+
+Work found during execution that belongs to no current task goes here with the slice it should land in.
+
+- **Packaging exploration (Linux and Windows), after slice 4; requested by the user 2026-11-04.** Linux part done 2026-11-04 (D16, `docs/evidence/packaging.md`); open: Windows run on the user's machine, DEB/RPM on a Debian/Fedora host, an app icon, `openwiki/operations/packaging.md` (regenerated by the OpenWiki workflow, not hand-edited). Compare three routes and pick one per platform, with evidence:
+  1. **Compose Multiplatform native distribution** (current: `nativeDistributions`, `createDistributable`; see https://kotlinlang.org/docs/multiplatform/compose-native-distribution.html). Check: installer formats (MSI/EXE, DEB/RPM), signing, `modules(...)` vs. `suggestRuntimeModules`, ProGuard release build, per-user vs. system install on Windows, upgrade UUID, file-system paths of the bundled runtime.
+  2. **Plain `jpackage`** (https://dev.java/learn/jvm/other-tools/jpackage/) with a `jlink` runtime built by us. Check: what we gain over the Compose wrapper (launcher options, `--java-options` for ZGC, app-image vs. installer, WiX on Windows), and whether keeping our own Gradle task is worth it.
+  3. **Arch Linux package** following https://manual.archlinux.page/package-guidelines/java/ — a PKGBUILD that depends on a system `java-runtime` instead of bundling one, jars under `/usr/share/java/<pkg>/`, a launcher script in `/usr/bin` that sets our JVM options (D15), desktop entry and icon. Check: JDK 25 availability as `java-runtime`, Skiko native libraries per architecture, and how the launcher picks the JVM (`archlinux-java`).
+  Deliverables: a decision record in this log with the chosen route per platform, a working build for each, size and start-up time of each candidate, and updated `docs/release/platform-smoke.md` and `openwiki/operations/packaging.md`. Windows runs need the user's machine.
+- **Fewer native objects per payload row, after slice 4; found 2026-11-04.** Done 2026-11-04 (memory.md iteration 4): rows and gutter are painted as Skia paragraphs closed right after drawing; off-screen scroll probe peak 7.38 GB → 1.25 GB, flat; parity with Compose text is tested. Open: the user's hand-scroll re-check. Fast scrolling through a 25 MB JSON payload builds a Skia paragraph with one style span per JSON token for every row that scrolls past; the native objects behind them are freed only when the GC collects their wrappers, so RSS peaked at 2.6 GB (+1.35 GB native) even with D15's settings. Options: draw the row colouring directly (one text run + background draws) instead of a styled paragraph per row, cache laid-out rows, or merge adjacent spans. Gate: the scroll peak in docs/evidence/memory.md drops substantially; measure the same way (NMT + RSS, user scrolls the minified JSON).
+- **Slice 4 cleanup: deferred minors from the final review (2026-11-04).** Done 2026-11-04 on branch `backlog-slice4-cleanup`: 1, 3, 4 in the load runner (verified by `loadBurst -PappDir`, run `retainedBurst-20261104-131412`); 2 and 8 in the evidence docs; 5 and 6 test-first. 7 did not reproduce (with slf4j-api and no provider, jboss-logging 3.6.3 picks JUL, where the handler was), but logging no longer depends on that probe: see D10. Fix each test-first where it is code:
+  1. `ScenarioRunner` leaves the retained `load/probe` and, for `loadBurst`, 20,000 retained `load/burst/...` messages on the broker; on a shared broker (`-Pbroker`) later runs get a 20k burst on subscribe and the probe "ready" check passes immediately. Clear them at the end of a run (or document it).
+  2. `docs/release/platform-smoke.md:8` quotes stale JVM options; the shipped options are D15's (`-XX:+UseZGC -XX:SoftMaxHeapSize=1g -XX:TrimNativeHeapInterval=5000` …).
+  3. Load runs use the classpath JVM, not the packaged app directory, so the jlink module set never ran under load. Run one `loadBurst` against the app directory (Task 9 step 2 asks for the packaged distributable).
+  4. `ScenarioRunner.launchApp` overrides `XDG_CONFIG_HOME`/`APPDATA` but not `XDG_STATE_HOME`/`LOCALAPPDATA`, so load runs log into the user's real `~/.local/state/mqtt-discover/mqtt-discover.log`.
+  5. If the ingress queue is full during an environment switch, old-generation records dropped after `resetFor` are counted as loss and set "Counts incomplete since …" for the new environment, which lost nothing.
+  6. `ConnectionManager` logs connect failures with the data-class `toString` (`Refused(reason=…, credentialsRejected=true)`); use `error.message` like the other log calls.
+  7. Launched without `-Djava.util.logging.manager` (for example from the IDE), jboss-logging binds to oshi's binding-less slf4j and the log file stays empty; set the provider or manager property at the top of `main`.
+  8. The `withFrameNanos` frame-recording loop keeps Compose rendering during every load run; say so next to the frame and RSS numbers in `docs/evidence/memory.md` and `release-gates.md`.

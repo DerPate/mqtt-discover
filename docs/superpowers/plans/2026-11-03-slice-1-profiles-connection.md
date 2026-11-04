@@ -1,6 +1,6 @@
 # Slice 1 — Profiles, mTLS, Connection Lifecycle, Subscriptions — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Read the master plan first: `docs/superpowers/plans/2026-11-03-mqtt-explorer-master.md`.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Read the master plan first: `docs/superpowers/plans/2026-11-03-mqtt-discover-master.md`.
 
 **Goal:** A runnable Compose Desktop app that manages environment profiles, connects to HiveMQ over mTLS (PEM or PFX), shows the connection lifecycle, and manages subscriptions.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Kotlin/JVM, Compose Multiplatform Desktop (Material 3), kotlinx-coroutines (+ swing), HiveMQ MQTT Client, BouncyCastle `bcprov`/`bcpkix` (jdk18on), Jackson (`jackson-module-kotlin`), JUnit 5 + kotlin-test, Compose UI test, Testcontainers HiveMQ module.
 
-**Spec:** `mqtt-explorer-design-spec.md` §5 (Environment profiles, Subscription management), §7, §14 (Agreed layout: profile setup, secrets prompt), §15 (Connection lifecycle), §16. Mockup: `mockup/layout-mockup.html` (top bar, subscription strip, `#profdlg`, `#pwdlg`).
+**Spec:** `mqtt-discover-design-spec.md` §5 (Environment profiles, Subscription management), §7, §14 (Agreed layout: profile setup, secrets prompt), §15 (Connection lifecycle), §16. Mockup: `mockup/layout-mockup.html` (top bar, subscription strip, `#profdlg`, `#pwdlg`).
 
 ## Global Constraints
 

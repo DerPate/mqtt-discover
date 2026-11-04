@@ -1,6 +1,6 @@
 # Slice 5 — Optional Comparison and Export — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Read the master plan first: `docs/superpowers/plans/2026-11-03-mqtt-explorer-master.md`.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Read the master plan first: `docs/superpowers/plans/2026-11-03-mqtt-discover-master.md`.
 
 **Goal:** Two optional follow-up features: compare two retained runtime records as text (optionally formatted as JSON first), and export a bounded snapshot of runtime records to JSON Lines.
 
@@ -31,8 +31,8 @@
 ### Task 1: Diff engine with budgets
 
 **Files:**
-- Create: `src/main/kotlin/app/mqttexplorer/compare/{TextDiff,DiffResult}.kt`
-- Test: `src/test/kotlin/app/mqttexplorer/compare/TextDiffTest.kt`
+- Create: `src/main/kotlin/app/mqttdiscover/compare/{TextDiff,DiffResult}.kt`
+- Test: `src/test/kotlin/app/mqttdiscover/compare/TextDiffTest.kt`
 
 **Interfaces:**
 - Consumes: `ByteSource`, `JsonStreamFormatter`, `PayloadLedger` (`PINNED` holds via `StateOwner.withState`).
@@ -50,9 +50,9 @@
 ### Task 2: Compare UI (agree first)
 
 **Files:**
-- Modify: `mockup/layout-mockup.html` (compare view), `mqtt-explorer-design-spec.md` §14
-- Create: `src/main/kotlin/app/mqttexplorer/ui/compare/{CompareController,ComparePane}.kt`
-- Test: `src/test/kotlin/app/mqttexplorer/ui/compare/CompareControllerTest.kt`
+- Modify: `mockup/layout-mockup.html` (compare view), `mqtt-discover-design-spec.md` §14
+- Create: `src/main/kotlin/app/mqttdiscover/ui/compare/{CompareController,ComparePane}.kt`
+- Test: `src/test/kotlin/app/mqttdiscover/ui/compare/CompareControllerTest.kt`
 
 - [ ] **Step 1:** Extend the mockup with how two history entries are chosen (for example a "Compare with…" action on a history entry), where the comparison shows (a third tab or a split in Inspect), and the copy. Review it with the user and record the agreed layout in spec §14.
 - [ ] **Step 2: Write the failing tests** for `CompareController`: both records pinned during the job and released afterwards (Review Focus 1); a new comparison cancels the running one; a stale result is discarded.
@@ -66,8 +66,8 @@
 ### Task 3: JSON Lines export
 
 **Files:**
-- Create: `src/main/kotlin/app/mqttexplorer/export/{ExportScope,JsonLinesExporter}.kt`
-- Test: `src/test/kotlin/app/mqttexplorer/export/JsonLinesExporterTest.kt`
+- Create: `src/main/kotlin/app/mqttdiscover/export/{ExportScope,JsonLinesExporter}.kt`
+- Test: `src/test/kotlin/app/mqttdiscover/export/JsonLinesExporterTest.kt`
 
 **Interfaces:**
 - Produces: `sealed interface ExportScope { data class Topic(val path: String); data class Subtree(val path: String); data object AllHistory }`, `class JsonLinesExporter(owner: StateOwner, scope: CoroutineScope) { fun start(what: ExportScope, destination: Path): ExportJob }`, `class ExportJob { val progress: StateFlow<ExportProgress>; fun cancel() }`, `sealed interface ExportProgress { data class Running(val written: Int, val total: Int); data class Done(val path: Path, val records: Int, val payloadsUnavailable: Int); data class Failed(val message: String); data object Cancelled }`.
@@ -85,8 +85,8 @@
 ### Task 4: Export UI (agree first)
 
 **Files:**
-- Modify: `mockup/layout-mockup.html`, `mqtt-explorer-design-spec.md` §14
-- Create: `src/main/kotlin/app/mqttexplorer/ui/export/ExportDialog.kt`
+- Modify: `mockup/layout-mockup.html`, `mqtt-discover-design-spec.md` §14
+- Create: `src/main/kotlin/app/mqttdiscover/ui/export/ExportDialog.kt`
 
 - [ ] **Step 1:** Mock where export starts (for example "Export…" in the Inspect header and the tree context) and how scope, destination (native save dialog), progress, cancel and the result copy look. Agree on it with the user and record it in spec §14.
 - [ ] **Step 2:** Implement the agreed UI on top of `JsonLinesExporter`. Add a UI test for progress → Done copy and for Cancel.

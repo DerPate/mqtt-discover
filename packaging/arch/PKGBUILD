@@ -1,9 +1,9 @@
 # Local package for Arch Linux: system Java runtime, no bundled JRE (Arch Java package guidelines).
 # Build from this directory: makepkg -si   (builds the committed HEAD of this repository)
-pkgname=mqtt-explorer
+pkgname=mqtt-discover
 pkgver=0.1.0
 pkgrel=1
-pkgdesc="Desktop MQTT explorer for HiveMQ brokers with mTLS"
+pkgdesc="Desktop MQTT Discover for HiveMQ brokers with mTLS"
 arch=('x86_64')
 license=('custom')
 depends=('java-runtime>=25' 'hicolor-icon-theme')
@@ -24,12 +24,12 @@ build() {
 
 package() {
     cd "$pkgname/build/package/arch"
-    install -Dm755 bin/mqtt-explorer "$pkgdir/usr/bin/mqtt-explorer"
+    install -Dm755 bin/mqtt-discover "$pkgdir/usr/bin/mqtt-discover"
     install -dm755 "$pkgdir/usr/share/java/$pkgname"
     install -m644 jars/*.jar "$pkgdir/usr/share/java/$pkgname/"
     install -Dm755 native/libskiko-linux-x64.so "$pkgdir/usr/lib/$pkgname/libskiko-linux-x64.so"
     cd "$srcdir/$pkgname/packaging/linux"
-    install -Dm644 mqtt-explorer.desktop "$pkgdir/usr/share/applications/$pkgname.desktop"
-    install -Dm644 icons/mqtt-explorer.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/$pkgname.png"
-    install -Dm644 icons/mqtt-explorer.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/$pkgname.svg"
+    install -Dm644 mqtt-discover.desktop "$pkgdir/usr/share/applications/$pkgname.desktop"
+    install -Dm644 icons/mqtt-discover.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/$pkgname.png"
+    install -Dm644 icons/mqtt-discover.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/$pkgname.svg"
 }

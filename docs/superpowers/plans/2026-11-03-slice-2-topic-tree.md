@@ -1,6 +1,6 @@
 # Slice 2 — Topic State, Virtualized Tree, Periodic UI Updates — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Read the master plan first: `docs/superpowers/plans/2026-11-03-mqtt-explorer-master.md`.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Read the master plan first: `docs/superpowers/plans/2026-11-03-mqtt-discover-master.md`.
 
 **Goal:** Received messages flow through a bounded ingress queue into a single-threaded state owner. The state owner keeps the topic index and its counters. The tree, its counters and the status strip in the UI update every 250 ms without blocking.
 

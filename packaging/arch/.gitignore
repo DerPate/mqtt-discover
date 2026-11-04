@@ -1,4 +1,4 @@
 pkg/
 src/
 *.pkg.tar.*
-mqtt-explorer/
+mqtt-discover/

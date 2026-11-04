@@ -1,0 +1,341 @@
+package app.mqttdiscover.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.background
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindow
+import androidx.compose.ui.window.rememberDialogState
+import app.mqttdiscover.AppGraph
+import app.mqttdiscover.core.MessageRecord
+import app.mqttdiscover.core.MqttVersion
+import app.mqttdiscover.core.grouped
+import app.mqttdiscover.payload.ViewMode
+import app.mqttdiscover.ui.inspect.Clipboard
+import app.mqttdiscover.ui.inspect.InspectActions
+import app.mqttdiscover.ui.inspect.InspectPane
+import app.mqttdiscover.publisher.PublisherDraft
+import app.mqttdiscover.ui.publish.PublishActions
+import app.mqttdiscover.ui.publish.PublishPane
+import app.mqttdiscover.ui.publish.PublishTarget
+import app.mqttdiscover.ui.publish.PublishUiState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import app.mqttdiscover.mqtt.ConnectionState
+import app.mqttdiscover.mqtt.SecretKind
+import app.mqttdiscover.profiles.EnvironmentProfile
+import app.mqttdiscover.profiles.ProfileLoadResult
+import app.mqttdiscover.profiles.ProfilesDocument
+import app.mqttdiscover.ui.connection.ConnectionBar
+import app.mqttdiscover.ui.profiles.ConfigErrorBanner
+import app.mqttdiscover.ui.profiles.FileField
+import app.mqttdiscover.ui.profiles.PasswordPromptContent
+import app.mqttdiscover.ui.profiles.ProfilesDialogContent
+import app.mqttdiscover.ui.profiles.ProfilesDialogState
+import app.mqttdiscover.ui.status.StatusStrip
+import app.mqttdiscover.ui.subscriptions.SubscriptionStrip
+import app.mqttdiscover.ui.tree.SelectionState
+import app.mqttdiscover.ui.tree.TreePane
+import app.mqttdiscover.ui.theme.Tokens
+import kotlinx.coroutines.delay
+import java.awt.FileDialog
+import java.awt.Frame
+import java.io.IOException
+import java.nio.file.Path
+
+/** Holds the profiles document and whether it may be written back (never over a file that failed to load). */
+class AppDocument(initial: ProfileLoadResult) {
+    var loadResult by mutableStateOf(initial)
+    var doc by mutableStateOf((initial as? ProfileLoadResult.Loaded)?.doc ?: ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null))
+    val writable: Boolean get() = loadResult !is ProfileLoadResult.Malformed
+}
+
+@Composable
+fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFractionChange: (Float) -> Unit) {
+    val state by graph.connections.state.collectAsState()
+    val subs by graph.subscriptions.subscriptions.collectAsState()
+    val revision by graph.uiBridge.revisions.collectAsState()
+    val selection = remember { SelectionState() }
+    val nowNanos by produceState(System.nanoTime()) {
+        while (true) {
+            delay(100)
+            value = System.nanoTime()
+        }
+    }
+    var flushed by remember { mutableStateOf(false) }
+    LaunchedEffect(revision.revision) {
+        withFrameNanos { }
+        graph.uiBridge.reportDisplayed(revision.revision, System.nanoTime())
+        flushed = true
+        withFrameNanos { }
+        flushed = false
+    }
+    if (graph.reportPath != null) {
+        LaunchedEffect(Unit) { while (true) withFrameNanos { graph.frames.onFrame() } }
+    }
+    var notice by remember { mutableStateOf<String?>(null) }
+    val payloadView by graph.payloadJobs.view.collectAsState()
+    val payloadSearch by graph.payloadJobs.search.collectAsState()
+    val inspected = revision.selection
+    var viewMode by remember { mutableStateOf(ViewMode.FORMATTED) }
+    var rightTab by remember { mutableStateOf(RightTab.INSPECT) }
+    val uiScope = rememberCoroutineScope()
+    LaunchedEffect(revision.generation) { selection.selectedPath = null }
+    LaunchedEffect(inspected?.path) {
+        viewMode = ViewMode.FORMATTED
+        graph.payloadJobs.find("")
+    }
+    LaunchedEffect(inspected?.path, inspected?.selectionRevision, viewMode) {
+        graph.payloadJobs.show(inspected?.shown, viewMode, inspected?.selectionRevision ?: 0)
+    }
+    val inspectActions = remember(graph) {
+        object : InspectActions {
+            override fun copyTopic() {
+                val path = graph.uiBridge.revisions.value.selection?.path ?: return
+                Clipboard.setText(path)
+                notice = "Topic copied."
+            }
+            override fun copyToPublisher(r: MessageRecord) {
+                graph.publisher.copyFrom(r)
+                rightTab = RightTab.PUBLISH
+            }
+            override fun prepareRetainedClear(topic: String) {
+                graph.publisher.prepareRetainedClear(topic)
+                rightTab = RightTab.PUBLISH
+            }
+            override fun pin(id: Long) {
+                graph.stateOwner.pin(id)
+                graph.uiBridge.refresh()
+            }
+            override fun followLatest() {
+                graph.stateOwner.followLatest()
+                graph.uiBridge.refresh()
+            }
+            override fun setMode(m: ViewMode) { viewMode = m }
+            override fun find(q: String) = graph.payloadJobs.find(q)
+            override fun copyAll() {
+                val payload = graph.uiBridge.revisions.value.selection?.shown?.payload ?: return
+                uiScope.launch {
+                    withContext(Dispatchers.IO) { Clipboard.setText(payload.copyBytes().decodeToString()) }
+                    notice = "Copied ${payload.size.grouped()} bytes from the original payload."
+                }
+            }
+        }
+    }
+    var editingProfiles by remember { mutableStateOf(false) }
+    val doc = document.doc
+    val active = doc.profiles.firstOrNull { it.id == doc.lastActiveProfileId } ?: doc.profiles.firstOrNull()
+
+    LaunchedEffect(active?.id) { graph.subscriptions.load(active?.subscriptions.orEmpty()) }
+    LaunchedEffect(Unit) { if (graph.autoConnect) active?.let(graph.connections::connect) }
+    LaunchedEffect(doc.profiles) { graph.profileNames = doc.profiles.associate { it.id to it.name } }
+    val connected = state as? ConnectionState.Connected
+    val publishTarget = active?.let {
+        val live = connected?.takeIf { c -> c.profileId == it.id }
+        PublishTarget(it.id, it.name, it.host, live?.version ?: it.version, live != null, live?.capabilities)
+    }
+    LaunchedEffect(publishTarget) { graph.publisher.setTarget(publishTarget) }
+    val publishActions = remember(graph) {
+        object : PublishActions {
+            override fun edit(transform: (PublisherDraft) -> PublisherDraft) = graph.publisher.edit(transform)
+            override fun send() = graph.publisher.send()
+        }
+    }
+    LaunchedEffect(notice) {
+        if (notice != null) {
+            delay(6_000)
+            notice = null
+        }
+    }
+
+    fun select(p: EnvironmentProfile) {
+        if (p.id == active?.id) return
+        if (state !is ConnectionState.Disconnected && state !is ConnectionState.Error) graph.connections.switchTo(p)
+        document.doc = doc.copy(lastActiveProfileId = p.id)
+    }
+
+    fun save(profiles: List<EnvironmentProfile>) {
+        val activeId = active?.id?.takeIf { id -> profiles.any { it.id == id } } ?: profiles.firstOrNull()?.id
+        val next = doc.copy(profiles = profiles, lastActiveProfileId = activeId)
+        try {
+            if (!document.writable) {
+                graph.profileStore.quarantineBrokenFile()
+                document.loadResult = ProfileLoadResult.NotFound
+            }
+            graph.profileStore.save(next)
+        } catch (e: IOException) {
+            notice = "Profiles could not be saved: ${e.message}"
+            return
+        }
+        document.doc = next
+        editingProfiles = false
+        val edited = profiles.firstOrNull { it.id == active?.id }
+        notice = if (active != null && edited != active && state !is ConnectionState.Disconnected) {
+            "Profiles saved. Changes to ${edited?.name ?: active.name} apply after you reconnect."
+        } else {
+            "Profiles saved."
+        }
+        if (edited != null && state is ConnectionState.Disconnected) graph.subscriptions.load(edited.subscriptions)
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        (document.loadResult as? ProfileLoadResult.Malformed)?.let { bad ->
+            ConfigErrorBanner(bad.message) {
+                try {
+                    graph.profileStore.quarantineBrokenFile()
+                    document.loadResult = ProfileLoadResult.NotFound
+                    document.doc = ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null)
+                } catch (e: IOException) {
+                    notice = "The file could not be moved: ${e.message}"
+                }
+            }
+        }
+        AppWindowContent(
+            topBar = {
+                ConnectionBar(
+                    profiles = doc.profiles,
+                    active = active,
+                    state = state,
+                    onSelectProfile = ::select,
+                    onConnect = { active?.let(graph.connections::connect) },
+                    onDisconnect = graph.connections::disconnect,
+                    onEditProfiles = { editingProfiles = true },
+                )
+            },
+            subscriptions = { SubscriptionStrip(subs, graph.subscriptions::add, graph.subscriptions::remove) },
+            left = {
+                TreePane(
+                    revision = revision,
+                    selectedPath = selection.selectedPath,
+                    nowNanos = nowNanos,
+                    onToggle = { path, expand ->
+                        graph.stateOwner.setExpanded(path, expand)
+                        graph.uiBridge.refresh()
+                    },
+                    onSelect = {
+                        selection.selectedPath = it
+                        graph.stateOwner.select(it)
+                        graph.uiBridge.refresh()
+                    },
+                    onCollapseAll = {
+                        graph.stateOwner.collapseAll()
+                        graph.uiBridge.refresh()
+                    },
+                    onClear = {
+                        graph.stateOwner.clearWorkspace()
+                        selection.selectedPath = null
+                        graph.uiBridge.refresh()
+                        notice = "Workspace cleared. Counters and history start from zero."
+                    },
+                )
+            },
+            right = {
+                RightPane(
+                    tab = rightTab,
+                    onTab = { rightTab = it },
+                    inspect = {
+                        InspectPane(
+                            selection = inspected,
+                            view = payloadView,
+                            search = payloadSearch,
+                            version = (state as? ConnectionState.Connected)?.version ?: active?.version ?: MqttVersion.V5,
+                            connected = state is ConnectionState.Connected,
+                            actions = inspectActions,
+                        )
+                    },
+                    publish = {
+                        val p = graph.publisher
+                        PublishPane(
+                            PublishUiState(
+                                draft = p.draft.collectAsState().value,
+                                errors = p.errors.collectAsState().value,
+                                summary = p.summary.collectAsState().value,
+                                canSend = p.canSend.collectAsState().value,
+                                result = p.result.collectAsState().value,
+                                target = publishTarget,
+                                original = p.original.collectAsState().value,
+                                editLimitBytes = graph.limits.editLimitBytes,
+                            ),
+                            publishActions,
+                        )
+                    },
+                )
+            },
+            status = {
+                StatusStrip(revision.status, graph.limits.flushIntervalMs, flushed, listOfNotNull(graph.loggingWarning))
+                notice?.let {
+                    Text(
+                        it, color = Tokens.text, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont,
+                        modifier = Modifier.align(Alignment.CenterEnd).background(Tokens.panel).padding(horizontal = 12.dp),
+                    )
+                }
+            },
+            initialTreeFraction = treeFraction,
+            onTreeFractionChange = onTreeFractionChange,
+        )
+    }
+
+    if (editingProfiles) {
+        DialogWindow(
+            onCloseRequest = { editingProfiles = false },
+            title = "Environment profiles",
+            state = rememberDialogState(size = DpSize(900.dp, 760.dp)),
+        ) {
+            val dialogState = remember { ProfilesDialogState(doc.profiles, active?.id, graph.tlsLoader) }
+            ProfilesDialogContent(dialogState, graph.profileStore.file, ::pickFile, onCancel = { editingProfiles = false }, onSave = ::save)
+        }
+    }
+
+    (state as? ConnectionState.SecretRequired)?.let { prompt ->
+        val profile = doc.profiles.firstOrNull { it.id == prompt.profileId }
+        DialogWindow(
+            onCloseRequest = graph.connections::cancelSecretPrompt,
+            title = "Password",
+            state = rememberDialogState(size = DpSize(440.dp, 240.dp)),
+            resizable = false,
+        ) {
+            PasswordPromptContent(
+                fileName = prompt.file?.fileName?.toString() ?: profile?.username.orEmpty(),
+                profileName = profile?.name.orEmpty(),
+                error = prompt.error,
+                onSubmit = { graph.connections.provideSecret(prompt.profileId, prompt.kind, it) },
+                onCancel = graph.connections::cancelSecretPrompt,
+                emptyMessage = when (prompt.kind) {
+                    SecretKind.BUNDLE_PASSWORD -> "Enter the bundle password."
+                    SecretKind.KEY_PASSWORD -> "Enter the key password."
+                    SecretKind.USERNAME_PASSWORD -> "Enter the password."
+                },
+            )
+        }
+    }
+}
+
+private fun pickFile(field: FileField): Path? {
+    val title = when (field) {
+        FileField.CA -> "Choose the CA certificate"
+        FileField.CERT -> "Choose the client certificate"
+        FileField.KEY -> "Choose the private key"
+        FileField.PFX -> "Choose the PKCS#12 / PFX bundle"
+    }
+    val dialog = FileDialog(null as Frame?, title, FileDialog.LOAD).apply { isVisible = true }
+    val dir = dialog.directory ?: return null
+    val file = dialog.file ?: return null
+    return Path.of(dir, file)
+}

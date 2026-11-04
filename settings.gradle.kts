@@ -4,4 +4,4 @@ pluginManagement {
 dependencyResolutionManagement {
     repositories { mavenCentral(); google() }
 }
-rootProject.name = "mqtt-explorer"
+rootProject.name = "mqtt-discover"

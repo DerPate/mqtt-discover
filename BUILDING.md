@@ -1,4 +1,4 @@
-# Building MQTT Explorer
+# Building MQTT Discover
 
 How to build, run, test and package the app on Linux and Windows. Background for the packaging choices is in `docs/evidence/packaging.md` (decision D16) and for versioning in `docs/release/README.md` (D17).
 
@@ -19,18 +19,18 @@ Compose Desktop cannot cross-build: Windows artifacts are built on Windows, Linu
 
 ## Version
 
-The version is set in exactly one place, `version=` in `gradle.properties`. It must be `MAJOR.MINOR.PATCH` with numbers only (MAJOR, MINOR ≤ 255, PATCH ≤ 65535, the MSI rule); the build stops with an error otherwise. Every build writes `app/mqttexplorer/build-info.properties` into the jar (`generateBuildInfo`): version, commit (`-dirty` if tracked files had uncommitted changes) and HiveMQ client version. The app reads it as `BuildInfo`, and the diagnostics report records it.
+The version is set in exactly one place, `version=` in `gradle.properties`. It must be `MAJOR.MINOR.PATCH` with numbers only (MAJOR, MINOR ≤ 255, PATCH ≤ 65535, the MSI rule); the build stops with an error otherwise. Every build writes `app/mqttdiscover/build-info.properties` into the jar (`generateBuildInfo`): version, commit (`-dirty` if tracked files had uncommitted changes) and HiveMQ client version. The app reads it as `BuildInfo`, and the diagnostics report records it.
 
 ## Build and run from source
 
 ```
 ./gradlew run          # starts the app with the shipped JVM options
-./gradlew jar          # build/libs/mqtt-explorer-<version>.jar (app classes only)
+./gradlew jar          # build/libs/mqtt-discover-<version>.jar (app classes only)
 ```
 
 JVM options live in one list, `appJvmArgs` in `build.gradle.kts` (D15: `-Xmx2g`, generational ZGC, `SoftMaxHeapSize=1g`, native heap trim, …). `run`, every distributable, the Arch launcher and the load runner take them from there; change them only there.
 
-Useful system properties: `-Dmqttexplorer.report=<file>` writes a JSON diagnostics report, `-Dmqttexplorer.autoconnect=true` connects the last active profile on start.
+Useful system properties: `-Dmqttdiscover.report=<file>` writes a JSON diagnostics report, `-Dmqttdiscover.autoconnect=true` connects the last active profile on start.
 
 ## Tests
 
@@ -53,29 +53,29 @@ All release artifacts land in `build/release/`.
 
 | Artifact | Platform | Command | Output |
 | --- | --- | --- | --- |
-| App directory | Linux, Windows | `./gradlew createDistributable` | `build/compose/binaries/main/app/mqtt-explorer/` — app jars, a bundled jlink'd JDK 25 (`lib/runtime`), launcher `bin/mqtt-explorer` (Windows `mqtt-explorer.exe`). Run it with `./gradlew runDistributable`. |
-| App directory archive | Linux, Windows | `./gradlew appDirArchive` | `mqtt-explorer-<version>-linux-x64.tar.gz` / `…-windows-x64.zip` |
-| AppImage | Linux x86_64 | `./gradlew appImage` | `mqtt-explorer-<version>-x86_64.AppImage` |
-| Arch package | Arch Linux | `cd packaging/arch && makepkg -si` | `mqtt-explorer-<version>.r<N>.g<hash>-1-x86_64.pkg.tar.zst`, installed |
+| App directory | Linux, Windows | `./gradlew createDistributable` | `build/compose/binaries/main/app/mqtt-discover/` — app jars, a bundled jlink'd JDK 25 (`lib/runtime`), launcher `bin/mqtt-discover` (Windows `mqtt-discover.exe`). Run it with `./gradlew runDistributable`. |
+| App directory archive | Linux, Windows | `./gradlew appDirArchive` | `mqtt-discover-<version>-linux-x64.tar.gz` / `…-windows-x64.zip` |
+| AppImage | Linux x86_64 | `./gradlew appImage` | `mqtt-discover-<version>-x86_64.AppImage` |
+| Arch package | Arch Linux | `cd packaging/arch && makepkg -si` | `mqtt-discover-<version>.r<N>.g<hash>-1-x86_64.pkg.tar.zst`, installed |
 | MSI | Windows | `gradlew.bat packageMsi` | `build\compose\binaries\main\msi\` (needs WiX; open) |
 
 ### App directory
 
-The base of the Linux and Windows artifacts. `createDistributable` copies the jars, unpacks Skiko's native library next to them, writes `lib/app/mqtt-explorer.cfg` with `appJvmArgs`, and builds a minimal runtime with jlink from the modules listed in `nativeDistributions.modules(...)`. After adding a dependency that needs another JDK module, run `./gradlew suggestRuntimeModules` and update that list; a missing module shows up only at run time as `ClassNotFoundException`. The app directory needs no installed Java.
+The base of the Linux and Windows artifacts. `createDistributable` copies the jars, unpacks Skiko's native library next to them, writes `lib/app/mqtt-discover.cfg` with `appJvmArgs`, and builds a minimal runtime with jlink from the modules listed in `nativeDistributions.modules(...)`. After adding a dependency that needs another JDK module, run `./gradlew suggestRuntimeModules` and update that list; a missing module shows up only at run time as `ClassNotFoundException`. The app directory needs no installed Java.
 
 ### AppImage
 
 `appImage` puts the app directory into an AppDir together with `AppRun`, the desktop entry and the icon from `packaging/linux/`, packs it with the host's `mksquashfs` (zstd), and prepends the AppImage type-2 runtime. The build downloads that runtime from a pinned release (`AppImage/type2-runtime` 20251108) and checks its SHA-256; it is embedded, not executed during the build. To bump it, change `appImageRuntimeUrl` and `appImageRuntimeSha256` in `build.gradle.kts`.
 
-Running it needs FUSE; without FUSE use `./mqtt-explorer-<version>-x86_64.AppImage --appimage-extract-and-run`.
+Running it needs FUSE; without FUSE use `./mqtt-discover-<version>-x86_64.AppImage --appimage-extract-and-run`.
 
 ### Arch Linux package
 
 `packaging/arch/PKGBUILD` follows the Arch Java guidelines: it depends on the system `java-runtime>=25` instead of bundling one. It clones the **committed** HEAD of this repository (uncommitted changes are not packaged), runs `./gradlew stageArch`, and installs:
 
-- jars to `/usr/share/java/mqtt-explorer/`
-- Skiko's native library to `/usr/lib/mqtt-explorer/`
-- the launcher to `/usr/bin/mqtt-explorer`, generated from `appJvmArgs`; it uses `/usr/bin/java` (`archlinux-java`) and falls back to the newest installed Java ≥ 25 when the default is older
+- jars to `/usr/share/java/mqtt-discover/`
+- Skiko's native library to `/usr/lib/mqtt-discover/`
+- the launcher to `/usr/bin/mqtt-discover`, generated from `appJvmArgs`; it uses `/usr/bin/java` (`archlinux-java`) and falls back to the newest installed Java ≥ 25 when the default is older
 - the desktop entry and icons from `packaging/linux/`
 
 `pkgver` is derived from `gradle.properties` plus commit count and hash. makepkg rewrites the `pkgver=` line in the PKGBUILD on every build; don't commit that change.

@@ -1,6 +1,6 @@
 # Slice 4 — Performance Verification, Overload, Isolation, Release — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Read the master plan first: `docs/superpowers/plans/2026-11-03-mqtt-explorer-master.md`.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Read the master plan first: `docs/superpowers/plans/2026-11-03-mqtt-discover-master.md`.
 
 **Goal:** Produce the evidence that the first usable release meets the spec's performance, memory and isolation gates on Linux and Windows. Make overload visible, add diagnostics and logging, and ship distributables with a bundled runtime and a generated repository wiki (OpenWiki).
 
@@ -178,7 +178,7 @@ The release candidate ships with its documentation. The wiki is generated from t
     - packaging
     - testing (unit, Compose UI, Testcontainers ITs)
   - Include `/openwiki/quickstart.md`.
-  - Use the spec (`mqtt-explorer-design-spec.md`), the master decision log and `docs/evidence/` as seed context. The code is the authority: where the spec and the code disagree, the page describes the code and names the gap.
+  - Use the spec (`mqtt-discover-design-spec.md`), the master decision log and `docs/evidence/` as seed context. The code is the authority: where the spec and the code disagree, the page describes the code and names the gap.
   - Submit the plan with `openwiki_submit_plan`, with meaningful `relatedPages`.
 - [ ] **Step 3:** Run the page loop: `openwiki_next_page` → research → write exactly that page with OKF frontmatter → `openwiki_submit_page`, with at least one Claim citing `repo://` spans. Work sequentially. Spawn no subagents, and never edit `openwiki/.claims`, `.run.json`, indexes or provenance.
 - [ ] **Step 4:** When `openwiki_next_page` returns `complete`, call `openwiki_finish`. Expected: `complete`. Do not report the wiki as done before that.

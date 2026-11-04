@@ -1,0 +1,185 @@
+package app.mqttdiscover.ui.publish
+
+import app.mqttdiscover.core.Generation
+import app.mqttdiscover.core.MessageRecord
+import app.mqttdiscover.core.MqttVersion
+import app.mqttdiscover.core.Payload
+import app.mqttdiscover.core.Qos
+import app.mqttdiscover.core.RuntimeLimits
+import app.mqttdiscover.mqtt.BrokerCapabilities
+import app.mqttdiscover.publisher.DraftFactory
+import app.mqttdiscover.publisher.DraftField
+import app.mqttdiscover.publisher.DraftPayload
+import app.mqttdiscover.publisher.OperationStatus
+import app.mqttdiscover.publisher.PublishOperation
+import app.mqttdiscover.publisher.PublishSink
+import app.mqttdiscover.publisher.PublisherDraft
+import app.mqttdiscover.publisher.SendResult
+import app.mqttdiscover.publisher.TextFormat
+import app.mqttdiscover.runtime.Holder
+import app.mqttdiscover.runtime.IngressQueue
+import app.mqttdiscover.runtime.StateOwner
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import java.time.Instant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PublisherControllerTest {
+    private val limits = RuntimeLimits()
+
+    private class Sink : PublishSink {
+        val sent = mutableListOf<Pair<PublisherDraft, MqttVersion>>()
+        var result: (PublisherDraft) -> SendResult = { d -> SendResult.Started(op(d, OperationStatus.Sending)) }
+        override val operations = MutableStateFlow<List<PublishOperation>>(emptyList())
+        override fun send(draft: PublisherDraft, version: MqttVersion): SendResult {
+            sent += draft to version
+            return result(draft).also { r -> if (r is SendResult.Started) operations.value = listOf(r.op) + operations.value }
+        }
+    }
+
+    private class Rig(val c: PublisherController, val sink: Sink, val owner: StateOwner)
+
+    private val prod = PublishTarget("1", "prod-eu", "mqtt.prod-eu.internal", MqttVersion.V5, connected = true, capabilities = BrokerCapabilities(Qos.EXACTLY_ONCE, true, null))
+
+    private fun TestScope.rig(target: PublishTarget? = prod): Rig {
+        val d = StandardTestDispatcher(testScheduler)
+        val owner = StateOwner(limits, IngressQueue(limits), d)
+        val sink = Sink()
+        val c = PublisherController(DraftFactory(limits), sink, owner, backgroundScope, limits, compute = d)
+        c.setTarget(target)
+        runCurrent()
+        return Rig(c, sink, owner)
+    }
+
+    private fun record(bytes: ByteArray) = MessageRecord(1, Generation(1), "plant/t", Instant.EPOCH, 0, Payload.takeOwnership(bytes), bytes.size, Qos.AT_LEAST_ONCE, true, null)
+
+    @Test
+    fun `summary line`() = runTest {
+        val r = rig()
+        r.c.edit { it.copy(topic = "t", payload = DraftPayload.Text("x".repeat(412), TextFormat.TEXT), qos = Qos.AT_LEAST_ONCE, retain = true) }
+        runCurrent()
+        assertEquals("412 bytes · UTF-8 · QoS 1 · retain → prod-eu", r.c.summary.value)
+        r.c.copyFrom(record(ByteArray(25_000_000) { 'x'.code.toByte() }))
+        runCurrent()
+        assertEquals("25,000,000 bytes · original bytes, unmodified · QoS 1 → prod-eu", r.c.summary.value)
+        r.c.setTarget(prod.copy(connected = false))
+        runCurrent()
+        assertEquals("25,000,000 bytes · original bytes, unmodified · QoS 1 → prod-eu · not connected", r.c.summary.value)
+    }
+
+    @Test
+    fun `send disabled while errors exist or disconnected`() = runTest {
+        val r = rig()
+        runCurrent()
+        assertEquals("Enter a topic.", r.c.errors.value[DraftField.TOPIC])
+        assertEquals(false, r.c.canSend.value)
+        r.c.send(); runCurrent()
+        assertTrue(r.sink.sent.isEmpty())
+        r.c.edit { it.copy(topic = "t/1") }
+        runCurrent()
+        assertEquals(true, r.c.canSend.value)
+        r.c.setTarget(prod.copy(connected = false))
+        runCurrent()
+        assertEquals(false, r.c.canSend.value)
+        r.c.setTarget(prod)
+        runCurrent()
+        r.c.send(); runCurrent()
+        assertEquals("t/1", r.sink.sent.single().first.topic)
+        assertEquals(ResultLine("Sending 0 bytes to t/1 on prod-eu…", ResultKind.BUSY), r.c.result.value)
+    }
+
+    @Test
+    fun `blocked send shows its message`() = runTest {
+        val r = rig()
+        r.sink.result = { SendResult.Blocked("Wait for earlier messages to finish sending (8 in progress).") }
+        r.c.edit { it.copy(topic = "t/1") }
+        runCurrent()
+        r.c.send(); runCurrent()
+        assertEquals(ResultLine("Wait for earlier messages to finish sending (8 in progress).", ResultKind.ERR), r.c.result.value)
+    }
+
+    @Test
+    fun `result follows the operation outcome`() = runTest {
+        val r = rig()
+        r.c.edit { it.copy(topic = "t/1") }
+        runCurrent()
+        r.c.send(); runCurrent()
+        val op = r.sink.operations.value.single()
+        r.sink.operations.value = listOf(op.copy(status = OperationStatus.Done("Published to t/1 on prod-eu: PUBACK Success (0x00).")))
+        runCurrent()
+        assertEquals(ResultLine("Published to t/1 on prod-eu: PUBACK Success (0x00).", ResultKind.OK), r.c.result.value)
+    }
+
+    @Test
+    fun `workspace reset discards the draft`() = runTest {
+        val r = rig()
+        r.c.copyFrom(record(ByteArray(2_000_000) { 'x'.code.toByte() }))
+        runCurrent()
+        assertIs<DraftPayload.Original>(r.c.draft.value.payload)
+        assertEquals(2_000_000, r.owner.withState { ledger.bytesHeldOnlyBy(Holder.DRAFT) })
+        r.c.resetWorkspace()
+        runCurrent()
+        assertEquals("", r.c.draft.value.topic)
+        assertEquals(DraftPayload.Text("", TextFormat.JSON), r.c.draft.value.payload)
+        assertEquals(0, r.owner.withState { ledger.usedBytes })
+        assertEquals(null, r.c.result.value)
+    }
+
+    @Test
+    fun `environment switch during a send keeps the unknown outcome visible`() = runTest {
+        val r = rig()
+        r.c.edit { it.copy(topic = "t/1") }
+        runCurrent()
+        r.c.send(); runCurrent()
+        val op = r.sink.operations.value.single()
+        r.c.resetWorkspace()
+        r.c.setTarget(prod.copy(profileId = "2", profileName = "staging"))
+        runCurrent()
+        assertEquals("", r.c.draft.value.topic)
+        val unknown = "Outcome unknown: the connection to prod-eu closed while sending. The message was not resent to staging."
+        r.sink.operations.value = listOf(op.copy(status = OperationStatus.Unknown(unknown)))
+        runCurrent()
+        assertEquals(ResultLine(unknown, ResultKind.ERR), r.c.result.value)
+    }
+
+    @Test
+    fun `copy and retained clear prepare drafts for the active profile and send nothing`() = runTest {
+        val r = rig()
+        r.c.prepareRetainedClear("plant/t")
+        runCurrent()
+        assertEquals("1", r.c.draft.value.profileId)
+        assertEquals(true, r.c.draft.value.retain)
+        assertTrue(r.sink.sent.isEmpty())
+        r.c.copyFrom(record("{}".encodeToByteArray()))
+        runCurrent()
+        assertEquals(false, r.c.draft.value.retain)
+        assertTrue(r.sink.sent.isEmpty())
+    }
+
+    @Test
+    fun `original payload gets a read-only view`() = runTest {
+        val r = rig()
+        r.c.copyFrom(record(byteArrayOf(0x61, 0xFF.toByte())))
+        runCurrent()
+        val v = r.c.original.value!!
+        assertEquals(1, v.index.rowCount)
+        r.c.edit { it.copy(payload = DraftPayload.Text("", TextFormat.JSON)) }
+        runCurrent()
+        assertEquals(null, r.c.original.value)
+        assertEquals(0, r.owner.withState { ledger.usedBytes })
+    }
+}
+
+private var nextOp = 0L
+
+private fun op(d: PublisherDraft, status: OperationStatus) = PublishOperation(
+    ++nextOp, d.profileId, "prod-eu", Generation(1), d.topic, app.mqttdiscover.publisher.DraftValidator.encodedPayloadBytes(d), d.qos, d.retain, status,
+)

@@ -1,0 +1,188 @@
+package app.mqttdiscover.ui.inspect
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
+import app.mqttdiscover.core.ByteArraySource
+import app.mqttdiscover.core.Generation
+import app.mqttdiscover.core.MessageRecord
+import app.mqttdiscover.core.MqttVersion
+import app.mqttdiscover.core.Payload
+import app.mqttdiscover.core.PayloadFormat
+import app.mqttdiscover.core.PublishProperties
+import app.mqttdiscover.core.Qos
+import app.mqttdiscover.core.UserProperty
+import app.mqttdiscover.payload.GutterMode
+import app.mqttdiscover.payload.PayloadView
+import app.mqttdiscover.payload.RowIndex
+import app.mqttdiscover.payload.SearchResult
+import app.mqttdiscover.payload.SearchState
+import app.mqttdiscover.payload.ViewMode
+import app.mqttdiscover.runtime.HistoryEntry
+import app.mqttdiscover.runtime.SelectionSnapshot
+import app.mqttdiscover.ui.theme.AppTheme
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@OptIn(ExperimentalTestApi::class)
+class InspectPaneUiTest {
+    private val at = Instant.parse("2026-11-03T08:15:42.123Z")
+    private val props = PublishProperties(
+        contentType = "application/json", payloadFormat = PayloadFormat.UTF_8, messageExpirySeconds = 60,
+        userProperties = listOf(UserProperty("a", "1"), UserProperty("a", "2"), UserProperty("b", "3")),
+    )
+    private val record = MessageRecord(7, Generation(1), "plant/line-1/temp", at, 0, Payload.utf8("""{"t":70.2}"""), 10, Qos.AT_LEAST_ONCE, true, props)
+
+    private fun snapshot(
+        shown: MessageRecord? = record, pinned: Boolean = false, still: Boolean = true, newer: Int = 0,
+        structural: Boolean = false, path: String = "plant/line-1/temp",
+    ) = SelectionSnapshot(
+        path, 1, shown, pinned, still, newer,
+        listOf(HistoryEntry(8, at.plusMillis(500), 412, false), HistoryEntry(7, at, 10, true)), at, structural, 2, 7,
+    )
+
+    private class Recorder : InspectActions {
+        val calls = mutableListOf<String>()
+        override fun copyTopic() { calls += "copyTopic" }
+        override fun copyToPublisher(r: MessageRecord) { calls += "copyToPublisher:${r.receiveId}" }
+        override fun prepareRetainedClear(topic: String) { calls += "clear:$topic" }
+        override fun pin(id: Long) { calls += "pin:$id" }
+        override fun followLatest() { calls += "follow" }
+        override fun setMode(m: ViewMode) { calls += "mode:$m" }
+        override fun find(q: String) { calls += "find:$q" }
+        override fun copyAll() { calls += "copyAll" }
+    }
+
+    private fun ready(text: String, gutter: GutterMode = GutterMode.LINE_NUMBERS): PayloadView.Ready {
+        val src = ByteArraySource(text.encodeToByteArray())
+        return PayloadView.Ready(1, record, src, RowIndex.build(src, 100) { true }!!, ViewMode.RAW, true, gutter, null)
+    }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.pane(
+        selection: SelectionSnapshot?, view: PayloadView = PayloadView.None(1), search: SearchState = SearchState.Idle,
+        version: MqttVersion = MqttVersion.V5, connected: Boolean = true, actions: InspectActions = Recorder(),
+    ) = setContent {
+        AppTheme { Box(Modifier.size(1_000.dp, 800.dp)) { InspectPane(selection, view, search, version, connected, actions, ZoneOffset.UTC) } }
+    }
+
+    private fun SemanticsNodeInteractionsProvider.texts(tag: String): List<String> =
+        onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().map { n -> n.config[SemanticsProperties.Text].joinToString("") { it.text } }
+
+    @Test
+    fun `structural selection shows grouping text`() = runComposeUiTest {
+        pane(snapshot(shown = null, structural = true, path = "plant"))
+        onNodeWithText("plant has no message of its own. It groups 2 topics with 7 messages. Expand it and pick a topic.").assertExists()
+    }
+
+    @Test
+    fun `empty states`() = runComposeUiTest {
+        var connected by androidx.compose.runtime.mutableStateOf(true)
+        setContent { AppTheme { InspectPane(null, PayloadView.None(0), SearchState.Idle, MqttVersion.V5, connected, Recorder(), ZoneOffset.UTC) } }
+        onNodeWithText("Select a topic in the tree to inspect its latest message.").assertExists()
+        connected = false
+        waitForIdle()
+        onNodeWithText("Connect to an environment to start receiving messages.").assertExists()
+    }
+
+    @Test
+    fun `pin banner copy`() = runComposeUiTest {
+        val actions = Recorder()
+        var snap by androidx.compose.runtime.mutableStateOf(snapshot(pinned = true, newer = 3))
+        setContent { AppTheme { Box(Modifier.size(1_000.dp, 800.dp)) { InspectPane(snap, PayloadView.None(1), SearchState.Idle, MqttVersion.V5, true, actions, ZoneOffset.UTC) } } }
+        onNodeWithText("Pinned message from 08:15:42.123 · 3 newer messages since").assertExists()
+        onNodeWithText("Back to latest").performClick()
+        assertEquals(listOf("follow"), actions.calls)
+        snap = snapshot(pinned = true, newer = 1)
+        waitForIdle()
+        onNodeWithText("Pinned message from 08:15:42.123 · 1 newer message since").assertExists()
+        snap = snapshot(pinned = true, still = false, newer = 5)
+        waitForIdle()
+        onNodeWithText("Pinned message from 08:15:42.123 · no longer in history, kept while pinned").assertExists()
+    }
+
+    @Test
+    fun `metadata grid and header actions`() = runComposeUiTest {
+        val actions = Recorder()
+        pane(snapshot(), actions = actions)
+        onAllNodesWithText("08:15:42.123").assertCountEquals(2) // grid and history entry
+        listOf("10 bytes", "1", "set (retained delivery)", "application/json", "UTF-8 (1)", "60 s (as received)").forEach {
+            onNodeWithText(it, useUnmergedTree = true).assertExists()
+        }
+        onNodeWithText("Copy topic").performClick()
+        onNodeWithText("Copy to publisher").performClick()
+        onNodeWithText("Clear retained message…").performClick()
+        assertEquals(listOf("copyTopic", "copyToPublisher:7", "clear:plant/line-1/temp"), actions.calls)
+    }
+
+    @Test
+    fun `mqtt 3 shows properties unavailable`() = runComposeUiTest {
+        pane(snapshot(shown = record.copy(properties = null)), version = MqttVersion.V3_1_1)
+        onNodeWithText("Not available on an MQTT 3.1.1 connection").assertExists()
+    }
+
+    @Test
+    fun `user properties keep order and duplicates`() = runComposeUiTest {
+        pane(snapshot())
+        onNodeWithText("User properties (3, in received order)").assertExists()
+        assertEquals(listOf("a = 1", "a = 2", "b = 3"), texts("userprop"))
+    }
+
+    @Test
+    fun `history column lists entries and pins on click`() = runComposeUiTest {
+        val actions = Recorder()
+        pane(snapshot(), actions = actions)
+        onNodeWithText("History · 2 kept · oldest 08:15:42.123").assertExists()
+        onNodeWithText("412 B").assertExists()
+        onNodeWithText("10 B · R").assertExists()
+        onNodeWithText("08:15:42.623").performClick()
+        onNodeWithText("Follow latest").assertExists()
+        assertEquals(listOf("pin:8"), actions.calls)
+    }
+
+    @Test
+    fun `viewer rows, gutter and search info`() = runComposeUiTest {
+        pane(snapshot(), view = ready("{\n  \"t\": 70.2\n}"), search = SearchState.Done(1, SearchResult(intArrayOf(1, 1), 2, false)))
+        assertEquals(listOf("1", "2", "3"), texts("gutter"))
+        assertEquals(listOf("{", "  \"t\": 70.2", "}"), texts("payload-row"))
+        onNodeWithTag("find").performTextInput("t")
+        onNodeWithText("2 matches").assertExists()
+        onNodeWithText("10 B · 3 lines").assertExists()
+        onNodeWithText("Copy all").assertExists()
+    }
+
+    @Test
+    fun `byte offset gutter and empty payload`() = runComposeUiTest {
+        var view by androidx.compose.runtime.mutableStateOf<PayloadView>(ready("x".repeat(1_250), GutterMode.BYTE_OFFSETS))
+        setContent { AppTheme { Box(Modifier.size(1_000.dp, 800.dp)) { InspectPane(snapshot(), view, SearchState.Idle, MqttVersion.V5, true, Recorder(), ZoneOffset.UTC) } } }
+        assertEquals(listOf("0", "100", "200"), texts("gutter").take(3))
+        assertEquals("1,200", texts("gutter").last { it == "1,200" })
+        view = PayloadView.Empty(1)
+        waitForIdle()
+        onNodeWithText("Empty payload (0 bytes).").assertExists()
+    }
+
+    @Test
+    fun `copy to publisher is disabled when the payload was not kept`() = runComposeUiTest {
+        val actions = Recorder()
+        pane(snapshot(shown = record.copy(payload = null, payloadSize = 30_000_000)), view = PayloadView.NotRetained(1), actions = actions)
+        onNodeWithText("Copy to publisher").performClick()
+        onNodeWithText("Payload not kept (over the size or memory limit).").assertExists()
+        assertEquals(emptyList(), actions.calls)
+    }
+}

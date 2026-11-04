@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.compose)
 }
 
-group = "app.mqttexplorer"
+group = "app.mqttdiscover"
 
 /** Installers accept only numeric versions (MSI: MAJOR.MINOR.BUILD, MAJOR and MINOR ≤ 255, BUILD ≤ 65535); fail here, not on the Windows machine. */
 val appVersion: String = project.version.toString().also { v ->
@@ -34,8 +34,8 @@ val gitCommit: Provider<String> = git("rev-parse", "HEAD").zip(git("status", "--
 }
 
 val generateBuildInfo = tasks.register<WriteProperties>("generateBuildInfo") {
-    description = "Writes app/mqttexplorer/build-info.properties: app version, commit, HiveMQ client version."
-    destinationFile = layout.buildDirectory.file("generated/build-info/app/mqttexplorer/build-info.properties")
+    description = "Writes app/mqttdiscover/build-info.properties: app version, commit, HiveMQ client version."
+    destinationFile = layout.buildDirectory.file("generated/build-info/app/mqttdiscover/build-info.properties")
     property("version", appVersion)
     property("commit", gitCommit)
     property("hivemqClientVersion", libs.versions.hivemq.get())
@@ -43,7 +43,7 @@ val generateBuildInfo = tasks.register<WriteProperties>("generateBuildInfo") {
 sourceSets.main { resources.srcDir(generateBuildInfo.map { layout.buildDirectory.dir("generated/build-info").get() }) }
 
 tasks.jar {
-    manifest { attributes("Implementation-Title" to "mqtt-explorer", "Implementation-Version" to appVersion) }
+    manifest { attributes("Implementation-Title" to "mqtt-discover", "Implementation-Version" to appVersion) }
 }
 
 kotlin { jvmToolchain(25) }
@@ -113,7 +113,7 @@ mapOf("loadNormal" to "normal", "loadBurst" to "retainedBurst", "loadLarge" to "
             description = "Runs the $scenario load scenario (docs/evidence/README.md)."
             group = "verification"
             classpath = loadtest.runtimeClasspath
-            mainClass = "app.mqttexplorer.load.ScenarioRunnerKt"
+            mainClass = "app.mqttdiscover.load.ScenarioRunnerKt"
             workingDir = projectDir
             args(scenario)
             providers.gradleProperty("duration").orNull?.let { args("--duration", it) }
@@ -123,18 +123,18 @@ mapOf("loadNormal" to "normal", "loadBurst" to "retainedBurst", "loadLarge" to "
             // -PappDir runs the packaged app directory (bundled runtime, jlink module set) instead of the classpath JVM.
             if (providers.gradleProperty("appDir").isPresent) {
                 dependsOn("createDistributable")
-                args("--app-dir", layout.buildDirectory.dir("compose/binaries/main/app/mqtt-explorer").get().asFile.path)
+                args("--app-dir", layout.buildDirectory.dir("compose/binaries/main/app/mqtt-discover").get().asFile.path)
             }
         }
     }
 
 compose.desktop {
     application {
-        mainClass = "app.mqttexplorer.MainKt"
+        mainClass = "app.mqttdiscover.MainKt"
         jvmArgs += appJvmArgs
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Msi)
-            packageName = "mqtt-explorer"
+            packageName = "mqtt-discover"
             packageVersion = appVersion
             // From `./gradlew suggestRuntimeModules` (JDK 25: EC crypto lives in java.base, so no jdk.crypto.ec).
             modules("java.instrument", "java.management", "java.naming", "java.prefs", "java.sql", "jdk.unsupported")
@@ -151,11 +151,11 @@ val stageJars by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("package/jars"))
 }
 
-val archJvmArgs = appJvmArgs + "-Dskiko.library.path=/usr/lib/mqtt-explorer"
+val archJvmArgs = appJvmArgs + "-Dskiko.library.path=/usr/lib/mqtt-discover"
 
 val archLauncher by tasks.registering {
     description = "Writes the /usr/bin launcher for the Arch Linux package."
-    val launcher = layout.buildDirectory.file("package/arch-launcher/mqtt-explorer")
+    val launcher = layout.buildDirectory.file("package/arch-launcher/mqtt-discover")
     outputs.file(launcher)
     inputs.property("jvmArgs", archJvmArgs)
     doLast {
@@ -172,15 +172,15 @@ val archLauncher by tasks.registering {
             |        if [ "${'$'}n" -ge 25 ] && [ -x "${'$'}dir/bin/java" ]; then java=${'$'}dir/bin/java; break; fi
             |    done
             |fi
-            |exec "${'$'}java" ${archJvmArgs.joinToString(" ")} -cp '/usr/share/java/mqtt-explorer/*' app.mqttexplorer.MainKt "${'$'}@"
+            |exec "${'$'}java" ${archJvmArgs.joinToString(" ")} -cp '/usr/share/java/mqtt-discover/*' app.mqttdiscover.MainKt "${'$'}@"
             |""".trimMargin(),
         )
     }
 }
 
 /**
- * Input for packaging/arch/PKGBUILD: jars for /usr/share/java/mqtt-explorer, Skiko's native library for
- * /usr/lib/mqtt-explorer (so it is not unpacked into each user's ~/.skiko), and the launcher from [archLauncher].
+ * Input for packaging/arch/PKGBUILD: jars for /usr/share/java/mqtt-discover, Skiko's native library for
+ * /usr/lib/mqtt-discover (so it is not unpacked into each user's ~/.skiko), and the launcher from [archLauncher].
  */
 val stageArch by tasks.registering(Sync::class) {
     description = "Stages jars, native library and launcher for the Arch Linux package in build/package/arch."
@@ -196,7 +196,7 @@ tasks.register<JavaExec>("viewerProbe") {
     description = "Scrolls the payload viewer off-screen over a 25 MB minified JSON and reports RSS (docs/evidence/memory.md)."
     group = "verification"
     classpath = loadtest.runtimeClasspath
-    mainClass = "app.mqttexplorer.load.ViewerScrollProbeKt"
+    mainClass = "app.mqttdiscover.load.ViewerScrollProbeKt"
     jvmArgs(appJvmArgs)
     args(providers.gradleProperty("variant").getOrElse("styled"), providers.gradleProperty("frames").getOrElse("6000"))
 }
@@ -211,12 +211,12 @@ val appDirArchive = if (osTag == "windows") {
     tasks.register<Tar>("appDirArchive") { compression = Compression.GZIP; archiveExtension = "tar.gz" }
 }
 appDirArchive.configure {
-    description = "Packs the createDistributable app directory into build/release/mqtt-explorer-<version>-<os>-<arch>."
+    description = "Packs the createDistributable app directory into build/release/mqtt-discover-<version>-<os>-<arch>."
     group = "distribution"
     from(tasks.named("createDistributable"))
     // The archive does not carry the image's executable bits over by itself (launcher, jspawnhelper, runtime bin/).
     eachFile { if (file.canExecute()) permissions { unix("rwxr-xr-x") } }
-    archiveFileName = "mqtt-explorer-$appVersion-$osTag-$archTag.${if (osTag == "windows") "zip" else "tar.gz"}"
+    archiveFileName = "mqtt-discover-$appVersion-$osTag-$archTag.${if (osTag == "windows") "zip" else "tar.gz"}"
     destinationDirectory = layout.buildDirectory.dir("release")
 }
 
@@ -246,7 +246,7 @@ val appRunScript = tasks.register("appRunScript") {
             """
             |#!/bin/sh
             |here=${'$'}(dirname "${'$'}(readlink -f "${'$'}0")")
-            |exec "${'$'}here/mqtt-explorer/bin/mqtt-explorer" "${'$'}@"
+            |exec "${'$'}here/mqtt-discover/bin/mqtt-discover" "${'$'}@"
             |""".trimMargin(),
         )
     }
@@ -255,22 +255,22 @@ val appRunScript = tasks.register("appRunScript") {
 val appDir = tasks.register<Sync>("appDir") {
     description = "Assembles the AppDir for the AppImage in build/appimage/AppDir."
     into(layout.buildDirectory.dir("appimage/AppDir"))
-    // createDistributable's output already contains the mqtt-explorer/ directory.
+    // createDistributable's output already contains the mqtt-discover/ directory.
     from(tasks.named("createDistributable")) {
         eachFile { if (file.canExecute()) permissions { unix("rwxr-xr-x") } }
     }
     from(appRunScript) { filePermissions { unix("rwxr-xr-x") } }
-    from("packaging/linux/mqtt-explorer.desktop")
-    from("packaging/linux/icons/mqtt-explorer.png")
-    from("packaging/linux/icons/mqtt-explorer.png") { rename { ".DirIcon" } }
+    from("packaging/linux/mqtt-discover.desktop")
+    from("packaging/linux/icons/mqtt-discover.png")
+    from("packaging/linux/icons/mqtt-discover.png") { rename { ".DirIcon" } }
 }
 
 tasks.register("appImage") {
-    description = "Builds build/release/mqtt-explorer-<version>-x86_64.AppImage (Linux x86_64, needs mksquashfs)."
+    description = "Builds build/release/mqtt-discover-<version>-x86_64.AppImage (Linux x86_64, needs mksquashfs)."
     group = "distribution"
     dependsOn(appDir, appImageRuntime)
     val squashfs = layout.buildDirectory.file("appimage/AppDir.squashfs")
-    val out = layout.buildDirectory.file("release/mqtt-explorer-$appVersion-x86_64.AppImage")
+    val out = layout.buildDirectory.file("release/mqtt-discover-$appVersion-x86_64.AppImage")
     val runtimeFile = appImageRuntime.map { layout.buildDirectory.file("appimage/runtime-x86_64").get().asFile }
     val appDirPath = layout.buildDirectory.dir("appimage/AppDir")
     inputs.files(appDir, appImageRuntime)

@@ -1,6 +1,6 @@
 # Slice 3 — History, Large-Payload Inspection, Publisher — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Read the master plan first: `docs/superpowers/plans/2026-11-03-mqtt-explorer-master.md`.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Read the master plan first: `docs/superpowers/plans/2026-11-03-mqtt-discover-master.md`.
 
 **Goal:** The first usable release. You can inspect any exact topic and its bounded history, view payloads up to 25 MB as raw or formatted JSON with find, and copy, edit and publish messages, including MQTT 5 properties and clearing a retained message.
 

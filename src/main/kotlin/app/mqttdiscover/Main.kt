@@ -1,0 +1,53 @@
+package app.mqttdiscover
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
+import app.mqttdiscover.diag.Logging
+import app.mqttdiscover.profiles.ConfigLocation
+import app.mqttdiscover.profiles.WindowSettings
+import app.mqttdiscover.ui.App
+import app.mqttdiscover.ui.AppDocument
+import app.mqttdiscover.ui.theme.AppTheme
+import java.io.IOException
+
+fun main() {
+    Logging.configureProviders()
+    val logDir = ConfigLocation.logDirectory()
+    val logFile = Logging.init(logDir)
+    val graph = AppGraph(loggingWarning = if (logFile == null) Logging.warning(logDir) else null)
+    val document = AppDocument(graph.profileStore.load())
+    graph.reportPath?.let { path ->
+        // A load run ends the app with SIGTERM / taskkill, which skips the window close path.
+        Runtime.getRuntime().addShutdownHook(Thread { graph.diagnostics.write(path) })
+    }
+    application {
+        val saved = document.doc.window
+        val windowState = rememberWindowState(size = saved?.let { DpSize(it.width.dp, it.height.dp) } ?: DpSize(1600.dp, 900.dp))
+        var treeFraction by remember { mutableFloatStateOf(saved?.treeWidthFraction ?: 0.56f) }
+        Window(
+            onCloseRequest = {
+                if (document.writable) {
+                    val window = WindowSettings(windowState.size.width.value.toInt(), windowState.size.height.value.toInt(), treeFraction)
+                    try {
+                        graph.profileStore.save(document.doc.copy(window = window))
+                    } catch (_: IOException) {
+                        // Window size is a convenience; failing to store it must not block closing the app.
+                    }
+                }
+                graph.shutdown()
+                exitApplication()
+            },
+            title = "MQTT Discover",
+            state = windowState,
+        ) {
+            AppTheme { App(graph, document, treeFraction) { treeFraction = it } }
+        }
+    }
+}

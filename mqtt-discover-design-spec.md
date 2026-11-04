@@ -1,0 +1,445 @@
+# Kotlin MQTT Discover — Functional, Design and Technical Specification
+
+Date: 2026-11-03  
+Status: Consolidated specification for review  
+Purpose: A focused internal desktop tool, maintained by one developer.
+
+## 1. Intent
+
+Inspect MQTT traffic across internal environments without the UI freezing during retained-message bursts or large-payload inspection. Quickly identify active topic branches, inspect a short history of changes, and copy incoming payloads into a publish editor.
+
+This document distinguishes agreed requirements from proposed implementation decisions. Numerical budgets not agreed below must be chosen through measurement rather than treated as established capacity.
+
+## 2. Agreed scope
+
+- Kotlin/JVM, Compose Desktop, HiveMQ MQTT Client.
+- Primary platforms: Linux and Windows, with equivalent core functionality.
+- Payload support up to 25 MB, rarely reached in normal traffic. Large payloads are view-only; payload editing is limited to a configurable edit limit (default 1 MB).
+- Total application memory ceiling: 4 GB, including JVM heap and native allocations.
+- Saved environment profiles; one active environment at a time.
+- Mandatory mTLS connection support.
+- Editable subscription patterns.
+- Expandable topic tree at every level, with subtree counters and direct-topic payload previews.
+- JSON and plain-text payload inspection, including large messages.
+- Short, bounded runtime history; oldest-message eviction is acceptable.
+- Copy an incoming message to an editable publish form, including editable MQTT 5 application properties.
+- Publish zero-byte payloads, including retained-message clearing on an exact topic.
+- MQTT 5 is the preferred protocol and enables the specified publish properties; MQTT 3.1.1 is an acceptable fallback. A first usable MQTT 3.1.1 build is acceptable, with MQTT 5 publisher properties remaining planned scope.
+- UI and MQTT reception must execute separately. Message-related work must not block the UI.
+- Pending display updates must be handed to the UI every one second or less while traffic arrives.
+- Optional message comparison and export; these are follow-up features, not prerequisites for the first usable release.
+- No message-history persistence across application restarts.
+
+## 3. Workloads and acceptance envelope
+
+| Scenario | Agreed workload | Meaning |
+| --- | --- | --- |
+| Normal traffic | Approximately 250 distinct topics and 500 messages/s | Baseline validation workload |
+| Retained-message arrival | At least 2,000 messages/s after connection/subscription | Required burst validation workload |
+| Large payloads | Up to 25 MB, rarely reached | Receive, inspect, copy, and republish unmodified without UI blocking; payload editing only up to the configurable edit limit |
+
+These workloads are validation targets, not hard-coded ceilings. Typical payload distribution, burst duration, topic cardinality during a burst, and test hardware remain to be recorded before performance sign-off. Proposed unit convention: 25 MB = 25,000,000 payload bytes; allocate and test headroom to 25 MiB to avoid a unit mismatch. The cap applies to payload bytes, not total encoded MQTT packet size; packet limits must allow topic and property overhead, subject to broker limits. Do not claim an unrestricted 2,000 messages/s guarantee independent of payload size.
+
+## 4. Primary workflows
+
+1. Select an environment profile, connect with its mTLS credentials, and apply subscription filters.
+2. Observe retained-message arrival without losing navigation responsiveness.
+3. Collapse a large branch and watch subtree counts and last activity to check whether traffic is arriving.
+4. Expand a branch, select an exact topic, and inspect its latest message or recent history.
+5. Keep a selected historical message stable while newer messages arrive.
+6. Copy a received message into the publisher, edit the topic or payload, and explicitly publish it.
+7. Optionally compare two retained history entries or export selected runtime data.
+
+## 5. UI behavior
+
+### Environment profiles
+
+Profiles persist connection configuration and subscription patterns. Proposed fields: name, broker host/port, client ID, protocol selection, trust configuration, client certificate/key references, and optional username settings if required by the environment. Support separate certificate/private-key files (proposed PEM input) and PFX/PKCS#12 identity bundles. MQTT 5 is preferred; MQTT 3.1.1 is an acceptable fallback. Select the protocol explicitly per profile; do not silently downgrade. MQTT 3.1.1 connections disable MQTT 5 property controls and clearly explain their unavailability.
+
+Display the active environment and connection state prominently, including in the publisher. Switching environments disconnects the previous connection and starts a fresh runtime workspace. Proposed behavior: retain runtime data through a disconnect/reconnect to the same profile; clear it when switching profiles or using an explicit Clear action.
+
+### Subscription management
+
+Support adding, editing, and removing MQTT topic filters and selecting subscription QoS. Show pending, acknowledged, failed, and removed states. Editing a filter is an unsubscribe/subscribe operation, with partial failures shown explicitly. Apply the configured filters after reconnection. Prevent accidental duplicate identical filters in the editor.
+
+Topic counts describe observed traffic, not the complete broker namespace. Overlapping subscriptions or protocol redelivery may result in repeated deliveries; counters measure received deliveries rather than unique business events.
+
+### Topic tree
+
+Use compact rows matching the provided reference: topic segment, topic/message counters, and a truncated inline payload preview. Expansion and collapse work at any depth.
+
+**Exact-topic rule:** a row displays only the latest payload published directly on that exact topic. It never substitutes a descendant payload. A structural branch without a direct message has no payload preview. Collapsing a branch does not change this rule.
+
+Proposed counter definitions:
+
+- Topics: distinct observed descendant topic names with received messages; structural intermediate nodes do not count as additional published topics. Exclude the row's exact topic from its descendant count.
+- Messages: received deliveries on the exact topic and all descendants since the runtime workspace started or was cleared.
+- Last activity: latest local reception time on the exact topic or any descendant.
+
+Counts and activity update while collapsed. History eviction does not decrease cumulative message counters. Topic counts do not imply broker-side existence or deletion. If topology must be pruned for memory, show that the visible topic inventory is incomplete and reset the affected inventory counts consistently.
+
+Only visible expanded rows are rendered. Do not eagerly compose the complete tree. Preview text is length-bounded and prepared in background processing. Selection opens full message details independently of tree refreshes.
+
+### Message details and history
+
+Show exact topic, local reception timestamp, payload size, QoS, the received retain flag, and available MQTT 5 PUBLISH properties. Preserve supported application properties in runtime records for copy-to-publisher; include their memory in resource accounting. Treat that flag as protocol metadata rather than inferring device health or absolute message age.
+
+JSON offers raw and formatted views; plain text offers a raw view. Invalid JSON remains readable as text with a non-blocking parse indication. Preserve original payload bytes independently of formatted output. Unsupported or malformed text is reported without crashing; binary decoding features are outside scope.
+
+History is session-only and globally bounded by both bytes and message count. Show the current retained history, evictions, and oldest available timestamp. Per-topic history references shared message records rather than copying payloads.
+
+Selecting a history entry pins a stable snapshot while it is inspected. Pinned messages, publisher drafts, latest-topic values, formatted representations, and diff results must also be included in memory accounting; history limits alone do not bound application memory.
+
+Large messages use a read-only virtualized viewer in Compose; no JavaFX or Swing text component is required. A background worker scans the payload bytes once and builds a row-offset index (`IntArray`). Rows wrap at a fixed character count on UTF-8 code-point boundaries, because minified JSON may be a single multi-megabyte line; with a monospace font, wrap points are computed by counting rather than text measurement. A `LazyColumn` with a vertical scrollbar decodes only the byte slices of visible rows, and offers go-to-offset/line. Formatted JSON is produced by a streaming parser/generator (no object tree) into a bounded buffer and indexed the same way. Syntax highlighting applies only to visible rows. Search scans bytes in a cancellable worker and jumps to the matching row. Cross-row text selection is not required; copying uses explicit actions: Copy all (from original bytes), Copy row/value, and Copy to publisher. Parsing, formatting, searching, and diff generation run in cancellable background jobs. Changing selection cancels obsolete work, and a stale result cannot overwrite the new selection. Above a configurable formatting budget, retain raw inspection and explain why formatting is unavailable.
+
+### Publisher
+
+The publisher contains a destination topic, payload editor, QoS selector, retain toggle, and a collapsible MQTT 5 properties section. Show the active environment and encoded payload byte count next to the send controls. MQTT 5 is preferred for the complete publisher. On MQTT 3.1.1, topic, payload, QoS, retain, and retained clearing remain usable; MQTT 5 property controls are unavailable. These are PUBLISH properties, not an arbitrary HTTP-style header map.
+
+#### MQTT 5 properties
+
+| Property | Editor behavior |
+| --- | --- |
+| User Properties | Ordered, repeatable UTF-8 name/value rows; add, edit, remove; preserve duplicate names and ordering |
+| Content Type | Optional UTF-8 string, for example application/json or text/plain |
+| Payload Format Indicator | Explicit choice of omitted, unspecified (0), or UTF-8 (1); do not conflate omitted and zero |
+| Message Expiry Interval | Optional unsigned 32-bit seconds; distinguish omitted (no expiry) from zero (immediate expiry) |
+| Response Topic | Optional valid MQTT topic name without wildcards |
+| Correlation Data | Optional bytes, edited as UTF-8 text or Base64 with explicit encoding; preserve copied bytes exactly |
+
+Correlation Data is binary protocol metadata; supporting it does not add binary payload codecs to scope. Topic aliases, packet identifiers, DUP state, and subscription identifiers are transport/server metadata, not editable application headers to copy into an outgoing publish. Leave topic-alias management to the MQTT library.
+
+Validate topic names, MQTT UTF-8 constraints, property byte lengths, numeric ranges, correlation encoding, and the broker's advertised packet/QoS/retain capabilities before dispatch where known. Do not silently discard properties if the active protocol cannot send them. Serialization and size validation execute outside the UI thread. Show actionable field errors and MQTT 5 broker reason codes on failure.
+
+#### Copy from incoming
+
+Copy the exact topic, original payload bytes, source QoS, and supported application properties into an independent editable draft. Preserve duplicate User Properties and Correlation Data bytes. Incoming updates never mutate that draft. Proposed default: retain is off, even when the source message has a received retain flag. Copying is never itself a publish action.
+
+Payloads above the configurable edit limit (default 1 MB) are not editable. The draft references the original bytes and shows them in the read-only large-message viewer with the byte count; topic, QoS, retain, and MQTT 5 properties remain editable, and Send publishes the payload byte-for-byte unmodified. Optional follow-up: replace the payload from a file.
+
+For Message Expiry Interval, display that a received value may already be reduced by the broker. Copying uses that displayed value as the new outgoing interval, not a claim to recover the original publisher's expiry or preserve its original deadline. Let the user edit or remove it.
+
+#### Empty payloads and retained-message clearing
+
+An empty payload is valid and encodes to exactly zero bytes: no whitespace, newline, JSON quotes, null literal, or byte-order mark is inserted. Empty input bypasses JSON syntax validation; non-empty invalid JSON remains publishable as explicitly selected plain text. Show `0 bytes` in the draft summary.
+
+- Empty payload with retain off publishes an ordinary empty message and does not clear an existing retained value.
+- Empty payload with retain on clears the broker's retained message for the exact destination topic. It does not delete a topic namespace, descendants, or local history, and it may be delivered to current matching subscribers.
+- Wildcards are not permitted in publish destinations. Recursive/bulk retained clearing is outside the initial scope.
+
+Proposed convenience action: **Clear retained message** on an exact topic prepares a draft with that topic, zero-byte payload, retain on, QoS 1 by default, and no optional properties. It bypasses ordinary non-empty JSON requirements and any copied expiry value. The user reviews the environment/topic summary and explicitly sends; preparing the draft sends nothing. Manual zero-byte publishing remains available through the normal form. No extra modal confirmation is required by this design.
+
+#### Dispatch and feedback
+
+Capture an immutable draft and connection generation at Send. Never reroute a pending draft into a newly selected environment. Show asynchronous progress, failure, and broker acknowledgment/reason information appropriate to QoS; do not present acknowledgment as proof that an application consumed the message. QoS 0 can report transport submission, not verified retained clearing. Retained-clear feedback describes the publish result rather than claiming an independent broker-state check. No automatic application-level republish on reconnect; protocol-level QoS recovery remains the library's responsibility.
+
+Protocol references: [HiveMQ MQTT Client publishing](https://hivemq.github.io/hivemq-mqtt-client/docs/mqtt-operations/publish/) and [HiveMQ retained-message behavior](https://www.hivemq.com/blog/mqtt-essentials-part-8-retained-messages/).
+
+### Optional comparison and export
+
+Diff: explicitly select two available messages. Initial proposal is text comparison, with optional JSON formatting before comparison; semantic JSON comparison is deferred. Bound CPU/output size and allow cancellation.
+
+Export: explicit user action to a chosen destination, from a bounded snapshot of available records. Proposed format is JSON Lines with metadata and safely escaped text payloads. Export runs in the background and reports completion, failure, and any unavailable data. It does not enable automatic persistence.
+
+## 6. Architecture and alternatives
+
+### Chosen direction
+
+A single desktop process with an asynchronous MQTT adapter, background-owned runtime state, and a bounded UI update bridge. This matches the agreed Kotlin/Compose/HiveMQ stack and one-environment scope. Use a small number of internal modules or packages rather than services.
+
+Bounded memory history was selected over temporary disk-backed history. It is simpler to maintain and fits a short investigation window. Disk-backed recording would provide longer capture but adds indexing, I/O, cleanup, and retention behavior beyond the current need.
+
+For UI delivery, coalesced state changes are proposed instead of one UI event per incoming message. Preserve individual history entries within the history budget, while showing the latest tree state per update interval.
+
+### Components
+
+| Component | Responsibility |
+| --- | --- |
+| Profile store | Persist non-message configuration and external credential references |
+| MQTT adapter | Connect, mTLS, subscribe/unsubscribe, publish, and deliver immutable message envelopes |
+| Runtime state processor | Own topic index, counters, latest values, and bounded history |
+| UI update bridge | Coalesce dirty state and provide bounded immutable updates |
+| Payload workers | Decode, format, search, diff, and export outside UI execution |
+| Compose presentation | Render current state, manage interaction, and dispatch commands |
+
+MQTT callbacks do minimal work: capture metadata, take safe ownership of payload bytes, and enqueue. Do not parse JSON, build previews, or wait for UI processing inside callbacks. Verify buffer ownership and callback execution semantics against the selected HiveMQ release during implementation.
+
+Use one background owner for mutable runtime state initially. Parallelize expensive payload work separately. This is a proposed simplicity choice; benchmark before adding state-processing concurrency.
+
+### One-second update requirement
+
+Use a periodic flush independent of message arrivals, with a proposed default interval of 250 ms and a configurable maximum of 1,000 ms. Do not use an inactivity debounce, which would never flush during continuous traffic.
+
+Swap or drain the dirty-state accumulator safely; newly arriving changes go into the next batch. Clear only state included in the handoff. Keep at most one pending UI update and coalesce newer state into it. Updates carry a revision/generation so skipped batches cannot lose changes or apply data from a previous environment. A full resynchronization is available when incremental continuity is lost.
+
+Under both normal and retained-burst validation workloads, the acceptance criterion is no more than one second from MQTT callback receipt to UI handoff and visible application of counters/latest state. Measure callback-to-processing, processing-to-handoff, and handoff-to-display delays separately so an ingress backlog cannot hide stale display state. This is a measured responsiveness requirement, not a hard real-time JVM guarantee. UI work per update must be bounded; handing off a giant batch is insufficient.
+
+### Capacity and overload
+
+Bound ingress queues by bytes and count, background work concurrency, history, latest-value storage, topology, previews, and pending UI state. Avoid unbounded coroutine launches, one task per message, and duplicated full-payload strings.
+
+Proposed overload behavior: remove the oldest queued envelopes to preserve recent traffic, count each removal, and show an explicit overload indicator. This is distinct from normal history eviction. Never label queue loss as history eviction or silently imply complete counts. After an ingress loss, counters represent processed deliveries and are marked incomplete for that interval.
+
+The configured single-payload budget must permit the agreed 25 MB maximum. For a single payload exceeding the supported size or a runtime allocation that cannot fit within the total memory budget, record topic/metadata and an explicit payload-not-retained marker. Do not silently truncate the original and later publish it as a complete message. Latest payloads must have their own bounded allocation strategy; preserve tree metadata if payloads are evicted and indicate preview unavailability.
+
+Topology limits must be configurable, visible, and comfortably above measured workloads. They are resource safeguards, not a 250-topic product ceiling. A topic-inventory reset/prune policy must be chosen and tested before implementation is considered complete.
+
+### Four-gigabyte memory envelope
+
+Treat 4 GB as the total application process budget, not a 4 GB Java heap setting. Account for heap, direct/network buffers, TLS, thread stacks, Compose rendering/native resources, and transient copies. Proposed initial tuning is a maximum 2 GiB heap with at least the remaining envelope reserved for native use and operating headroom; verify actual process memory on Linux and Windows and adjust before release. The application target is at most 4,000,000,000 resident bytes during agreed validation runs, not merely an internal retained-payload counter.
+
+Use shared immutable payload records across history, latest-topic state, and an unmodified publish draft. Limit simultaneously decoded/formatted large-message views and avoid constructing a full JSON object graph solely to show a 25 MB message. Raw viewing up to the supported maximum must remain available even when pretty formatting or optional diff is declined for resource reasons. Payload editing is limited to the configurable edit limit (default 1 MB), so editor buffers and undo storage stay small; larger payloads are republished from their original bytes. An unedited copied payload preserves original bytes; edited text is encoded as UTF-8, with encoding and byte count shown explicitly. Large-message support and the 2,000 messages/s burst are separate validation dimensions; a stream of 25 MB messages at that rate is not an agreed requirement.
+
+Proposed starting payload budget: 512 MiB shared across history/latest/pinned/draft payload storage, 128 MiB ingress queue, and separately bounded preview/format caches. These are tunable starting points, not user-mandated allocations. Count a shared payload once; account for editor/decoded/serialization copies separately. Use pressure-driven eviction of unpinned history before declining a new payload. A rare 25 MB payload must fit under normal validation conditions.
+
+## 7. mTLS and lifecycle
+
+Validate broker trust and hostname; load client identity through JVM TLS configuration. Accept separate client certificate/chain and private-key files, or a PFX/PKCS#12 bundle. Provide a CA/trust input independently of the client identity. For bundles with multiple identities, allow alias selection. Support password-protected PFX; prompt for its password per run. Proposed PEM baseline: X.509 certificates/chains and unencrypted PKCS#8 keys; additional private-key encodings and encrypted PEM support remain explicit compatibility decisions based on sample internal certificates. Do not require users to convert PFX manually. Keep private keys external to profile documents. Proposed initial policy: store certificate/key paths, prompt for required secrets per run, and do not persist passwords in plaintext. Report missing files, invalid identity, trust failure, hostname mismatch, and connection errors clearly.
+
+Connect, certificate loading, disconnect, and reconnect execute off the UI thread. Bound reconnection retries with backoff and expose cancellation. On profile switch, cancel previous jobs and ignore late callbacks using a connection generation identifier. Shutdown cancels workers and releases runtime messages; no automatic message export occurs.
+
+## 8. Non-goals
+
+No binary codecs, schema registry, plugin system, scripting, automatic replay, broker administration, durable capture, cloud synchronization, collaboration, or simultaneous environment connections in the initial scope. No requirement to discover topics to which the client has not subscribed.
+
+## 9. Verification and delivery slices
+
+1. Profiles, mTLS, connection lifecycle, editable subscriptions.
+2. Topic state, compact virtualized tree, counters, and periodic background-to-UI updates.
+3. Bounded history, large JSON/text inspection, and publisher copy/edit/send.
+4. Performance verification, overload visibility, reconnect isolation, and separately built/tested Linux and Windows distributions. Bundle a compatible JVM runtime; exact installer formats and supported OS versions remain packaging decisions.
+5. Optional diff and explicit export after the core workflows are usable.
+
+Acceptance checks:
+
+- Sustain the normal workload and run a continuous 2,000 messages/s retained-burst simulation with recorded payload distribution and duration. Within this agreed benchmark envelope, process all deliveries accepted by the MQTT callback with zero ingress drops; bounded history eviction remains permitted.
+- Navigate, expand/collapse, select messages, and edit a publish draft during ingestion; record UI latency and flush intervals.
+- Continuous arrivals do not postpone flushes beyond one second under the validation workload.
+- Deep collapsed branches keep correct aggregate counts; inline previews never use descendant payloads.
+- Memory plateaus within the configured budgets during a soak test, including large payloads and increasing topic cardinality.
+- History eviction, ingress loss, payload rejection, and topology pruning have distinct visible outcomes.
+- Large-message formatting/diff cancellation does not affect reception or leave stale UI results.
+- Environment switches cannot mix trees, history, callbacks, or publish destinations.
+- mTLS failures are actionable; successful connection validates broker identity.
+- Restart restores configured profiles but no message history.
+- On both Linux and Windows, receive, inspect (raw and formatted), copy, and republish unmodified a 25 MB JSON and plain-text message without UI blocking, including a single-line minified JSON payload; verify payloads above the edit limit are read-only in the publisher; measure total process memory through burst and soak tests and remain within 4 GB.
+- Exercise both separate key/certificate files and password-protected PFX, including certificate chains and invalid-password errors.
+- MQTT 3.1.1 mode supports ordinary/empty publishing and retained clearing while disabling MQTT 5 controls; MQTT 5 mode exercises all specified properties.
+- Round-trip MQTT 5 publish properties through a test subscriber, including duplicate User Property names, omitted versus zero expiry, and Correlation Data bytes.
+- Copy-to-publisher preserves supported properties and original payload bytes while leaving retain off by default.
+- Verify a zero-byte non-retained publish leaves a pre-existing retained value available to a fresh subscription.
+- Verify a zero-byte retained publish removes a pre-existing retained value for that exact topic: a fresh isolated subscription receives no retained value, while a retained value on a child topic remains available. Use a controlled broker with no concurrent publisher for this check.
+- Clearing does not delete runtime history, accepts 0 bytes without JSON padding, and reports denied publish/retain capability accurately.
+- Profile switching during publish never sends the draft to the replacement environment.
+
+## 10. Decisions still open
+
+- Typical payload distribution and retained-burst duration/cardinality; maximum payload is 25 MB.
+- Benchmark machines and supported Linux distributions/Windows versions; Linux and Windows are primary.
+- Internal PEM key encodings/encryption requirements; separate key/certificate files and PFX are supported identity inputs.
+- Protocol delivery order and session/reconnect settings; MQTT 5 is preferred, MQTT 3.1.1 acceptable.
+- Final subdivision of the 4 GB total process-memory ceiling and topology pruning behavior, chosen from measurements.
+
+These are explicit review items. They do not justify adding unrelated features. The technical sections below provide proposed defaults and acceptance evidence; this specification does not start implementation.
+
+
+## 11. System overview
+
+The application is a local desktop process. Its only required network dependency is the selected MQTT broker. Profiles and certificate references are local configuration; message records, tree state, and publisher drafts remain in memory. Files are written only for profiles/settings or an explicit export.
+
+```mermaid
+flowchart TD
+    Broker["MQTT broker"]
+    subgraph App["Desktop application — Linux / Windows"]
+        Adapter["HiveMQ adapter and mTLS"]
+        State["Background state processor"]
+        Bridge["Coalesced UI updates"]
+        UI["Compose Desktop UI"]
+        Workers["Bounded payload workers"]
+        Profiles["Local profile store"]
+    end
+    Identity["Key and certificate / PFX"]
+    Broker <-->|"MQTT over TLS"| Adapter
+    Identity --> Adapter
+    UI -->|"Connection and publish commands"| Adapter
+    Adapter -->|"Bounded ingress"| State
+    State --> Bridge
+    Bridge -->|"250 ms proposed; ≤ 1 s required"| UI
+    UI -->|"Inspect / format / compare / export"| Workers
+    State -->|"Immutable message references"| Workers
+    Workers -->|"Generation-checked results"| UI
+    Profiles --> UI
+```
+
+The arrows describe logical data flow, not permission to mutate UI state from a worker. Profile I/O, certificate loading, command preparation, and worker result preparation happen in background execution. The UI thread owns presentation state only.
+
+## 12. Use-case overview
+
+One actor, the internal engineer, performs all interactive operations. The broker participates in connections, subscriptions, and publication. The diagram groups related use cases to keep the scope readable; detailed flows follow below.
+
+```mermaid
+flowchart TD
+    Engineer["Internal engineer"]
+    subgraph Discover["MQTT Discover use cases"]
+        Connect(["Manage profiles and connect with mTLS"])
+        Observe(["Change subscriptions and monitor topic tree"])
+        Inspect(["Inspect latest message and runtime history"])
+        Publish(["Compose, copy and publish messages"])
+        Clear(["Clear one retained message"])
+        Optional(["Compare or export — optional"])
+    end
+    Engineer --> Connect
+    Engineer --> Observe
+    Engineer --> Inspect
+    Engineer --> Publish
+    Publish -.->|"Specialized zero-byte publish"| Clear
+    Inspect -.-> Optional
+```
+
+| ID | Use case and precondition | Main flow | Result and failure behavior |
+| --- | --- | --- | --- |
+| UC-01 | Connect; valid profile selected | Load identity, validate trust, connect, apply filters | Connected/subscribed state or actionable TLS/auth/subscription errors; individual filter failures remain visible |
+| UC-02 | Change subscriptions; connection active | Validate filter, submit change, process acknowledgment | Configured and effective filter states shown separately; a failed change does not pretend to be active |
+| UC-03 | Observe traffic; subscription active | Receive, update counters/history, hand off coalesced display state | Visible and collapsed rows stay current; overload is explicit |
+| UC-04 | Inspect history; retained record available | Select topic/record, pin snapshot, load raw/formatted pages | Stable view despite new arrivals; expired/unavailable entries reported instead of silently selecting another |
+| UC-05 | Publish; active profile connected | Create or copy draft, edit payload/properties, validate, Send | Immutable operation bound to connection generation; status reflects transport/broker result |
+| UC-06 | Clear retained value; exact topic selected | Prepare zero-byte retained draft, review, Send | Single-topic retained clear; descendants and runtime history remain intact |
+| UC-07 | Compare; two records available | Pin both records, choose comparison, run worker | Optional bounded diff; cancellation and resource-limit explanation |
+| UC-08 | Export; records available | Choose bounded snapshot and destination, run worker | Optional explicit file; completion/failure shown without automatic recording |
+
+## 13. Requirement catalog and traceability
+
+The catalog supplements the behavioral detail above; it does not replace it. “Core” identifies the first usable application. MQTT 5 publishing completes the preferred protocol scope; comparison and export remain optional.
+
+| ID | Requirement | Scope | Use cases | Verification |
+| --- | --- | --- | --- | --- |
+| FR-01 | Save/select environment profiles; one active connection | Core | UC-01 | Restart/profile-switch checks |
+| FR-02 | mTLS using separate key/cert or PFX; broker identity validation | Core | UC-01 | TLS integration fixtures on both OSs |
+| FR-03 | Add/edit/remove subscription filters and QoS | Core | UC-02 | Broker acknowledgment and partial-failure checks |
+| FR-04 | Expand/collapse all topic levels; aggregate counters/activity | Core | UC-03 | Deep/wide synthetic trees and broker burst |
+| FR-05 | Inline preview only from exact row topic | Core | UC-03 | Parent-without-message and parent-plus-child fixtures |
+| FR-06 | JSON/text inspection up to 25 MB | Core | UC-04 | Large-payload fixtures and UI interaction |
+| FR-07 | Bounded session-only history with visible eviction | Core | UC-04 | Eviction, pinning, restart and soak checks |
+| FR-08 | Copy/edit/publish original payload with QoS/retain | Core | UC-05 | Byte-preserving round trip and generation isolation |
+| FR-09 | MQTT 5 application properties | Preferred complete scope | UC-05 | Property round trip, duplicate keys and encoding cases |
+| FR-10 | Zero-byte publish and exact-topic retained clear | Core | UC-06 | Fresh-subscription retained-state checks |
+| FR-11 | Compare two runtime records | Optional | UC-07 | Cancellation, output budgets and unavailable records |
+| FR-12 | Explicit export | Optional | UC-08 | Snapshot consistency and write-failure checks |
+| NFR-01 | All message processing outside UI execution | Core | All | Execution instrumentation and interaction tests |
+| NFR-02 | Display updates within 1 s under validation loads | Core | UC-03 | Callback-to-display timing |
+| NFR-03 | 500 messages/s normal, 2,000 messages/s burst; zero ingress drops in envelope | Core | UC-03 | Reproducible workload report |
+| NFR-04 | Total process memory at most 4 GB in validation | Core | All | OS memory sampling during soak/burst/large-message tests |
+| NFR-05 | Linux/Windows functionality parity | Core | All | Native builds and platform smoke tests |
+
+## 14. Interaction and visual design
+
+### Workspace structure
+
+| Region | Contents and behavior |
+| --- | --- |
+| Top connection bar | Profile, active environment, protocol, connection state, Connect/Disconnect |
+| Subscription panel | Editable filters/QoS, configured versus acknowledged status; collapsible to recover space |
+| Left pane | Resizable topic tree, compact rows, direct-topic previews, aggregate counts and last activity |
+| Right pane | Selected exact topic, metadata, history list, raw/formatted payload view |
+| Publisher tab | Independent draft, topic, payload, QoS/retain, MQTT 5 properties, byte count, explicit Send |
+| Bottom status strip | Receive rate, processed count, queue pressure, history eviction, ingress loss, memory usage and display lag |
+
+Navigation uses **Inspect** and **Publish** tabs in the right pane. Copy to publisher activates the Publish tab with a populated draft. Returning to Inspect preserves the draft. A selected history record does not auto-follow new arrivals; an explicit Latest selection restores live inspection. Selection and expansion are separate interactions.
+
+Long topic segments and payload previews use ellipsis with full topic available through a selectable detail field. Use a monospace payload font, selectable text, keyboard navigation, visible focus, and resizable panes. Avoid flashing an entire tree per message; batch activity highlights and include timestamps/counts so status does not rely on color. Errors are shown near the affected control; connection-wide errors also appear in the status area.
+
+### Agreed layout (2026-11-03)
+
+The clickable mockup `mockup/layout-mockup.html` is the agreed reference for layout and interaction. It is not a pixel-perfect specification. Agreed decisions:
+
+- Workspace: the regions above with **Inspect** and **Publish** tabs in the right pane; a draggable splitter between tree and right pane; subscription panel collapsible to a one-line summary.
+- Visual direction: IDE-native dark theme (IntelliJ New UI style), neutral grays with one blue accent, Inter for UI text and JetBrains Mono for topics, payloads, and numbers. A single amber activity marker; errors red, success green.
+- Topic tree rows: aligned columns — Topic (indented segment), Topics, Messages, Last (age such as `0.3s` or `4m`, not a clock time), and "Payload on this exact topic". Counts right-aligned in tabular figures; structural rows have no preview. The activity marker in the Last column fades after an update and is refreshed per periodic flush, never per message.
+- Inspect: header with the selectable exact topic and the actions Copy topic, Copy to publisher, and Clear retained message…; an always-visible metadata grid (reception time, size, QoS, retain flag, MQTT 5 properties, User Properties in received order); below it a narrow history column to the left of the payload viewer. Selecting a history entry pins it with a banner showing newer-message count and Back to latest.
+- Payload viewer: Raw/Formatted toggle, find, size/row summary, and Copy all. The large-payload viewer shows byte offsets in the gutter and an explanation when formatting is declined.
+- Publish: environment banner at the top; topic, payload with JSON/Text format, QoS, retain with a live explanation of empty/retained behavior, collapsible MQTT 5 properties (replaced by an explanation on MQTT 3.1.1); a pinned bottom bar with byte count, QoS/retain, target environment, and Send; publish result shown above the bar.
+- Profile setup: a single modal dialog opened from **Edit profiles…** in the connection bar; no wizard and no connection test. Profile list on the left (New, Duplicate, Delete; the active profile cannot be deleted) and the selected profile's settings on the right: name, broker host/port, client ID, explicit protocol (MQTT 5 or MQTT 3.1.1, no fallback), server trust (CA certificate file or OS trust store; broker identity always verified), client identity (PEM certificate/chain + private key, or PKCS#12/PFX bundle with identity alias selection), optional username in addition to mTLS, and saved subscription filters with QoS. Each file path shows an inline check result (type, chain length, expiry, key match, or an actionable error). Save validates required fields and duplicate filters; changes to the active profile apply after reconnect. The footer states the configuration location and that no messages, passwords, or keys are stored.
+- Secrets prompt: connecting with a password-protected PFX (or a username) shows a small password dialog once per application session; the secret is kept in memory only and an incorrect password is reported in the dialog.
+- Overload markers (slice 4, provisional pending confirmation): at the topology limit the tree header reads "Topic limit reached: N deliveries to new topics are not shown." and new topics are not added (no pruning); after an ingress loss it reads "Counts incomplete since HH:MM:SS: N messages were dropped before processing." until Clear workspace or an environment switch.
+- Status strip: receive rate, processed count, ingress queue, history count/bytes/oldest, evictions, ingress loss, process memory against the 4 GB ceiling, display lag, and the update interval.
+
+The acceptance criterion remains that tree monitoring, stable inspection, and publishing remain usable during traffic bursts.
+
+## 15. Technical contracts and state ownership
+
+### Proposed internal data model
+
+| Model | Principal fields | Ownership/lifetime |
+| --- | --- | --- |
+| EnvironmentProfile | ID, name, endpoint, client ID, protocol, identity reference, trust reference, desired subscriptions | Versioned local configuration |
+| IdentityReference | Separate certificate/key paths or PFX path/alias; no persisted password | Profile configuration; secrets session-only |
+| SubscriptionState | Filter, requested/granted QoS, desired revision, operation status, broker error | Active workspace |
+| MessageRecord | Monotonic ID, generation, exact topic, wall-clock and monotonic receive time, immutable payload reference, QoS, retain, MQTT 5 metadata | Shared bounded runtime storage |
+| TopicNode | Full path, child index, direct-message reference, direct/subtree counts, descendant published-topic count, last activity, inventory completeness | State processor only |
+| PublisherDraft | Revision, source/profile ID, topic, payload reference/editor buffer, QoS, retain, optional property fields | Independent bounded draft |
+| PublishOperation | Operation ID, connection generation, immutable encoded request, status/reason | Bounded runtime operation list |
+| UiRevision | Generation, revision, changed visible-node summaries, status counters | Immutable coalesced presentation update |
+
+Use wide counters for cumulative deliveries. User Properties are a list of pairs, not a map. Absent fields remain distinct from explicit zero/empty values where MQTT semantics differ. Local reception time and payload-embedded timestamps are not interchangeable.
+
+Topic parsing preserves MQTT topic names exactly, including leading/trailing separators and empty path levels. Never lowercase, trim, collapse slashes, or normalize Unicode. Separate filter matching from display hierarchy. Counters include all processed received deliveries, including duplicates, because generic business-event deduplication is not possible.
+
+### Execution boundaries
+
+| Execution context | Allowed work | Must not do |
+| --- | --- | --- |
+| MQTT callback | Timestamp, safe payload ownership, bounded enqueue, ingress accounting | Parse, format, render, block for UI |
+| State owner | Topic/history mutation, budget accounting, aggregate counters, dirty tracking | Render or perform expensive full-payload formatting |
+| Payload workers | Cancellable decode, page indexing, formatting, diff, serialization/export | Mutate tree or Compose state directly |
+| UI thread | Input/focus/layout, visible-row rendering, small state application, command dispatch | MQTT calls that wait, file I/O, full-payload copying/parsing/diffing |
+
+Proposed commands are Connect, Disconnect, SetSubscriptions, SelectMessage, LoadPayloadPage, PreparePublish, SendPublish, ClearWorkspace, and optional Compare/Export. Each asynchronous result carries the workspace generation and relevant selection/draft revision. Results from an obsolete generation/revision are discarded and their resources released.
+
+### Receive algorithm
+
+1. Enqueue an immutable envelope with a monotonically increasing local receive ID.
+2. The state owner updates the exact topic and its ancestor aggregates in work proportional to topic depth, not the full tree size.
+3. Admit payload/history into shared storage under the budgets; evict oldest unpinned history as needed. Removing a history reference does not free a payload still referenced by latest state or a draft.
+4. Mark changed nodes/status dirty. Preserve individual history entries within capacity; coalesce display summaries.
+5. On the periodic tick, create bounded presentation updates independently of message arrivals. Publish visible summaries and overall counters; collapsed descendants need no rendered rows.
+6. Keep the display bridge bounded. When combining revisions, merge all outstanding dirty keys or regenerate visible state; never replace a partial delta and lose earlier unacknowledged changes.
+
+View selection/expansion requests are serialized with state access so workers receive consistent snapshots rather than mutable collection references. A rare expensive topology or page-index job must not starve the update tick; chunk work or perform preparation in a worker and apply small results.
+
+### Connection lifecycle
+
+Proposed states: Disconnected, Connecting, Connected, Reconnecting, Disconnecting, Error. Connected does not imply every subscription succeeded. User Disconnect cancels retry. Reconnect re-establishes desired subscriptions while showing partial failures; session-present handling must avoid relying on stale configured state. A profile switch increments the generation before accepting replacement traffic.
+
+At Send, verify the current connection matches the captured profile/generation. An already submitted publish may have reached the old broker even if a switch/disconnect follows; represent an interrupted/unknown outcome honestly. Never automatically resend it through another environment. Limit outstanding publish operations and surface backpressure without disabling reception.
+
+## 16. Configuration, packaging, and diagnostics
+
+Proposed persistence is one schema-versioned JSON profile/settings document in the OS application configuration location. Write atomically using a temporary file and replacement. A malformed document produces a recoverable configuration error rather than silently replacing profiles. Store certificate paths as selected; use native file dialogs and support spaces/non-ASCII paths. Secrets and message records are excluded from configuration and routine logs.
+
+Profiles may store desired subscription patterns; histories, expanded topic inventory, received payloads, draft payloads, and diff results are not restored across starts. Window size and optional UI preferences may persist as non-message settings. Explicit exports are user-managed files and are not auto-loaded on startup.
+
+Use a single Kotlin/JVM Gradle project initially, with package boundaries for profiles, MQTT, runtime, payloads, publisher, and presentation. Prefer internal interfaces over a plugin framework. Pin compatible Kotlin/Compose/HiveMQ/JDK versions during implementation; no unverified version numbers are mandated here. Build and test installers on their target OS with a bundled runtime. Installer formats, supported OS versions, signing, and release distribution remain deployment choices.
+
+Diagnostics use bounded rotating logs without payloads, private keys, passwords, or full property contents. Expose received/processed rates, ingress queue bytes/count, drops, history evictions, unavailable payloads, worker queue length, flush/display lag, and heap/process memory. Distinguish measured process usage from estimated internal allocations.
+
+## 17. Verification protocol and release gates
+
+The checks in section 9 define behavior; this section makes the performance evidence reproducible. The following test durations and payload distributions are proposed starting fixtures and may be replaced with measured internal traffic before final sign-off.
+
+| Run | Proposed fixture | Pass gate |
+| --- | --- | --- |
+| Normal soak | 250 exact topics, 500 messages/s for 30 min; 1 KiB UTF-8 payloads | No ingress drops; memory ≤ 4 GB throughout with no sustained growth after warm-up and configured history/cache budgets fill; display staleness ≤ 1 s |
+| Retained burst | Preload 20,000 exact retained topics; exercise the real HiveMQ receive path at ≥ 2,000 callback deliveries/s using broker-side pacing if needed; no client-side throttling before measurement | No ingress drops; accurate processed counters; usable tree and ≤ 1 s display staleness |
+| Large message | Separate 25 MB text/JSON records, including single-line minified JSON; inspect, copy, send unmodified while baseline traffic continues | Full byte-preserving handling, no UI-thread payload work, memory within ceiling |
+| Cardinality growth | Increase distinct topics beyond the baseline until configured resource safeguard activates | No crash/unbounded growth; explicit incomplete-inventory/overload behavior |
+| Failure matrix | Bad TLS identity/trust, refused subscription, denied publish, broker loss, rapid profile switching | Actionable state/error; no cross-environment data or publication |
+
+Record broker/client versions, OS, CPU/RAM, heap/native settings, payload sizes, QoS, topic distribution, subscriber options, arrival times, callback-to-display lag, drops, and peak process memory. Measure at the callback rather than trusting generator send rate. A retained-burst run below 2,000 callback deliveries/s does not pass the burst gate. Memory plateau allows GC/native fluctuations, but not sustained growth after warm-up and cache/history saturation; the 4 GB ceiling applies throughout. Automated interaction during load should cover tree expansion, scrolling, history selection, and publisher editing. A proposed interaction target is p95 response below 100 ms and no observed stalls above 250 ms on the benchmark machine; this is a tuning target pending hardware confirmation.
+
+Unit tests cover exact topic parsing, counters, history accounting/refcounts, property validation, and generation/revision isolation. Integration tests use a local controlled broker for mTLS, retained clearing, protocol modes, and property round trips. Platform smoke tests cover certificate selection, PFX passwords, clipboard/publish copy, configuration paths, and packaged launch on Linux and Windows. No performance claim is complete without the recorded workload and hardware.
+
+## 18. Final scope and remaining decisions
+
+The complete intended product includes MQTT 5 publishing; an initial MQTT 3.1.1-only build is a permitted delivery slice, not a claim that MQTT 5 properties work over MQTT 3.1.1. Diff and export are optional extensions. The system remains one desktop process, one active environment, and session-only message storage.
+
+Remaining user/environment inputs are supported OS versions, sample key encodings, typical payload distribution, and benchmark hardware. Remaining engineering choices include resource-budget tuning, precise topology pruning, and session/retry details. These must be documented and verified before release; they do not block using this specification as a design baseline.

@@ -1,0 +1,120 @@
+package app.mqttdiscover.ui.connection
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.mqttdiscover.core.MqttVersion
+import app.mqttdiscover.mqtt.ConnectionState
+import app.mqttdiscover.profiles.EnvironmentProfile
+import app.mqttdiscover.profiles.IdentityReference
+import app.mqttdiscover.ui.ToolButton
+import app.mqttdiscover.ui.theme.Tokens
+
+@Composable
+fun ConnectionBar(
+    profiles: List<EnvironmentProfile>,
+    active: EnvironmentProfile?,
+    state: ConnectionState,
+    onSelectProfile: (EnvironmentProfile) -> Unit,
+    onConnect: () -> Unit,
+    onDisconnect: () -> Unit,
+    onEditProfiles: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("MQTT Discover", color = Tokens.text, fontWeight = FontWeight.SemiBold, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
+        ProfilePicker(profiles, active, onSelectProfile)
+        if (active != null) {
+            Text("${active.host}:${active.port}", color = Tokens.muted, fontSize = Tokens.monoSize, fontFamily = Tokens.monoFont)
+            Chip(if (active.version == MqttVersion.V5) "MQTT 5" else "MQTT 3.1.1")
+            Chip(identityLabel(active.identity))
+        }
+        val (dot, label) = stateLabel(state)
+        Box(Modifier.size(8.dp).background(dot, CircleShape))
+        Text(
+            label,
+            color = if (state is ConnectionState.Error) Tokens.err else Tokens.text,
+            fontSize = Tokens.uiSize,
+            fontFamily = Tokens.uiFont,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        val idle = state is ConnectionState.Disconnected || state is ConnectionState.Error
+        ToolButton(
+            if (idle) "Connect" else "Disconnect",
+            { if (idle) onConnect() else onDisconnect() },
+            primary = idle,
+            enabled = active != null && state !is ConnectionState.Disconnecting,
+        )
+        ToolButton("Edit profiles…", onEditProfiles)
+    }
+}
+
+fun identityLabel(id: IdentityReference): String = when (id) {
+    is IdentityReference.Pkcs12 -> "mTLS · ${id.bundle.fileName}" + (id.alias?.let { " (alias $it)" } ?: "")
+    is IdentityReference.PemFiles -> "mTLS · ${id.certificateChain.fileName} + ${id.privateKey.fileName}"
+}
+
+fun stateLabel(state: ConnectionState): Pair<Color, String> = when (state) {
+    ConnectionState.Disconnected -> Tokens.faint to "Disconnected"
+    is ConnectionState.SecretRequired -> Tokens.warn to "Waiting for password"
+    is ConnectionState.Connecting -> Tokens.warn to "Connecting"
+    is ConnectionState.Connected -> Tokens.ok to "Connected"
+    is ConnectionState.Reconnecting -> Tokens.warn to "Reconnecting (attempt ${state.attempt}, next in ${(state.nextAttemptInMs + 999) / 1000} s)"
+    ConnectionState.Disconnecting -> Tokens.warn to "Disconnecting"
+    is ConnectionState.Error -> Tokens.err to state.error.message
+}
+
+@Composable
+private fun Chip(text: String) {
+    Text(
+        text, color = Tokens.muted, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont,
+        modifier = Modifier.border(1.dp, Tokens.line, RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+    )
+}
+
+@Composable
+private fun ProfilePicker(profiles: List<EnvironmentProfile>, active: EnvironmentProfile?, onSelect: (EnvironmentProfile) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Text(
+            (active?.name ?: "No profile") + " ▾",
+            color = Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont,
+            modifier = Modifier.border(1.dp, Tokens.line, RoundedCornerShape(4.dp))
+                .clickable(role = Role.DropdownList) { open = true }
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+        )
+        DropdownMenu(open, { open = false }) {
+            profiles.forEach { p ->
+                DropdownMenuItem(text = { Text(p.name, fontFamily = Tokens.uiFont) }, onClick = { open = false; onSelect(p) })
+            }
+        }
+    }
+}

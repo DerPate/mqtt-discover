@@ -1,0 +1,141 @@
+package app.mqttdiscover.ui.tree
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import app.mqttdiscover.core.Generation
+import app.mqttdiscover.runtime.PreviewText
+import app.mqttdiscover.runtime.RowSummary
+import app.mqttdiscover.runtime.StatusCounters
+import app.mqttdiscover.runtime.UiRevision
+import app.mqttdiscover.ui.theme.AppTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@OptIn(ExperimentalTestApi::class)
+class TreePaneUiTest {
+    private fun row(path: String, depth: Int, hasChildren: Boolean, expanded: Boolean = false, topics: Int = 0, preview: PreviewText = PreviewText.None, segment: String = path.substringAfterLast('/')) =
+        RowSummary(path, segment, depth, hasChildren, expanded, topics, 3, 0, preview)
+
+    private fun revision(rows: List<RowSummary>, complete: Boolean = true, topics: Int = 1_234, messages: Long = 56_789) =
+        UiRevision(Generation(1), 1, rows, topics, messages, complete, StatusCounters.ZERO.copy(untrackedDeliveries = 42), null, 0)
+
+    @Test
+    fun `summary uses singular for one`() = runComposeUiTest {
+        var counts by mutableStateOf(1 to 1L)
+        setContent { AppTheme { TreePane(revision(collapsed, topics = counts.first, messages = counts.second), null, 0, { _, _ -> }, {}, {}, {}) } }
+        onNodeWithText("1 topic · 1 message").assertExists()
+        counts = 0 to 0L
+        waitForIdle()
+        onNodeWithText("0 topics · 0 messages").assertExists()
+        counts = 2 to 2L
+        waitForIdle()
+        onNodeWithText("2 topics · 2 messages").assertExists()
+    }
+
+    private val collapsed = listOf(row("fleet", 1, true, topics = 2), row("plant", 1, false, preview = PreviewText.Text("{\"bar\":4.2}")))
+    private val expanded = listOf(
+        row("fleet", 1, true, expanded = true, topics = 2),
+        row("fleet/truck-001", 2, false, preview = PreviewText.Text("online")),
+        row("fleet/truck-002", 2, false, preview = PreviewText.Empty),
+    )
+
+    @Test
+    fun `twisty toggles expansion without selecting, row click selects without expanding`() = runComposeUiTest {
+        val toggles = mutableListOf<Pair<String, Boolean>>()
+        val selects = mutableListOf<String>()
+        setContent { AppTheme { TreePane(revision(collapsed), null, 0, { p, e -> toggles += p to e }, { selects += it }, {}, {}) } }
+        onNodeWithTag("twisty:fleet").performClick()
+        assertEquals(listOf("fleet" to true), toggles)
+        assertEquals(emptyList(), selects)
+        onNodeWithTag("row:plant").performClick()
+        assertEquals(listOf("plant"), selects)
+        assertEquals(1, toggles.size)
+    }
+
+    @Test
+    fun `arrow keys move, right expands, left collapses or goes to parent`() = runComposeUiTest {
+        var rows by mutableStateOf(collapsed)
+        var selected by mutableStateOf<String?>("fleet")
+        val toggles = mutableListOf<Pair<String, Boolean>>()
+        setContent {
+            AppTheme {
+                Box(Modifier.size(900.dp, 400.dp)) {
+                    TreePane(revision(rows), selected, 0, { p, e -> toggles += p to e }, { selected = it }, {}, {})
+                }
+            }
+        }
+        onNodeWithTag("row:fleet").performClick()
+        onNodeWithTag("tree").performKeyInput { pressKey(Key.DirectionRight) }
+        assertEquals(listOf("fleet" to true), toggles)
+        rows = expanded
+        waitForIdle()
+        onNodeWithTag("tree").performKeyInput { pressKey(Key.DirectionRight) }
+        assertEquals("fleet/truck-001", selected)
+        onNodeWithTag("tree").performKeyInput { pressKey(Key.DirectionDown) }
+        assertEquals("fleet/truck-002", selected)
+        onNodeWithTag("tree").performKeyInput { pressKey(Key.DirectionLeft) }
+        assertEquals("fleet", selected)
+        onNodeWithTag("tree").performKeyInput { pressKey(Key.DirectionLeft) }
+        assertEquals("fleet" to false, toggles.last())
+        onNodeWithTag("tree").performKeyInput { pressKey(Key.DirectionUp) }
+        assertEquals("fleet", selected)
+    }
+
+    @Test
+    fun `structural row shows no preview and zero topics shows en dash`() = runComposeUiTest {
+        setContent { AppTheme { TreePane(revision(expanded), null, 0, { _, _ -> }, {}, {}, {}) } }
+        onNodeWithText("online").assertExists()
+        onNodeWithText("0 bytes").assertExists()
+        onNodeWithTag("topics:fleet/truck-001", useUnmergedTree = true).assertTextEqualsCompat("–")
+        onNodeWithTag("topics:fleet", useUnmergedTree = true).assertTextEqualsCompat("2")
+        onNodeWithTag("preview:fleet", useUnmergedTree = true).assertTextEqualsCompat("")
+    }
+
+    @Test
+    fun `empty level is labelled and large or dropped payloads say so`() = runComposeUiTest {
+        val rows = listOf(
+            row("", 1, true, expanded = true, segment = ""),
+            row("/a", 2, false, preview = PreviewText.Large("25.0 MB", "{\"frames\":[")),
+            row("/b", 2, false, preview = PreviewText.NotRetained),
+        )
+        setContent { AppTheme { TreePane(revision(rows), null, 0, { _, _ -> }, {}, {}, {}) } }
+        onNodeWithText("(empty level)").assertExists()
+        onNodeWithText("25.0 MB", substring = true).assertExists()
+        onNodeWithText("not kept", substring = true).assertExists()
+    }
+
+    @Test
+    fun `header and footer copy`() = runComposeUiTest {
+        var cleared = false
+        var collapsedAll = false
+        setContent { AppTheme { TreePane(revision(collapsed, complete = false), null, 0, { _, _ -> }, {}, { collapsedAll = true }, { cleared = true }) } }
+        onAllNodesWithText("Topics").assertCountEquals(2) // pane title and column header, as in the mockup
+        listOf("Topic", "Messages", "Last", "Payload on this exact topic", "1,234 topics · 56,789 messages",
+            "Counts are received deliveries since the workspace started. Structural rows show no payload.",
+            "Topic limit reached: 42 deliveries to new topics are not shown.").forEach { onNodeWithText(it).assertExists() }
+        onNodeWithText("Collapse all").performClick()
+        onNodeWithText("Clear workspace").performClick()
+        assertEquals(true, collapsedAll)
+        assertEquals(true, cleared)
+    }
+}
+
+private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertTextEqualsCompat(expected: String) {
+    val texts = fetchSemanticsNode().config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }
+    assertEquals(expected, texts.joinToString("") { it.text })
+}

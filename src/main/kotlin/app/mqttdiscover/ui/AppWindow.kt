@@ -1,0 +1,79 @@
+package app.mqttdiscover.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import app.mqttdiscover.ui.theme.Tokens
+import java.awt.Cursor
+
+/** Workspace frame from spec §14: top bar, subscription strip, tree | right pane split, status strip. */
+@Composable
+fun AppWindowContent(
+    topBar: @Composable () -> Unit,
+    subscriptions: @Composable () -> Unit,
+    left: @Composable () -> Unit,
+    right: @Composable () -> Unit,
+    status: @Composable BoxScope.() -> Unit,
+    initialTreeFraction: Float = 0.56f,
+    onTreeFractionChange: (Float) -> Unit = {},
+) {
+    Column(Modifier.fillMaxSize().background(Tokens.bg)) {
+        Box(Modifier.fillMaxWidth().background(Tokens.panel)) { topBar() }
+        HorizontalDivider(color = Tokens.line)
+        Box(Modifier.fillMaxWidth()) { subscriptions() }
+        HorizontalDivider(color = Tokens.line)
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val total = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+            var fraction by remember { mutableFloatStateOf(initialTreeFraction) }
+            val density = LocalDensity.current
+            val interaction = remember { MutableInteractionSource() }
+            val hovered by interaction.collectIsHoveredAsState()
+            Row(Modifier.fillMaxSize()) {
+                Box(Modifier.width(with(density) { (total * fraction).toDp() }).fillMaxHeight()) { left() }
+                Box(
+                    Modifier.width(5.dp).fillMaxHeight()
+                        .background(if (hovered) Tokens.accent else Tokens.line)
+                        .hoverable(interaction)
+                        .pointerHoverIcon(PointerIcon(Cursor(Cursor.E_RESIZE_CURSOR)))
+                        .draggable(
+                            orientation = Orientation.Horizontal,
+                            state = rememberDraggableState { delta ->
+                                val minFraction = with(density) { 320.dp.toPx() } / total
+                                val maxFraction = 1f - with(density) { 380.dp.toPx() } / total
+                                fraction = (fraction + delta / total).coerceIn(minFraction.coerceAtMost(0.5f), maxFraction.coerceAtLeast(0.5f))
+                            },
+                            onDragStopped = { onTreeFractionChange(fraction) },
+                        ),
+                )
+                Box(Modifier.weight(1f).fillMaxHeight()) { right() }
+            }
+        }
+        HorizontalDivider(color = Tokens.line)
+        Box(Modifier.fillMaxWidth().height(26.dp).background(Tokens.panel)) { status() }
+    }
+}

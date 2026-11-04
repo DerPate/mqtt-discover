@@ -1,0 +1,190 @@
+package app.mqttdiscover.payload
+
+import app.mqttdiscover.core.ByteSource
+import app.mqttdiscover.core.MessageRecord
+import app.mqttdiscover.core.RuntimeLimits
+import app.mqttdiscover.core.grouped
+import app.mqttdiscover.runtime.Holder
+import app.mqttdiscover.runtime.PreviewText
+import app.mqttdiscover.runtime.StateOwner
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * Runs row indexing, formatting and search as cancellable jobs (spec §5, §15). One slot for the view and one for
+ * search; a new request cancels and joins the previous job, and a result is published only while its request is
+ * still the latest, so a stale result never overwrites a newer selection.
+ */
+class PayloadJobs(
+    private val owner: StateOwner,
+    private val limits: RuntimeLimits,
+    dispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(2),
+) {
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
+    private val lock = Any()
+    private val _view = MutableStateFlow<PayloadView>(PayloadView.None(0))
+    val view: StateFlow<PayloadView> = _view.asStateFlow()
+    private val _search = MutableStateFlow<SearchState>(SearchState.Idle)
+    val search: StateFlow<SearchState> = _search.asStateFlow()
+
+    // Guarded by lock.
+    private var viewToken = 0L
+    private var searchToken = 0L
+    private var query = ""
+    private var viewJob: Job? = null
+    private var searchJob: Job? = null
+
+    // Touched only by view jobs, which run one after another (each joins its predecessor first).
+    private var heldFormatted: ByteSource? = null
+
+    private val cancelled = AtomicLong()
+    internal val cancelledJobs: Long get() = cancelled.get()
+
+    fun show(record: MessageRecord?, mode: ViewMode, selectionRevision: Long) {
+        synchronized(lock) {
+            val token = ++viewToken
+            val prev = viewJob
+            cancelSearchLocked()
+            prev?.cancel()
+            viewJob = scope.launch {
+                // A cancellable join would let a cancelled successor finish early and break the one-at-a-time chain.
+                withContext(NonCancellable) { prev?.join() }
+                ensureActive()
+                releaseFormatted()
+                val result = compute(record, mode, selectionRevision, token) ?: return@launch
+                val publish = synchronized(lock) {
+                    if (token != viewToken) return@synchronized false
+                    _view.value = result
+                    true
+                }
+                if (publish && result is PayloadView.Ready) startSearchIfQueried(token)
+            }.also(::countCancellation)
+        }
+    }
+
+    fun find(query: String) {
+        synchronized(lock) {
+            this.query = query
+            cancelSearchLocked()
+            startSearchLocked(viewToken)
+        }
+    }
+
+    private fun startSearchIfQueried(token: Long) = synchronized(lock) { if (token == viewToken) startSearchLocked(token) }
+
+    private fun startSearchLocked(token: Long) {
+        val v = _view.value as? PayloadView.Ready ?: return
+        if (query.isEmpty()) return
+        val q = query
+        val sToken = ++searchToken
+        _search.value = SearchState.Running
+        searchJob = scope.launch {
+            val job = currentCoroutineContext().job
+            val result = PayloadSearch.find(v.src, v.index, q) { job.isActive } ?: return@launch
+            synchronized(lock) {
+                if (sToken == searchToken && token == viewToken) _search.value = SearchState.Done(v.selectionRevision, result)
+            }
+        }.also(::countCancellation)
+    }
+
+    private fun cancelSearchLocked() {
+        searchJob?.cancel()
+        searchJob = null
+        searchToken++
+        _search.value = SearchState.Idle
+    }
+
+    private fun countCancellation(job: Job) {
+        job.invokeOnCompletion { if (it is CancellationException) cancelled.incrementAndGet() }
+    }
+
+    private suspend fun compute(record: MessageRecord?, mode: ViewMode, rev: Long, token: Long): PayloadView? {
+        if (record == null) return PayloadView.None(rev)
+        val payload = record.payload ?: return if (record.payloadSize == 0) PayloadView.Empty(rev) else PayloadView.NotRetained(rev)
+        if (payload.size == 0) return PayloadView.Empty(rev)
+        synchronized(lock) { if (token == viewToken && _view.value.selectionRevision != rev) _view.value = PayloadView.Loading(rev) }
+        val job = currentCoroutineContext().job
+        val isActive = { job.isActive }
+
+        var src: ByteSource = payload
+        var json = looksLikeJson(payload)
+        var notice: Notice? = null
+        if (mode == ViewMode.FORMATTED) {
+            when (val f = JsonStreamFormatter.format(payload, limits.formatBudgetBytes, isActive)) {
+                is FormatResult.Formatted -> {
+                    hold(f.output)
+                    src = f.output
+                    json = true
+                }
+                is FormatResult.TooLarge -> notice = Notice(
+                    NoticeKind.WARN,
+                    "Formatted view isn’t available: ${PreviewText.sizeLabel(f.size.toLong())} is above the " +
+                        "${PreviewText.sizeLabel(f.budget.toLong())} formatting budget. The raw view below is complete.",
+                )
+                is FormatResult.Unsupported -> notice = Notice(
+                    NoticeKind.WARN,
+                    "Formatted view isn’t available: ${
+                        when (f.limit) {
+                            FormatLimit.NESTING -> "nesting deeper than 1,000 levels"
+                            FormatLimit.NUMBER -> "a number longer than 10,000 digits"
+                            FormatLimit.KEY -> "a key longer than 50,000 characters"
+                        }
+                    }. The raw view below is complete.",
+                )
+                is FormatResult.Invalid -> {
+                    json = false
+                    notice = Notice(NoticeKind.WARN, "Not valid JSON. Showing the payload as text.")
+                }
+                FormatResult.Cancelled -> return null
+            }
+        }
+        val index = RowIndex.build(src, limits.wrapColumns, isActive) ?: return null
+        val gutter = if (index.lineCount == 1 && index.rowCount > 1) GutterMode.BYTE_OFFSETS else GutterMode.LINE_NUMBERS
+        if (notice == null && gutter == GutterMode.BYTE_OFFSETS && src.size > limits.editLimitBytes) {
+            notice = Notice(
+                NoticeKind.INFO,
+                "${src.size.grouped()} bytes · one line, wrapped into ${index.rowCount.grouped()} rows of ${limits.wrapColumns} " +
+                    "characters · rows are decoded as you scroll · gutter shows byte offset",
+            )
+        }
+        return PayloadView.Ready(rev, record, src, index, mode, json, gutter, notice)
+    }
+
+    private suspend fun hold(formatted: ByteSource) = withContext(NonCancellable) {
+        owner.withState { ledger.retain(formatted, Holder.FORMATTED) }
+        heldFormatted = formatted
+    }
+
+    private suspend fun releaseFormatted() {
+        val f = heldFormatted ?: return
+        withContext(NonCancellable) { owner.withState { ledger.release(f, Holder.FORMATTED) } }
+        heldFormatted = null
+    }
+
+    /** Highlighting hint only: the first non-whitespace byte opens an object or array. */
+    private fun looksLikeJson(src: ByteSource): Boolean {
+        val n = minOf(src.size, 1_024)
+        for (i in 0 until n) {
+            when (src.byteAt(i).toInt().toChar()) {
+                ' ', '\t', '\r', '\n' -> continue
+                '{', '[' -> return true
+                else -> return false
+            }
+        }
+        return false
+    }
+}

@@ -1,6 +1,6 @@
 # Load scenarios
 
-The `loadtest` source set holds a load generator and a scenario runner for the spec §17 runs. Each run starts the app as a separate JVM with `-Dmqttexplorer.report` and `-Dmqttexplorer.autoconnect`, drives traffic, stops the app, and writes a run directory:
+The `loadtest` source set holds a load generator and a scenario runner for the spec §17 runs. Each run starts the app as a separate JVM with `-Dmqttdiscover.report` and `-Dmqttdiscover.autoconnect`, drives traffic, stops the app, and writes a run directory:
 
 ```
 build/loadtest/<scenario>-<yyyyMMdd-HHmmss>/
@@ -8,7 +8,7 @@ build/loadtest/<scenario>-<yyyyMMdd-HHmmss>/
   report.json   # the app's DiagnosticsReport: environment, latency per stage, frame stats, callback rate per second, counters, memory samples
   app.log       # the app's console output
   config/       # the profiles document the app used (no secrets)
-  state/        # the app's mqtt-explorer.log for this run
+  state/        # the app's mqtt-discover.log for this run
 ```
 
 The app window opens during a run. Leave it alone unless the scenario asks you to interact with it (release gates, §17 interaction checks).

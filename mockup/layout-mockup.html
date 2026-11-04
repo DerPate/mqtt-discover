@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MQTT Explorer — layout mockup</title>
+<title>MQTT Discover — layout mockup</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -231,7 +231,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 <body>
 <div class="app">
   <header class="topbar" data-region="Top connection bar">
-    <span class="brand">MQTT Explorer</span>
+    <span class="brand">MQTT Discover</span>
     <select id="profile" aria-label="Environment profile">
       <option value="prod-eu">prod-eu</option>
       <option value="staging">staging</option>
@@ -859,10 +859,10 @@ function toast(msg) { document.querySelector('.toast')?.remove(); const t = docu
 
 // ---------- profiles dialog ----------
 const CFG = {
-  'prod-eu': { name: 'prod-eu', host: 'mqtt.prod-eu.internal', port: '8883', clientId: 'mqtt-explorer-prod-01', proto: '5',
+  'prod-eu': { name: 'prod-eu', host: 'mqtt.prod-eu.internal', port: '8883', clientId: 'mqtt-discover-prod-01', proto: '5',
     trust: 'file', ca: '~/certs/internal-root-ca.pem', idType: 'pfx', pfx: '~/certs/prod-eu-client.pfx', alias: 'explorer', aliases: ['explorer', 'ops-legacy'],
     cert: '', key: '', user: '', subs: [{ f: 'plant/#', q: 1 }, { f: 'fleet/#', q: 0 }] },
-  'staging': { name: 'staging', host: 'mqtt.staging.internal', port: '8883', clientId: 'mqtt-explorer-stg-01', proto: '3',
+  'staging': { name: 'staging', host: 'mqtt.staging.internal', port: '8883', clientId: 'mqtt-discover-stg-01', proto: '3',
     trust: 'file', ca: '~/certs/internal-root-ca.pem', idType: 'pem', pfx: '', alias: '', aliases: [],
     cert: '~/certs/explorer.crt', key: '~/certs/explorer.key', user: '', subs: [{ f: 'plant/#', q: 1 }, { f: 'fleet/#', q: 0 }] },
 };
@@ -873,7 +873,7 @@ function fileCheck(path, kind) {
   if (/missing/.test(path)) return ['err', 'File not found. Check the path or choose the file again.'];
   return {
     ca: ['ok', '✓ X.509 CA certificate · internal-root-ca · valid until 2031-06-30'],
-    cert: ['ok', '✓ Certificate chain with 2 certificates · CN=mqtt-explorer · valid until 2027-03-14'],
+    cert: ['ok', '✓ Certificate chain with 2 certificates · CN=mqtt-discover · valid until 2027-03-14'],
     key: ['ok', '✓ Private key, PKCS#8, unencrypted · RSA 2048 · matches the certificate'],
     pfx: ['ok', '✓ PKCS#12 bundle · password is asked when connecting'],
   }[kind];
@@ -931,7 +931,7 @@ function renderProfiles() {
         </fieldset>
       </form>
     </div>
-    <div class="dlg-foot"><span class="note">Saved to ~/.config/mqtt-explorer/profiles.json. No messages, passwords, or keys are stored.</span><button type="button" id="pcancel">Cancel</button><button type="button" class="primary" id="psave">Save</button></div>`;
+    <div class="dlg-foot"><span class="note">Saved to ~/.config/mqtt-discover/profiles.json. No messages, passwords, or keys are stored.</span><button type="button" id="pcancel">Cancel</button><button type="button" class="primary" id="psave">Save</button></div>`;
 
   const dlg = $('#profdlg');
   dlg.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => { D.cur = b.dataset.sel; D.err = ''; renderProfiles(); });
@@ -947,7 +947,7 @@ function renderProfiles() {
   $('#psadd').onclick = () => { c.subs.push({ f: '', q: 0 }); renderProfiles(); };
   $('#pnew').onclick = () => {
     const k = 'profile-' + (Object.keys(D.cfg).length + 1);
-    D.cfg[k] = { name: 'New profile', host: '', port: '8883', clientId: 'mqtt-explorer-' + Math.floor(rnd(100, 999)), proto: '5', trust: 'file', ca: '', idType: 'pem', pfx: '', alias: '', aliases: [], cert: '', key: '', user: '', subs: [] };
+    D.cfg[k] = { name: 'New profile', host: '', port: '8883', clientId: 'mqtt-discover-' + Math.floor(rnd(100, 999)), proto: '5', trust: 'file', ca: '', idType: 'pem', pfx: '', alias: '', aliases: [], cert: '', key: '', user: '', subs: [] };
     D.cur = k; D.err = ''; renderProfiles();
   };
   $('#pdup').onclick = () => { const k = D.cur + '-copy'; D.cfg[k] = structuredClone(c); D.cfg[k].name = c.name + ' (copy)'; D.cur = k; D.err = ''; renderProfiles(); };

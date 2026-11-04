@@ -1,0 +1,145 @@
+package app.mqttdiscover.runtime
+
+import app.mqttdiscover.core.Generation
+import app.mqttdiscover.core.MessageRecord
+import app.mqttdiscover.core.RuntimeLimits
+import app.mqttdiscover.diag.LatencyRecorder
+import app.mqttdiscover.diag.LatencyStage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.newSingleThreadContext
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
+import kotlin.coroutines.CoroutineContext
+
+interface StateAccess {
+    val index: TopicIndex
+    val history: HistoryStore
+    val ledger: PayloadLedger
+    val governor: MemoryGovernor
+
+    fun selectionSnapshot(): SelectionSnapshot?
+    val expanded: Set<String>
+    val generation: Generation
+
+    /** Changes on every clear or environment reset, so readers know counters restarted. */
+    val workspaceEpoch: Int
+}
+
+/**
+ * The only mutator of runtime state (spec §6, §15). Everything that reads or changes the index runs on [context],
+ * which must be single-threaded; the MQTT callback only offers to [ingress].
+ */
+class StateOwner(
+    limits: RuntimeLimits,
+    private val ingress: IngressQueue,
+    private val context: CoroutineContext = newSingleThreadContext("state-owner"),
+    private val latency: LatencyRecorder? = null,
+) {
+    private val ledger = PayloadLedger(limits.payloadBudgetBytes)
+    private val index = TopicIndex(limits, ledger)
+    private val history = HistoryStore(limits, ledger)
+    private val governor = MemoryGovernor(ledger, history, index)
+    private val selection = Selection(history, ledger)
+    private val expanded = HashSet<String>()
+    private var generation = Generation(1)
+    private var workspaceEpoch = 0
+    private val access = object : StateAccess {
+        override val index get() = this@StateOwner.index
+        override val history get() = this@StateOwner.history
+        override val ledger get() = this@StateOwner.ledger
+        override val governor get() = this@StateOwner.governor
+        override fun selectionSnapshot() = selection.snapshot(index)
+        override val expanded: Set<String> get() = this@StateOwner.expanded
+        override val generation get() = this@StateOwner.generation
+        override val workspaceEpoch get() = this@StateOwner.workspaceEpoch
+    }
+    private lateinit var scope: CoroutineScope
+
+    @Volatile
+    var processedCount = 0L
+        private set
+
+    internal var batches = 0
+        private set
+
+    /** Test hook, called on every applied record. */
+    internal var onApply: (() -> Unit)? = null
+
+    fun start(scope: CoroutineScope) {
+        this.scope = scope
+        scope.launch(context) {
+            val buf = ArrayList<MessageRecord>(BATCH)
+            while (isActive) {
+                ingress.awaitNonEmpty()
+                do {
+                    val n = ingress.drainTo(buf, BATCH)
+                    batches++
+                    for (r in buf) apply(r)
+                    buf.clear()
+                    yield()
+                } while (n == BATCH)
+            }
+        }
+    }
+
+    fun ingressSnapshot() = ingress.counters.snapshot()
+
+    suspend fun <T> withState(block: StateAccess.() -> T): T = withContext(context) { access.block() }
+
+    fun setExpanded(path: String, expanded: Boolean) = post { if (expanded) this.expanded += path else this.expanded -= path }
+
+    fun collapseAll() = post { expanded.clear() }
+
+    fun select(path: String?) = post { selection.select(path) }
+
+    fun pin(receiveId: Long) = post { selection.pin(receiveId, index) }
+
+    fun followLatest() = post { selection.unpin() }
+
+    fun clearWorkspace() = post {
+        ingress.clear()
+        clearState()
+    }
+
+    /** New environment: old-generation records still queued are discarded as they are drained. */
+    fun resetFor(generation: Generation) = post {
+        this.generation = generation
+        clearState()
+    }
+
+    private fun clearState() {
+        selection.clear()
+        index.clear()
+        history.clear()
+        governor.resetCounters()
+        restartCounters()
+    }
+
+    private fun restartCounters() {
+        processedCount = 0
+        ingress.counters.resetTotals()
+        workspaceEpoch++
+    }
+
+    private fun apply(r: MessageRecord) {
+        if (r.generation != generation) return
+        val admitted = if (index.wouldTrack(r.topic)) governor.admit(r) else r
+        if (index.apply(admitted) != ApplyResult.UNTRACKED) {
+            history.add(admitted)
+            selection.onApplied(admitted)
+        }
+        processedCount++
+        onApply?.invoke()
+        latency?.record(LatencyStage.CALLBACK_TO_PROCESSED, System.nanoTime() - r.receivedNanos)
+    }
+
+    private fun post(block: () -> Unit) {
+        scope.launch(context) { block() }
+    }
+
+    private companion object {
+        const val BATCH = 2_000
+    }
+}
