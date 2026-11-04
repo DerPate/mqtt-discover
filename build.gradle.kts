@@ -47,10 +47,36 @@ val integrationTest by tasks.registering(Test::class) {
     shouldRunAfter(tasks.test)
 }
 
+val loadtest: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().output + sourceSets.test.get().output
+    runtimeClasspath += sourceSets.main.get().output + sourceSets.test.get().output
+}
+configurations[loadtest.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
+configurations[loadtest.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
+
+/** Shared by `run`, the distributables and the app process the load runner starts. */
+val appJvmArgs = listOf("-Xmx2g")
+
+mapOf("loadNormal" to "normal", "loadBurst" to "retainedBurst", "loadLarge" to "largeMessage", "loadCardinality" to "cardinalityGrowth")
+    .forEach { (taskName, scenario) ->
+        tasks.register<JavaExec>(taskName) {
+            description = "Runs the $scenario load scenario (docs/evidence/README.md)."
+            group = "verification"
+            classpath = loadtest.runtimeClasspath
+            mainClass = "app.mqttexplorer.load.ScenarioRunnerKt"
+            workingDir = projectDir
+            args(scenario)
+            providers.gradleProperty("duration").orNull?.let { args("--duration", it) }
+            providers.gradleProperty("broker").orNull?.let { args("--broker", it) }
+            providers.gradleProperty("tls").orNull?.let { args("--tls", it) }
+            args("--app-jvm-args", appJvmArgs.joinToString(" "))
+        }
+    }
+
 compose.desktop {
     application {
         mainClass = "app.mqttexplorer.MainKt"
-        jvmArgs += listOf("-Xmx2g")
+        jvmArgs += appJvmArgs
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Msi)
             packageName = "mqtt-explorer"

@@ -18,6 +18,10 @@ import java.io.IOException
 fun main() {
     val graph = AppGraph()
     val document = AppDocument(graph.profileStore.load())
+    graph.reportPath?.let { path ->
+        // A load run ends the app with SIGTERM / taskkill, which skips the window close path.
+        Runtime.getRuntime().addShutdownHook(Thread { graph.diagnostics.write(path) })
+    }
     application {
         val saved = document.doc.window
         val windowState = rememberWindowState(size = saved?.let { DpSize(it.width.dp, it.height.dp) } ?: DpSize(1600.dp, 900.dp))

@@ -144,6 +144,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     val active = doc.profiles.firstOrNull { it.id == doc.lastActiveProfileId } ?: doc.profiles.firstOrNull()
 
     LaunchedEffect(active?.id) { graph.subscriptions.load(active?.subscriptions.orEmpty()) }
+    LaunchedEffect(Unit) { if (graph.autoConnect) active?.let(graph.connections::connect) }
     LaunchedEffect(doc.profiles) { graph.profileNames = doc.profiles.associate { it.id to it.name } }
     val connected = state as? ConnectionState.Connected
     val publishTarget = active?.let {

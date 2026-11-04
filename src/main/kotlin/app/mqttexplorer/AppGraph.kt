@@ -35,6 +35,8 @@ class AppGraph(
     configFile: Path = ConfigLocation.profilesFile(),
     /** Diagnostics report target (`-Dmqttexplorer.report`); null disables the report and the frame loop. */
     val reportPath: Path? = System.getProperty("mqttexplorer.report")?.let(Path::of),
+    /** Load-test hook (`-Dmqttexplorer.autoconnect`): connect the last active profile on start. */
+    val autoConnect: Boolean = System.getProperty("mqttexplorer.autoconnect") != null,
 ) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val profileStore = ProfileStore(configFile)
