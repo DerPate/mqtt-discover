@@ -7,7 +7,41 @@ plugins {
 }
 
 group = "app.mqttexplorer"
-version = "0.1.0"
+
+/** Installers accept only numeric versions (MSI: MAJOR.MINOR.BUILD, MAJOR and MINOR ≤ 255, BUILD ≤ 65535); fail here, not on the Windows machine. */
+val appVersion: String = project.version.toString().also { v ->
+    val parts = Regex("""(\d+)\.(\d+)\.(\d+)""").matchEntire(v)?.groupValues?.drop(1)?.map(String::toInt)
+    require(parts != null && parts[0] <= 255 && parts[1] <= 255 && parts[2] <= 65535) {
+        "version=$v in gradle.properties must be MAJOR.MINOR.PATCH with MAJOR, MINOR ≤ 255 and PATCH ≤ 65535 (MSI rule)"
+    }
+}
+
+fun git(vararg args: String): Provider<String> = providers.exec {
+    commandLine("git", *args)
+    isIgnoreExitValue = true
+}.standardOutput.asText.map { it.trim() }
+
+/** Commit of the build, with `-dirty` for uncommitted changes to tracked files; `unknown` outside a git checkout. */
+val gitCommit: Provider<String> = git("rev-parse", "HEAD").zip(git("status", "--porcelain", "--untracked-files=no")) { head, status ->
+    when {
+        !Regex("[0-9a-f]{40}").matches(head) -> "unknown"
+        status.isNotEmpty() -> "$head-dirty"
+        else -> head
+    }
+}
+
+val generateBuildInfo = tasks.register<WriteProperties>("generateBuildInfo") {
+    description = "Writes app/mqttexplorer/build-info.properties: app version, commit, HiveMQ client version."
+    destinationFile = layout.buildDirectory.file("generated/build-info/app/mqttexplorer/build-info.properties")
+    property("version", appVersion)
+    property("commit", gitCommit)
+    property("hivemqClientVersion", libs.versions.hivemq.get())
+}
+sourceSets.main { resources.srcDir(generateBuildInfo.map { layout.buildDirectory.dir("generated/build-info").get() }) }
+
+tasks.jar {
+    manifest { attributes("Implementation-Title" to "mqtt-explorer", "Implementation-Version" to appVersion) }
+}
 
 kotlin { jvmToolchain(25) }
 
@@ -40,6 +74,8 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     systemProperty("java.util.logging.manager", "org.jboss.logmanager.LogManager")
+    systemProperty("expected.app.version", project.version.toString())
+    systemProperty("expected.hivemq.version", libs.versions.hivemq.get())
 }
 
 tasks.test {
@@ -96,7 +132,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Msi)
             packageName = "mqtt-explorer"
-            packageVersion = "0.1.0"
+            packageVersion = appVersion
             // From `./gradlew suggestRuntimeModules` (JDK 25: EC crypto lives in java.base, so no jdk.crypto.ec).
             modules("java.instrument", "java.management", "java.naming", "java.prefs", "java.sql", "jdk.unsupported")
         }

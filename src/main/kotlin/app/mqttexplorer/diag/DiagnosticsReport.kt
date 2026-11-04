@@ -143,7 +143,7 @@ class DiagnosticsReport(
         }
     }
 
-    private companion object {
+    internal companion object {
         /** Twelve hours at one sample per second. */
         const val MAX_SAMPLES = 43_200
         val MAPPER = jacksonObjectMapper().enable(SerializationFeature.INDENT_OUTPUT)
@@ -161,8 +161,8 @@ class DiagnosticsReport(
                 javaVendor = System.getProperty("java.vendor"),
                 jvmArgs = ManagementFactory.getRuntimeMXBean().inputArguments,
                 maxHeapBytes = Runtime.getRuntime().maxMemory(),
-                appVersion = DiagnosticsReport::class.java.`package`?.implementationVersion,
-                hivemqClientVersion = com.hivemq.client.mqtt.MqttClient::class.java.`package`?.implementationVersion,
+                appVersion = BuildInfo.version,
+                hivemqClientVersion = BuildInfo.hivemqClientVersion,
             )
         }
     }
