@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.performKeyInput
@@ -85,6 +87,17 @@ class TreePaneUiTest {
         onNodeWithTag("row:plant/line1").performMouseInput { click(Offset(38.dp.toPx(), height - 1.dp.toPx())) } // at the triangle, bottom edge
         assertEquals(listOf("plant/line1" to true, "plant/line1" to true), toggles)
         assertEquals(emptyList(), selects)
+    }
+
+    @Test
+    fun `the triangle is a solid shape large enough to see and hovering its target highlights it`() = runComposeUiTest {
+        setContent { AppTheme { Box(Modifier.size(1_200.dp, 400.dp)) { TreePane(revision(collapsed), null, 0, { _, _ -> }, {}, {}, {}) } } }
+        onNodeWithTag("twisty-glyph:fleet", useUnmergedTree = true).assertWidthIsAtLeast(8.dp).assertHeightIsAtLeast(8.dp)
+        onNodeWithTag("twisty-hover:fleet", useUnmergedTree = true).assertDoesNotExist()
+        onNodeWithTag("twisty:fleet").performMouseInput { moveTo(center) }
+        onNodeWithTag("twisty-hover:fleet", useUnmergedTree = true).assertExists()
+        onNodeWithTag("twisty:fleet").performMouseInput { exit() }
+        onNodeWithTag("twisty-hover:fleet", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

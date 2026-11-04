@@ -87,8 +87,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .row:hover { background: var(--hover); }
 .row.sel { background: var(--accent-soft); }
 .row .seg { overflow: hidden; text-overflow: ellipsis; }
-.twisty { display: inline-block; width: 16px; color: var(--faint); cursor: pointer; text-align: center; }
-.twisty:hover { color: var(--text); }
+.twisty { display: inline-block; width: 16px; color: var(--muted); cursor: pointer; text-align: center; font-size: 10px; border-radius: 3px; }
+.twisty:hover { color: var(--text); background: var(--hover); }
 .row .num { font-variant-numeric: tabular-nums; }
 .row .zero { color: var(--faint); }
 .row .last { display: flex; justify-content: flex-end; align-items: center; gap: 6px; color: var(--muted); }
@@ -511,7 +511,7 @@ function renderTree() {
   const now = Date.now();
   $('#rows').innerHTML = flat.map(([n, d], i) => {
     const age = now - n.last;
-    const tw = n.kids.size ? `<span class="twisty" data-tw="${esc(n.path)}">${S.expanded.has(n.path) ? '▾' : '▸'}</span>` : '<span class="twisty"></span>';
+    const tw = n.kids.size ? `<span class="twisty" data-tw="${esc(n.path)}">${S.expanded.has(n.path) ? '▼' : '▶'}</span>` : '<span class="twisty"></span>';
     return `<div class="row cols${S.sel === n.path ? ' sel' : ''}" role="treeitem" id="r${i}" aria-level="${d + 1}"${n.kids.size ? ` aria-expanded="${S.expanded.has(n.path)}"` : ''} aria-selected="${S.sel === n.path}" data-p="${esc(n.path)}" title="${esc(n.path)}">
       <span class="seg" style="padding-left:${d * 14}px">${tw}${esc(n.name)}</span>
       <span class="num r${n.topics ? '' : ' zero'}">${n.topics ? fmtInt(n.topics) : '–'}</span>

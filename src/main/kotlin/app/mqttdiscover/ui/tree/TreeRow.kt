@@ -1,6 +1,16 @@
 package app.mqttdiscover.ui.tree
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,14 +69,24 @@ internal fun TreeRow(row: RowSummary, selected: Boolean, nowNanos: Long, onToggl
     ) {
         Row(Modifier.weight(TreeColumns.TOPIC_WEIGHT).widthIn(min = TreeColumns.minTopic).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
             // The indent and the triangle form one target over the full row height; the glyph alone is too small to hit with a mouse.
+            val toggle = remember { MutableInteractionSource() }
+            val hovered by toggle.collectIsHoveredAsState()
             Box(
                 Modifier.width(14.dp * (row.depth - 1) + 16.dp).fillMaxHeight().let {
-                    if (row.hasChildren) it.clickable(role = Role.Button) { onToggle(row.path, !row.expanded) }.testTag("twisty:${row.path}") else it
+                    if (row.hasChildren) {
+                        it.hoverable(toggle)
+                            .pointerHoverIcon(PointerIcon.Hand)
+                            .clickable(toggle, indication = null, role = Role.Button) { onToggle(row.path, !row.expanded) }
+                            .testTag("twisty:${row.path}")
+                    } else {
+                        it
+                    }
                 },
             ) {
                 if (row.hasChildren) {
-                    Box(Modifier.align(Alignment.CenterEnd).width(16.dp), contentAlignment = Alignment.Center) {
-                        Text(if (row.expanded) "▾" else "▸", style = monoStyle.copy(color = Tokens.faint))
+                    Box(Modifier.align(Alignment.CenterEnd).size(16.dp, 18.dp), contentAlignment = Alignment.Center) {
+                        if (hovered) Box(Modifier.matchParentSize().background(Tokens.hover, RoundedCornerShape(3.dp)).testTag("twisty-hover:${row.path}"))
+                        Triangle(row.expanded, if (hovered) Tokens.text else Tokens.muted, Modifier.size(9.dp).testTag("twisty-glyph:${row.path}"))
                     }
                 }
             }
@@ -84,6 +104,22 @@ internal fun TreeRow(row: RowSummary, selected: Boolean, nowNanos: Long, onToggl
             Text(AgeFormat.format(age), style = monoStyle.copy(color = Tokens.muted), maxLines = 1)
         }
         Preview(row)
+    }
+}
+
+/** Solid ▶ (collapsed) or ▼ (expanded), drawn as a shape so it stays crisp at any scale. */
+@Composable
+private fun Triangle(expanded: Boolean, color: Color, modifier: Modifier) {
+    Canvas(modifier) {
+        val path = Path().apply {
+            if (expanded) {
+                moveTo(0f, size.height * 0.2f); lineTo(size.width, size.height * 0.2f); lineTo(size.width / 2, size.height * 0.9f)
+            } else {
+                moveTo(size.width * 0.2f, 0f); lineTo(size.width * 0.9f, size.height / 2); lineTo(size.width * 0.2f, size.height)
+            }
+            close()
+        }
+        drawPath(path, color)
     }
 }
 
