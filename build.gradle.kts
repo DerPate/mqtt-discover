@@ -1,4 +1,7 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import java.net.URI
+import java.security.MessageDigest
+import org.gradle.kotlin.dsl.support.serviceOf
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -117,10 +120,10 @@ mapOf("loadNormal" to "normal", "loadBurst" to "retainedBurst", "loadLarge" to "
             providers.gradleProperty("broker").orNull?.let { args("--broker", it) }
             providers.gradleProperty("tls").orNull?.let { args("--tls", it) }
             args("--app-jvm-args", appJvmArgs.joinToString(" "))
-            // -PappImage runs the packaged app image (bundled runtime, jlink module set) instead of the classpath JVM.
-            if (providers.gradleProperty("appImage").isPresent) {
+            // -PappDir runs the packaged app directory (bundled runtime, jlink module set) instead of the classpath JVM.
+            if (providers.gradleProperty("appDir").isPresent) {
                 dependsOn("createDistributable")
-                args("--app-image", layout.buildDirectory.dir("compose/binaries/main/app/mqtt-explorer").get().asFile.path)
+                args("--app-dir", layout.buildDirectory.dir("compose/binaries/main/app/mqtt-explorer").get().asFile.path)
             }
         }
     }
@@ -198,21 +201,91 @@ tasks.register<JavaExec>("viewerProbe") {
     args(providers.gradleProperty("variant").getOrElse("styled"), providers.gradleProperty("frames").getOrElse("6000"))
 }
 
-/** The release artifact per OS (D12): the app image as one archive, named with version, OS and architecture. */
+/** The release artifact per OS (D12): the app directory as one archive, named with version, OS and architecture. */
 val osTag: String = System.getProperty("os.name").lowercase().let { if (it.startsWith("windows")) "windows" else if (it.startsWith("mac")) "macos" else "linux" }
 val archTag: String = System.getProperty("os.arch").let { if (it == "amd64" || it == "x86_64") "x64" else it }
 
-val appImageArchive = if (osTag == "windows") {
-    tasks.register<Zip>("appImageArchive")
+val appDirArchive = if (osTag == "windows") {
+    tasks.register<Zip>("appDirArchive")
 } else {
-    tasks.register<Tar>("appImageArchive") { compression = Compression.GZIP; archiveExtension = "tar.gz" }
+    tasks.register<Tar>("appDirArchive") { compression = Compression.GZIP; archiveExtension = "tar.gz" }
 }
-appImageArchive.configure {
-    description = "Packs the createDistributable app image into build/release/mqtt-explorer-<version>-<os>-<arch>."
+appDirArchive.configure {
+    description = "Packs the createDistributable app directory into build/release/mqtt-explorer-<version>-<os>-<arch>."
     group = "distribution"
     from(tasks.named("createDistributable"))
     // The archive does not carry the image's executable bits over by itself (launcher, jspawnhelper, runtime bin/).
     eachFile { if (file.canExecute()) permissions { unix("rwxr-xr-x") } }
     archiveFileName = "mqtt-explorer-$appVersion-$osTag-$archTag.${if (osTag == "windows") "zip" else "tar.gz"}"
     destinationDirectory = layout.buildDirectory.dir("release")
+}
+
+// AppImage (D16 route D): the Compose app directory inside an AppDir, packed as squashfs behind the AppImage type-2
+// runtime. Only the pinned runtime is downloaded; it is embedded, not run on the build machine. Needs mksquashfs.
+val appImageRuntimeUrl = "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64"
+val appImageRuntimeSha256 = "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
+
+val appImageRuntime = tasks.register("appImageRuntime") {
+    description = "Downloads the pinned AppImage type-2 runtime and checks its SHA-256."
+    val out = layout.buildDirectory.file("appimage/runtime-x86_64")
+    inputs.property("sha256", appImageRuntimeSha256)
+    outputs.file(out)
+    doLast {
+        val bytes = URI(appImageRuntimeUrl).toURL().openStream().use { it.readBytes() }
+        val actual = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        check(actual == appImageRuntimeSha256) { "AppImage runtime checksum mismatch: $actual" }
+        out.get().asFile.writeBytes(bytes)
+    }
+}
+
+val appRunScript = tasks.register("appRunScript") {
+    val out = layout.buildDirectory.file("appimage/AppRun")
+    outputs.file(out)
+    doLast {
+        out.get().asFile.writeText(
+            """
+            |#!/bin/sh
+            |here=${'$'}(dirname "${'$'}(readlink -f "${'$'}0")")
+            |exec "${'$'}here/mqtt-explorer/bin/mqtt-explorer" "${'$'}@"
+            |""".trimMargin(),
+        )
+    }
+}
+
+val appDir = tasks.register<Sync>("appDir") {
+    description = "Assembles the AppDir for the AppImage in build/appimage/AppDir."
+    into(layout.buildDirectory.dir("appimage/AppDir"))
+    // createDistributable's output already contains the mqtt-explorer/ directory.
+    from(tasks.named("createDistributable")) {
+        eachFile { if (file.canExecute()) permissions { unix("rwxr-xr-x") } }
+    }
+    from(appRunScript) { filePermissions { unix("rwxr-xr-x") } }
+    from("packaging/linux/mqtt-explorer.desktop")
+    from("packaging/linux/icons/mqtt-explorer.png")
+    from("packaging/linux/icons/mqtt-explorer.png") { rename { ".DirIcon" } }
+}
+
+tasks.register("appImage") {
+    description = "Builds build/release/mqtt-explorer-<version>-x86_64.AppImage (Linux x86_64, needs mksquashfs)."
+    group = "distribution"
+    dependsOn(appDir, appImageRuntime)
+    val squashfs = layout.buildDirectory.file("appimage/AppDir.squashfs")
+    val out = layout.buildDirectory.file("release/mqtt-explorer-$appVersion-x86_64.AppImage")
+    val runtimeFile = appImageRuntime.map { layout.buildDirectory.file("appimage/runtime-x86_64").get().asFile }
+    val appDirPath = layout.buildDirectory.dir("appimage/AppDir")
+    inputs.files(appDir, appImageRuntime)
+    outputs.file(out)
+    val execOps = project.serviceOf<org.gradle.process.ExecOperations>()
+    doLast {
+        val sq = squashfs.get().asFile
+        execOps.exec { commandLine("mksquashfs", appDirPath.get().asFile.path, sq.path, "-comp", "zstd", "-root-owned", "-noappend", "-quiet") }
+        val target = out.get().asFile
+        target.parentFile.mkdirs()
+        target.outputStream().use { o ->
+            runtimeFile.get().inputStream().use { it.copyTo(o) }
+            sq.inputStream().use { it.copyTo(o) }
+        }
+        target.setExecutable(true, false)
+        sq.delete()
+    }
 }

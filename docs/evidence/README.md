@@ -25,7 +25,7 @@ The app window opens during a run. Leave it alone unless the scenario asks you t
 Options (Gradle properties):
 
 - `-Pduration=PT2M`: override the duration (ISO-8601).
-- `-PappImage`: build the app image (`createDistributable`) and start the app through its launcher and bundled runtime instead of the runner's classpath JVM; `run.json` then records the `.cfg` JVM options and `appImage`.
+- `-PappDir`: build the app directory (`createDistributable`) and start the app through its launcher and bundled runtime instead of the runner's classpath JVM; `run.json` then records the `.cfg` JVM options and `appImage`.
 - `-Pbroker=host:port -Ptls=/path/to/profiles.json`: use an external broker. The runner takes the last active profile from that document; its identity must be a PEM key without a password and no username. Without these options the runner starts `hivemq/hivemq-ce` with mTLS through Testcontainers (Docker required) and the generator publishes on the plain listener.
 
 The runner waits for a retained probe on `load/probe` to know the app has subscribed, so the first callback delivery is the probe. At the end of every run, failed ones included, it clears the probe and the `loadBurst` retained set (empty retained publishes), so a shared broker is left as it was. The app's config and log directories (`XDG_CONFIG_HOME`/`APPDATA`, `XDG_STATE_HOME`/`LOCALAPPDATA`) point into the run directory (`config/`, `state/`), so a run never touches your own profiles or log.

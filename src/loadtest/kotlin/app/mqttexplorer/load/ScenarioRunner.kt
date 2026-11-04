@@ -38,7 +38,7 @@ private class Args(argv: Array<String>) {
     val broker: String?
     val tls: Path?
     val appJvmArgs: List<String>
-    val appImage: Path?
+    val appDir: Path?
 
     init {
         val opts = argv.drop(1).chunked(2).associate { it[0].removePrefix("--") to it.getOrElse(1) { "" } }
@@ -47,7 +47,7 @@ private class Args(argv: Array<String>) {
         broker = opts["broker"]
         tls = opts["tls"]?.let(Path::of)
         appJvmArgs = opts["app-jvm-args"].orEmpty().split(' ').filter { it.isNotBlank() }
-        appImage = opts["app-image"]?.let(Path::of)
+        appDir = opts["app-dir"]?.let(Path::of)
         require((broker == null) == (tls == null)) { "--broker and --tls go together" }
     }
 }
@@ -80,15 +80,15 @@ private fun externalTarget(broker: String, profiles: Path): Target {
 
 private val windows = System.getProperty("os.name").startsWith("Windows")
 
-/** JVM options the app image's launcher passes, from `lib/app/mqtt-explorer.cfg`. */
-private fun imageJvmArgs(image: Path): List<String> =
-    Files.readAllLines(image.resolve("lib/app/mqtt-explorer.cfg")).filter { it.startsWith("java-options=") }.map { it.removePrefix("java-options=") }
+/** JVM options the app directory's launcher passes, from `lib/app/mqtt-explorer.cfg`. */
+private fun launcherJvmArgs(appDir: Path): List<String> =
+    Files.readAllLines(appDir.resolve("lib/app/mqtt-explorer.cfg")).filter { it.startsWith("java-options=") }.map { it.removePrefix("java-options=") }
 
-/** Starts the app from the runner's classpath with [jvmArgs] or, with [image], through the packaged launcher and its bundled runtime. */
-private fun launchApp(runDir: Path, jvmArgs: List<String>, image: Path?): Process {
+/** Starts the app from the runner's classpath with [jvmArgs] or, with [appDir], through the packaged launcher and its bundled runtime. */
+private fun launchApp(runDir: Path, jvmArgs: List<String>, appDir: Path?): Process {
     val runProps = listOf("-Dmqttexplorer.report=${runDir.resolve("report.json")}", "-Dmqttexplorer.autoconnect=true")
-    val command = if (image != null) {
-        listOf(image.resolve(if (windows) "mqtt-explorer.exe" else "bin/mqtt-explorer").toString())
+    val command = if (appDir != null) {
+        listOf(appDir.resolve(if (windows) "mqtt-explorer.exe" else "bin/mqtt-explorer").toString())
     } else {
         listOf(ProcessHandle.current().info().command().orElse("java")) + jvmArgs + runProps +
             listOf("-cp", System.getProperty("java.class.path"), "app.mqttexplorer.MainKt")
@@ -97,7 +97,7 @@ private fun launchApp(runDir: Path, jvmArgs: List<String>, image: Path?): Proces
     val state = runDir.resolve("state")
     return ProcessBuilder(command).apply {
         // The launcher takes no JVM options on its command line; the JVM itself reads this variable.
-        if (image != null) environment()["JAVA_TOOL_OPTIONS"] = runProps.joinToString(" ")
+        if (appDir != null) environment()["JAVA_TOOL_OPTIONS"] = runProps.joinToString(" ")
         environment()["XDG_CONFIG_HOME"] = config.toString()
         environment()["APPDATA"] = config.toString()
         environment()["XDG_STATE_HOME"] = state.toString()
@@ -173,7 +173,7 @@ fun main(argv: Array<String>) = runBlocking {
                 gen.awaitAcknowledged()
                 println("preloaded ${gen.sent.get()} retained messages (${gen.failed.get()} failed)")
 
-                app = launchApp(runDir, args.appJvmArgs, args.appImage)
+                app = launchApp(runDir, args.appJvmArgs, args.appDir)
                 val expectedRetained = 1L + s.retainedPreload
                 val ready = awaitReport(runDir, Duration.ofSeconds(90)) { it.counters.received >= if (s.retainedPreload > 0) expectedRetained else 1 }
                 println("app subscribed; callback deliveries so far: ${ready?.counters?.received}")
@@ -215,8 +215,8 @@ fun main(argv: Array<String>) = runBlocking {
                     clientVersion = com.hivemq.client.mqtt.MqttClient::class.java.`package`?.implementationVersion,
                     subscription = FILTER,
                     subscriptionQos = 1,
-                    appJvmArgs = args.appImage?.let(::imageJvmArgs) ?: args.appJvmArgs,
-                    appImage = args.appImage?.toString(),
+                    appJvmArgs = args.appDir?.let(::launcherJvmArgs) ?: args.appJvmArgs,
+                    appDir = args.appDir?.toString(),
                     appExitCode = exitCode,
                     generator = GeneratorRecord(
                         connections = gen.connections, publishQos = 0, retainedPreloadQos = 1, topics = s.topics,

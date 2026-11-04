@@ -3,5 +3,6 @@ Type=Application
 Name=MQTT Explorer
 Comment=Browse, inspect and publish MQTT messages
 Exec=mqtt-explorer
+Icon=mqtt-explorer
 Terminal=false
 Categories=Development;Network;
