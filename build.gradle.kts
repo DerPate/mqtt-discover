@@ -79,6 +79,11 @@ mapOf("loadNormal" to "normal", "loadBurst" to "retainedBurst", "loadLarge" to "
             providers.gradleProperty("broker").orNull?.let { args("--broker", it) }
             providers.gradleProperty("tls").orNull?.let { args("--tls", it) }
             args("--app-jvm-args", appJvmArgs.joinToString(" "))
+            // -PappImage runs the packaged app image (bundled runtime, jlink module set) instead of the classpath JVM.
+            if (providers.gradleProperty("appImage").isPresent) {
+                dependsOn("createDistributable")
+                args("--app-image", layout.buildDirectory.dir("compose/binaries/main/app/mqtt-explorer").get().asFile.path)
+            }
         }
     }
 

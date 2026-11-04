@@ -45,6 +45,8 @@ data class RunRecord(
     val subscription: String,
     val subscriptionQos: Int,
     val appJvmArgs: List<String>,
+    /** App image directory when the run used the packaged launcher; null for a classpath run. */
+    val appImage: String? = null,
     val appExitCode: Int?,
     val generator: GeneratorRecord,
     val summary: RunSummary?,

@@ -38,6 +38,7 @@ private class Args(argv: Array<String>) {
     val broker: String?
     val tls: Path?
     val appJvmArgs: List<String>
+    val appImage: Path?
 
     init {
         val opts = argv.drop(1).chunked(2).associate { it[0].removePrefix("--") to it.getOrElse(1) { "" } }
@@ -46,6 +47,7 @@ private class Args(argv: Array<String>) {
         broker = opts["broker"]
         tls = opts["tls"]?.let(Path::of)
         appJvmArgs = opts["app-jvm-args"].orEmpty().split(' ').filter { it.isNotBlank() }
+        appImage = opts["app-image"]?.let(Path::of)
         require((broker == null) == (tls == null)) { "--broker and --tls go together" }
     }
 }
@@ -76,19 +78,30 @@ private fun externalTarget(broker: String, profiles: Path): Target {
     return Target(profile, Endpoint(host, port, tls), "external $broker", {})
 }
 
-private fun launchApp(runDir: Path, jvmArgs: List<String>): Process {
-    val java = ProcessHandle.current().info().command().orElse("java")
+private val windows = System.getProperty("os.name").startsWith("Windows")
+
+/** JVM options the app image's launcher passes, from `lib/app/mqtt-explorer.cfg`. */
+private fun imageJvmArgs(image: Path): List<String> =
+    Files.readAllLines(image.resolve("lib/app/mqtt-explorer.cfg")).filter { it.startsWith("java-options=") }.map { it.removePrefix("java-options=") }
+
+/** Starts the app from the runner's classpath with [jvmArgs] or, with [image], through the packaged launcher and its bundled runtime. */
+private fun launchApp(runDir: Path, jvmArgs: List<String>, image: Path?): Process {
+    val runProps = listOf("-Dmqttexplorer.report=${runDir.resolve("report.json")}", "-Dmqttexplorer.autoconnect=true")
+    val command = if (image != null) {
+        listOf(image.resolve(if (windows) "mqtt-explorer.exe" else "bin/mqtt-explorer").toString())
+    } else {
+        listOf(ProcessHandle.current().info().command().orElse("java")) + jvmArgs + runProps +
+            listOf("-cp", System.getProperty("java.class.path"), "app.mqttexplorer.MainKt")
+    }
     val config = runDir.resolve("config")
-    return ProcessBuilder(
-        listOf(java) + jvmArgs + listOf(
-            "-Dmqttexplorer.report=${runDir.resolve("report.json")}",
-            "-Dmqttexplorer.autoconnect=true",
-            "-cp", System.getProperty("java.class.path"),
-            "app.mqttexplorer.MainKt",
-        ),
-    ).apply {
+    val state = runDir.resolve("state")
+    return ProcessBuilder(command).apply {
+        // The launcher takes no JVM options on its command line; the JVM itself reads this variable.
+        if (image != null) environment()["JAVA_TOOL_OPTIONS"] = runProps.joinToString(" ")
         environment()["XDG_CONFIG_HOME"] = config.toString()
         environment()["APPDATA"] = config.toString()
+        environment()["XDG_STATE_HOME"] = state.toString()
+        environment()["LOCALAPPDATA"] = state.toString()
         redirectErrorStream(true)
         redirectOutput(runDir.resolve("app.log").toFile())
     }.start()
@@ -105,6 +118,16 @@ private suspend fun awaitReport(runDir: Path, timeout: Duration, p: (ReportDocum
     }
     return readReport(runDir)
 }
+
+/** Leaves a shared broker (`-Pbroker`) as the run found it: later runs would otherwise get the probe and the burst set on subscribe. */
+private suspend fun LoadGenerator.clearRetained(retainedPreload: Int) {
+    publish(0, PROBE_TOPIC, ByteArray(0), MqttQos.AT_LEAST_ONCE, retain = true)
+    for (i in 0 until retainedPreload) publish(i.toLong(), burstTopic(i), ByteArray(0), MqttQos.AT_LEAST_ONCE, retain = true)
+    awaitAcknowledged()
+    println("cleared ${1 + retainedPreload} retained messages")
+}
+
+private fun burstTopic(i: Int) = "load/burst/b-${i / 100}/t-$i"
 
 private fun text(size: Int): ByteArray {
     val line = "2026-11-04T10:15:30.123Z INFO line-controller pressure=4.2 bar temperature=71.3 C state=RUNNING\n".encodeToByteArray()
@@ -141,69 +164,74 @@ fun main(argv: Array<String>) = runBlocking {
         val profile = target.profile.copy(subscriptions = listOf(SubscriptionSpec(FILTER, Qos.AT_LEAST_ONCE)))
         ProfileStore(runDir.resolve("config/mqtt-explorer/profiles.json")).save(ProfilesDocument(profiles = listOf(profile), lastActiveProfileId = profile.id))
         LoadGenerator(target.generatorEndpoint).use { gen ->
-            // A retained probe tells the runner the app has subscribed: its first callback delivery.
-            gen.publish(0, PROBE_TOPIC, "probe".encodeToByteArray(), MqttQos.AT_LEAST_ONCE, retain = true)
-            for (i in 0 until s.retainedPreload) {
-                gen.publish(i.toLong(), "load/burst/b-${i / 100}/t-$i", payload, MqttQos.AT_LEAST_ONCE, retain = true)
-            }
-            gen.awaitAcknowledged()
-            println("preloaded ${gen.sent.get()} retained messages (${gen.failed.get()} failed)")
-
-            app = launchApp(runDir, args.appJvmArgs)
-            val expectedRetained = 1L + s.retainedPreload
-            val ready = awaitReport(runDir, Duration.ofSeconds(90)) { it.counters.received >= if (s.retainedPreload > 0) expectedRetained else 1 }
-            println("app subscribed; callback deliveries so far: ${ready?.counters?.received}")
-            val sentBefore = gen.sent.get()
-            val genStart = System.nanoTime()
-
-            when {
-                s.newTopicsPerSecond > 0 -> gen.paced(s.ratePerSecond, s.duration) { n -> "load/card/g-${n / 1_000}/t-$n" to payload }
-                s.ratePerSecond > 0 -> {
-                    val large = if (s.largePayloadBytes > 0) launch {
-                        delay(s.duration.toMillis() / 2)
-                        listOf(
-                            "load/large/text" to text(s.largePayloadBytes),
-                            "load/large/json" to json(s.largePayloadBytes, pretty = true),
-                            "load/large/json-min" to json(s.largePayloadBytes, pretty = false),
-                        ).forEachIndexed { i, (topic, bytes) ->
-                            gen.publish(i.toLong(), topic, bytes, MqttQos.AT_LEAST_ONCE)
-                            delay(5_000)
-                        }
-                    } else null
-                    gen.paced(s.ratePerSecond, s.duration) { n -> "load/normal/area-${n % s.topics / 25}/dev-${n % s.topics}" to payload }
-                    large?.join()
+            try {
+                // A retained probe tells the runner the app has subscribed: its first callback delivery.
+                gen.publish(0, PROBE_TOPIC, "probe".encodeToByteArray(), MqttQos.AT_LEAST_ONCE, retain = true)
+                for (i in 0 until s.retainedPreload) {
+                    gen.publish(i.toLong(), burstTopic(i), payload, MqttQos.AT_LEAST_ONCE, retain = true)
                 }
-                else -> delay(s.duration.toMillis())
-            }
-            gen.awaitAcknowledged()
-            val genSeconds = (System.nanoTime() - genStart) / 1e9
-            val expected = (ready?.counters?.received ?: 0) + (gen.sent.get() - sentBefore)
-            awaitReport(runDir, Duration.ofSeconds(60)) { it.counters.received >= expected && it.counters.processed >= it.counters.received - it.counters.ingressLoss }
+                gen.awaitAcknowledged()
+                println("preloaded ${gen.sent.get()} retained messages (${gen.failed.get()} failed)")
 
-            app.destroy()
-            exitCode = if (app.waitFor(30, TimeUnit.SECONDS)) app.exitValue() else app.destroyForcibly().let { null }
-            val report = readReport(runDir)
-            val record = RunRecord(
-                scenario = s.name,
-                startedAt = startedAt.toString(),
-                endedAt = Instant.now().toString(),
-                broker = target.description,
-                clientVersion = com.hivemq.client.mqtt.MqttClient::class.java.`package`?.implementationVersion,
-                subscription = FILTER,
-                subscriptionQos = 1,
-                appJvmArgs = args.appJvmArgs,
-                appExitCode = exitCode,
-                generator = GeneratorRecord(
-                    connections = gen.connections, publishQos = 0, retainedPreloadQos = 1, topics = s.topics,
-                    targetRatePerSecond = s.ratePerSecond, payloadBytes = s.payloadBytes, retainedPreload = s.retainedPreload,
-                    largePayloadBytes = s.largePayloadBytes, sent = gen.sent.get(), sendFailures = gen.failed.get(),
-                    actualSendRatePerSecond = if (genSeconds > 0) (gen.sent.get() - sentBefore) / genSeconds else 0.0,
-                ),
-                summary = report?.let(RunRecord::summarize),
-            )
-            mapper.writeValue(runDir.resolve("run.json").toFile(), record)
-            println(mapper.writeValueAsString(record.summary))
-            println("run directory: $runDir")
+                app = launchApp(runDir, args.appJvmArgs, args.appImage)
+                val expectedRetained = 1L + s.retainedPreload
+                val ready = awaitReport(runDir, Duration.ofSeconds(90)) { it.counters.received >= if (s.retainedPreload > 0) expectedRetained else 1 }
+                println("app subscribed; callback deliveries so far: ${ready?.counters?.received}")
+                val sentBefore = gen.sent.get()
+                val genStart = System.nanoTime()
+
+                when {
+                    s.newTopicsPerSecond > 0 -> gen.paced(s.ratePerSecond, s.duration) { n -> "load/card/g-${n / 1_000}/t-$n" to payload }
+                    s.ratePerSecond > 0 -> {
+                        val large = if (s.largePayloadBytes > 0) launch {
+                            delay(s.duration.toMillis() / 2)
+                            listOf(
+                                "load/large/text" to text(s.largePayloadBytes),
+                                "load/large/json" to json(s.largePayloadBytes, pretty = true),
+                                "load/large/json-min" to json(s.largePayloadBytes, pretty = false),
+                            ).forEachIndexed { i, (topic, bytes) ->
+                                gen.publish(i.toLong(), topic, bytes, MqttQos.AT_LEAST_ONCE)
+                                delay(5_000)
+                            }
+                        } else null
+                        gen.paced(s.ratePerSecond, s.duration) { n -> "load/normal/area-${n % s.topics / 25}/dev-${n % s.topics}" to payload }
+                        large?.join()
+                    }
+                    else -> delay(s.duration.toMillis())
+                }
+                gen.awaitAcknowledged()
+                val genSeconds = (System.nanoTime() - genStart) / 1e9
+                val expected = (ready?.counters?.received ?: 0) + (gen.sent.get() - sentBefore)
+                awaitReport(runDir, Duration.ofSeconds(60)) { it.counters.received >= expected && it.counters.processed >= it.counters.received - it.counters.ingressLoss }
+
+                app.destroy()
+                exitCode = if (app.waitFor(30, TimeUnit.SECONDS)) app.exitValue() else app.destroyForcibly().let { null }
+                val report = readReport(runDir)
+                val record = RunRecord(
+                    scenario = s.name,
+                    startedAt = startedAt.toString(),
+                    endedAt = Instant.now().toString(),
+                    broker = target.description,
+                    clientVersion = com.hivemq.client.mqtt.MqttClient::class.java.`package`?.implementationVersion,
+                    subscription = FILTER,
+                    subscriptionQos = 1,
+                    appJvmArgs = args.appImage?.let(::imageJvmArgs) ?: args.appJvmArgs,
+                    appImage = args.appImage?.toString(),
+                    appExitCode = exitCode,
+                    generator = GeneratorRecord(
+                        connections = gen.connections, publishQos = 0, retainedPreloadQos = 1, topics = s.topics,
+                        targetRatePerSecond = s.ratePerSecond, payloadBytes = s.payloadBytes, retainedPreload = s.retainedPreload,
+                        largePayloadBytes = s.largePayloadBytes, sent = gen.sent.get(), sendFailures = gen.failed.get(),
+                        actualSendRatePerSecond = if (genSeconds > 0) (gen.sent.get() - sentBefore) / genSeconds else 0.0,
+                    ),
+                    summary = report?.let(RunRecord::summarize),
+                )
+                mapper.writeValue(runDir.resolve("run.json").toFile(), record)
+                println(mapper.writeValueAsString(record.summary))
+                println("run directory: $runDir")
+            } finally {
+                gen.clearRetained(s.retainedPreload)
+            }
         }
     } finally {
         app?.takeIf { it.isAlive }?.destroyForcibly()
