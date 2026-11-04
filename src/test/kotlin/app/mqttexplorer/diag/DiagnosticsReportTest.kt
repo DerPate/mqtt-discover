@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
@@ -101,5 +102,20 @@ class DiagnosticsReportTest {
         assertEquals(300L, m.peakResidentBytes)
         assertEquals(200L, m.currentResidentBytes)
         assertEquals(listOf(100L, 300L, 200L), m.samples.map { it.residentBytes })
+    }
+
+    @Test
+    fun `a failed write does not stop sampling or later writes`() = kotlinx.coroutines.test.runTest {
+        val path = dir.resolve("report.json")
+        Files.createDirectories(path.resolve("blocker"))
+        val report = DiagnosticsReport(LatencyRecorder(), FrameStallRecorder(), CallbackRateRecorder(), { StatusCounters.ZERO }, memory = { 1L })
+        report.start(this, path, kotlinx.coroutines.test.StandardTestDispatcher(testScheduler))
+        testScheduler.advanceTimeBy(10_500)
+        assertTrue(Files.isDirectory(path), "first write must have failed")
+        path.toFile().deleteRecursively()
+        testScheduler.advanceTimeBy(10_000)
+        assertTrue(Files.isRegularFile(path), "a later write must succeed")
+        assertEquals(20, report.snapshot().memory.samples.size)
+        coroutineContext.cancelChildren()
     }
 }

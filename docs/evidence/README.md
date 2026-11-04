@@ -55,3 +55,5 @@ The runner sets `APPDATA` for the app process, so the run's profiles document is
 - **Staleness:** the three `latency` stages together stay below 1 s at p95 (`PROCESSED_TO_HANDOFF` is bounded by the 250 ms flush interval).
 - **Memory:** `memory.peakResidentBytes` ≤ 4,000,000,000; `summary.residentSlopeBytesPerMinuteLast10Min` < 1,048,576 after warm-up (only meaningful for runs longer than about 15 min).
 - **Frames:** `frames.p95FrameGapMs` < 100 and `frames.stallsOver250Ms` = 0 while you interact (§17).
+
+On Windows the runner stops the app with `Process.destroy()` (TerminateProcess), so the shutdown hook does not run: the final `report.json` is the last periodic write (at most 10 s old). A write that fails (for example while another process has the file open) is logged and retried 10 s later.

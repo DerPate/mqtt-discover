@@ -74,4 +74,5 @@ Update run on 2026-11-04 after the D15 flag change: 7 pages rechecked (packaging
 - O3: confirm the topology policy (no pruning) and the "Counts incomplete since …" copy.
 - D14: QoS 2 outcome is reported at PUBREC (client limitation).
 - Windows: every Windows column above, including `ProcessMemoryTest` and HiDPI.
+- Review Focus 5 (8-hour session across a daylight-saving change): not run. Code review: ages use monotonic `System.nanoTime` and history times are formatted from `Instant` in the system zone at render time, so they stay correct; but times are shown as bare `HH:mm:ss`, so in the repeated fall-back hour a newer entry can show an earlier time, and after midnight "Counts incomplete since …" names no day. Decide whether to show the offset or date when a session crosses a transition or a day.
 - Manual Linux checks: platform-smoke rows 2–10, slice 3 manual steps, interaction latency during load.

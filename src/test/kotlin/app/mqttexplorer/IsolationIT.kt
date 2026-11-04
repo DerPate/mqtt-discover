@@ -255,23 +255,34 @@ class IsolationIT {
             try {
                 g.subscriptions.load(p.subscriptions)
                 g.connections.connect(p)
-                withTimeout(30.seconds) { while (g.callbackRate.snapshot().total < 2_000) delay(5) }
-                broker.restart()
+                withTimeout(30.seconds) { while (g.callbackRate.snapshot().total < 2_000) delay(1) }
+                broker.crash()
                 g.awaitState(30.seconds) { it is ConnectionState.Reconnecting }
+                val atDrop = g.callbackRate.snapshot().total
+                assertTrue(atDrop < 20_000, "the crash must cut the first burst short, but $atDrop deliveries had arrived")
                 g.awaitState(90.seconds) { it is ConnectionState.Connected }
                 g.awaitActiveSubscriptions(30.seconds)
-                withTimeout(60.seconds) { while (g.uiBridge.revisions.value.totalTopics < 20_000) delay(100) }
+                withTimeout(30.seconds) { while (g.stateOwner.processedCount < atDrop) delay(50) }
+                g.uiBridge.tickNow()
+                val topicsBefore = g.uiBridge.revisions.value.totalTopics
+                // This broker keeps retained messages in memory only, so fresh ones prove that ingress and subscriptions are back.
+                broker.helperClient().use { h ->
+                    val async = h.toAsync()
+                    (0 until 1_000).map { i ->
+                        async.publishWith().topic("burst/after/t-$i").retain(true).qos(MqttQos.AT_LEAST_ONCE).payload(ByteArray(256)).send()
+                    }.forEach { it.join() }
+                }
+                withTimeout(60.seconds) { while (g.uiBridge.revisions.value.totalTopics < topicsBefore + 1_000) delay(100) }
                 withTimeout(30.seconds) {
                     while (g.stateOwner.processedCount < g.callbackRate.snapshot().total) delay(100)
                 }
                 g.uiBridge.tickNow()
                 val rev = g.uiBridge.revisions.value
-                assertEquals(20_000, rev.totalTopics)
+                assertEquals(topicsBefore + 1_000, rev.totalTopics, "pre-crash topics stay, and each new one appears once")
                 assertEquals(0, rev.status.ingressLoss)
                 assertNull(rev.status.countsIncompleteSince)
                 assertEquals(g.callbackRate.snapshot().total, rev.status.processed, "every callback delivery was processed once")
                 assertEquals(rev.status.processed, rev.totalMessages, "tree counts match processed deliveries")
-                assertTrue(rev.totalMessages >= 20_000)
             } finally {
                 g.shutdown()
             }

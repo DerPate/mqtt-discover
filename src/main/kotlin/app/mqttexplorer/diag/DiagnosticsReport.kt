@@ -3,13 +3,16 @@ package app.mqttexplorer.diag
 import app.mqttexplorer.runtime.StatusCounters
 import com.fasterxml.jackson.databind.SerializationFeature
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.jboss.logging.Logger
 import oshi.SystemInfo
 import java.lang.management.ManagementFactory
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -115,19 +118,27 @@ class DiagnosticsReport(
     }
 
     fun write(path: Path) {
-        path.toAbsolutePath().parent?.let(Files::createDirectories)
-        val tmp = path.resolveSibling("${path.fileName}.tmp")
+        val dir = path.toAbsolutePath().parent.also(Files::createDirectories)
+        // A unique name, so the periodic write and the shutdown-hook write never share a temporary file.
+        val tmp = Files.createTempFile(dir, "${path.fileName}.", ".tmp")
         MAPPER.writeValue(tmp.toFile(), snapshot())
         Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
     }
 
-    fun start(scope: CoroutineScope, path: Path) {
-        scope.launch(Dispatchers.IO) {
+    fun start(scope: CoroutineScope, path: Path, dispatcher: CoroutineDispatcher = Dispatchers.IO) {
+        scope.launch(dispatcher) {
             var n = 0
             while (isActive) {
                 delay(1_000)
                 sample()
-                if (++n % 10 == 0) write(path)
+                if (++n % 10 == 0) {
+                    try {
+                        write(path)
+                    } catch (e: IOException) {
+                        // Windows refuses the replace while a reader has the report open; the next write retries.
+                        LOG.warnf("Diagnostics report not written to %s: %s", path, e.message)
+                    }
+                }
             }
         }
     }
@@ -156,3 +167,5 @@ class DiagnosticsReport(
         }
     }
 }
+
+private val LOG: Logger = Logger.getLogger(DiagnosticsReport::class.java)

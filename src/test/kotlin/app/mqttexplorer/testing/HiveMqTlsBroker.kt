@@ -63,10 +63,17 @@ class HiveMqTlsBroker(
 
     fun unpause() = container.dockerClient.unpauseContainerCmd(container.containerId).exec()
 
-    /** Docker restart: open connections drop, retained messages survive (file persistence), ports stay with [fixedPorts]. */
+    /** Docker restart: open connections drop and ports stay with [fixedPorts]; retained messages do not survive (in-memory). */
     fun restart() {
         check(fixedPorts) { "restart needs fixedPorts" }
         container.dockerClient.restartContainerCmd(container.containerId).withTimeout(30).exec()
+    }
+
+    /** Kill and start again: unlike [restart], the broker gets no graceful shutdown, so connections drop at once. */
+    fun crash() {
+        check(fixedPorts) { "crash needs fixedPorts" }
+        container.dockerClient.killContainerCmd(container.containerId).exec()
+        container.dockerClient.startContainerCmd(container.containerId).exec()
     }
 
     override fun close() = stop()

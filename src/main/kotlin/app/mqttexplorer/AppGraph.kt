@@ -80,8 +80,8 @@ class AppGraph(
     fun shutdown() {
         runBlocking { withTimeoutOrNull(2_000) { connections.activeConnection?.disconnect() } }
         secrets.clearAll()
-        reportPath?.let(diagnostics::write)
         appScope.cancel()
         stateThread.close()
+        reportPath?.let(diagnostics::write)
     }
 }
