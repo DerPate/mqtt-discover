@@ -175,4 +175,13 @@ class InspectPaneUiTest {
         waitForIdle()
         onNodeWithText("Empty payload (0 bytes).").assertExists()
     }
+
+    @Test
+    fun `copy to publisher is disabled when the payload was not kept`() = runComposeUiTest {
+        val actions = Recorder()
+        pane(snapshot(shown = record.copy(payload = null, payloadSize = 30_000_000)), view = PayloadView.NotRetained(1), actions = actions)
+        onNodeWithText("Copy to publisher").performClick()
+        onNodeWithText("Payload not kept (over the size or memory limit).").assertExists()
+        assertEquals(emptyList(), actions.calls)
+    }
 }

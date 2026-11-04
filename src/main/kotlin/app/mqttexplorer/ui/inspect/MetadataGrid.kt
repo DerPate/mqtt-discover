@@ -21,10 +21,8 @@ import app.mqttexplorer.core.MessageRecord
 import app.mqttexplorer.core.MqttVersion
 import app.mqttexplorer.core.PayloadFormat
 import app.mqttexplorer.core.grouped
+import app.mqttexplorer.core.strictUtf8
 import app.mqttexplorer.ui.theme.Tokens
-import java.nio.ByteBuffer
-import java.nio.charset.CharacterCodingException
-import java.nio.charset.CodingErrorAction
 import java.time.ZoneId
 import java.util.Base64
 
@@ -61,7 +59,7 @@ fun MetadataGrid(r: MessageRecord, version: MqttVersion, zone: ZoneId) {
             "Correlation data",
             p?.correlationData?.let { c ->
                 val bytes = c.copyBytes()
-                val text = utf8OrNull(bytes)
+                val text = strictUtf8(bytes)
                 buildAnnotatedString {
                     append(text ?: Base64.getEncoder().encodeToString(bytes))
                     withStyle(faint) { append(if (text != null) " UTF-8" else " Base64") }
@@ -76,13 +74,6 @@ fun MetadataGrid(r: MessageRecord, version: MqttVersion, zone: ZoneId) {
             }
         }
     }
-}
-
-internal fun utf8OrNull(bytes: ByteArray): String? = try {
-    Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
-        .decode(ByteBuffer.wrap(bytes)).toString()
-} catch (_: CharacterCodingException) {
-    null
 }
 
 @Composable

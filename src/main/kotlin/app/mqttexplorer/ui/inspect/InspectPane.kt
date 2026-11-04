@@ -81,7 +81,7 @@ fun InspectPane(
             }
             if (shown != null) {
                 ToolButton("Copy topic", actions::copyTopic)
-                ToolButton("Copy to publisher", { actions.copyToPublisher(shown) })
+                ToolButton("Copy to publisher", { actions.copyToPublisher(shown) }, enabled = shown.payload != null)
                 ToolButton("Clear retained message…", { actions.prepareRetainedClear(selection.path) })
             }
         }
