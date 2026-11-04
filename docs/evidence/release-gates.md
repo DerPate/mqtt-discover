@@ -23,6 +23,7 @@ Fixtures are the spec's proposed ones (O1 open). Values from the shipped setting
 | --- | --- | --- | --- |
 | Normal soak | 250 topics, 500 msg/s, 1 KiB, 30 min (`loadLarge`, which is the soak plus the large messages) | 900,002 sent / received / processed, ingress loss 0; peak RSS 1.29 GB, slope −14.2 MB/min last 10 min; display staleness p95 304 ms (handoff 251 + display 53), max 2.6 s during two whole-second machine stalls | **Pass** for drops and memory; staleness max exceeded twice under machine activity — re-run on the benchmark machine |
 | Retained burst | 20,000 retained topics + probe, received on subscribe | 20,001 received, loss 0, peak 8,476 callbacks/s (11,200 in iteration 2); display p95 306 ms, max 532 ms | **Pass** (≥ 2,000/s at the callback) |
+| Retained burst, packaged app image | Same, app started through `bin/mqtt-explorer` with the bundled jlink runtime and the `.cfg` JVM options (`./gradlew loadBurst -PappImage`, run `retainedBurst-20261104-131412`) | 20,001 received / processed, loss 0, peak 9,426 callbacks/s; peak RSS 637 MB; frame p95 20 ms, 1 frame gap > 250 ms | **Pass**: the jlink module set holds under load |
 | Large message | 25,000,000-byte text, pretty JSON, minified JSON at minute 15 under baseline | All three received with no loss (byte-exact 25 MB round trips are covered by `PublishRoundTripIT`), RSS +~150 MB; manual inspect/copy/send open | **Partly**: automated part pass; manual part open |
 | Cardinality growth | 1,000 new topics/s for 130 s past the 100,000-topic limit | 129,998 received, 29,998 untracked, loss 0, peak RSS 828 MB, "Topic limit reached" marker | **Pass** |
 | Failure matrix | Bad TLS identity/trust, refused subscription, denied publish, broker loss, rapid switching | Automated: `HiveMqConnectionIT`, `SubscriptionManagerTest`, `PublishRoundTripIT`, `IsolationIT` | **Pass** (Linux, automated) |
@@ -30,7 +31,7 @@ Fixtures are the spec's proposed ones (O1 open). Values from the shipped setting
 Notes:
 - Callback rates are measured at the MQTT callback (`CallbackRateRecorder`), not at the generator.
 - "Handoff" (processed→handoff) p95 equals the 250 ms flush interval by construction: a record waits for the next flush. Display staleness = handoff + display.
-- Frame statistics come from `FrameStallRecorder` with no manual interaction. The interaction part of §17 (expand, scroll, select history, edit the publisher during load, p95 < 100 ms) is open: the agent does not drive the GUI. The user's manual scroll during iteration 2 is recorded in memory.md.
+- Frame statistics come from `FrameStallRecorder` with no manual interaction. Its `withFrameNanos` loop requests a frame every vsync for the whole run, so Compose renders continuously even when nothing changes; frame counts, CPU and RSS are those of an always-rendering window, not of an idle one. The interaction part of §17 (expand, scroll, select history, edit the publisher during load, p95 < 100 ms) is open: the agent does not drive the GUI. The user's manual scroll during iteration 2 is recorded in memory.md.
 - Failure matrix: covered by automated integration tests, see the §9 list below.
 
 ## §9 acceptance checks

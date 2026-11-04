@@ -5,7 +5,7 @@ Run on the release build of each OS, with the packaged app, not `./gradlew run`.
 - Linux: `./gradlew createDistributable` → `build/compose/binaries/main/app/mqtt-explorer/bin/mqtt-explorer`
 - Windows: `gradlew.bat createDistributable` → `build\compose\binaries\main\app\mqtt-explorer\mqtt-explorer.exe`
 
-The app image bundles its runtime (`lib/runtime`, JDK 25, modules from `suggestRuntimeModules`). JVM options are in `lib/app/mqtt-explorer.cfg`: `-Xmx2g -XX:MaxDirectMemorySize=512m -XX:+ExitOnOutOfMemoryError -Djava.util.logging.manager=org.jboss.logmanager.LogManager`.
+The app image bundles its runtime (`lib/runtime`, JDK 25, modules from `suggestRuntimeModules`). JVM options are in `lib/app/mqtt-explorer.cfg`: `-Xmx2g -XX:+UseZGC -XX:SoftMaxHeapSize=1g -XX:TrimNativeHeapInterval=5000 -XX:MaxDirectMemorySize=512m -XX:+ExitOnOutOfMemoryError -Djava.util.logging.manager=org.jboss.logmanager.LogManager` (D15; one list `appJvmArgs` in `build.gradle.kts`).
 
 | # | Check | Linux | Windows |
 | --- | --- | --- | --- |

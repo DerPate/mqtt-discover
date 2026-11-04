@@ -2,7 +2,7 @@
 
 Gate (spec §6, §17): resident memory ≤ 4,000,000,000 bytes throughout, and no sustained growth after warm-up and budget saturation (last 10 minutes slope < 1 MB/min).
 
-Machine: Intel Core Ultra 7 155H, 64 GB RAM (66,837,880,832 bytes), Arch Linux, kernel 7.2.14, OpenJDK 25.0.5. Broker: `hivemq/hivemq-ce:2026.5` in Docker on the same machine, mTLS listener for the app. Client: HiveMQ MQTT client 1.4.1. Resident memory from OSHI (`VmRSS`), sampled every second by the app's diagnostics report.
+Machine: Intel Core Ultra 7 155H, 64 GB RAM (66,837,880,832 bytes), Arch Linux, kernel 7.2.14, OpenJDK 25.0.5. Broker: `hivemq/hivemq-ce:2026.5` in Docker on the same machine, mTLS listener for the app. Client: HiveMQ MQTT client 1.4.1. Resident memory from OSHI (`VmRSS`), sampled every second by the app's diagnostics report. During every load run the diagnostics report's frame recorder (`withFrameNanos` loop) keeps Compose rendering a frame every vsync, so the RSS and frame numbers below are for a continuously rendering window; an idle window renders less and may hold less native (Skia) memory.
 
 Workload: `./gradlew loadLarge -Pduration=PT30M` — the normal fixture (250 exact topics, 500 msg/s, 1 KiB UTF-8 payloads, QoS 0 publish, subscription `load/#` QoS 1) for 30 minutes, with 25,000,000-byte text, pretty JSON and single-line minified JSON published (QoS 1) at minute 15. Then `./gradlew loadCardinality` (1,000 new topics/s for 130 s, 64-byte payloads).
 
