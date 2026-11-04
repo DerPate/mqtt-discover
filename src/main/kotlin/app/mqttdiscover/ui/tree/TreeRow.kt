@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -57,15 +57,18 @@ internal fun TreeRow(row: RowSummary, selected: Boolean, nowNanos: Long, onToggl
         horizontalArrangement = Arrangement.spacedBy(TreeColumns.gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.weight(TreeColumns.TOPIC_WEIGHT).widthIn(min = TreeColumns.minTopic), verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.width(14.dp * (row.depth - 1)))
+        Row(Modifier.weight(TreeColumns.TOPIC_WEIGHT).widthIn(min = TreeColumns.minTopic).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+            // The indent and the triangle form one target over the full row height; the glyph alone is too small to hit with a mouse.
             Box(
-                Modifier.width(16.dp).let {
+                Modifier.width(14.dp * (row.depth - 1) + 16.dp).fillMaxHeight().let {
                     if (row.hasChildren) it.clickable(role = Role.Button) { onToggle(row.path, !row.expanded) }.testTag("twisty:${row.path}") else it
                 },
-                contentAlignment = Alignment.Center,
             ) {
-                if (row.hasChildren) Text(if (row.expanded) "▾" else "▸", style = monoStyle.copy(color = Tokens.faint))
+                if (row.hasChildren) {
+                    Box(Modifier.align(Alignment.CenterEnd).width(16.dp), contentAlignment = Alignment.Center) {
+                        Text(if (row.expanded) "▾" else "▸", style = monoStyle.copy(color = Tokens.faint))
+                    }
+                }
             }
             if (row.segment.isEmpty()) {
                 Text("(empty level)", style = monoStyle.copy(color = Tokens.faint), maxLines = 1)

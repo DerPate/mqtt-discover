@@ -13,6 +13,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runComposeUiTest
@@ -65,6 +68,23 @@ class TreePaneUiTest {
         onNodeWithTag("row:plant").performClick()
         assertEquals(listOf("plant"), selects)
         assertEquals(1, toggles.size)
+    }
+
+    @Test
+    fun `the whole indent and the full row height left of the name toggle a nested level`() = runComposeUiTest {
+        val nested = listOf(
+            row("plant", 1, true, expanded = true, topics = 1),
+            row("plant/line1", 2, true, topics = 1),
+        )
+        val toggles = mutableListOf<Pair<String, Boolean>>()
+        val selects = mutableListOf<String>()
+        setContent { AppTheme { Box(Modifier.size(1_200.dp, 400.dp)) { TreePane(revision(nested), null, 0, { p, e -> toggles += p to e }, { selects += it }, {}, {}) } } }
+        // Mouse, not touch: Compose widens touch targets to a minimum size but not mouse targets.
+        // Row padding is 10 dp and a depth-2 row is indented by 14 dp before its 16 dp triangle.
+        onNodeWithTag("row:plant/line1").performMouseInput { click(Offset(14.dp.toPx(), 1.dp.toPx())) }       // in the indent, top edge
+        onNodeWithTag("row:plant/line1").performMouseInput { click(Offset(38.dp.toPx(), height - 1.dp.toPx())) } // at the triangle, bottom edge
+        assertEquals(listOf("plant/line1" to true, "plant/line1" to true), toggles)
+        assertEquals(emptyList(), selects)
     }
 
     @Test
