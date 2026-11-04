@@ -68,6 +68,21 @@ RSS (MB) every two minutes of the soak: 300, 650, 716, 719, 727, 764, 810, 826 �
 
 \* Every run's frame statistics contained one bogus gap equal to the machine's uptime (9.5–11.6 h): the first frame time from `withFrameNanos` is on a different time base. The counts above have that one gap removed; the recorder now times frames on `System.nanoTime()` (`FrameStallRecorderTest`). The 1,011 real gaps in the soak and two whole-second callback stalls (seconds 555 and 708 of the run, both followed by a catch-up second) coincide with the activity above; earlier soaks on the same machine had 17 and 37. Frame and interaction targets stay open until a run on the benchmark machine (O2).
 
+### A/B: does the native trim cause UI stalls?
+
+The final review questioned attributing the soak's stalls to machine activity, because that soak was the first with `TrimNativeHeapInterval`. Two 10-minute `loadNormal` runs on an idle machine, identical except for the trim flag, with `-Xlog:trimnative`:
+
+| | With trim (`normal-20261104-111556`) | Without trim (`normal-20261104-112629`) |
+| --- | --- | --- |
+| Received / ingress loss | 299,998 / 0 | 299,999 / 0 |
+| Peak RSS | 817 MB | 918 MB |
+| Frame p95 / gaps > 250 ms / max gap | 19 ms / 1 / 333 ms | 19 ms / 102 / 1,003 ms |
+| Callback→processed p95 / max | 1 / 15 ms | 1 / 13 ms |
+| Display p95 / max | 50 / 170 ms | 58 / 217 ms |
+| Seconds without callbacks | 0 | 0 |
+
+The 124 trims took 1.3 ms median and 7 ms at most, far below a 250 ms stall. The trim flag does not cause the stalls; the frame-gap count varies widely between runs on this machine with or without it, which is why the frame target stays open for the benchmark machine (O2).
+
 ## Verdict (Linux)
 
 - **4 GB ceiling: pass.** Highest RSS in any automated run 1.29 GB with the shipped settings; 2.6 GB while hand-scrolling a 25 MB JSON payload.
