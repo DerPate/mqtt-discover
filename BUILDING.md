@@ -56,7 +56,7 @@ All release artifacts land in `build/release/`.
 | App directory | Linux, Windows | `./gradlew createDistributable` | `build/compose/binaries/main/app/mqtt-discover/` — app jars, a bundled jlink'd JDK 25 (`lib/runtime`), launcher `bin/mqtt-discover` (Windows `mqtt-discover.exe`). Run it with `./gradlew runDistributable`. |
 | App directory archive | Linux, Windows | `./gradlew appDirArchive` | `mqtt-discover-<version>-linux-x64.tar.gz` / `…-windows-x64.zip` |
 | AppImage | Linux x86_64 | `./gradlew appImage` | `mqtt-discover-<version>-x86_64.AppImage` |
-| Arch package | Arch Linux | `cd packaging/arch && makepkg -si` | `mqtt-discover-<version>.r<N>.g<hash>-1-x86_64.pkg.tar.zst`, installed |
+| Arch package | Arch Linux | `./package-arch.sh` (add `-si` to install) | `mqtt-discover-<version>.r<N>.g<hash>-1-x86_64.pkg.tar.zst` |
 | MSI | Windows | `gradlew.bat packageMsi` | `build\compose\binaries\main\msi\` (needs WiX; open) |
 
 ### App directory
@@ -78,7 +78,7 @@ Running it needs FUSE; without FUSE use `./mqtt-discover-<version>-x86_64.AppIma
 - the launcher to `/usr/bin/mqtt-discover`, generated from `appJvmArgs`; it uses `/usr/bin/java` (`archlinux-java`) and falls back to the newest installed Java ≥ 25 when the default is older
 - the desktop entry and icons from `packaging/linux/`
 
-`pkgver` is derived from `gradle.properties` plus commit count and hash. makepkg rewrites the `pkgver=` line in the PKGBUILD on every build; don't commit that change.
+`pkgver` is derived from `gradle.properties` plus commit count and hash. `./package-arch.sh` runs makepkg in `packaging/arch`, passes its options through (`-si` installs), warns when there are uncommitted changes (they are not packaged), puts back the `pkgver=` line makepkg rewrites, and copies the package to `build/release/`. Plain `cd packaging/arch && makepkg` works too; then don't commit the rewritten `pkgver=` line.
 
 ### Windows
 

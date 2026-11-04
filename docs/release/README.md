@@ -16,7 +16,7 @@ Proposed process (D17 in the master plan); nothing here is automated yet, and no
 4. Build the artifacts from the tag, on each OS (Compose cannot cross-build):
    - Linux: `./gradlew appImage` → `build/release/mqtt-discover-X.Y.Z-x86_64.AppImage` (single file; needs `mksquashfs` on the build host); `./gradlew appDirArchive` → `build/release/mqtt-discover-X.Y.Z-linux-x64.tar.gz` as the plain-directory alternative
    - Windows: `gradlew.bat appDirArchive` → `build\release\mqtt-discover-X.Y.Z-windows-x64.zip`
-   - Arch Linux: `cd packaging/arch && makepkg -f` → `mqtt-discover-X.Y.Z.rN.gHASH-1-x86_64.pkg.tar.zst` (version plus commit count and hash, so pacman upgrades between commits; makepkg rewrites the `pkgver=` line in the PKGBUILD — don't commit that change)
+   - Arch Linux: `./package-arch.sh` → `build/release/mqtt-discover-X.Y.Z.rN.gHASH-1-x86_64.pkg.tar.zst` (version plus commit count and hash, so pacman upgrades between commits)
 5. Check that the artifact reports the right build: the first line of a diagnostics report or `unzip -p <jar> app/mqttdiscover/build-info.properties` shows version and a commit without `-dirty`.
 
 ## Open
