@@ -1,6 +1,9 @@
 package app.mqttexplorer
 
 import app.mqttexplorer.core.RuntimeLimits
+import app.mqttexplorer.diag.CallbackRateRecorder
+import app.mqttexplorer.diag.DiagnosticsReport
+import app.mqttexplorer.diag.FrameStallRecorder
 import app.mqttexplorer.diag.LatencyRecorder
 import app.mqttexplorer.payload.PayloadJobs
 import app.mqttexplorer.publisher.DraftFactory
@@ -27,7 +30,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.nio.file.Path
 
 /** Composition root. Slices 2 and 3 add their components here. */
-class AppGraph(val limits: RuntimeLimits = RuntimeLimits(), configFile: Path = ConfigLocation.profilesFile()) {
+class AppGraph(
+    val limits: RuntimeLimits = RuntimeLimits(),
+    configFile: Path = ConfigLocation.profilesFile(),
+    /** Diagnostics report target (`-Dmqttexplorer.report`); null disables the report and the frame loop. */
+    val reportPath: Path? = System.getProperty("mqttexplorer.report")?.let(Path::of),
+) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val profileStore = ProfileStore(configFile)
     val tlsLoader = TlsMaterialLoader()
@@ -40,6 +48,9 @@ class AppGraph(val limits: RuntimeLimits = RuntimeLimits(), configFile: Path = C
     val stateOwner = StateOwner(limits, ingress, stateThread, latency)
     val uiBridge = UiBridge(stateOwner, limits, latency)
     val payloadJobs = PayloadJobs(stateOwner, limits)
+    val callbackRate = CallbackRateRecorder()
+    val frames = FrameStallRecorder()
+    val diagnostics = DiagnosticsReport(latency, frames, callbackRate, { uiBridge.revisions.value.status })
 
     /** Profile id → name, kept current by the UI so publish outcomes can name the environment. */
     @Volatile var profileNames: Map<String, String> = emptyMap()
@@ -49,7 +60,11 @@ class AppGraph(val limits: RuntimeLimits = RuntimeLimits(), configFile: Path = C
     init {
         stateOwner.start(appScope)
         uiBridge.start(appScope)
-        connections.addMessageSink(ingress::offer)
+        connections.addMessageSink {
+            callbackRate.onDelivery()
+            ingress.offer(it)
+        }
+        reportPath?.let { diagnostics.start(appScope, it) }
         appScope.launch {
             connections.workspaceResets.collect {
                 stateOwner.resetFor(it)
@@ -61,6 +76,7 @@ class AppGraph(val limits: RuntimeLimits = RuntimeLimits(), configFile: Path = C
     fun shutdown() {
         runBlocking { withTimeoutOrNull(2_000) { connections.activeConnection?.disconnect() } }
         secrets.clearAll()
+        reportPath?.let(diagnostics::write)
         appScope.cancel()
         stateThread.close()
     }

@@ -23,6 +23,7 @@ import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 /** The slice 1 walk-through (connect → password prompt → Connected → add filter → messages) on the app's real wiring. */
@@ -39,7 +40,8 @@ class AppGraphIT {
                 TrustConfig.CaFile(pki.caPem), IdentityReference.Pkcs12(bundle, "explorer"), null,
                 listOf(SubscriptionSpec("demo/#", Qos.AT_LEAST_ONCE)),
             )
-            val graph = AppGraph(configFile = dir.resolve("profiles.json"))
+            val report = dir.resolve("report.json")
+            val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = report)
             val inbox = Channel<MessageRecord>(Channel.UNLIMITED)
             graph.connections.addMessageSink { inbox.trySend(it) }
             suspend fun awaitState(p: (ConnectionState) -> Boolean) = withTimeout(15.seconds) { graph.connections.state.first(p) }
@@ -70,6 +72,7 @@ class AppGraphIT {
                 val r = withTimeout(15.seconds) { inbox.receive() }
                 assertEquals("plant/line1/press", r.topic)
                 assertEquals(graph.connections.generation.value, r.generation)
+                assertEquals(1, graph.callbackRate.snapshot().total)
 
                 graph.connections.disconnect()
                 assertEquals(ConnectionState.Disconnected, awaitState { it == ConnectionState.Disconnected })
@@ -77,6 +80,7 @@ class AppGraphIT {
             } finally {
                 graph.shutdown()
             }
+            assertTrue(Files.readString(report).contains("\"received\" : 1"))
         }
     }
 }

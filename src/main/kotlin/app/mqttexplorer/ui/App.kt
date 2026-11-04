@@ -87,6 +87,9 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
         withFrameNanos { }
         flushed = false
     }
+    if (graph.reportPath != null) {
+        LaunchedEffect(Unit) { while (true) withFrameNanos(graph.frames::onFrame) }
+    }
     var notice by remember { mutableStateOf<String?>(null) }
     val payloadView by graph.payloadJobs.view.collectAsState()
     val payloadSearch by graph.payloadJobs.search.collectAsState()
