@@ -43,12 +43,13 @@ class DiagnosticsReportTest {
         val owner = StateOwner(limits, ingress, thread, latency).also { it.start(scope) }
         val bridge = UiBridge(owner, limits, latency)
         val callbacks = CallbackRateRecorder()
-        val frames = FrameStallRecorder()
+        val frameTimes = listOf(0L, 16_000_000L)
+        val frames = FrameStallRecorder(frameTimes.iterator()::next)
         repeat(5) {
             callbacks.onDelivery()
             ingress.offer(rec("plant/line-$it/temp", "SECRET-PAYLOAD"))
         }
-        frames.onFrame(0); frames.onFrame(16_000_000)
+        frames.onFrame(); frames.onFrame()
         runBlocking {
             while (owner.processedCount < 5) kotlinx.coroutines.delay(5)
             bridge.tickNow()

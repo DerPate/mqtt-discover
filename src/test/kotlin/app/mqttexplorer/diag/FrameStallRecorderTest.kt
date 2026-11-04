@@ -8,12 +8,12 @@ class FrameStallRecorderTest {
 
     @Test
     fun `one 300 ms gap counts as one stall`() {
-        val r = FrameStallRecorder()
         var t = 0L
-        repeat(100) { r.onFrame(t); t += 16 * ms }
+        val r = FrameStallRecorder { t }
+        repeat(100) { r.onFrame(); t += 16 * ms }
         t += 284 * ms
-        r.onFrame(t)
-        repeat(10) { t += 16 * ms; r.onFrame(t) }
+        r.onFrame()
+        repeat(10) { t += 16 * ms; r.onFrame() }
         val s = r.snapshot()
         assertEquals(111, s.frames)
         assertEquals(1, s.stallsOver250Ms)
@@ -23,10 +23,23 @@ class FrameStallRecorderTest {
 
     @Test
     fun `a gap of exactly 250 ms is not a stall`() {
-        val r = FrameStallRecorder()
-        r.onFrame(0)
-        r.onFrame(250 * ms)
+        var t = 0L
+        val r = FrameStallRecorder { t }
+        r.onFrame()
+        t = 250 * ms
+        r.onFrame()
         assertEquals(0, r.snapshot().stallsOver250Ms)
+    }
+
+    @Test
+    fun `frames are timed on the recorder's own clock, not the frame clock's time base`() {
+        var now = 40_000_000 * ms
+        val r = FrameStallRecorder { now }
+        r.onFrame()
+        repeat(3) { now += 16 * ms; r.onFrame() }
+        val s = r.snapshot()
+        assertEquals(0, s.stallsOver250Ms)
+        assertEquals(16.0, s.maxGapMs)
     }
 
     @Test
