@@ -4,6 +4,8 @@ import app.mqttexplorer.core.MqttVersion
 import app.mqttexplorer.core.Qos
 import app.mqttexplorer.core.SubscriptionSpec
 import app.mqttexplorer.mqtt.BackoffPolicy
+import app.mqttexplorer.mqtt.ConnectError
+import app.mqttexplorer.mqtt.ConnectResult
 import app.mqttexplorer.mqtt.ConnectionManager
 import app.mqttexplorer.mqtt.SecretKind
 import app.mqttexplorer.mqtt.SessionSecrets
@@ -66,6 +68,24 @@ class LoggingTest {
         val file = Files.writeString(dir.resolve("not-a-dir"), "x")
         assertNull(Logging.init(file.resolve("logs")))
         assertEquals("Logging is off: ${file.resolve("logs")} isn’t writable.", Logging.warning(file.resolve("logs")))
+    }
+
+    @Test
+    fun `a refused connect is logged with its message, not the error object`() = runTest {
+        val logFile = assertNotNull(Logging.init(dir.resolve("logs")))
+        val pki = TestPki(dir)
+        val f = pki.writePem(pki.clientCert("explorer"), KeyFormat.PKCS8)
+        val profile = sampleProfile(identity = IdentityReference.PemFiles(f.cert, f.key)).copy(trust = TrustConfig.CaFile(pki.caPem))
+        val broker = FakeBroker().apply { connectResults.addLast(ConnectResult.Failed(ConnectError.Refused("Not authorized (0x87)"))) }
+        val manager = ConnectionManager(broker, TlsMaterialLoader(), SessionSecrets(), this, BackoffPolicy(), ioDispatcher = StandardTestDispatcher(testScheduler))
+
+        manager.connect(profile)
+        advanceUntilIdle()
+        Logging.flush()
+
+        val log = logFile.readText()
+        assertTrue("Connection to prod-eu failed: The broker refused the connection: Not authorized (0x87)." in log, log)
+        assertFalse("Refused(" in log, log)
     }
 
     @Test

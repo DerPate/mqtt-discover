@@ -197,7 +197,7 @@ class ConnectionManager(
                 is ConnectResult.Failed -> {
                     closeQuietly(c)
                     val error = result.error
-                    LOG.warnf("Connection to %s failed: %s", p.name, error)
+                    LOG.warnf("Connection to %s failed: %s", p.name, error.message)
                     if (reconnectAttempt == 0 && p.username != null && error is ConnectError.Refused && error.credentialsRejected) {
                         secrets.remove(p.id, SecretKind.USERNAME_PASSWORD)
                         _state.value = ConnectionState.SecretRequired(p.id, SecretKind.USERNAME_PASSWORD, null, error.message)
