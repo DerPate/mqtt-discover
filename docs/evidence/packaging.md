@@ -1,0 +1,44 @@
+# Packaging exploration (master plan backlog, 2026-11-04)
+
+Machine: Intel Core Ultra 7 155H, 64 GB, Arch Linux, kernel 7.2.14, OpenJDK 25.0.5 (Arch `jdk25-openjdk`). App version 0.1.0, commit range on branch `backlog-slice4-cleanup`. Windows: not run (needs the user's machine).
+
+Start-up is measured from process launch to the autoconnect log line "Connecting to …", which the UI issues after its first composition (`-Dmqttexplorer.autoconnect=true`, the profile of a load run, fresh `XDG_STATE_HOME`). Three runs each, warm page cache. RSS is taken at that moment.
+
+## Linux candidates
+
+| Route | Build | On disk | Download (zstd -19) | Start-up (3 runs) | RSS at UI | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| A. Compose `createDistributable` (current) | `./gradlew createDistributable` | 168 MB (runtime 82 MB, jars + Skiko 84 MB) | 83 MB | 3.29 / 2.55 / 2.67 s | 368–393 MB | Extracts Skiko's native library into the image and sets `skiko.library.path` and `compose.application.resources.dir`; one `appJvmArgs` list feeds the `.cfg` |
+| A′. Compose release build (ProGuard) | `./gradlew createReleaseDistributable` | — | — | — | — | Fails out of the box: 1,102 unresolved references (Netty optional codecs/SSL engines 700+, jboss-logging optional providers 79, HiveMQ websocket/proxy, Jackson-Kotlin, SmallRye). Needs a maintained keep/dontwarn list over reflective and service-loaded code (HiveMQ/Dagger, BouncyCastle, LogManager) for a few tens of MB of jars. Rejected |
+| A″. Compose `packageDeb` / `packageRpm` | `./gradlew packageDeb` | — | — | — | — | Not testable here: jpackage needs `dpkg-deb` / `rpmbuild`, which this Arch machine does not have |
+| B. Plain `jlink` + `jpackage --type app-image` | by hand (below) | 121 MB (runtime 52 MB with `--strip-debug --compress=zip-6`) | 97 MB | 2.45 / 2.44 / 2.60 s | 367–386 MB | Smaller on disk, larger to download (zip-6 modules do not recompress). Without Compose's extraction step Skiko unpacks into each user's `~/.skiko`; we would have to replicate that, the resources directory and the jar hashing in our own Gradle task |
+| C. Arch package, system `java-runtime>=25` | `cd packaging/arch && makepkg -si` | 93 MB (+ shared system JRE) | 76 MB `.pkg.tar.zst` | 3.14 / 2.89 / 2.62 s | 344–355 MB | Follows the Arch Java guidelines: jars in `/usr/share/java/mqtt-explorer/`, generated launcher in `/usr/bin` calling `/usr/bin/java -cp`, Skiko in `/usr/lib/mqtt-explorer` (verified in `/proc/<pid>/maps`; `~/.skiko` untouched), desktop entry. JVM: `/usr/lib/jvm/java-25-openjdk/bin/java` |
+
+Start-up differences (±0.4 s) are within the run-to-run spread; no route is meaningfully faster.
+
+Route B commands:
+
+```
+jlink --add-modules java.base,java.desktop,java.instrument,java.management,java.naming,java.prefs,java.sql,jdk.unsupported,java.logging \
+  --strip-debug --no-header-files --no-man-pages --compress=zip-6 --output runtime
+jpackage --type app-image --name mqtt-explorer --app-version 0.1.0 --input build/package/jars \
+  --main-jar mqtt-explorer-0.1.0.jar --main-class app.mqttexplorer.MainKt --runtime-image runtime \
+  --java-options -Xmx2g --java-options -XX:+UseZGC …   # one --java-options per appJvmArgs entry
+```
+
+## Arch package details
+
+- `./gradlew stageArch` writes `build/package/arch/{jars,native,bin}`; the launcher is generated from `appJvmArgs` (D15) plus `-Dskiko.library.path=/usr/lib/mqtt-explorer`, so the shipped options cannot drift from the measured ones.
+- `/usr/bin/java` follows `archlinux-java`. When that default is older than 25 the launcher takes the newest installed `/usr/lib/jvm/java-NN-openjdk` with NN ≥ 25 (checked against a fake `/usr/lib/jvm`: default 21 → java-27; default 27 → `/usr/bin/java`). This deviates from the guideline's plain `exec /usr/bin/java`, because `java-runtime>=25` can be satisfied while the default points elsewhere.
+- `arch=('x86_64')` only: the build pulls Skiko's `linux-x64` runtime (`compose.desktop.currentOs`). aarch64 needs a build on aarch64 or the `linux_arm64` Compose artifact.
+- makepkg strips `libskiko-linux-x64.so` (29.6 → 27 MB); the stripped library loads and renders.
+- No icon: the project has none yet; the Compose image currently shows Compose's default icon.
+
+## Windows (open)
+
+Route A on Windows needs WiX for `packageMsi` (jpackage looks for WiX 3 or 4 on `PATH`), plus a fixed `upgradeUuid` so MSIs upgrade in place, and the per-user vs. machine-wide decision (`perUserInstall`). The MSI version must be `MAJOR.MINOR.BUILD` (MAJOR, MINOR ≤ 255, BUILD ≤ 65535). Run on the user's machine:
+
+```
+gradlew.bat createDistributable
+gradlew.bat packageMsi
+```
