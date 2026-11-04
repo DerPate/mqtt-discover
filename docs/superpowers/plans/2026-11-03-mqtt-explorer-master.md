@@ -183,4 +183,8 @@ Copied from the spec or decided here; `RuntimeLimits` holds the configurable one
 
 Work found during execution that belongs to no current task goes here with the slice it should land in.
 
-- (empty)
+- **Packaging exploration (Linux and Windows), after slice 4; requested by the user 2026-11-04.** Compare three routes and pick one per platform, with evidence:
+  1. **Compose Multiplatform native distribution** (current: `nativeDistributions`, `createDistributable`; see https://kotlinlang.org/docs/multiplatform/compose-native-distribution.html). Check: installer formats (MSI/EXE, DEB/RPM), signing, `modules(...)` vs. `suggestRuntimeModules`, ProGuard release build, per-user vs. system install on Windows, upgrade UUID, file-system paths of the bundled runtime.
+  2. **Plain `jpackage`** (https://dev.java/learn/jvm/other-tools/jpackage/) with a `jlink` runtime built by us. Check: what we gain over the Compose wrapper (launcher options, `--java-options` for ZGC, app-image vs. installer, WiX on Windows), and whether keeping our own Gradle task is worth it.
+  3. **Arch Linux package** following https://manual.archlinux.page/package-guidelines/java/ — a PKGBUILD that depends on a system `java-runtime` instead of bundling one, jars under `/usr/share/java/<pkg>/`, a launcher script in `/usr/bin` that sets our JVM options (D15), desktop entry and icon. Check: JDK 25 availability as `java-runtime`, Skiko native libraries per architecture, and how the launcher picks the JVM (`archlinux-java`).
+  Deliverables: a decision record in this log with the chosen route per platform, a working build for each, size and start-up time of each candidate, and updated `docs/release/platform-smoke.md` and `openwiki/operations/packaging.md`. Windows runs need the user's machine.
