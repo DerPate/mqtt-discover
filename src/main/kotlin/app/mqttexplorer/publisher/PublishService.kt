@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.jboss.logging.Logger
 
 /**
  * Sends drafts on the connection that is active at Send and reports what the protocol said (spec §5 Dispatch and
@@ -78,6 +79,12 @@ class PublishService(
             } catch (e: Exception) {
                 OperationStatus.Failed("Not sent: ${e.message ?: e.javaClass.simpleName}.")
             }
+            when (status) {
+                is OperationStatus.Done -> LOG.infof("Published to %s on %s: %d bytes, QoS %d, retain %s", op.topic, env, op.bytes, op.qos.code, op.retain)
+                is OperationStatus.Failed -> LOG.warnf("Publish to %s on %s failed: %s", op.topic, env, status.message)
+                is OperationStatus.Unknown -> LOG.warnf("Publish to %s on %s: outcome unknown (connection closed while sending)", op.topic, env)
+                else -> Unit
+            }
             synchronized(lock) {
                 outstanding--
                 record(op.copy(status = status))
@@ -114,3 +121,5 @@ class PublishService(
     }
 
 }
+
+private val LOG: Logger = Logger.getLogger(PublishService::class.java)

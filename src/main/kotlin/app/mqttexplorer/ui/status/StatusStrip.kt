@@ -32,7 +32,8 @@ object StatusSegments {
     private const val MEMORY_CEILING = 4_000_000_000L
     private val time = DateTimeFormatter.ofPattern("HH:mm:ss")
 
-    fun of(s: StatusCounters, flushIntervalMs: Long, zone: ZoneId = ZoneId.systemDefault()): List<StatusSegment> = buildList {
+    fun of(s: StatusCounters, flushIntervalMs: Long, zone: ZoneId = ZoneId.systemDefault(), warnings: List<String> = emptyList()): List<StatusSegment> = buildList {
+        warnings.forEach { add(StatusSegment(it, warn = true)) }
         add(StatusSegment("${s.receivedPerSecond.roundToLong().grouped()} msg/s"))
         add(StatusSegment("Processed ${s.processed.grouped()}"))
         add(StatusSegment("Ingress queue ${s.queuedCount.grouped()} · ${PreviewText.sizeLabel(s.queuedBytes)}"))
@@ -49,8 +50,8 @@ object StatusSegments {
 }
 
 @Composable
-fun StatusStrip(status: StatusCounters, flushIntervalMs: Long, flushed: Boolean) {
-    val segments = StatusSegments.of(status, flushIntervalMs)
+fun StatusStrip(status: StatusCounters, flushIntervalMs: Long, flushed: Boolean, warnings: List<String> = emptyList()) {
+    val segments = StatusSegments.of(status, flushIntervalMs, warnings = warnings)
     val dotAlpha by animateFloatAsState(if (flushed) 1f else 0.25f, tween(if (flushed) 0 else flushIntervalMs.toInt()))
     Row(
         Modifier.fillMaxSize().padding(horizontal = 12.dp),

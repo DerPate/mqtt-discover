@@ -9,6 +9,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import app.mqttexplorer.diag.Logging
+import app.mqttexplorer.profiles.ConfigLocation
 import app.mqttexplorer.profiles.WindowSettings
 import app.mqttexplorer.ui.App
 import app.mqttexplorer.ui.AppDocument
@@ -16,7 +18,9 @@ import app.mqttexplorer.ui.theme.AppTheme
 import java.io.IOException
 
 fun main() {
-    val graph = AppGraph()
+    val logDir = ConfigLocation.logDirectory()
+    val logFile = Logging.init(logDir)
+    val graph = AppGraph(loggingWarning = if (logFile == null) Logging.warning(logDir) else null)
     val document = AppDocument(graph.profileStore.load())
     graph.reportPath?.let { path ->
         // A load run ends the app with SIGTERM / taskkill, which skips the window close path.

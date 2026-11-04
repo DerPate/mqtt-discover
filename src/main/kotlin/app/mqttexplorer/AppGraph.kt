@@ -37,6 +37,8 @@ class AppGraph(
     val reportPath: Path? = System.getProperty("mqttexplorer.report")?.let(Path::of),
     /** Load-test hook (`-Dmqttexplorer.autoconnect`): connect the last active profile on start. */
     val autoConnect: Boolean = System.getProperty("mqttexplorer.autoconnect") != null,
+    /** Shown in the status strip when the log directory isn't writable. */
+    val loggingWarning: String? = null,
 ) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val profileStore = ProfileStore(configFile)

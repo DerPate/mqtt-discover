@@ -52,4 +52,11 @@ class StatusStripUiTest {
         assertEquals(StatusSegment("Latest payloads dropped 1,500", warn = true),
             StatusSegments.of(status.copy(latestPayloadsDropped = 1_500), 250).single { it.text.startsWith("Latest payloads dropped") })
     }
+
+    @Test
+    fun `a logging warning shows in the status strip`() = runComposeUiTest {
+        setContent { AppTheme { StatusStrip(status, 250, flushed = false, warnings = listOf("Logging is off: /x isn’t writable.")) } }
+        onNodeWithText("Logging is off: /x isn’t writable.").assertExists()
+        assertEquals(StatusSegment("Logging is off: /x isn’t writable.", warn = true), StatusSegments.of(status, 250, warnings = listOf("Logging is off: /x isn’t writable.")).first())
+    }
 }

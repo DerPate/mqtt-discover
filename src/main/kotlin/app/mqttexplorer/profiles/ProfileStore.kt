@@ -23,6 +23,7 @@ import kotlin.io.path.exists
 import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
+import org.jboss.logging.Logger
 
 sealed interface ProfileLoadResult {
     data class Loaded(val doc: ProfilesDocument) : ProfileLoadResult
@@ -36,7 +37,9 @@ class ProfileStore(val file: Path) {
         if (!file.exists()) return ProfileLoadResult.NotFound
         return try {
             ProfileLoadResult.Loaded(mapper.readValue<ProfilesDocument>(file.readText()))
+                .also { LOG.infof("Loaded %d profiles from %s", it.doc.profiles.size, file) }
         } catch (e: Exception) {
+            LOG.warnf("Profiles document %s can't be read", file)
             ProfileLoadResult.Malformed("${file.name} can’t be read: ${e.message?.lineSequence()?.firstOrNull() ?: e.javaClass.simpleName}")
         }
     }
@@ -46,6 +49,7 @@ class ProfileStore(val file: Path) {
         val tmp = file.resolveSibling("${file.name}.tmp")
         tmp.writeText(mapper.writeValueAsString(doc))
         Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        LOG.infof("Profiles saved to %s", file)
     }
 
     fun quarantineBrokenFile(): Path {
@@ -73,3 +77,5 @@ class ProfileStore(val file: Path) {
             .build()
     }
 }
+
+private val LOG: Logger = Logger.getLogger(ProfileStore::class.java)

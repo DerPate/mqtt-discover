@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.jboss.logging.Logger
 
 /**
  * Desired filters (the strip) versus what the broker granted. Strip edits affect the running session only and are
@@ -100,6 +101,12 @@ class SubscriptionManager(private val connections: ConnectionManager, private va
         } catch (e: Exception) {
             specs.map { SubscribeOutcome.Refused(it.filter, e.message ?: e.javaClass.simpleName) }
         }
+        for (o in outcomes) {
+            when (o) {
+                is SubscribeOutcome.Granted -> LOG.infof("Subscribed %s QoS %d: granted QoS %d", o.filter, specs.first { it.filter == o.filter }.qos.code, o.qos.code)
+                is SubscribeOutcome.Refused -> LOG.warnf("Subscription %s refused: %s", o.filter, o.reason)
+            }
+        }
         val byFilter = outcomes.associateBy { it.filter }
         _subscriptions.update { list ->
             if (connections.activeConnection !== c) return@update list
@@ -118,6 +125,7 @@ class SubscriptionManager(private val connections: ConnectionManager, private va
     private suspend fun unsubscribeQuietly(c: MqttConnection, filter: String) {
         try {
             c.unsubscribe(listOf(filter))
+            LOG.infof("Unsubscribed %s", filter)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -132,3 +140,5 @@ class SubscriptionManager(private val connections: ConnectionManager, private va
         list.filter { it.status != SubscriptionStatus.Removing }.map { it.copy(status = SubscriptionStatus.NotSubscribed) }
     }
 }
+
+private val LOG: Logger = Logger.getLogger(SubscriptionManager::class.java)

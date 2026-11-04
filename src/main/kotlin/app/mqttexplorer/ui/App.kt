@@ -279,7 +279,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                 )
             },
             status = {
-                StatusStrip(revision.status, graph.limits.flushIntervalMs, flushed)
+                StatusStrip(revision.status, graph.limits.flushIntervalMs, flushed, listOfNotNull(graph.loggingWarning))
                 notice?.let {
                     Text(
                         it, color = Tokens.text, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont,

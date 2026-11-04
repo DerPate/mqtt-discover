@@ -12,6 +12,17 @@ object ConfigLocation {
         home: Path = Path(System.getProperty("user.home")),
     ): Path = configDirectory(osName, env, home).resolve("profiles.json")
 
+    /** Linux `$XDG_STATE_HOME/mqtt-explorer` or `~/.local/state/mqtt-explorer`; Windows `%LOCALAPPDATA%\mqtt-explorer\logs`. */
+    fun logDirectory(
+        osName: String = System.getProperty("os.name"),
+        env: Map<String, String> = System.getenv(),
+        home: Path = Path(System.getProperty("user.home")),
+    ): Path = if (osName.startsWith("Windows", ignoreCase = true)) {
+        (env["LOCALAPPDATA"]?.let(::Path) ?: home.resolve("AppData/Local")).resolve(APP_DIR).resolve("logs")
+    } else {
+        (env["XDG_STATE_HOME"]?.takeIf { it.isNotBlank() }?.let(::Path) ?: home.resolve(".local/state")).resolve(APP_DIR)
+    }
+
     fun configDirectory(
         osName: String = System.getProperty("os.name"),
         env: Map<String, String> = System.getenv(),

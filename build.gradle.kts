@@ -22,6 +22,8 @@ dependencies {
     implementation(libs.jackson.kotlin)
     implementation(libs.jackson.core)
     implementation(libs.oshi.core)
+    implementation(libs.jboss.logging)
+    implementation(libs.jboss.logmanager)
 
     testImplementation(kotlin("test-junit5"))
     testImplementation(platform(libs.junit.bom))
@@ -32,6 +34,10 @@ dependencies {
     testImplementation(libs.coroutines.test)
     testImplementation(libs.testcontainers.junit)
     testImplementation(libs.testcontainers.hivemq)
+}
+
+tasks.withType<Test>().configureEach {
+    systemProperty("java.util.logging.manager", "org.jboss.logmanager.LogManager")
 }
 
 tasks.test {
@@ -55,7 +61,10 @@ configurations[loadtest.implementationConfigurationName].extendsFrom(configurati
 configurations[loadtest.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
 
 /** Shared by `run`, the distributables and the app process the load runner starts. */
-val appJvmArgs = listOf("-Xmx2g", "-XX:MaxDirectMemorySize=512m", "-XX:+ExitOnOutOfMemoryError")
+val appJvmArgs = listOf(
+    "-Xmx2g", "-XX:MaxDirectMemorySize=512m", "-XX:+ExitOnOutOfMemoryError",
+    "-Djava.util.logging.manager=org.jboss.logmanager.LogManager",
+)
 
 mapOf("loadNormal" to "normal", "loadBurst" to "retainedBurst", "loadLarge" to "largeMessage", "loadCardinality" to "cardinalityGrowth")
     .forEach { (taskName, scenario) ->

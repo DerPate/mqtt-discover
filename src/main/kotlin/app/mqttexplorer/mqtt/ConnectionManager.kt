@@ -8,6 +8,8 @@ import app.mqttexplorer.tls.TlsError
 import app.mqttexplorer.tls.TlsException
 import app.mqttexplorer.tls.TlsMaterial
 import app.mqttexplorer.tls.TlsMaterialLoader
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -26,8 +28,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.atomic.AtomicLong
+import org.jboss.logging.Logger
 
 /**
  * Owns the single active broker connection. Every state transition runs as an operation serialized by [lock];
@@ -87,6 +88,7 @@ class ConnectionManager(
         _state.value = ConnectionState.Disconnecting
         endSession()
         _state.value = ConnectionState.Disconnected
+        profile?.let { LOG.infof("Disconnected from %s", it.name) }
     }
 
     fun provideSecret(profileId: String, kind: SecretKind, value: CharArray) = op {
@@ -117,6 +119,7 @@ class ConnectionManager(
         }
         profile = p
         established = null
+        LOG.infof("Connecting to %s:%d (%s, %s, generation %d)", p.host, p.port, p.name, p.version, _generation.value.value)
         _state.value = ConnectionState.Connecting(p.id)
         val sid = sessionId
         val gen = _generation.value
@@ -141,18 +144,20 @@ class ConnectionManager(
             withContext(ioDispatcher) { tls.load(p.trust, p.identity, secrets.get(p.id, secretKind)) }
         } catch (e: TlsException) {
             val next = when (val err = e.error) {
-                is TlsError.PasswordRequired -> ConnectionState.SecretRequired(p.id, secretKind, err.path, null)
+                is TlsError.PasswordRequired -> ConnectionState.SecretRequired(p.id, secretKind, err.path, null).also { LOG.infof("%s needs a password for %s", p.name, err.path) }
                 is TlsError.WrongPassword -> {
                     secrets.remove(p.id, secretKind)
+                    LOG.warnf("Wrong password for %s (%s)", err.path, p.name)
                     ConnectionState.SecretRequired(p.id, secretKind, err.path, err.message)
                 }
-                else -> ConnectionState.Error(p.id, ConnectError.Tls(err))
+                else -> ConnectionState.Error(p.id, ConnectError.Tls(err)).also { LOG.warnf("TLS material for %s rejected: %s", p.name, err.message) }
             }
             post(sid) { _state.value = next }
             return
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            LOG.warnf(e, "Connecting to %s failed", p.name)
             post(sid) { _state.value = ConnectionState.Error(p.id, ConnectError.Other(e.message ?: e.javaClass.simpleName)) }
             return
         }
@@ -186,11 +191,13 @@ class ConnectionManager(
                     } else {
                         _connection.value = c
                         _state.value = ConnectionState.Connected(p.id, c.version, result.capabilities)
+                        LOG.infof("Connected to %s (%s:%d, %s)", p.name, p.host, p.port, c.version)
                     }
                 }
                 is ConnectResult.Failed -> {
                     closeQuietly(c)
                     val error = result.error
+                    LOG.warnf("Connection to %s failed: %s", p.name, error)
                     if (reconnectAttempt == 0 && p.username != null && error is ConnectError.Refused && error.credentialsRejected) {
                         secrets.remove(p.id, SecretKind.USERNAME_PASSWORD)
                         _state.value = ConnectionState.SecretRequired(p.id, SecretKind.USERNAME_PASSWORD, null, error.message)
@@ -206,6 +213,7 @@ class ConnectionManager(
 
     private fun scheduleReconnect(p: EnvironmentProfile, gen: Generation, est: Established, attemptNo: Int) {
         val wait = backoff.delayFor(attemptNo)
+        LOG.infof("Reconnecting to %s: attempt %d in %d ms", p.name, attemptNo, wait)
         _state.value = ConnectionState.Reconnecting(p.id, attemptNo, wait)
         val sid = sessionId
         sessionJob = scope.launch {
@@ -218,6 +226,7 @@ class ConnectionManager(
         if (_connection.value !== c) return@op
         _connection.value = null
         val p = profile ?: return@op
+        LOG.warnf("Connection to %s lost", p.name)
         val est = established ?: return@op
         sessionId++
         scheduleReconnect(p, _generation.value, est, 1)
@@ -245,3 +254,5 @@ class ConnectionManager(
         }
     }
 }
+
+private val LOG: Logger = Logger.getLogger(ConnectionManager::class.java)
