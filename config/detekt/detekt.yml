@@ -1,0 +1,26 @@
+# Changes against detekt's default rule set (buildUponDefaultConfig); see CODING_STANDARDS.md.
+# Findings that existed when detekt was introduced are in detekt-baseline.xml; new code must be clean.
+
+style:
+  # ktlint (Spotless) owns formatting, including the 140-column limit in .editorconfig.
+  MaxLineLength:
+    active: false
+  MagicNumber:
+    # Compose layouts are full of dp/sp/alpha literals; naming each one would hide the layout.
+    ignoreAnnotated: ['Composable']
+  ReturnCount:
+    # Early `return` guard clauses at the top of a function are the house style.
+    excludeGuardClauses: true
+
+naming:
+  FunctionNaming:
+    # Composables are named like types (PascalCase).
+    ignoreAnnotated: ['Composable']
+  MatchingDeclarationName:
+    # UI files are named after their main composable (TreePane.kt), even when they also hold a state class.
+    active: false
+
+complexity:
+  LongMethod:
+    # A screen-level composable is long because it is one layout; split it where it helps reading, not to satisfy a count.
+    ignoreAnnotated: ['Composable']

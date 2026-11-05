@@ -1,0 +1,94 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:ConnectionManager.kt:ConnectionManager$p == null || p.id != profileId || s !is ConnectionState.SecretRequired || s.kind != kind</ID>
+    <ID>ComplexCondition:ConnectionManager.kt:ConnectionManager$reconnectAttempt == 0 &amp;&amp; p.username != null &amp;&amp; error is ConnectError.Refused &amp;&amp; error.credentialsRejected</ID>
+    <ID>ComplexCondition:DraftValidator.kt:DraftValidator$payload is DraftPayload.Text &amp;&amp; payload.format == TextFormat.JSON &amp;&amp; payload.text.isNotEmpty() &amp;&amp; !isJson(payload.text)</ID>
+    <ID>ComplexCondition:IsolationIT.kt:IsolationIT$tree.size &gt; 1 || history.size &gt; 1 || (tree.isNotEmpty() &amp;&amp; history.isNotEmpty() &amp;&amp; tree != history)</ID>
+    <ID>ComplexCondition:PreviewText.kt:PreviewText.Companion$c == ' ' || c == '\n' || c == '\r' || c == '\t'</ID>
+    <ID>ComplexCondition:TlsMaterialLoader.kt:TlsMaterialLoader$bytes.size &gt;= 3 &amp;&amp; bytes[0] == 0xEF.toByte() &amp;&amp; bytes[1] == 0xBB.toByte() &amp;&amp; bytes[2] == 0xBF.toByte()</ID>
+    <ID>ComplexCondition:TreePane.kt:i &gt;= 0 &amp;&amp; (visible.isEmpty() || i &lt; visible.first().index || i &gt; visible.last().index)</ID>
+    <ID>CyclomaticComplexMethod:App.kt:@Composable fun App</ID>
+    <ID>CyclomaticComplexMethod:ConnectError.kt:ConnectError.Companion$fun from: ConnectError</ID>
+    <ID>CyclomaticComplexMethod:DraftFactory.kt:DraftFactory$fun copyFrom: PublisherDraft</ID>
+    <ID>CyclomaticComplexMethod:DraftValidator.kt:DraftValidator$fun validate: Map&lt;DraftField, String&gt;</ID>
+    <ID>CyclomaticComplexMethod:DraftValidator.kt:DraftValidator$private fun validateProperties</ID>
+    <ID>CyclomaticComplexMethod:HiveMq5Connection.kt:HiveMq5Connection$override suspend fun publish: PublishOutcome</ID>
+    <ID>CyclomaticComplexMethod:JsonRowHighlighter.kt:JsonRowHighlighter$fun highlight: AnnotatedString</ID>
+    <ID>CyclomaticComplexMethod:JsonRowHighlighter.kt:JsonRowHighlighter$private fun numberEnd: Int</ID>
+    <ID>CyclomaticComplexMethod:JsonStreamFormatter.kt:JsonStreamFormatter$fun format: FormatResult</ID>
+    <ID>CyclomaticComplexMethod:MetadataGrid.kt:@OptIn(ExperimentalLayoutApi::class) @Composable fun MetadataGrid</ID>
+    <ID>CyclomaticComplexMethod:PayloadJobs.kt:PayloadJobs$private suspend fun compute: PayloadView?</ID>
+    <ID>CyclomaticComplexMethod:ProfileValidator.kt:ProfileValidator$fun validate: List&lt;FieldError&gt;</ID>
+    <ID>CyclomaticComplexMethod:PublishPane.kt:@Composable fun PublishPane</ID>
+    <ID>CyclomaticComplexMethod:PublishService.kt:PublishService$override fun send: SendResult</ID>
+    <ID>CyclomaticComplexMethod:RowIndex.kt:RowIndex.Companion$fun build: RowIndex?</ID>
+    <ID>CyclomaticComplexMethod:TreeKeyboard.kt:TreeKeyboard$fun action: TreeAction?</ID>
+    <ID>CyclomaticComplexMethod:TreePane.kt:@Composable fun TreePane</ID>
+    <ID>EmptyFunctionBlock:HiveMqConnectionIT.kt:HiveMqConnectionIT.Inbox${}</ID>
+    <ID>EmptyFunctionBlock:PublishRoundTripIT.kt:PublishRoundTripIT.Inbox${}</ID>
+    <ID>LongMethod:HiveMq5Connection.kt:HiveMq5Connection$override suspend fun publish: PublishOutcome</ID>
+    <ID>LongMethod:PublishService.kt:PublishService$override fun send: SendResult</ID>
+    <ID>LongMethod:TreeIT.kt:TreeIT$@Test fun `sustained traffic keeps revisions periodic and counts exact`: Unit</ID>
+    <ID>LoopWithTooManyJumpStatements:MemoryGovernor.kt:MemoryGovernor$while</ID>
+    <ID>LoopWithTooManyJumpStatements:PreviewText.kt:PreviewText.Companion$while</ID>
+    <ID>MagicNumber:AgeFormat.kt:AgeFormat$1_000</ID>
+    <ID>MagicNumber:AgeFormat.kt:AgeFormat$3_600_000</ID>
+    <ID>MagicNumber:AgeFormat.kt:AgeFormat$60_000</ID>
+    <ID>MagicNumber:AppGraph.kt:AppGraph$2_000</ID>
+    <ID>MagicNumber:ConnectionBar.kt:1000</ID>
+    <ID>MagicNumber:ConnectionBar.kt:999</ID>
+    <ID>MagicNumber:DiagnosticsReport.kt:DiagnosticsReport$10</ID>
+    <ID>MagicNumber:DiagnosticsReport.kt:DiagnosticsReport$1_000</ID>
+    <ID>MagicNumber:DraftValidator.kt:DraftValidator$5L</ID>
+    <ID>MagicNumber:FrameStallRecorder.kt:FrameStallRecorder$1_000_000</ID>
+    <ID>MagicNumber:FrameStallRecorder.kt:FrameStallRecorder$1e6</ID>
+    <ID>MagicNumber:IngressQueue.kt:IngressQueue.Companion$128</ID>
+    <ID>MagicNumber:JsonStreamFormatter.kt:JsonStreamFormatter.SourceInputStream$0xFF</ID>
+    <ID>MagicNumber:LatencyRecorder.kt:LatencyRecorder$0.50</ID>
+    <ID>MagicNumber:LatencyRecorder.kt:LatencyRecorder$0.95</ID>
+    <ID>MagicNumber:LatencyRecorder.kt:LatencyRecorder$1_000_000</ID>
+    <ID>MagicNumber:LatencyRecorder.kt:LatencyRecorder$1e6</ID>
+    <ID>MagicNumber:PayloadSearch.kt:PayloadSearch$32</ID>
+    <ID>MagicNumber:PreviewText.kt:PreviewText.Companion$1_000</ID>
+    <ID>MagicNumber:PreviewText.kt:PreviewText.Companion$1_000_000</ID>
+    <ID>MagicNumber:PreviewText.kt:PreviewText.Companion$1_000_000_000</ID>
+    <ID>MagicNumber:PreviewText.kt:PreviewText.Companion$1e3</ID>
+    <ID>MagicNumber:PreviewText.kt:PreviewText.Companion$1e6</ID>
+    <ID>MagicNumber:PreviewText.kt:PreviewText.Companion$1e9</ID>
+    <ID>MagicNumber:ProfileValidator.kt:ProfileValidator$65535</ID>
+    <ID>MagicNumber:RuntimeLimits.kt:RuntimeLimits$1000</ID>
+    <ID>MagicNumber:TlsMaterialLoader.kt:TlsMaterialLoader$3</ID>
+    <ID>MagicNumber:UiBridge.kt:UiBridge$0.4</ID>
+    <ID>MagicNumber:UiBridge.kt:UiBridge$0.6</ID>
+    <ID>MagicNumber:UiBridge.kt:UiBridge$1000.0</ID>
+    <ID>MagicNumber:UiBridge.kt:UiBridge$1_000_000</ID>
+    <ID>NestedBlockDepth:JsonStreamFormatter.kt:JsonStreamFormatter$fun format: FormatResult</ID>
+    <ID>ReturnCount:ConnectError.kt:ConnectError.Companion$fun from: ConnectError</ID>
+    <ID>ReturnCount:Logging.kt:Logging$@Synchronized fun init: Path?</ID>
+    <ID>ReturnCount:PayloadJobs.kt:PayloadJobs$private fun looksLikeJson: Boolean</ID>
+    <ID>ReturnCount:PayloadJobs.kt:PayloadJobs$private suspend fun compute: PayloadView?</ID>
+    <ID>ReturnCount:PayloadSearch.kt:PayloadSearch$fun find: SearchResult?</ID>
+    <ID>ReturnCount:TopicNames.kt:TopicNames$fun matches: Boolean</ID>
+    <ID>ReturnCount:TopicNames.kt:TopicNames$fun validateFilter: String?</ID>
+    <ID>ReturnCount:UiBridge.kt:UiBridge.Companion$fun compareSegments: Int</ID>
+    <ID>SwallowedException:TlsMaterialLoader.kt:TlsMaterialLoader$e: Exception</ID>
+    <ID>SwallowedException:TlsMaterialLoader.kt:TlsMaterialLoader$e: IOException</ID>
+    <ID>SwallowedException:TlsMaterialLoader.kt:TlsMaterialLoader$e: UnrecoverableKeyException</ID>
+    <ID>ThrowsCount:TlsMaterialLoader.kt:TlsMaterialLoader$private fun loadPem: Pair&lt;PrivateKey, List&lt;X509Certificate&gt;&gt;</ID>
+    <ID>ThrowsCount:TlsMaterialLoader.kt:TlsMaterialLoader$private fun loadPkcs12: Pair&lt;PrivateKey, List&lt;X509Certificate&gt;&gt;</ID>
+    <ID>TooGenericExceptionCaught:App.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ConnectionManager.kt:ConnectionManager$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:HiveMq3Connection.kt:HiveMq3Connection$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:HiveMq5Connection.kt:HiveMq5Connection$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ProfileStore.kt:ProfileStore$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PublishService.kt:PublishService$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SubscriptionManager.kt:SubscriptionManager$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TlsMaterialLoader.kt:TlsMaterialLoader$e: Exception</ID>
+    <ID>TooManyFunctions:ConnectionManager.kt:ConnectionManager</ID>
+    <ID>TooManyFunctions:StateOwner.kt:StateOwner</ID>
+    <ID>TooManyFunctions:SubscriptionManager.kt:SubscriptionManager</ID>
+    <ID>TooManyFunctions:TlsMaterialLoader.kt:TlsMaterialLoader</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -9,6 +9,7 @@ plugins {
     alias(libs.plugins.compose)
     alias(libs.plugins.licensee)
     alias(libs.plugins.spotless)
+    alias(libs.plugins.detekt)
 }
 
 group = "app.mqttdiscover"
@@ -350,4 +351,11 @@ tasks.register("appImage") {
         target.setExecutable(true, false)
         sq.delete()
     }
+}
+
+// Static analysis (CODING_STANDARDS.md): defaults plus config/detekt/detekt.yml; the baseline holds findings older than detekt here.
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(file("config/detekt/detekt.yml"))
+    baseline = file("config/detekt/detekt-baseline.xml")
 }
