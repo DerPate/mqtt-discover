@@ -19,7 +19,7 @@ Compose Desktop cannot cross-build: Windows artifacts are built on Windows, Linu
 
 ## Version
 
-The version is set in exactly one place, `version=` in `gradle.properties`. It must be a Semantic Version, `MAJOR.MINOR.PATCH[-PRE][+BUILD]` with MAJOR, MINOR ≤ 255 and PATCH ≤ 65535 (the MSI rule); the build stops with an error otherwise. Installers get only the numeric core (see `docs/release/README.md`). Every build writes `app/mqttdiscover/build-info.properties` into the jar (`generateBuildInfo`): version, commit (`-dirty` if tracked files had uncommitted changes) and HiveMQ client version. The app reads it as `BuildInfo`, and the diagnostics report records it.
+The version is set in exactly one place, `version=` in `gradle.properties`. It must be a Semantic Version, `MAJOR.MINOR.PATCH[-PRE][+BUILD]` with MAJOR, MINOR ≤ 255 and PATCH ≤ 65535 (the MSI rule); the build stops with an error otherwise. Installers get only the numeric core (see `docs/release/README.md`). Every build writes `app/mqttdiscover/build-info.properties` into the jar (`generateBuildInfo`): version, commit (`-dirty` if tracked files had uncommitted changes), commit date and HiveMQ client version. It also puts `app/mqttdiscover/third-party-licenses.json` there (`thirdPartyLicenses`, from the `app.cash.licensee` report of the runtime dependencies), which the About dialog's license window reads. The app reads it as `BuildInfo`, and the diagnostics report records it.
 
 ## Build and run from source
 

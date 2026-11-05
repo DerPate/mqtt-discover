@@ -9,5 +9,6 @@ object BuildInfo {
     }
     val version: String = props.getProperty("version", "unknown")
     val commit: String = props.getProperty("commit", "unknown")
+    val commitDate: String = props.getProperty("commitDate", "unknown")
     val hivemqClientVersion: String = props.getProperty("hivemqClientVersion", "unknown")
 }

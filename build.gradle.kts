@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.compose)
+    alias(libs.plugins.licensee)
 }
 
 group = "app.mqttdiscover"
@@ -46,14 +47,29 @@ val gitCommit: Provider<String> = git("rev-parse", "HEAD").zip(git("status", "--
     }
 }
 
+/** Commit date (`yyyy-MM-dd`) rather than a build time, so the generated file and the jar stay reproducible. */
+val gitCommitDate: Provider<String> = git("log", "-1", "--format=%cs").map { it.ifEmpty { "unknown" } }
+
 val generateBuildInfo = tasks.register<WriteProperties>("generateBuildInfo") {
-    description = "Writes app/mqttdiscover/build-info.properties: app version, commit, HiveMQ client version."
+    description = "Writes app/mqttdiscover/build-info.properties: app version, commit and its date, HiveMQ client version."
     destinationFile = layout.buildDirectory.file("generated/build-info/app/mqttdiscover/build-info.properties")
     property("version", appVersion)
     property("commit", gitCommit)
+    property("commitDate", gitCommitDate)
     property("hivemqClientVersion", libs.versions.hivemq.get())
 }
 sourceSets.main { resources.srcDir(generateBuildInfo.map { layout.buildDirectory.dir("generated/build-info").get() }) }
+
+// Report only: the licenses window lists what the runtime dependencies declare; no license policy gates the build.
+licensee { violationAction(app.cash.licensee.ViolationAction.IGNORE) }
+
+val thirdPartyLicenses = tasks.register<Copy>("thirdPartyLicenses") {
+    description = "Puts the licensee report of the runtime dependencies into the jar as app/mqttdiscover/third-party-licenses.json."
+    from(tasks.named<app.cash.licensee.LicenseeTask>("licensee").flatMap { it.jsonOutput })
+    rename { "third-party-licenses.json" }
+    into(layout.buildDirectory.dir("generated/licenses/app/mqttdiscover"))
+}
+sourceSets.main { resources.srcDir(thirdPartyLicenses.map { layout.buildDirectory.dir("generated/licenses").get() }) }
 
 tasks.jar {
     manifest { attributes("Implementation-Title" to "mqtt-discover", "Implementation-Version" to appVersion) }

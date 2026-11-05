@@ -12,6 +12,17 @@ class BuildInfoTest {
     }
 
     @Test
+    fun `the build records the commit date, not a build time`() {
+        assertTrue(BuildInfo.commitDate == "unknown" || Regex("""\d{4}-\d{2}-\d{2}""").matches(BuildInfo.commitDate), BuildInfo.commitDate)
+        assertTrue(BuildInfo.commit == "unknown" || BuildInfo.commitDate != "unknown")
+    }
+
+    @Test
+    fun `the third-party license report is in the jar`() {
+        assertTrue(BuildInfo::class.java.getResource("/app/mqttdiscover/third-party-licenses.json") != null)
+    }
+
+    @Test
     fun `the HiveMQ client version comes from the build, not from a manifest entry the jar lacks`() {
         assertEquals(System.getProperty("expected.hivemq.version"), BuildInfo.hivemqClientVersion)
     }

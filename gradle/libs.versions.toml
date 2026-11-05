@@ -11,6 +11,7 @@ testcontainers = "2.0.5"
 jboss-logging = "3.6.3.Final"
 jboss-logmanager = "3.2.2.Final"
 slf4j-jboss-logmanager = "2.1.0.Final"
+licensee = "1.14.1"
 
 [libraries]
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -36,3 +37,4 @@ testcontainers-hivemq = { module = "org.testcontainers:testcontainers-hivemq", v
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 compose = { id = "org.jetbrains.compose", version.ref = "compose" }
+licensee = { id = "app.cash.licensee", version.ref = "licensee" }
