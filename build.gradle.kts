@@ -282,6 +282,7 @@ appDirArchive.configure {
     from(tasks.named("createDistributable"))
     // The archive does not carry the image's executable bits over by itself (launcher, jspawnhelper, runtime bin/).
     eachFile { if (file.canExecute()) permissions { unix("rwxr-xr-x") } }
+    from("LICENSE") { into("mqtt-discover") }
     archiveFileName = "mqtt-discover-$appVersion-$osTag-$archTag.${if (osTag == "windows") "zip" else "tar.gz"}"
     destinationDirectory = layout.buildDirectory.dir("release")
 }
@@ -328,6 +329,7 @@ val appDir = tasks.register<Sync>("appDir") {
     from(tasks.named("createDistributable")) {
         eachFile { if (file.canExecute()) permissions { unix("rwxr-xr-x") } }
     }
+    from("LICENSE") { into("mqtt-discover") }
     from(appRunScript) { filePermissions { unix("rwxr-xr-x") } }
     from("packaging/linux/mqtt-discover.desktop")
     from("packaging/linux/icons/mqtt-discover.png")

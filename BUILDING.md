@@ -56,7 +56,7 @@ All release artifacts land in `build/release/`.
 | Artifact | Platform | Command | Output |
 | --- | --- | --- | --- |
 | App directory | Linux, Windows | `./gradlew createDistributable` | `build/compose/binaries/main/app/mqtt-discover/` — app jars, a bundled jlink'd JDK 25 (`lib/runtime`), launcher `bin/mqtt-discover` (Windows `mqtt-discover.exe`). Run it with `./gradlew runDistributable`. |
-| App directory archive | Linux, Windows | `./gradlew appDirArchive` | `mqtt-discover-<version>-linux-x64.tar.gz` / `…-windows-x64.zip` |
+| App directory archive | Linux, Windows | `./gradlew appDirArchive` | `mqtt-discover-<version>-linux-x64.tar.gz` / `…-windows-x64.zip`, the app directory plus `mqtt-discover/LICENSE` |
 | AppImage | Linux x86_64 | `./gradlew appImage` | `mqtt-discover-<version>-x86_64.AppImage` |
 | Arch package | Arch Linux | `./package-arch.sh` (add `-si` to install) | `mqtt-discover-<version>.r<N>.g<hash>-1-x86_64.pkg.tar.zst` |
 | MSI | Windows | `gradlew.bat packageMsi` | `build\compose\binaries\main\msi\` (needs WiX; open) |
@@ -67,7 +67,7 @@ The base of the Linux and Windows artifacts. `createDistributable` copies the ja
 
 ### AppImage
 
-`appImage` puts the app directory into an AppDir together with `AppRun`, the desktop entry and the icon from `packaging/linux/`, packs it with the host's `mksquashfs` (zstd), and prepends the AppImage type-2 runtime. The build downloads that runtime from a pinned release (`AppImage/type2-runtime` 20251108) and checks its SHA-256; it is embedded, not executed during the build. To bump it, change `appImageRuntimeUrl` and `appImageRuntimeSha256` in `build.gradle.kts`.
+`appImage` puts the app directory and the project `LICENSE` into an AppDir together with `AppRun`, the desktop entry and the icon from `packaging/linux/`, packs it with the host's `mksquashfs` (zstd), and prepends the AppImage type-2 runtime. The build downloads that runtime from a pinned release (`AppImage/type2-runtime` 20251108) and checks its SHA-256; it is embedded, not executed during the build. To bump it, change `appImageRuntimeUrl` and `appImageRuntimeSha256` in `build.gradle.kts`.
 
 Running it needs FUSE; without FUSE use `./mqtt-discover-<version>-x86_64.AppImage --appimage-extract-and-run`.
 
