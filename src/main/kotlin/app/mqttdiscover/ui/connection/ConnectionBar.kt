@@ -41,7 +41,6 @@ import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.profiles.Transport
 import app.mqttdiscover.profiles.TrustConfig
 import app.mqttdiscover.profiles.encrypted
-import app.mqttdiscover.profiles.isLocalHost
 import app.mqttdiscover.ui.ToolButton
 import app.mqttdiscover.ui.theme.Tokens
 
@@ -68,7 +67,7 @@ fun ConnectionBar(
             Chip(if (active.version == MqttVersion.V5) "MQTT 5" else "MQTT 3.1.1")
             Chip(securityLabel(active))
         }
-        val (dot, label) = stateLabel(state, active)
+        val (dot, label) = stateLabel(state)
         Box(Modifier.size(8.dp).background(dot, CircleShape))
         Text(
             label,
@@ -138,23 +137,15 @@ fun addressLabel(p: EnvironmentProfile): String = when (val t = p.transport) {
     is Transport.WebSocket -> "${if (p.encrypted) "wss" else "ws"}://${p.host}:${p.port}${t.path}"
 }
 
-private fun EnvironmentProfile.exposed() = !encrypted && !isLocalHost(host)
-
-fun stateLabel(state: ConnectionState, profile: EnvironmentProfile?): Pair<Color, String> =
-    if (state is ConnectionState.Connected && profile?.exposed() == true) {
-        Tokens.warn to "Connected (unencrypted)"
-    } else {
-        stateLabel(state)
-    }
-
-private fun stateLabel(state: ConnectionState): Pair<Color, String> = when (state) {
+fun stateLabel(state: ConnectionState): Pair<Color, String> = when (state) {
     ConnectionState.Disconnected -> Tokens.faint to "Disconnected"
 
     is ConnectionState.SecretRequired -> Tokens.warn to "Waiting for password"
 
     is ConnectionState.Connecting -> Tokens.warn to "Connecting"
 
-    is ConnectionState.Connected -> Tokens.ok to "Connected"
+    // Read from the live connection: an edited, not yet reconnected profile must not change this.
+    is ConnectionState.Connected -> if (state.unencryptedRemote) Tokens.warn to "Connected (unencrypted)" else Tokens.ok to "Connected"
 
     is ConnectionState.Reconnecting ->
         Tokens.warn to

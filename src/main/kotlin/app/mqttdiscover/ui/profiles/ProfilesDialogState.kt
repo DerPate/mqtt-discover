@@ -101,6 +101,7 @@ class ProfilesDialogState(
     fun setSecurity(security: SecurityMode) = update { it.copy(security = security).withDefaultPort(it) }
 
     fun setWebSocket(enabled: Boolean) = update {
+        if (enabled == (it.transport is Transport.WebSocket)) return@update it
         val transport = if (enabled) {
             Transport.WebSocket(webSocketPaths[it.id] ?: (it.transport as? Transport.WebSocket)?.path ?: DEFAULT_WEBSOCKET_PATH)
         } else {

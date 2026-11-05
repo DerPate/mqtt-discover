@@ -25,6 +25,7 @@ import java.nio.file.Path
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -83,6 +84,21 @@ class ConnectionManagerTest {
         assertIs<ConnectionState.Connected>(seen.last())
         assertTrue(seen.none { it is ConnectionState.SecretRequired })
         assertNull(broker.receivedTls)
+    }
+
+    @Test
+    fun `connected state says whether the live connection is unencrypted to a remote host`() = runTest {
+        val m = manager()
+        val plain = sampleProfile().copy(security = SecurityMode.NONE, trust = null, identity = null)
+        m.connect(plain.copy(host = "192.168.1.5"))
+        advanceUntilIdle()
+        assertTrue(assertIs<ConnectionState.Connected>(m.state.value).unencryptedRemote)
+        m.connect(plain.copy(id = "2", host = "localhost"))
+        advanceUntilIdle()
+        assertFalse(assertIs<ConnectionState.Connected>(m.state.value).unencryptedRemote)
+        m.connect(pemProfile(id = "3"))
+        advanceUntilIdle()
+        assertFalse(assertIs<ConnectionState.Connected>(m.state.value).unencryptedRemote)
     }
 
     @Test

@@ -6,6 +6,8 @@ import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.IdentityReference
 import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.profiles.Transport
+import app.mqttdiscover.profiles.encrypted
+import app.mqttdiscover.profiles.isLocalHost
 import app.mqttdiscover.tls.TlsError
 import app.mqttdiscover.tls.TlsException
 import app.mqttdiscover.tls.TlsMaterial
@@ -204,7 +206,14 @@ class ConnectionManager(
                         scheduleReconnect(p, gen, est, 1)
                     } else {
                         _connection.value = c
-                        _state.value = ConnectionState.Connected(p.id, c.version, result.capabilities)
+                        _state.value =
+                            ConnectionState.Connected(
+                                p.id,
+                                c.version,
+                                result.capabilities,
+                                unencryptedRemote =
+                                !p.encrypted && !isLocalHost(p.host),
+                            )
                         LOG.infof("Connected to %s (%s:%d, %s, %s, %s)", p.name, p.host, p.port, c.version, transportName(p), p.security)
                     }
                 }

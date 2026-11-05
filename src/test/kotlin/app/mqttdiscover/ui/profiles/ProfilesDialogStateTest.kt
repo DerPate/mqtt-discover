@@ -160,4 +160,16 @@ class ProfilesDialogStateTest {
         s.setWebSocket(true)
         assertEquals(Transport.WebSocket("/x"), s.selected.transport)
     }
+
+    @Test
+    fun `choosing websocket again keeps the path being edited`() {
+        val s = state()
+        s.setWebSocket(true)
+        s.setPath("/x")
+        s.setWebSocket(false)
+        s.setWebSocket(true)
+        s.setPath("/y")
+        s.setWebSocket(true)
+        assertEquals(Transport.WebSocket("/y"), s.selected.transport)
+    }
 }

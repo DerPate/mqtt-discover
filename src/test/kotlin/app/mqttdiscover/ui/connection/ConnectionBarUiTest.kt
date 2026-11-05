@@ -57,10 +57,18 @@ class ConnectionBarUiTest {
     @Test
     fun `unencrypted remote connection reads Connected (unencrypted)`() = runComposeUiTest {
         val p = sampleProfile().copy(host = "lab.internal", port = 8080, transport = Transport.WebSocket(), security = SecurityMode.NONE)
-        val state = ConnectionState.Connected("1", MqttVersion.V5, BrokerCapabilities(null, null, null))
+        val state = ConnectionState.Connected("1", MqttVersion.V5, BrokerCapabilities(null, null, null), unencryptedRemote = true)
         setContent { AppTheme { ConnectionBar(listOf(p), p, state, {}, {}, {}, {}, {}) } }
         onNodeWithText("Connected (unencrypted)").assertIsDisplayed()
         onNodeWithText("ws://lab.internal:8080/mqtt").assertIsDisplayed()
         onNodeWithText("No TLS").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the state label follows the live connection, not an edited profile`() = runComposeUiTest {
+        val editedToTls = sampleProfile().copy(host = "localhost", security = SecurityMode.TLS)
+        val state = ConnectionState.Connected("1", MqttVersion.V5, BrokerCapabilities(null, null, null), unencryptedRemote = true)
+        setContent { AppTheme { ConnectionBar(listOf(editedToTls), editedToTls, state, {}, {}, {}, {}, {}) } }
+        onNodeWithText("Connected (unencrypted)").assertIsDisplayed()
     }
 }

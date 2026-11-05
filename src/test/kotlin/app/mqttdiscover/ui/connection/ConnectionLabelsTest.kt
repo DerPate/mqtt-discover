@@ -17,19 +17,11 @@ class ConnectionLabelsTest {
     private fun plain(host: String) = sampleProfile().copy(host = host, security = SecurityMode.NONE, trust = null, identity = null)
 
     @Test
-    fun `unencrypted connection to a remote host is amber`() =
-        assertEquals(Tokens.warn to "Connected (unencrypted)", stateLabel(connected, plain("192.168.1.5")))
+    fun `unencrypted remote connection is amber`() =
+        assertEquals(Tokens.warn to "Connected (unencrypted)", stateLabel(connected.copy(unencryptedRemote = true)))
 
     @Test
-    fun `unencrypted local and encrypted remote connections are green`() {
-        listOf(plain("localhost"), plain("[::1]"), sampleProfile().copy(host = "192.168.1.5", security = SecurityMode.TLS)).forEach {
-            assertEquals(Tokens.ok to "Connected", stateLabel(connected, it), it.host)
-        }
-    }
-
-    @Test
-    fun `other states ignore the profile`() =
-        assertEquals(Tokens.faint to "Disconnected", stateLabel(ConnectionState.Disconnected, plain("192.168.1.5")))
+    fun `other connections are green`() = assertEquals(Tokens.ok to "Connected", stateLabel(connected))
 
     @Test
     fun `security chip per mode`() {
