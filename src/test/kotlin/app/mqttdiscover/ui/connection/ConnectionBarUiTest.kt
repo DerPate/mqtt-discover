@@ -10,8 +10,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import app.mqttdiscover.core.MqttVersion
+import app.mqttdiscover.mqtt.BrokerCapabilities
 import app.mqttdiscover.mqtt.ConnectError
 import app.mqttdiscover.mqtt.ConnectionState
+import app.mqttdiscover.profiles.SecurityMode
+import app.mqttdiscover.profiles.Transport
 import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.tls.TlsError
 import app.mqttdiscover.ui.theme.AppTheme
@@ -48,5 +52,15 @@ class ConnectionBarUiTest {
         }
         onNodeWithContentDescription("About MQTT Discover").performClick()
         kotlin.test.assertEquals(1, about)
+    }
+
+    @Test
+    fun `unencrypted remote connection reads Connected (unencrypted)`() = runComposeUiTest {
+        val p = sampleProfile().copy(host = "lab.internal", port = 8080, transport = Transport.WebSocket(), security = SecurityMode.NONE)
+        val state = ConnectionState.Connected("1", MqttVersion.V5, BrokerCapabilities(null, null, null))
+        setContent { AppTheme { ConnectionBar(listOf(p), p, state, {}, {}, {}, {}, {}) } }
+        onNodeWithText("Connected (unencrypted)").assertIsDisplayed()
+        onNodeWithText("ws://lab.internal:8080/mqtt").assertIsDisplayed()
+        onNodeWithText("No TLS").assertIsDisplayed()
     }
 }

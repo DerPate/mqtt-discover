@@ -57,7 +57,7 @@ fun AboutDialogContent(
             Column {
                 Text("MQTT Discover", color = Tokens.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = Tokens.uiFont)
                 Text(
-                    "Desktop client for HiveMQ brokers over mTLS",
+                    "Desktop client for HiveMQ brokers",
                     color = Tokens.muted,
                     fontSize = Tokens.uiSize,
                     fontFamily = Tokens.uiFont,

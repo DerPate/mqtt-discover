@@ -66,4 +66,33 @@ class ProfilesDialogUiTest {
         onNodeWithText("Delete").performClick()
         onNodeWithText("This is the active profile. Switch to another profile before deleting it.").assertExists()
     }
+
+    @Test
+    fun `security choice shows only the sections that apply`() = runComposeUiTest {
+        val state = ProfilesDialogState(listOf(sampleProfile()), "1", TlsMaterialLoader())
+        setContent {
+            AppTheme { ProfilesDialogContent(state, Path("/p.json"), onPickFile = { null }, onCancel = {}, onSave = {}) }
+        }
+        onNodeWithText("○ None").performClick()
+        onNodeWithText("Server trust").assertDoesNotExist()
+        onNodeWithText("Client certificate (mTLS)").assertDoesNotExist()
+        onNodeWithText("Unencrypted: anyone on the network can read the traffic.").assertExists()
+        onNodeWithText("○ TLS").performClick()
+        onNodeWithText("Server trust").assertExists()
+        onNodeWithText("Client certificate (mTLS)").assertDoesNotExist()
+        onNodeWithText("Username (optional)").assertExists()
+    }
+
+    @Test
+    fun `websocket shows a path field`() = runComposeUiTest {
+        val state = ProfilesDialogState(listOf(sampleProfile()), "1", TlsMaterialLoader())
+        setContent {
+            AppTheme { ProfilesDialogContent(state, Path("/p.json"), onPickFile = { null }, onCancel = {}, onSave = {}) }
+        }
+        onNodeWithText("Path").assertDoesNotExist()
+        onNodeWithText("○ WebSocket").performClick()
+        onNodeWithText("Path").assertExists()
+        onNodeWithText("/mqtt").assertExists()
+        assertEquals(8443, state.selected.port)
+    }
 }

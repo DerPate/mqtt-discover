@@ -29,6 +29,8 @@ import app.mqttdiscover.core.Qos
 import app.mqttdiscover.core.SubscriptionSpec
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.IdentityReference
+import app.mqttdiscover.profiles.SecurityMode
+import app.mqttdiscover.profiles.Transport
 import app.mqttdiscover.profiles.TrustConfig
 import app.mqttdiscover.tls.FileCheck
 import app.mqttdiscover.ui.Hint
@@ -38,6 +40,12 @@ import app.mqttdiscover.ui.theme.Tokens
 import java.nio.file.Path
 
 private const val MAX_PORT_DIGITS = 5
+
+private val SECURITY_HINTS = mapOf(
+    SecurityMode.NONE to "Unencrypted: anyone on the network can read the traffic.",
+    SecurityMode.TLS to "Encrypted; the broker proves its identity, the client does not use a certificate.",
+    SecurityMode.MTLS to "Encrypted; broker and client both prove their identity with certificates.",
+)
 
 @Composable
 fun ProfilesDialogContent(
@@ -146,69 +154,85 @@ private fun ProfileForm(state: ProfilesDialogState, onPickFile: (FileField) -> P
             }
         }
         Hint("Used as chosen; the connection never falls back to another version.")
-    }
-    Section("Server trust") {
-        val caFile = p.trust as? TrustConfig.CaFile
-        Radios(listOf("CA certificate file" to true, "Operating system trust store" to false), caFile != null) { file ->
-            state.update { it.copy(trust = if (file) TrustConfig.CaFile(Path.of("")) else TrustConfig.SystemStore) }
+        Labeled("Transport") {
+            Radios(listOf("TCP" to false, "WebSocket" to true), p.transport is Transport.WebSocket, state::setWebSocket)
         }
-        if (caFile != null) {
-            FileInput("CA certificate (PEM)", caFile.path, state.fileChecks[FileField.CA], { onPickFile(FileField.CA) }) { path ->
-                state.update { it.copy(trust = TrustConfig.CaFile(path)) }
-            }
+        (p.transport as? Transport.WebSocket)?.let { ws ->
+            Labeled("Path") { TextInput(ws.path, state::setPath, Modifier.fillMaxWidth(), mono = true) }
         }
-        Hint("The broker's certificate and host name are always verified.")
     }
-    Section("Client certificate (mTLS)") {
-        val id = p.identity
+    Section("Security") {
         Radios(
-            listOf("Certificate and key files (PEM)" to true, "PKCS#12 / PFX bundle" to false),
-            id is IdentityReference.PemFiles,
-        ) { pem ->
-            state.update {
-                it.copy(
-                    identity = if (pem) {
-                        IdentityReference.PemFiles(
-                            Path.of(""),
-                            Path.of(""),
-                        )
-                    } else {
-                        IdentityReference.Pkcs12(Path.of(""), null)
-                    },
-                )
-            }
-        }
-        when (id) {
-            is IdentityReference.PemFiles -> {
-                FileInput("Certificate or chain", id.certificateChain, state.fileChecks[FileField.CERT], {
-                    onPickFile(FileField.CERT)
-                }) { path ->
-                    state.update { it.copy(identity = id.copy(certificateChain = path)) }
-                }
-                FileInput("Private key", id.privateKey, state.fileChecks[FileField.KEY], { onPickFile(FileField.KEY) }) { path ->
-                    state.update { it.copy(identity = id.copy(privateKey = path)) }
-                }
-            }
-
-            is IdentityReference.Pkcs12 -> {
-                FileInput("Bundle file", id.bundle, state.fileChecks[FileField.PFX], { onPickFile(FileField.PFX) }) { path ->
-                    state.update { it.copy(identity = id.copy(bundle = path)) }
-                }
-                Labeled("Identity in bundle") {
-                    TextInput(id.alias.orEmpty(), { v ->
-                        state.update { it.copy(identity = id.copy(alias = v.ifBlank { null })) }
-                    }, Modifier.fillMaxWidth(), mono = true, placeholder = "Leave empty if the bundle holds one identity")
-                }
-            }
-
-            null -> Unit
-        }
-        Hint("Only file paths are saved. Keys and passwords stay in their files and are asked for each session.")
+            listOf("None" to SecurityMode.NONE, "TLS" to SecurityMode.TLS, "mTLS (client certificate)" to SecurityMode.MTLS),
+            p.security,
+            state::setSecurity,
+        )
+        Hint(SECURITY_HINTS.getValue(p.security))
     }
-    Section("Username (optional, in addition to mTLS)") {
+    if (p.security != SecurityMode.NONE) {
+        Section("Server trust") {
+            val caFile = (p.trust ?: TrustConfig.CaFile(Path.of(""))) as? TrustConfig.CaFile
+            Radios(listOf("CA certificate file" to true, "Operating system trust store" to false), caFile != null) { file ->
+                state.update { it.copy(trust = if (file) TrustConfig.CaFile(Path.of("")) else TrustConfig.SystemStore) }
+            }
+            if (caFile != null) {
+                FileInput("CA certificate (PEM)", caFile.path, state.fileChecks[FileField.CA], { onPickFile(FileField.CA) }) { path ->
+                    state.update { it.copy(trust = TrustConfig.CaFile(path)) }
+                }
+            }
+            Hint("The broker's certificate and host name are always verified.")
+        }
+    }
+    if (p.security == SecurityMode.MTLS) {
+        Section("Client certificate (mTLS)") {
+            val id = p.identity ?: IdentityReference.PemFiles(Path.of(""), Path.of(""))
+            Radios(
+                listOf("Certificate and key files (PEM)" to true, "PKCS#12 / PFX bundle" to false),
+                id is IdentityReference.PemFiles,
+            ) { pem ->
+                state.update {
+                    it.copy(
+                        identity = if (pem) {
+                            IdentityReference.PemFiles(
+                                Path.of(""),
+                                Path.of(""),
+                            )
+                        } else {
+                            IdentityReference.Pkcs12(Path.of(""), null)
+                        },
+                    )
+                }
+            }
+            when (id) {
+                is IdentityReference.PemFiles -> {
+                    FileInput("Certificate or chain", id.certificateChain, state.fileChecks[FileField.CERT], {
+                        onPickFile(FileField.CERT)
+                    }) { path ->
+                        state.update { it.copy(identity = id.copy(certificateChain = path)) }
+                    }
+                    FileInput("Private key", id.privateKey, state.fileChecks[FileField.KEY], { onPickFile(FileField.KEY) }) { path ->
+                        state.update { it.copy(identity = id.copy(privateKey = path)) }
+                    }
+                }
+
+                is IdentityReference.Pkcs12 -> {
+                    FileInput("Bundle file", id.bundle, state.fileChecks[FileField.PFX], { onPickFile(FileField.PFX) }) { path ->
+                        state.update { it.copy(identity = id.copy(bundle = path)) }
+                    }
+                    Labeled("Identity in bundle") {
+                        TextInput(id.alias.orEmpty(), { v ->
+                            state.update { it.copy(identity = id.copy(alias = v.ifBlank { null })) }
+                        }, Modifier.fillMaxWidth(), mono = true, placeholder = "Leave empty if the bundle holds one identity")
+                    }
+                }
+            }
+            Hint("Only file paths are saved. Keys and passwords stay in their files and are asked for each session.")
+        }
+    }
+    Section("Username (optional)") {
         TextInput(p.username.orEmpty(), { v ->
             state.update { it.copy(username = v.ifBlank { null }) }
-        }, Modifier.fillMaxWidth(), placeholder = "Leave empty if the broker uses the certificate only")
+        }, Modifier.fillMaxWidth(), placeholder = "Leave empty if the broker needs no login")
         if (p.username != null) Hint("The password is asked when connecting.")
     }
     Section("Subscriptions") {

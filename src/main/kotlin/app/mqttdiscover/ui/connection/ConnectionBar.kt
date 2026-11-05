@@ -37,6 +37,11 @@ import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.IdentityReference
+import app.mqttdiscover.profiles.SecurityMode
+import app.mqttdiscover.profiles.Transport
+import app.mqttdiscover.profiles.TrustConfig
+import app.mqttdiscover.profiles.encrypted
+import app.mqttdiscover.profiles.isLocalHost
 import app.mqttdiscover.ui.ToolButton
 import app.mqttdiscover.ui.theme.Tokens
 
@@ -59,11 +64,11 @@ fun ConnectionBar(
         Text("MQTT Discover", color = Tokens.text, fontWeight = FontWeight.SemiBold, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
         ProfilePicker(profiles, active, onSelectProfile)
         if (active != null) {
-            Text("${active.host}:${active.port}", color = Tokens.muted, fontSize = Tokens.monoSize, fontFamily = Tokens.monoFont)
+            Text(addressLabel(active), color = Tokens.muted, fontSize = Tokens.monoSize, fontFamily = Tokens.monoFont)
             Chip(if (active.version == MqttVersion.V5) "MQTT 5" else "MQTT 3.1.1")
-            Chip(identityLabel(active.identity!!))
+            Chip(securityLabel(active))
         }
-        val (dot, label) = stateLabel(state)
+        val (dot, label) = stateLabel(state, active)
         Box(Modifier.size(8.dp).background(dot, CircleShape))
         Text(
             label,
@@ -117,7 +122,32 @@ fun identityLabel(id: IdentityReference): String = when (id) {
 
 private const val MS_PER_SECOND = 1_000L
 
-fun stateLabel(state: ConnectionState): Pair<Color, String> = when (state) {
+fun securityLabel(p: EnvironmentProfile): String = when (p.security) {
+    SecurityMode.NONE -> "No TLS"
+
+    SecurityMode.TLS -> when (val trust = p.trust) {
+        is TrustConfig.CaFile -> "TLS · ${trust.path.fileName}"
+        TrustConfig.SystemStore, null -> "TLS · system trust"
+    }
+
+    SecurityMode.MTLS -> p.identity?.let(::identityLabel) ?: "mTLS"
+}
+
+fun addressLabel(p: EnvironmentProfile): String = when (val t = p.transport) {
+    Transport.Tcp -> "${p.host}:${p.port}"
+    is Transport.WebSocket -> "${if (p.encrypted) "wss" else "ws"}://${p.host}:${p.port}${t.path}"
+}
+
+private fun EnvironmentProfile.exposed() = !encrypted && !isLocalHost(host)
+
+fun stateLabel(state: ConnectionState, profile: EnvironmentProfile?): Pair<Color, String> =
+    if (state is ConnectionState.Connected && profile?.exposed() == true) {
+        Tokens.warn to "Connected (unencrypted)"
+    } else {
+        stateLabel(state)
+    }
+
+private fun stateLabel(state: ConnectionState): Pair<Color, String> = when (state) {
     ConnectionState.Disconnected -> Tokens.faint to "Disconnected"
 
     is ConnectionState.SecretRequired -> Tokens.warn to "Waiting for password"
