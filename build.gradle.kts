@@ -322,6 +322,8 @@ val appRunScript = tasks.register("appRunScript") {
 val appDir = tasks.register<Sync>("appDir") {
     description = "Assembles the AppDir for the AppImage in build/appimage/AppDir."
     into(layout.buildDirectory.dir("appimage/AppDir"))
+    // The runtime's legal/ files arrive read-only, so Sync could not overwrite them on the next run.
+    doFirst { delete(destinationDir) }
     // createDistributable's output already contains the mqtt-discover/ directory.
     from(tasks.named("createDistributable")) {
         eachFile { if (file.canExecute()) permissions { unix("rwxr-xr-x") } }
