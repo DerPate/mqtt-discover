@@ -9,6 +9,8 @@ import app.mqttdiscover.core.SubscriptionSpec
 import app.mqttdiscover.core.UserProperty
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.IdentityReference
+import app.mqttdiscover.profiles.SecurityMode
+import app.mqttdiscover.profiles.Transport
 import app.mqttdiscover.profiles.TrustConfig
 import app.mqttdiscover.testing.HiveMqTlsBroker
 import app.mqttdiscover.testing.TestPki
@@ -183,5 +185,58 @@ class HiveMqConnectionIT {
         withTimeout(15.seconds) { while (c.clientState.isConnectedOrReconnect && c.clientState != MqttClientState.CONNECTED) delay(100) }
         delay(3_000)
         assertEquals(MqttClientState.DISCONNECTED, c.clientState)
+    }
+
+    private fun modeProfile(
+        security: SecurityMode,
+        port: Int,
+        transport: Transport = Transport.Tcp,
+        version: MqttVersion = MqttVersion.V5,
+    ) = profile(version, pemIdentity()).copy(port = port, transport = transport, security = security)
+
+    private suspend fun roundTrip(p: EnvironmentProfile) {
+        val inbox = Inbox()
+        val c = connection(p, inbox)
+        val result = c.connect()
+        assertIs<ConnectResult.Connected>(result, result.toString())
+        c.subscribe(listOf(SubscriptionSpec("rt/#", Qos.AT_LEAST_ONCE)))
+        broker.helperClient().use { h -> h.publishWith().topic("rt/x").qos(MqttQos.AT_LEAST_ONCE).payload("hi".toByteArray()).send() }
+        val r = withTimeout(10.seconds) { inbox.records.receive() }
+        assertEquals("rt/x", r.topic)
+        assertEquals("hi", r.payload!!.copyBytes().decodeToString())
+        c.disconnect()
+    }
+
+    @Test
+    fun `mqtt 5 over plain tcp`() = runBlocking { roundTrip(modeProfile(SecurityMode.NONE, broker.plainPort)) }
+
+    @Test
+    fun `mqtt 5 over tls without client certificate`() = runBlocking { roundTrip(modeProfile(SecurityMode.TLS, broker.tlsOnlyPort)) }
+
+    @Test
+    fun `mqtt 5 over websocket`() = runBlocking { roundTrip(modeProfile(SecurityMode.NONE, broker.wsPort, Transport.WebSocket())) }
+
+    @Test
+    fun `mqtt 5 over secure websocket with tls`() =
+        runBlocking { roundTrip(modeProfile(SecurityMode.TLS, broker.wssPort, Transport.WebSocket())) }
+
+    @Test
+    fun `mqtt 5 over secure websocket with mtls`() =
+        runBlocking { roundTrip(modeProfile(SecurityMode.MTLS, broker.wssPort, Transport.WebSocket())) }
+
+    @Test
+    fun `mqtt 3 over websocket`() =
+        runBlocking { roundTrip(modeProfile(SecurityMode.NONE, broker.wsPort, Transport.WebSocket(), MqttVersion.V3_1_1)) }
+
+    @Test
+    fun `tls profile on the mtls-only listener is refused`() = runBlocking {
+        assertIs<ConnectResult.Failed>(connection(modeProfile(SecurityMode.TLS, broker.port)).connect())
+        Unit
+    }
+
+    @Test
+    fun `wrong websocket path fails`() = runBlocking {
+        assertIs<ConnectResult.Failed>(connection(modeProfile(SecurityMode.NONE, broker.wsPort, Transport.WebSocket("/nope"))).connect())
+        Unit
     }
 }
