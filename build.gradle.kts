@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.compose)
     alias(libs.plugins.licensee)
+    alias(libs.plugins.spotless)
 }
 
 group = "app.mqttdiscover"
@@ -76,6 +77,18 @@ tasks.jar {
 }
 
 kotlin { jvmToolchain(25) }
+
+// Formatting (CODING_STANDARDS.md): ktlint reads its rules from .editorconfig; `check` runs spotlessCheck.
+spotless {
+    kotlin {
+        target("src/**/*.kt")
+        ktlint(libs.versions.ktlint.get())
+    }
+    kotlinGradle {
+        target("*.gradle.kts")
+        ktlint(libs.versions.ktlint.get())
+    }
+}
 
 dependencies {
     implementation(compose.desktop.currentOs)
