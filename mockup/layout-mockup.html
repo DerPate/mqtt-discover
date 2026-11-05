@@ -257,6 +257,8 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
     <select id="profile" aria-label="Environment profile">
       <option value="prod-eu">prod-eu</option>
       <option value="staging">staging</option>
+      <option value="localhost">localhost</option>
+      <option value="lab-ws">lab-ws</option>
     </select>
     <span class="mono faint" id="host"></span>
     <span class="chip" id="proto"></span>
@@ -323,6 +325,8 @@ const PROFILES = {
     subs: [{ f: 'plant/#', q: 1 }, { f: 'fleet/#', q: 0 }] },
   'staging': { host: 'mqtt.staging.internal:8883', v5: false, ident: 'mTLS · explorer.crt + explorer.key',
     subs: [{ f: 'plant/#', q: 1 }, { f: 'fleet/#', q: 0, fail: 'Refused by broker (SUBACK 0x80)' }] },
+  'localhost': { host: 'localhost:1883', v5: true, ident: 'No TLS', unenc: false, subs: [{ f: '#', q: 0 }] },
+  'lab-ws': { host: 'ws://lab.internal:8080/mqtt', v5: true, ident: 'No TLS', unenc: true, subs: [{ f: 'plant/#', q: 0 }] },
 };
 const LARGE_TOPIC = 'plant/line-2/press/dump';
 const LARGE_SIZE = 25_000_000;
@@ -415,7 +419,7 @@ let liveTimer = null;
 function setConn(c) { S.conn = c; renderTop(); renderPublishSummary(); }
 function connect() {
   const c = CFG[S.profile];
-  if (c.idType === 'pfx' && !SESSION_PW[S.profile]) return askPassword(S.profile, () => connect());
+  if (c.sec === 'mtls' && c.idType === 'pfx' && !SESSION_PW[S.profile]) return askPassword(S.profile, () => connect());
   const gen = S.gen;
   setConn('Connecting');
   setTimeout(() => {
@@ -472,8 +476,10 @@ function renderTop() {
   $('#host').textContent = P.host;
   $('#proto').textContent = P.v5 ? 'MQTT 5' : 'MQTT 3.1.1';
   $('#ident').textContent = P.ident;
-  const cls = { Connected: 'ok', Connecting: 'busy', Disconnecting: 'busy', Reconnecting: 'busy', Error: 'err' }[S.conn] || '';
-  $('#state').innerHTML = `<span class="dot ${cls}"></span>${S.conn}`;
+  const unenc = S.conn === 'Connected' && P.unenc;
+  const cls = unenc ? 'busy' : { Connected: 'ok', Connecting: 'busy', Disconnecting: 'busy', Reconnecting: 'busy', Error: 'err' }[S.conn] || '';
+  $('#state').innerHTML = `<span class="dot ${cls}"></span>${unenc ? 'Connected (unencrypted)' : S.conn}`;
+  $('#state').title = unenc ? 'This connection is not encrypted and the broker is not on this computer.' : '';
   const b = $('#connbtn');
   b.textContent = S.conn === 'Disconnected' ? 'Connect' : 'Disconnect';
   b.disabled = S.conn === 'Disconnecting';
@@ -884,13 +890,28 @@ function toast(msg) { document.querySelector('.toast')?.remove(); const t = docu
 
 // ---------- profiles dialog ----------
 const CFG = {
-  'prod-eu': { name: 'prod-eu', host: 'mqtt.prod-eu.internal', port: '8883', clientId: 'mqtt-discover-prod-01', proto: '5',
+  'prod-eu': { name: 'prod-eu', host: 'mqtt.prod-eu.internal', port: '8883', clientId: 'mqtt-discover-prod-01', proto: '5', transport: 'tcp', path: '/mqtt', sec: 'mtls',
     trust: 'file', ca: '~/certs/internal-root-ca.pem', idType: 'pfx', pfx: '~/certs/prod-eu-client.pfx', alias: 'explorer', aliases: ['explorer', 'ops-legacy'],
     cert: '', key: '', user: '', subs: [{ f: 'plant/#', q: 1 }, { f: 'fleet/#', q: 0 }] },
-  'staging': { name: 'staging', host: 'mqtt.staging.internal', port: '8883', clientId: 'mqtt-discover-stg-01', proto: '3',
+  'staging': { name: 'staging', host: 'mqtt.staging.internal', port: '8883', clientId: 'mqtt-discover-stg-01', proto: '3', transport: 'tcp', path: '/mqtt', sec: 'mtls',
     trust: 'file', ca: '~/certs/internal-root-ca.pem', idType: 'pem', pfx: '', alias: '', aliases: [],
     cert: '~/certs/explorer.crt', key: '~/certs/explorer.key', user: '', subs: [{ f: 'plant/#', q: 1 }, { f: 'fleet/#', q: 0 }] },
+  'localhost': { name: 'localhost', host: 'localhost', port: '1883', clientId: 'mqtt-discover-dev', proto: '5', transport: 'tcp', path: '/mqtt', sec: 'none',
+    trust: 'file', ca: '', idType: 'pem', pfx: '', alias: '', aliases: [], cert: '', key: '', user: '', subs: [{ f: '#', q: 0 }] },
+  'lab-ws': { name: 'lab-ws', host: 'lab.internal', port: '8080', clientId: 'mqtt-discover-lab', proto: '5', transport: 'ws', path: '/mqtt', sec: 'none',
+    trust: 'file', ca: '', idType: 'pem', pfx: '', alias: '', aliases: [], cert: '', key: '', user: '', subs: [{ f: 'plant/#', q: 0 }] },
 };
+const DEFAULT_PORTS = { tcp: { none: '1883', tls: '8883', mtls: '8883' }, ws: { none: '8080', tls: '8443', mtls: '8443' } };
+const isLocal = h => /^(localhost|::1|\[::1\]|127(\.\d{1,3}){3})$/i.test(h.trim());
+const fname = f => f.split('/').pop();
+function identOf(p) {
+  if (p.sec === 'none') return 'No TLS';
+  if (p.sec === 'tls') return p.trust === 'file' ? `TLS · ${fname(p.ca)}` : 'TLS · system trust';
+  return p.idType === 'pfx' ? `mTLS · ${fname(p.pfx)} (alias ${p.alias})` : `mTLS · ${fname(p.cert)} + ${fname(p.key)}`;
+}
+function addressOf(p) {
+  return p.transport === 'ws' ? `${p.sec === 'none' ? 'ws' : 'wss'}://${p.host}:${p.port}${p.path}` : `${p.host}:${p.port}`;
+}
 const SESSION_PW = {};
 let D = null;
 function fileCheck(path, kind) {
@@ -933,20 +954,27 @@ function renderProfiles() {
           <div class="field"><span class="lbl">Protocol</span>
             <div class="radios"><label><input type="radio" name="proto" value="5" ${c.proto === '5' ? 'checked' : ''}> MQTT 5</label><label><input type="radio" name="proto" value="3" ${c.proto === '3' ? 'checked' : ''}> MQTT 3.1.1</label></div>
             <span class="hint">Used as chosen; the connection never falls back to another version.</span></div>
+          <div class="field"><span class="lbl">Transport</span>
+            <div class="radios"><label><input type="radio" name="transport" value="tcp" ${c.transport === 'tcp' ? 'checked' : ''}> TCP</label><label><input type="radio" name="transport" value="ws" ${c.transport === 'ws' ? 'checked' : ''}> WebSocket</label></div></div>
+          ${c.transport === 'ws' ? `<div class="field"><label for="pf-path">Path</label><input type="text" id="pf-path" data-k="path" value="${esc(c.path)}" class="mono"></div>` : ''}
         </fieldset>
-        <fieldset><legend>Server trust</legend>
+        <fieldset><legend>Security</legend>
+          <div class="radios"><label><input type="radio" name="sec" value="none" ${c.sec === 'none' ? 'checked' : ''}> None</label><label><input type="radio" name="sec" value="tls" ${c.sec === 'tls' ? 'checked' : ''}> TLS</label><label><input type="radio" name="sec" value="mtls" ${c.sec === 'mtls' ? 'checked' : ''}> mTLS (client certificate)</label></div>
+          <span class="hint">${{ none: 'Unencrypted: anyone on the network can read the traffic.', tls: 'Encrypted; the broker proves its identity, the client does not use a certificate.', mtls: 'Encrypted; broker and client both prove their identity with certificates.' }[c.sec]}</span>
+        </fieldset>
+        ${c.sec !== 'none' ? `<fieldset><legend>Server trust</legend>
           <div class="radios"><label><input type="radio" name="trust" value="file" ${c.trust === 'file' ? 'checked' : ''}> CA certificate file</label><label><input type="radio" name="trust" value="system" ${c.trust === 'system' ? 'checked' : ''}> Operating system trust store</label></div>
           ${c.trust === 'file' ? file('ca', 'CA certificate (PEM)', 'ca', c.ca) : ''}
           <span class="hint">The broker's certificate and host name are always verified.</span>
-        </fieldset>
-        <fieldset><legend>Client certificate (mTLS)</legend>
+        </fieldset>` : ''}
+        ${c.sec === 'mtls' ? `<fieldset><legend>Client certificate (mTLS)</legend>
           <div class="radios"><label><input type="radio" name="idType" value="pem" ${c.idType === 'pem' ? 'checked' : ''}> Certificate and key files (PEM)</label><label><input type="radio" name="idType" value="pfx" ${c.idType === 'pfx' ? 'checked' : ''}> PKCS#12 / PFX bundle</label></div>
           ${c.idType === 'pem' ? file('cert', 'Certificate or chain', 'cert', c.cert) + file('key', 'Private key', 'key', c.key)
             : file('pfx', 'Bundle file', 'pfx', c.pfx) + `<div class="field"><label for="pf-alias">Identity in bundle</label><select id="pf-alias" data-k="alias">${(c.aliases.length ? c.aliases : ['(read when the password is entered)']).map(a => `<option ${a === c.alias ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div>`}
           <span class="hint">Only file paths are saved. Keys and passwords stay in their files and are asked for each session.</span>
-        </fieldset>
-        <fieldset><legend>Username <span class="faint">(optional, in addition to mTLS)</span></legend>
-          <div class="field"><input type="text" id="pf-user" data-k="user" value="${esc(c.user)}" aria-label="Username" placeholder="Leave empty if the broker uses the certificate only"></div>
+        </fieldset>` : ''}
+        <fieldset><legend>Username <span class="faint">(optional)</span></legend>
+          <div class="field"><input type="text" id="pf-user" data-k="user" value="${esc(c.user)}" aria-label="Username" placeholder="Leave empty if the broker needs no login"></div>
           ${c.user ? '<span class="hint">The password is asked when connecting.</span>' : ''}
         </fieldset>
         <fieldset><legend>Subscriptions</legend>
@@ -964,7 +992,13 @@ function renderProfiles() {
     c[x.dataset.k] = x.value;
     if (['ca', 'cert', 'key', 'pfx'].includes(x.dataset.k)) { const [cls, msg] = fileCheck(x.value, x.dataset.k); const fc = x.closest('.field').querySelector('.fcheck'); fc.className = 'fcheck ' + cls; fc.textContent = msg; }
   }));
-  dlg.querySelectorAll('input[type=radio]').forEach(r => r.onchange = () => { c[r.name] = r.value; renderProfiles(); });
+  dlg.querySelectorAll('input[type=radio]').forEach(r => r.onchange = () => {
+    const wasDefault = c.port === DEFAULT_PORTS[c.transport][c.sec];
+    c[r.name] = r.value;
+    // A port the user typed is kept; only a default port follows transport and security.
+    if ((r.name === 'transport' || r.name === 'sec') && wasDefault) c.port = DEFAULT_PORTS[c.transport][c.sec];
+    renderProfiles();
+  });
   dlg.querySelectorAll('[data-browse]').forEach(b => b.onclick = () => toast('The native file dialog opens here.'));
   dlg.querySelectorAll('[data-sf]').forEach(x => x.oninput = () => c.subs[+x.dataset.sf].f = x.value);
   dlg.querySelectorAll('[data-sq]').forEach(x => x.onchange = () => c.subs[+x.dataset.sq].q = +x.value);
@@ -972,7 +1006,7 @@ function renderProfiles() {
   $('#psadd').onclick = () => { c.subs.push({ f: '', q: 0 }); renderProfiles(); };
   $('#pnew').onclick = () => {
     const k = 'profile-' + (Object.keys(D.cfg).length + 1);
-    D.cfg[k] = { name: 'New profile', host: '', port: '8883', clientId: 'mqtt-discover-' + Math.floor(rnd(100, 999)), proto: '5', trust: 'file', ca: '', idType: 'pem', pfx: '', alias: '', aliases: [], cert: '', key: '', user: '', subs: [] };
+    D.cfg[k] = { name: 'New profile', host: '', port: '8883', clientId: 'mqtt-discover-' + Math.floor(rnd(100, 999)), proto: '5', transport: 'tcp', path: '/mqtt', sec: 'mtls', trust: 'file', ca: '', idType: 'pem', pfx: '', alias: '', aliases: [], cert: '', key: '', user: '', subs: [] };
     D.cur = k; D.err = ''; renderProfiles();
   };
   $('#pdup').onclick = () => { const k = D.cur + '-copy'; D.cfg[k] = structuredClone(c); D.cfg[k].name = c.name + ' (copy)'; D.cur = k; D.err = ''; renderProfiles(); };
@@ -984,15 +1018,17 @@ function renderProfiles() {
   $('#psave').onclick = () => {
     for (const [k, p] of Object.entries(D.cfg)) {
       const dups = p.subs.map(s => s.f).filter((f, i, a) => f && a.indexOf(f) !== i);
-      const missing = !p.host ? 'a broker host' : (p.idType === 'pem' ? (!p.cert || !p.key) : !p.pfx) ? 'a client certificate' : null;
-      if (missing || dups.length) { D.cur = k; D.err = missing ? `${p.name} needs ${missing} before it can be saved.` : `${p.name} lists ${dups[0]} twice.`; return renderProfiles(); }
+      const missing = !p.host ? 'a broker host'
+        : p.sec !== 'none' && p.trust === 'file' && !p.ca ? 'a CA certificate'
+        : p.sec === 'mtls' && (p.idType === 'pem' ? (!p.cert || !p.key) : !p.pfx) ? 'a client certificate' : null;
+      const badPath = p.transport === 'ws' && !p.path.startsWith('/') ? 'The WebSocket path must start with /.' : null;
+      if (missing || badPath || dups.length) { D.cur = k; D.err = missing ? `${p.name} needs ${missing} before it can be saved.` : badPath || `${p.name} lists ${dups[0]} twice.`; return renderProfiles(); }
     }
     const activeChanged = JSON.stringify(CFG[S.profile]) !== JSON.stringify(D.cfg[S.profile]);
     for (const k of Object.keys(CFG)) if (!D.cfg[k]) { delete CFG[k]; delete PROFILES[k]; }
     for (const [k, p] of Object.entries(D.cfg)) {
       CFG[k] = p;
-      PROFILES[k] = { ...(PROFILES[k] || {}), host: `${p.host}:${p.port}`, v5: p.proto === '5',
-        ident: p.idType === 'pfx' ? `mTLS · ${p.pfx.split('/').pop()} (alias ${p.alias})` : `mTLS · ${p.cert.split('/').pop()} + ${p.key.split('/').pop()}`,
+      PROFILES[k] = { ...(PROFILES[k] || {}), host: addressOf(p), v5: p.proto === '5', ident: identOf(p), unenc: p.sec === 'none' && !isLocal(p.host),
         subs: p.subs.filter(s => s.f).map(s => ({ ...s, fail: (PROFILES[k]?.subs || []).find(o => o.f === s.f)?.fail })) };
     }
     $('#profile').innerHTML = Object.entries(CFG).map(([k, p]) => `<option value="${k}" ${k === S.profile ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
@@ -1043,7 +1079,7 @@ function openAbout() {
   dlg.innerHTML = `
     <div class="dlg-head" id="aboutdlg-title">About MQTT Discover</div>
     <div class="about">
-      <div><div class="name">MQTT Discover</div><div class="tag">Desktop client for HiveMQ brokers over mTLS</div></div>
+      <div><div class="name">MQTT Discover</div><div class="tag">Desktop client for HiveMQ brokers</div></div>
       <section><h3>Build</h3><div class="kv">${row('Version', a.version)}${row('Commit', `${a.commit} · ${a.commitDate}`)}</div></section>
       <section><h3>Runtime</h3><div class="kv">${row('Java', a.java)}${row('Operating system', a.os)}${row('HiveMQ MQTT Client', a.hivemq)}</div></section>
       <section><h3>Folders</h3><div class="kv">${row('Configuration', a.config, true)}${row('Logs', a.logs, true)}</div></section>

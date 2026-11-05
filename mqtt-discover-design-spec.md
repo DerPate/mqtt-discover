@@ -17,7 +17,7 @@ This document distinguishes agreed requirements from proposed implementation dec
 - Payload support up to 25 MB, rarely reached in normal traffic. Large payloads are view-only; payload editing is limited to a configurable edit limit (default 1 MB).
 - Total application memory ceiling: 4 GB, including JVM heap and native allocations.
 - Saved environment profiles; one active environment at a time.
-- Mandatory mTLS connection support.
+- Connections over TCP or WebSocket, secured with mTLS, TLS (server certificate verified), or unencrypted (D22).
 - Editable subscription patterns.
 - Expandable topic tree at every level, with subtree counters and direct-topic payload previews.
 - JSON and plain-text payload inspection, including large messages.
@@ -42,7 +42,7 @@ These workloads are validation targets, not hard-coded ceilings. Typical payload
 
 ## 4. Primary workflows
 
-1. Select an environment profile, connect with its mTLS credentials, and apply subscription filters.
+1. Select an environment profile, connect with its configured transport and security (mTLS, TLS, or none), and apply subscription filters.
 2. Observe retained-message arrival without losing navigation responsiveness.
 3. Collapse a large branch and watch subtree counts and last activity to check whether traffic is arriving.
 4. Expand a branch, select an exact topic, and inspect its latest message or recent history.
@@ -54,7 +54,7 @@ These workloads are validation targets, not hard-coded ceilings. Typical payload
 
 ### Environment profiles
 
-Profiles persist connection configuration and subscription patterns. Proposed fields: name, broker host/port, client ID, protocol selection, trust configuration, client certificate/key references, and optional username settings if required by the environment. Support separate certificate/private-key files (proposed PEM input) and PFX/PKCS#12 identity bundles. MQTT 5 is preferred; MQTT 3.1.1 is an acceptable fallback. Select the protocol explicitly per profile; do not silently downgrade. MQTT 3.1.1 connections disable MQTT 5 property controls and clearly explain their unavailability.
+Profiles persist connection configuration and subscription patterns. Proposed fields: name, broker host/port, client ID, protocol selection, transport (TCP, or WebSocket with a server path, default `/mqtt`), security mode (None, TLS, or mTLS), trust configuration (TLS and mTLS), client certificate/key references (mTLS only), and optional username settings if required by the environment. Support separate certificate/private-key files (proposed PEM input) and PFX/PKCS#12 identity bundles. MQTT 5 is preferred; MQTT 3.1.1 is an acceptable fallback. Select the protocol explicitly per profile; do not silently downgrade. MQTT 3.1.1 connections disable MQTT 5 property controls and clearly explain their unavailability.
 
 Display the active environment and connection state prominently, including in the publisher. Switching environments disconnects the previous connection and starts a fresh runtime workspace. Proposed behavior: retain runtime data through a disconnect/reconnect to the same profile; clear it when switching profiles or using an explicit Clear action.
 
@@ -156,7 +156,7 @@ For UI delivery, coalesced state changes are proposed instead of one UI event pe
 | Component | Responsibility |
 | --- | --- |
 | Profile store | Persist non-message configuration and external credential references |
-| MQTT adapter | Connect, mTLS, subscribe/unsubscribe, publish, and deliver immutable message envelopes |
+| MQTT adapter | Connect over TCP or WebSocket with none/TLS/mTLS, subscribe/unsubscribe, publish, and deliver immutable message envelopes |
 | Runtime state processor | Own topic index, counters, latest values, and bounded history |
 | UI update bridge | Coalesce dirty state and provide bounded immutable updates |
 | Payload workers | Decode, format, search, diff, and export outside UI execution |
@@ -192,9 +192,9 @@ Use shared immutable payload records across history, latest-topic state, and an 
 
 Proposed starting payload budget: 512 MiB shared across history/latest/pinned/draft payload storage, 128 MiB ingress queue, and separately bounded preview/format caches. These are tunable starting points, not user-mandated allocations. Count a shared payload once; account for editor/decoded/serialization copies separately. Use pressure-driven eviction of unpinned history before declining a new payload. A rare 25 MB payload must fit under normal validation conditions.
 
-## 7. mTLS and lifecycle
+## 7. Connection security and lifecycle
 
-Validate broker trust and hostname; load client identity through JVM TLS configuration. Accept separate client certificate/chain and private-key files, or a PFX/PKCS#12 bundle. Provide a CA/trust input independently of the client identity. For bundles with multiple identities, allow alias selection. Support password-protected PFX; prompt for its password per run. Proposed PEM baseline: X.509 certificates/chains and unencrypted PKCS#8 keys; additional private-key encodings and encrypted PEM support remain explicit compatibility decisions based on sample internal certificates. Do not require users to convert PFX manually. Keep private keys external to profile documents. Proposed initial policy: store certificate/key paths, prompt for required secrets per run, and do not persist passwords in plaintext. Report missing files, invalid identity, trust failure, hostname mismatch, and connection errors clearly.
+Each profile selects a transport (TCP, or WebSocket with a server path) and a security mode independently (D22). **None** connects unencrypted and loads no TLS material. **TLS** validates the broker's certificate and hostname without a client certificate. **mTLS** additionally presents a client identity, as described below. TLS and mTLS never fall back to an unencrypted connection, and WebSocket never falls back to TCP; certificate and hostname verification cannot be turned off. Default ports follow the choice (TCP 1883 / 8883, WebSocket 8080 / 8443) unless the user entered another port. For mTLS: validate broker trust and hostname; load client identity through JVM TLS configuration. Accept separate client certificate/chain and private-key files, or a PFX/PKCS#12 bundle. Provide a CA/trust input independently of the client identity. For bundles with multiple identities, allow alias selection. Support password-protected PFX; prompt for its password per run. Proposed PEM baseline: X.509 certificates/chains and unencrypted PKCS#8 keys; additional private-key encodings and encrypted PEM support remain explicit compatibility decisions based on sample internal certificates. Do not require users to convert PFX manually. Keep private keys external to profile documents. Proposed initial policy: store certificate/key paths, prompt for required secrets per run, and do not persist passwords in plaintext. Report missing files, invalid identity, trust failure, hostname mismatch, and connection errors clearly.
 
 Connect, certificate loading, disconnect, and reconnect execute off the UI thread. Bound reconnection retries with backoff and expose cancellation. On profile switch, cancel previous jobs and ignore late callbacks using a connection generation identifier. Shutdown cancels workers and releases runtime messages; no automatic message export occurs.
 
@@ -204,7 +204,7 @@ No binary codecs, schema registry, plugin system, scripting, automatic replay, b
 
 ## 9. Verification and delivery slices
 
-1. Profiles, mTLS, connection lifecycle, editable subscriptions.
+1. Profiles, mTLS (TLS, unencrypted and WebSocket added by D22), connection lifecycle, editable subscriptions.
 2. Topic state, compact virtualized tree, counters, and periodic background-to-UI updates.
 3. Bounded history, large JSON/text inspection, and publisher copy/edit/send.
 4. Performance verification, overload visibility, reconnect isolation, and separately built/tested Linux and Windows distributions. Bundle a compatible JVM runtime, except in Arch Linux packages, which depend on the system Java runtime per the Arch Java packaging guidelines; exact installer formats and supported OS versions remain packaging decisions.
@@ -220,7 +220,7 @@ Acceptance checks:
 - History eviction, ingress loss, payload rejection, and topology pruning have distinct visible outcomes.
 - Large-message formatting/diff cancellation does not affect reception or leave stale UI results.
 - Environment switches cannot mix trees, history, callbacks, or publish destinations.
-- mTLS failures are actionable; successful connection validates broker identity.
+- TLS and mTLS failures are actionable; successful connection validates broker identity.
 - Restart restores configured profiles but no message history.
 - On both Linux and Windows, receive, inspect (raw and formatted), copy, and republish unmodified a 25 MB JSON and plain-text message without UI blocking, including a single-line minified JSON payload; verify payloads above the edit limit are read-only in the publisher; measure total process memory through burst and soak tests and remain within 4 GB.
 - Exercise both separate key/certificate files and password-protected PFX, including certificate chains and invalid-password errors.
@@ -251,7 +251,7 @@ The application is a local desktop process. Its only required network dependency
 flowchart TD
     Broker["MQTT broker"]
     subgraph App["Desktop application — Linux / Windows"]
-        Adapter["HiveMQ adapter and mTLS"]
+        Adapter["HiveMQ adapter (TCP/WebSocket, TLS/mTLS)"]
         State["Background state processor"]
         Bridge["Coalesced UI updates"]
         UI["Compose Desktop UI"]
@@ -259,7 +259,7 @@ flowchart TD
         Profiles["Local profile store"]
     end
     Identity["Key and certificate / PFX"]
-    Broker <-->|"MQTT over TLS"| Adapter
+    Broker <-->|"MQTT over TCP or WebSocket, optionally TLS"| Adapter
     Identity --> Adapter
     UI -->|"Connection and publish commands"| Adapter
     Adapter -->|"Bounded ingress"| State
@@ -281,7 +281,7 @@ One actor, the internal engineer, performs all interactive operations. The broke
 flowchart TD
     Engineer["Internal engineer"]
     subgraph Discover["MQTT Discover use cases"]
-        Connect(["Manage profiles and connect with mTLS"])
+        Connect(["Manage profiles and connect (none, TLS, or mTLS)"])
         Observe(["Change subscriptions and monitor topic tree"])
         Inspect(["Inspect latest message and runtime history"])
         Publish(["Compose, copy and publish messages"])
@@ -298,7 +298,7 @@ flowchart TD
 
 | ID | Use case and precondition | Main flow | Result and failure behavior |
 | --- | --- | --- | --- |
-| UC-01 | Connect; valid profile selected | Load identity, validate trust, connect, apply filters | Connected/subscribed state or actionable TLS/auth/subscription errors; individual filter failures remain visible |
+| UC-01 | Connect; valid profile selected | Load TLS material if the profile uses TLS, validate trust, connect, apply filters | Connected/subscribed state or actionable TLS/auth/subscription errors; individual filter failures remain visible |
 | UC-02 | Change subscriptions; connection active | Validate filter, submit change, process acknowledgment | Configured and effective filter states shown separately; a failed change does not pretend to be active |
 | UC-03 | Observe traffic; subscription active | Receive, update counters/history, hand off coalesced display state | Visible and collapsed rows stay current; overload is explicit |
 | UC-04 | Inspect history; retained record available | Select topic/record, pin snapshot, load raw/formatted pages | Stable view despite new arrivals; expired/unavailable entries reported instead of silently selecting another |
@@ -314,7 +314,7 @@ The catalog supplements the behavioral detail above; it does not replace it. “
 | ID | Requirement | Scope | Use cases | Verification |
 | --- | --- | --- | --- | --- |
 | FR-01 | Save/select environment profiles; one active connection | Core | UC-01 | Restart/profile-switch checks |
-| FR-02 | mTLS using separate key/cert or PFX; broker identity validation | Core | UC-01 | TLS integration fixtures on both OSs |
+| FR-02 | TCP or WebSocket; none, TLS, or mTLS using separate key/cert or PFX; broker identity validation whenever TLS is used | Core | UC-01 | TLS integration fixtures on both OSs |
 | FR-03 | Add/edit/remove subscription filters and QoS | Core | UC-02 | Broker acknowledgment and partial-failure checks |
 | FR-04 | Expand/collapse all topic levels; aggregate counters/activity | Core | UC-03 | Deep/wide synthetic trees and broker burst |
 | FR-05 | Inline preview only from exact row topic | Core | UC-03 | Parent-without-message and parent-plus-child fixtures |
@@ -337,7 +337,7 @@ The catalog supplements the behavioral detail above; it does not replace it. “
 
 | Region | Contents and behavior |
 | --- | --- |
-| Top connection bar | Profile, active environment, protocol, connection state, Connect/Disconnect |
+| Top connection bar | Profile, active environment (`host:port`, or `ws://`/`wss://host:port/path` for WebSocket), protocol, security chip (`mTLS · file`, `TLS · CA file` or `TLS · system trust`, `No TLS`), connection state, Connect/Disconnect. A connection without encryption to a host other than `localhost`, `127.x.x.x` or `::1` shows **Connected (unencrypted)** in amber instead of green |
 | Subscription panel | Editable filters/QoS, configured versus acknowledged status; collapsible to recover space |
 | Left pane | Resizable topic tree, compact rows, direct-topic previews, aggregate counts and last activity |
 | Right pane | Selected exact topic, metadata, history list, raw/formatted payload view |
@@ -358,7 +358,7 @@ The clickable mockup `mockup/layout-mockup.html` is the agreed reference for lay
 - Inspect: header with the selectable exact topic and the actions Copy topic, Copy to publisher, and Clear retained message…; an always-visible metadata grid (reception time, size, QoS, retain flag, MQTT 5 properties, User Properties in received order); below it a narrow history column to the left of the payload viewer. Selecting a history entry pins it with a banner showing newer-message count and Back to latest.
 - Payload viewer: Raw/Formatted toggle, find, size/row summary, and Copy all. The large-payload viewer shows byte offsets in the gutter and an explanation when formatting is declined.
 - Publish: environment banner at the top; topic, payload with JSON/Text format, QoS, retain with a live explanation of empty/retained behavior, collapsible MQTT 5 properties (replaced by an explanation on MQTT 3.1.1); a pinned bottom bar with byte count, QoS/retain, target environment, and Send; publish result shown above the bar.
-- Profile setup: a single modal dialog opened from **Edit profiles…** in the connection bar; no wizard and no connection test. Profile list on the left (New, Duplicate, Delete; the active profile cannot be deleted) and the selected profile's settings on the right: name, broker host/port, client ID, explicit protocol (MQTT 5 or MQTT 3.1.1, no fallback), server trust (CA certificate file or OS trust store; broker identity always verified), client identity (PEM certificate/chain + private key, or PKCS#12/PFX bundle with identity alias selection), optional username in addition to mTLS, and saved subscription filters with QoS. Each file path shows an inline check result (type, chain length, expiry, key match, or an actionable error). Save validates required fields and duplicate filters; changes to the active profile apply after reconnect. The footer states the configuration location and that no messages, passwords, or keys are stored.
+- Profile setup: a single modal dialog opened from **Edit profiles…** in the connection bar; no wizard and no connection test. Profile list on the left (New, Duplicate, Delete; the active profile cannot be deleted) and the selected profile's settings on the right: name, broker host/port, client ID, explicit protocol (MQTT 5 or MQTT 3.1.1, no fallback), transport (TCP or WebSocket; WebSocket shows a Path field, default `/mqtt`), security (None / TLS / mTLS, with a one-line explanation), server trust for TLS and mTLS (CA certificate file or OS trust store; broker identity always verified), client identity for mTLS only (PEM certificate/chain + private key, or PKCS#12/PFX bundle with identity alias selection), optional username, and saved subscription filters with QoS. Each file path shows an inline check result (type, chain length, expiry, key match, or an actionable error). Save validates required fields and duplicate filters; changes to the active profile apply after reconnect. The footer states the configuration location and that no messages, passwords, or keys are stored.
 - Secrets prompt: connecting with a password-protected PFX (or a username) shows a small password dialog once per application session; the secret is kept in memory only and an incorrect password is reported in the dialog.
 - Overload markers (slice 4, provisional pending confirmation): at the topology limit the tree header reads "Topic limit reached: N deliveries to new topics are not shown." and new topics are not added (no pruning); after an ingress loss it reads "Counts incomplete since HH:MM:SS: N messages were dropped before processing." until Clear workspace or an environment switch.
 - About (2026-11-05): an info button (ⓘ) at the right end of the connection bar opens a modal **About MQTT Discover** dialog: app name and a one-line description; Build (version, short commit with `-dirty` when built from uncommitted changes, and the commit date — not a build time, so builds stay reproducible); Runtime (Java version and vendor, operating system and architecture, HiveMQ MQTT Client version); Folders (configuration and log directory, each with **Open folder**); Third-party software (a short list of the main libraries and fonts with their licenses) and **All third-party licenses…**. Footer: **Copy** puts build, runtime and folders on the clipboard as plain text for bug reports (no profiles, passwords or keys), and **Close**.
@@ -438,7 +438,7 @@ The checks in section 9 define behavior; this section makes the performance evid
 
 Record broker/client versions, OS, CPU/RAM, heap/native settings, payload sizes, QoS, topic distribution, subscriber options, arrival times, callback-to-display lag, drops, and peak process memory. Measure at the callback rather than trusting generator send rate. A retained-burst run below 2,000 callback deliveries/s does not pass the burst gate. Memory plateau allows GC/native fluctuations, but not sustained growth after warm-up and cache/history saturation; the 4 GB ceiling applies throughout. Automated interaction during load should cover tree expansion, scrolling, history selection, and publisher editing. A proposed interaction target is p95 response below 100 ms and no observed stalls above 250 ms on the benchmark machine; this is a tuning target pending hardware confirmation.
 
-Unit tests cover exact topic parsing, counters, history accounting/refcounts, property validation, and generation/revision isolation. Integration tests use a local controlled broker for mTLS, retained clearing, protocol modes, and property round trips. Platform smoke tests cover certificate selection, PFX passwords, clipboard/publish copy, configuration paths, and packaged launch on Linux and Windows. No performance claim is complete without the recorded workload and hardware.
+Unit tests cover exact topic parsing, counters, history accounting/refcounts, property validation, and generation/revision isolation. Integration tests use a local controlled broker for plain, TLS and mTLS over TCP and WebSocket, retained clearing, protocol modes, and property round trips. Platform smoke tests cover certificate selection, PFX passwords, clipboard/publish copy, configuration paths, and packaged launch on Linux and Windows. No performance claim is complete without the recorded workload and hardware.
 
 ## 18. Final scope and remaining decisions
 
