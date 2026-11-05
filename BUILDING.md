@@ -35,6 +35,8 @@ Useful system properties: `-Dmqttdiscover.report=<file>` writes a JSON diagnosti
 ## Tests
 
 ```
+./gradlew check              # formatting (Spotless/ktlint), static analysis (detekt) and unit tests
+./gradlew spotlessApply      # fix formatting
 ./gradlew test               # unit and Compose UI tests (no Docker)
 ./gradlew integrationTest    # tests tagged "integration": HiveMQ CE in Docker, mTLS
 ```

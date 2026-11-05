@@ -17,7 +17,7 @@ The scheduled OpenWiki GitHub Actions workflow refreshes the repository wiki. Do
 
 ## Working in this repository
 
-MQTT Discover (`mqtt-discover`, package `app.mqttdiscover`) is a Kotlin/Compose Desktop client for HiveMQ brokers over mTLS, targeting Linux and Windows. The spec is `mqtt-discover-design-spec.md`; the master plan `docs/superpowers/plans/2026-11-03-mqtt-discover-master.md` holds the status board, the decision log (D1–D18) and the backlog. Build and packaging are described in `BUILDING.md`, releasing in `docs/release/README.md`.
+MQTT Discover (`mqtt-discover`, package `app.mqttdiscover`) is a Kotlin/Compose Desktop client for HiveMQ brokers over mTLS, targeting Linux and Windows. The spec is `mqtt-discover-design-spec.md`; the master plan `docs/superpowers/plans/2026-11-03-mqtt-discover-master.md` holds the status board, the decision log (D1–D20) and the backlog. Code conventions, formatting and static analysis are in `CODING_STANDARDS.md`. Build and packaging are described in `BUILDING.md`, releasing in `docs/release/README.md`.
 
 ### Process
 
@@ -29,6 +29,7 @@ MQTT Discover (`mqtt-discover`, package `app.mqttdiscover`) is a Kotlin/Compose 
 
 ### Verification
 
+- `./gradlew check` runs `spotlessCheck` (ktlint), `detekt` and the unit tests; it must pass before a commit. Fix formatting with `./gradlew spotlessApply`. Don't add detekt findings or grow the baseline to hide them (`CODING_STANDARDS.md`).
 - `./gradlew test` covers unit and Compose UI tests (no Docker). `./gradlew integrationTest` needs Docker (HiveMQ CE through Testcontainers). Run the full `test` suite before calling a change done, and the integration suite when broker, connection, logging or ingress code changed.
 - With `-q`, Gradle prints little; count results from `build/test-results/test/*.xml` and quote failures in full.
 - `UiBridgeTest` "20_000 new top-level topics … under 50 ms" is timing-sensitive and can fail on a busy machine. Rerun it before treating it as a regression, and report it if it fails.
