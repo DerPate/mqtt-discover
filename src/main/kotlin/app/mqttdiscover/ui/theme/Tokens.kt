@@ -31,8 +31,9 @@ object Tokens {
         Font("fonts/Inter-Medium.ttf", FontWeight.Medium),
         Font("fonts/Inter-SemiBold.ttf", FontWeight.SemiBold),
     )
+    const val monoRegularFile = "fonts/JetBrainsMono-Regular.ttf"
     val monoFont = FontFamily(
-        Font("fonts/JetBrainsMono-Regular.ttf", FontWeight.Normal),
+        Font(monoRegularFile, FontWeight.Normal),
         Font("fonts/JetBrainsMono-Medium.ttf", FontWeight.Medium),
     )
     val uiSize = 13.sp

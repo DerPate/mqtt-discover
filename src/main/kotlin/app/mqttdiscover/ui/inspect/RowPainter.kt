@@ -84,7 +84,7 @@ private object RowFonts {
     private const val FAMILY = "JetBrains Mono"
 
     val collection: FontCollection by lazy {
-        val bytes = RowFonts::class.java.getResourceAsStream("/fonts/JetBrainsMono-Regular.ttf")!!.use { it.readBytes() }
+        val bytes = RowFonts::class.java.getResourceAsStream("/${Tokens.monoRegularFile}")!!.use { it.readBytes() }
         val typeface = FontMgr.default.makeFromData(Data.makeFromBytes(bytes))!!
         // The system font manager stays as fallback for glyphs JetBrains Mono lacks, as with Compose text.
         FontCollection().setAssetFontManager(TypefaceFontProvider().registerTypeface(typeface, FAMILY)).setDefaultFontManager(FontMgr.default)
