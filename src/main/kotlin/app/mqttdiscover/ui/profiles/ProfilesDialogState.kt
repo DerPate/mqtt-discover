@@ -4,10 +4,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.mqttdiscover.core.MqttVersion
+import app.mqttdiscover.profiles.DEFAULT_PORTS
+import app.mqttdiscover.profiles.DEFAULT_WEBSOCKET_PATH
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.IdentityReference
 import app.mqttdiscover.profiles.ProfileValidator
+import app.mqttdiscover.profiles.SecurityMode
+import app.mqttdiscover.profiles.Transport
 import app.mqttdiscover.profiles.TrustConfig
+import app.mqttdiscover.profiles.defaultPort
+import app.mqttdiscover.profiles.normalized
 import app.mqttdiscover.tls.FileCheck
 import app.mqttdiscover.tls.FileKind
 import app.mqttdiscover.tls.TlsMaterialLoader
@@ -39,6 +45,9 @@ class ProfilesDialogState(
         private set
     var fileChecks by mutableStateOf<Map<FileField, FileCheck>>(emptyMap())
         private set
+
+    /** The WebSocket path of each profile switched to TCP in this dialog, restored when switching back. */
+    private val webSocketPaths = mutableMapOf<String, String>()
 
     init {
         if (profiles.isEmpty()) newProfile() else refreshChecks()
@@ -89,6 +98,20 @@ class ProfilesDialogState(
         refreshChecks()
     }
 
+    fun setSecurity(security: SecurityMode) = update { it.copy(security = security).withDefaultPort(it) }
+
+    fun setWebSocket(enabled: Boolean) = update {
+        val transport = if (enabled) {
+            Transport.WebSocket(webSocketPaths[it.id] ?: (it.transport as? Transport.WebSocket)?.path ?: DEFAULT_WEBSOCKET_PATH)
+        } else {
+            (it.transport as? Transport.WebSocket)?.let { ws -> webSocketPaths[it.id] = ws.path }
+            Transport.Tcp
+        }
+        it.copy(transport = transport).withDefaultPort(it)
+    }
+
+    fun setPath(path: String) = update { if (it.transport is Transport.WebSocket) it.copy(transport = Transport.WebSocket(path)) else it }
+
     /** Returns the profiles to store, or `null` with [error] set and the first invalid profile selected. */
     fun save(): List<EnvironmentProfile>? {
         for (p in profiles) {
@@ -100,14 +123,14 @@ class ProfilesDialogState(
             }
         }
         error = null
-        return profiles
+        return profiles.map { it.normalized() }
     }
 
     private fun refreshChecks() {
         val p = profiles.firstOrNull { it.id == selectedId } ?: return
         val paths = buildMap {
-            (p.trust as? TrustConfig.CaFile)?.let { put(FileField.CA, it.path) }
-            when (val id = p.identity) {
+            if (p.security != SecurityMode.NONE) (p.trust as? TrustConfig.CaFile)?.let { put(FileField.CA, it.path) }
+            when (val id = p.identity.takeIf { p.security == SecurityMode.MTLS }) {
                 is IdentityReference.PemFiles -> {
                     put(FileField.CERT, id.certificateChain)
                     put(FileField.KEY, id.privateKey)
@@ -121,3 +144,7 @@ class ProfilesDialogState(
         fileChecks = paths.filterValues { it.toString().isNotBlank() }.mapValues { (field, path) -> tls.inspect(path, field.kind) }
     }
 }
+
+// A port the user typed is kept; only one of the default ports follows transport and security.
+private fun EnvironmentProfile.withDefaultPort(before: EnvironmentProfile) =
+    if (before.port in DEFAULT_PORTS) copy(port = defaultPort(transport, security)) else this

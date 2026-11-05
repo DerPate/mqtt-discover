@@ -3,6 +3,8 @@ package app.mqttdiscover.ui.profiles
 import app.mqttdiscover.core.Qos
 import app.mqttdiscover.core.SubscriptionSpec
 import app.mqttdiscover.profiles.IdentityReference
+import app.mqttdiscover.profiles.SecurityMode
+import app.mqttdiscover.profiles.Transport
 import app.mqttdiscover.profiles.TrustConfig
 import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.testing.KeyFormat
@@ -97,5 +99,65 @@ class ProfilesDialogStateTest {
         assertNotNull(s.fileChecks[FileField.CERT])
         s.update { it.copy(identity = IdentityReference.PemFiles(files.cert, dir.resolve("gone.key"))) }
         assertEquals(FileCheck.Problem("File not found. Check the path or choose the file again."), s.fileChecks[FileField.KEY])
+    }
+
+    @Test
+    fun `default port follows transport and security`() {
+        val s = state()
+        s.newProfile()
+        assertEquals(8883, s.selected.port)
+        s.setSecurity(SecurityMode.NONE)
+        assertEquals(1883, s.selected.port)
+        s.setWebSocket(true)
+        assertEquals(8080, s.selected.port)
+        assertEquals(Transport.WebSocket("/mqtt"), s.selected.transport)
+        s.setSecurity(SecurityMode.TLS)
+        assertEquals(8443, s.selected.port)
+    }
+
+    @Test
+    fun `a typed port is kept`() {
+        val s = state()
+        s.update { it.copy(port = 1884) }
+        s.setSecurity(SecurityMode.NONE)
+        s.setWebSocket(true)
+        assertEquals(1884, s.selected.port)
+    }
+
+    @Test
+    fun `switching security keeps hidden values until save drops them`() {
+        val s = state()
+        val identity = s.selected.identity
+        s.setSecurity(SecurityMode.NONE)
+        s.setSecurity(SecurityMode.MTLS)
+        assertEquals(identity, s.selected.identity)
+        s.setSecurity(SecurityMode.NONE)
+        val saved = assertNotNull(s.save()).first { it.id == "1" }
+        assertNull(saved.trust)
+        assertNull(saved.identity)
+        assertEquals(identity, s.selected.identity)
+    }
+
+    @Test
+    fun `file checks follow the security mode`() {
+        val pki = TestPki(dir)
+        val files = pki.writePem(pki.clientCert("mqtt-discover"), KeyFormat.PKCS8)
+        val s = state()
+        s.update { it.copy(trust = TrustConfig.CaFile(pki.caPem), identity = IdentityReference.PemFiles(files.cert, files.key)) }
+        s.setSecurity(SecurityMode.TLS)
+        assertEquals(setOf(FileField.CA), s.fileChecks.keys)
+        s.setSecurity(SecurityMode.NONE)
+        assertEquals(emptySet(), s.fileChecks.keys)
+    }
+
+    @Test
+    fun `websocket path survives switching to tcp and back`() {
+        val s = state()
+        s.setWebSocket(true)
+        s.setPath("/x")
+        s.setWebSocket(false)
+        assertEquals(Transport.Tcp, s.selected.transport)
+        s.setWebSocket(true)
+        assertEquals(Transport.WebSocket("/x"), s.selected.transport)
     }
 }
