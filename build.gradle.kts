@@ -2,6 +2,7 @@ import org.gradle.kotlin.dsl.support.serviceOf
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import java.net.URI
 import java.security.MessageDigest
+import java.time.Duration
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -135,6 +136,11 @@ val integrationTest by tasks.registering(Test::class) {
     classpath = sourceSets.test.get().runtimeClasspath
     useJUnitPlatform { includeTags("integration") }
     shouldRunAfter(tasks.test)
+    // A broker reply that never comes must fail the test, not hang the run (the slowest test takes about 75 s).
+    // SEPARATE_THREAD also ends tests that ignore interrupts; the task timeout is the last resort.
+    systemProperty("junit.jupiter.execution.timeout.default", "3m")
+    systemProperty("junit.jupiter.execution.timeout.thread.mode.default", "SEPARATE_THREAD")
+    timeout = Duration.ofMinutes(20)
 }
 
 val loadtest: SourceSet by sourceSets.creating {

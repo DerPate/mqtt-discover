@@ -54,6 +54,7 @@ How code in MQTT Discover is written. `AGENTS.md` holds the working process (bra
 - JUnit 5 with `kotlin.test` assertions. Test names are sentences in backticks that state the behavior (`` `a failed copy leaves neither a profiles file nor a temporary file` ``).
 - Compose UI: `runComposeUiTest`, finding nodes by text, tag or content description; headless rendering through `ImageComposeScene` for visual checks. No `java.awt.Robot` or other input injection.
 - Integration tests (`*IT`) use HiveMQ CE through Testcontainers and run with `./gradlew integrationTest`; don't mock the broker in them.
+- Every integration test and lifecycle method gets 3 minutes (JUnit default timeout, separate thread) and the whole task 20 minutes, so a broker reply that never comes fails the test instead of hanging the run. A test that legitimately needs longer sets its own `@Timeout`.
 - Tests use temporary directories (`@TempDir`) and never touch the user's real configuration or logs.
 - Claims about performance or memory need a measurement (load runs or `viewerProbe`), recorded in `docs/evidence/`.
 
