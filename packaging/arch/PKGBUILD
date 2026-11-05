@@ -8,7 +8,8 @@ arch=('x86_64')
 license=('custom')
 depends=('java-runtime>=25' 'hicolor-icon-theme')
 makedepends=('git' 'jdk25-openjdk')
-source=("$pkgname::git+file://$(realpath "$startdir/../..")")
+# Pinned to HEAD's commit: without it makepkg keeps building the branch its src/ clone was first made from.
+source=("$pkgname::git+file://$(realpath "$startdir/../..")#commit=$(git -C "$startdir/../.." rev-parse HEAD)")
 sha256sums=('SKIP')
 
 # Version from gradle.properties plus the commit (Arch VCS convention), so pacman upgrades between commits.
