@@ -98,6 +98,7 @@ dependencies {
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.swing)
     implementation(libs.hivemq.client)
+    implementation(platform(libs.hivemq.client.websocket))
     implementation(libs.bcprov)
     implementation(libs.bcpkix)
     implementation(libs.jackson.kotlin)
