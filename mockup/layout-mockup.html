@@ -221,6 +221,15 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .kv .v { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
 .lic { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; }
 .lic .l { font-family: var(--mono); font-size: 11.5px; color: var(--faint); }
+#licdlg { width: min(720px, 96vw); height: min(620px, 90vh); }
+#licdlg[open] { display: flex; flex-direction: column; }
+.licbar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+.licbar input { flex: 1; }
+.liclist { flex: 1; overflow: auto; margin: 0; padding: 4px 0; list-style: none; }
+.liclist li { display: grid; grid-template-columns: minmax(0, 1fr) 120px 150px; gap: 10px; padding: 3px 14px; font-family: var(--mono); font-size: 12px; }
+.liclist li:hover { background: var(--hover); }
+.liclist .ver, .liclist .lid { color: var(--muted); }
+.liclist .lid.unknown { color: var(--warn); }
 #pwdlg form { padding: 14px; display: grid; gap: 10px; }
 
 @media (max-width: 900px) {
@@ -294,6 +303,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 <dialog id="profdlg" aria-labelledby="profdlg-title"></dialog>
 <dialog id="pwdlg" aria-labelledby="pwdlg-title"></dialog>
 <dialog id="aboutdlg" aria-labelledby="aboutdlg-title"></dialog>
+<dialog id="licdlg" aria-labelledby="licdlg-title"></dialog>
 
 <script>
 const $ = (s, r = document) => r.querySelector(s);
@@ -1037,15 +1047,42 @@ function openAbout() {
       <section><h3>Build</h3><div class="kv">${row('Version', a.version)}${row('Commit', `${a.commit} · ${a.commitDate}`)}</div></section>
       <section><h3>Runtime</h3><div class="kv">${row('Java', a.java)}${row('Operating system', a.os)}${row('HiveMQ MQTT Client', a.hivemq)}</div></section>
       <section><h3>Folders</h3><div class="kv">${row('Configuration', a.config, true)}${row('Logs', a.logs, true)}</div></section>
-      <section><h3>Third-party software</h3><ul class="lic">${LICENSES.map(([n, l]) => `<li>${esc(n)}</li><li class="l">${l}</li>`).join('')}</ul></section>
+      <section><h3>Third-party software</h3><ul class="lic">${LICENSES.map(([n, l]) => `<li>${esc(n)}</li><li class="l">${l}</li>`).join('')}</ul>
+        <button class="link" id="aboutlic" style="margin-top:6px">All third-party licenses…</button></section>
     </div>
     <div class="dlg-foot"><span class="note">Copy adds version, commit, runtime and folders as text for bug reports. No profiles, passwords or keys.</span><button type="button" id="aboutcopy">Copy</button><button type="button" class="primary" id="aboutclose" autofocus>Close</button></div>`;
   $('#aboutcopy').onclick = () => { navigator.clipboard?.writeText(aboutText()); toast('Build information copied'); };
   $('#aboutclose').onclick = () => dlg.close();
+  $('#aboutlic').onclick = openLicenses;
   dlg.querySelectorAll('[data-open]').forEach(b => b.onclick = () => toast(`Opens ${b.dataset.open} in the file manager`));
   dlg.showModal();
 }
 $('#aboutbtn').onclick = openAbout;
+// Generated at build time from the runtime dependencies (sample rows here), plus the bundled fonts.
+const ALL_LICENSES = [
+  ['com.fasterxml.jackson.core:jackson-core', '2.22.4', 'Apache-2.0'], ['com.github.oshi:oshi-core', '7.7.3', 'MIT'],
+  ['com.hivemq:hivemq-mqtt-client', '1.4.1', 'Apache-2.0'], ['io.netty:netty-handler', '4.2.7.Final', 'Apache-2.0'],
+  ['io.reactivex.rxjava2:rxjava', '2.2.21', 'Apache-2.0'], ['net.java.dev.jna:jna', '5.19.1', 'Apache-2.0, LGPL-2.1'],
+  ['org.bouncycastle:bcpkix-jdk18on', '1.86', 'Bouncy Castle Licence'], ['org.bouncycastle:bcprov-jdk18on', '1.86', 'Bouncy Castle Licence'],
+  ['org.jboss.logging:jboss-logging', '3.6.3.Final', 'Apache-2.0'], ['org.jetbrains.compose.ui:ui-desktop', '1.12.2', 'Apache-2.0'],
+  ['org.jetbrains.kotlin:kotlin-stdlib', '2.4.21', 'Apache-2.0'], ['org.jetbrains.skiko:skiko-awt', '0.9.30', 'Apache-2.0'],
+  ['Font: Inter', '', 'OFL-1.1'], ['Font: JetBrains Mono', '', 'OFL-1.1'],
+];
+function openLicenses() {
+  const dlg = $('#licdlg');
+  const rows = q => ALL_LICENSES.filter(r => r.join(' ').toLowerCase().includes(q.toLowerCase()))
+    .map(([n, v, l]) => `<li><span>${esc(n)}</span><span class="ver">${esc(v)}</span><span class="lid${l === 'Unknown' ? ' unknown' : ''}">${esc(l)}</span></li>`).join('');
+  dlg.innerHTML = `
+    <div class="dlg-head" id="licdlg-title">Third-party licenses</div>
+    <div class="licbar"><input type="search" id="licq" placeholder="Filter by name or license" aria-label="Filter licenses"><span class="faint" id="liccount"></span></div>
+    <ul class="liclist" id="liclist"></ul>
+    <div class="dlg-foot"><span class="note">Read from the dependencies' Maven metadata when the app was built: the SPDX identifier, otherwise the license name as published. Unknown means the metadata names no license.</span><button type="button" class="primary" id="licclose" autofocus>Close</button></div>`;
+  const update = () => { const q = $('#licq').value; $('#liclist').innerHTML = rows(q); $('#liccount').textContent = `${$('#liclist').children.length} of ${ALL_LICENSES.length}`; };
+  $('#licq').oninput = update;
+  $('#licclose').onclick = () => dlg.close();
+  update();
+  dlg.showModal();
+}
 
 function renderAll() { renderTop(); renderSubs(); renderTree(); renderStatus(); S.tab === 'inspect' ? renderInspect(true) : renderPublish(); }
 switchProfile('prod-eu');
