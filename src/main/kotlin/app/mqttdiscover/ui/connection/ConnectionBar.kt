@@ -115,6 +115,8 @@ fun identityLabel(id: IdentityReference): String = when (id) {
     is IdentityReference.PemFiles -> "mTLS · ${id.certificateChain.fileName} + ${id.privateKey.fileName}"
 }
 
+private const val MS_PER_SECOND = 1_000L
+
 fun stateLabel(state: ConnectionState): Pair<Color, String> = when (state) {
     ConnectionState.Disconnected -> Tokens.faint to "Disconnected"
 
@@ -126,7 +128,7 @@ fun stateLabel(state: ConnectionState): Pair<Color, String> = when (state) {
 
     is ConnectionState.Reconnecting ->
         Tokens.warn to
-            "Reconnecting (attempt ${state.attempt}, next in ${(state.nextAttemptInMs + 999) / 1000} s)"
+            "Reconnecting (attempt ${state.attempt}, next in ${Math.ceilDiv(state.nextAttemptInMs, MS_PER_SECOND)} s)"
 
     ConnectionState.Disconnecting -> Tokens.warn to "Disconnecting"
 

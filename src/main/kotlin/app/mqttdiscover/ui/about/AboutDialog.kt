@@ -40,8 +40,6 @@ private val MAIN_LICENSES = listOf(
     "Inter, JetBrains Mono fonts" to "OFL-1.1",
 )
 
-private val LINK = Color(0xFF548AF7)
-
 @Composable
 fun AboutDialogContent(
     info: AboutInfo,
@@ -137,7 +135,7 @@ private fun Field(label: String, value: String, action: (@Composable () -> Unit)
 internal fun Link(text: String, onClick: () -> Unit) {
     Text(
         text,
-        color = LINK,
+        color = Tokens.link,
         fontSize = Tokens.uiSize,
         fontFamily = Tokens.uiFont,
         modifier = Modifier.clickable(role = Role.Button, onClick = onClick).padding(horizontal = 2.dp),

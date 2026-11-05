@@ -7,7 +7,7 @@ How code in MQTT Discover is written. `AGENTS.md` holds the working process (bra
 | Tool | What it checks | Run |
 |---|---|---|
 | Spotless + ktlint 1.8 | Formatting: IntelliJ IDEA style, 4 spaces, 140 columns, trailing commas allowed. Rules live in `.editorconfig`, so IntelliJ formats the same way. | `./gradlew spotlessApply` fixes, `spotlessCheck` checks |
-| detekt 2.0 | Static analysis: complexity, naming, exception handling, magic numbers, … Default rules plus `config/detekt/detekt.yml`. | `./gradlew detekt` |
+| detekt 2.0 | Static analysis: complexity, naming, exception handling, magic numbers, … Default rules plus `config/detekt/detekt.yml`. detekt knows nothing about Compose, so the config exempts `@Composable` functions from `FunctionNaming` (PascalCase) and `LongMethod`, and turns `MatchingDeclarationName` off (a UI file is named after its composable, while the rule only counts classes). | `./gradlew detekt` |
 | `./gradlew check` | Runs both, plus the unit and UI tests. Run it before every commit. | |
 
 - Format before committing; a commit that fails `spotlessCheck` is not done.
@@ -39,7 +39,7 @@ How code in MQTT Discover is written. `AGENTS.md` holds the working process (bra
 
 - Composables are stateless where possible: data in, callbacks out (`onConnect`, `onAbout`). State holders (`ProfilesDialogState`, `SelectionState`) are plain classes and are tested on their own.
 - Colors, fonts and text sizes come from `Tokens` only; they mirror `mockup/layout-mockup.html`. A visible change needs the mockup first, then the spec (§14), then code.
-- Literal dp/sp values inside composables are fine (detekt's `MagicNumber` ignores `@Composable`); values used in more than one place become a `Tokens` entry.
+- Literal dp/sp values (`12.dp`) are fine; detekt's `MagicNumber` ignores extension-function receivers. Other numbers (durations, fractions, limits) get a named constant; values used in more than one place become a `Tokens` entry.
 - Every interactive element has a role and an accessible name (`Role.Button`, `contentDescription` for icon-only buttons), so UI tests and screen readers can find it.
 
 ## Logging and secrets

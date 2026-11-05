@@ -21,6 +21,8 @@ object Tokens {
     val warn = Color(0xFFE5A84B)
     val err = Color(0xFFF75464)
     val activity = Color(0xFFE0B45A)
+    val pinnedBanner = Color(0xFF3A3427)
+    val link = Color(0xFF548AF7)
     val jsonKey = Color(0xFFC77DBB)
     val jsonString = Color(0xFF6AAB73)
     val jsonNumber = Color(0xFF2AACB8)

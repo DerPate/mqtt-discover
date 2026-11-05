@@ -5,9 +5,6 @@ style:
   # ktlint (Spotless) owns formatting, including the 140-column limit in .editorconfig.
   MaxLineLength:
     active: false
-  MagicNumber:
-    # Compose layouts are full of dp/sp/alpha literals; naming each one would hide the layout.
-    ignoreAnnotated: ['Composable']
   ReturnCount:
     # Early `return` guard clauses at the top of a function are the house style.
     excludeGuardClauses: true

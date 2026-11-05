@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import app.mqttdiscover.ui.theme.Tokens
 import java.awt.Cursor
 
+/** Each pane keeps its minimum width; in a window too narrow for both, the splitter can still reach the middle. */
+private const val HALF = 0.5f
+
 /** Workspace frame from spec §14: top bar, subscription strip, tree | right pane split, status strip. */
 @Composable
 fun AppWindowContent(
@@ -66,7 +69,7 @@ fun AppWindowContent(
                                 val minFraction = with(density) { 320.dp.toPx() } / total
                                 val maxFraction = 1f - with(density) { 380.dp.toPx() } / total
                                 fraction =
-                                    (fraction + delta / total).coerceIn(minFraction.coerceAtMost(0.5f), maxFraction.coerceAtLeast(0.5f))
+                                    (fraction + delta / total).coerceIn(minFraction.coerceAtMost(HALF), maxFraction.coerceAtLeast(HALF))
                             },
                             onDragStopped = { onTreeFractionChange(fraction) },
                         ),

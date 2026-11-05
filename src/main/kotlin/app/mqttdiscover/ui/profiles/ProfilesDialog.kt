@@ -37,6 +37,8 @@ import app.mqttdiscover.ui.ToolButton
 import app.mqttdiscover.ui.theme.Tokens
 import java.nio.file.Path
 
+private const val MAX_PORT_DIGITS = 5
+
 @Composable
 fun ProfilesDialogContent(
     state: ProfilesDialogState,
@@ -125,7 +127,7 @@ private fun ProfileForm(state: ProfilesDialogState, onPickFile: (FileField) -> P
                             state.update {
                                 it.copy(
                                     port =
-                                    v.filter(Char::isDigit).take(5).toIntOrNull() ?: 0,
+                                    v.filter(Char::isDigit).take(MAX_PORT_DIGITS).toIntOrNull() ?: 0,
                                 )
                             }
                         },

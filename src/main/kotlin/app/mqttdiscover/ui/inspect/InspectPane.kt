@@ -148,7 +148,7 @@ private fun ViewerColumn(
         if (selection.pinned) {
             val newer = selection.newerSincePinned.toLong()
             Row(
-                Modifier.fillMaxWidth().background(Color(0xFF3A3427)).padding(horizontal = 12.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().background(Tokens.pinnedBanner).padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(

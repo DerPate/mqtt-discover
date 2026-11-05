@@ -66,6 +66,9 @@ import java.awt.FileDialog
 import java.awt.Frame
 import java.io.IOException
 import java.nio.file.Path
+import kotlin.time.Duration.Companion.seconds
+
+private val NOTICE_DURATION = 6.seconds
 
 /** Holds the profiles document and whether it may be written back (never over a file that failed to load). */
 class AppDocument(initial: ProfileLoadResult) {
@@ -174,7 +177,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     }
     LaunchedEffect(notice) {
         if (notice != null) {
-            delay(6_000)
+            delay(NOTICE_DURATION)
             notice = null
         }
     }
