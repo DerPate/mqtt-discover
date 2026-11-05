@@ -15,18 +15,28 @@ object ProfileValidator {
         if (p.host.isBlank()) add(FieldError("host", "Enter the broker host."))
         if (p.port !in 1..65535) add(FieldError("port", "Enter a port from 1 to 65535."))
         if (p.clientId.isBlank()) add(FieldError("clientId", "Enter a client ID."))
-        val trust = p.trust
-        if (trust is TrustConfig.CaFile && trust.path.isUnset()) {
-            add(FieldError("trust", "Choose a CA certificate or use the operating system trust store."))
-        }
-        when (val id = p.identity) {
-            is IdentityReference.PemFiles -> if (id.certificateChain.isUnset() || id.privateKey.isUnset()) {
-                add(FieldError("identity", "Choose a certificate and a private key."))
+        if (p.security != SecurityMode.NONE) {
+            val trust = p.trust
+            if (trust == null || (trust is TrustConfig.CaFile && trust.path.isUnset())) {
+                add(FieldError("trust", "Choose a CA certificate or use the operating system trust store."))
             }
+        }
+        if (p.security == SecurityMode.MTLS) {
+            when (val id = p.identity) {
+                null -> add(FieldError("identity", "Choose a certificate and a private key."))
 
-            is IdentityReference.Pkcs12 -> if (id.bundle.isUnset()) add(FieldError("identity", "Choose a PKCS#12 / PFX bundle."))
+                is IdentityReference.PemFiles -> if (id.certificateChain.isUnset() || id.privateKey.isUnset()) {
+                    add(FieldError("identity", "Choose a certificate and a private key."))
+                }
 
-            null -> Unit
+                is IdentityReference.Pkcs12 -> if (id.bundle.isUnset()) add(FieldError("identity", "Choose a PKCS#12 / PFX bundle."))
+            }
+        }
+        (p.transport as? Transport.WebSocket)?.path?.let { path ->
+            when {
+                !path.startsWith("/") -> add(FieldError("path", "The WebSocket path must start with /."))
+                path.any(Char::isWhitespace) -> add(FieldError("path", "The WebSocket path can't contain spaces."))
+            }
         }
         val seen = mutableSetOf<String>()
         for (s in p.subscriptions) {

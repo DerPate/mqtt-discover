@@ -55,4 +55,48 @@ class ProfileValidatorTest {
         FieldError("trust", "Choose a CA certificate or use the operating system trust store."),
         errors(ok.copy(trust = TrustConfig.CaFile(Path("")))).single(),
     )
+
+    private val trustError = FieldError("trust", "Choose a CA certificate or use the operating system trust store.")
+
+    @Test
+    fun `no security needs neither trust nor identity`() =
+        assertEquals(emptyList(), errors(ok.copy(security = SecurityMode.NONE, trust = null, identity = null)))
+
+    @Test
+    fun `no security ignores a blank ca file left in the form`() =
+        assertEquals(emptyList(), errors(ok.copy(security = SecurityMode.NONE, trust = TrustConfig.CaFile(Path("")))))
+
+    @Test
+    fun `tls needs trust but no identity`() {
+        assertEquals(emptyList(), errors(ok.copy(security = SecurityMode.TLS, identity = null)))
+        assertEquals(trustError, errors(ok.copy(security = SecurityMode.TLS, trust = null, identity = null)).single())
+    }
+
+    @Test
+    fun `tls ignores a blank identity left in the form`() = assertEquals(
+        emptyList(),
+        errors(ok.copy(security = SecurityMode.TLS, identity = IdentityReference.PemFiles(Path(""), Path("")))),
+    )
+
+    @Test
+    fun `mtls needs an identity`() = assertEquals(
+        FieldError("identity", "Choose a certificate and a private key."),
+        errors(ok.copy(identity = null)).single(),
+    )
+
+    @Test
+    fun `websocket path must start with a slash`() {
+        val error = FieldError("path", "The WebSocket path must start with /.")
+        assertEquals(error, errors(ok.copy(transport = Transport.WebSocket("mqtt"))).single())
+        assertEquals(error, errors(ok.copy(transport = Transport.WebSocket(""))).single())
+    }
+
+    @Test
+    fun `websocket path can't contain spaces`() = assertEquals(
+        FieldError("path", "The WebSocket path can't contain spaces."),
+        errors(ok.copy(transport = Transport.WebSocket("/a b"))).single(),
+    )
+
+    @Test
+    fun `websocket default path is valid`() = assertEquals(emptyList(), errors(ok.copy(transport = Transport.WebSocket())))
 }
