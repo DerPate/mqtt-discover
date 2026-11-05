@@ -38,9 +38,13 @@ Packaging (app directory, AppImage, Arch package, MSI) is covered in [BUILDING.m
 | --- | --- |
 | [mqtt-discover-design-spec.md](mqtt-discover-design-spec.md) | Functional, design and technical specification |
 | [mockup/layout-mockup.html](mockup/layout-mockup.html) | Agreed UI layout |
-| [Master plan](docs/superpowers/plans/2026-11-03-mqtt-discover-master.md) | Status board, decision log (D1–D20), backlog |
+| [Master plan](docs/superpowers/plans/2026-11-03-mqtt-discover-master.md) | Status board, decision log (D1–D21), backlog |
 | [BUILDING.md](BUILDING.md) | Build, run, test, package |
 | [CODING_STANDARDS.md](CODING_STANDARDS.md) | Code conventions, formatting, static analysis |
 | [docs/release/README.md](docs/release/README.md) | Versioning and release process |
 | [docs/evidence/](docs/evidence/README.md) | Load scenarios, measurements, release gates |
 | [AGENTS.md](AGENTS.md) | Working rules for coding agents |
+
+## License
+
+BSD 3-Clause, see [LICENSE](LICENSE). Third-party licenses are listed in the app (About → All third-party licenses…).

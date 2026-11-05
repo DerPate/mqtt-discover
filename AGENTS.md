@@ -17,7 +17,7 @@ The scheduled OpenWiki GitHub Actions workflow refreshes the repository wiki. Do
 
 ## Working in this repository
 
-MQTT Discover (`mqtt-discover`, package `app.mqttdiscover`) is a Kotlin/Compose Desktop client for HiveMQ brokers over mTLS, targeting Linux and Windows. The spec is `mqtt-discover-design-spec.md`; the master plan `docs/superpowers/plans/2026-11-03-mqtt-discover-master.md` holds the status board, the decision log (D1–D20) and the backlog. Code conventions, formatting and static analysis are in `CODING_STANDARDS.md`. Build and packaging are described in `BUILDING.md`, releasing in `docs/release/README.md`.
+MQTT Discover (`mqtt-discover`, package `app.mqttdiscover`) is a Kotlin/Compose Desktop client for HiveMQ brokers over mTLS, targeting Linux and Windows. The spec is `mqtt-discover-design-spec.md`; the master plan `docs/superpowers/plans/2026-11-03-mqtt-discover-master.md` holds the status board, the decision log (D1–D21) and the backlog. Code conventions, formatting and static analysis are in `CODING_STANDARDS.md`. Build and packaging are described in `BUILDING.md`, releasing in `docs/release/README.md`.
 
 ### Process
 

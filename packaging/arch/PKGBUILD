@@ -5,7 +5,7 @@ pkgver=0.1.0
 pkgrel=1
 pkgdesc="Desktop MQTT Discover for HiveMQ brokers with mTLS"
 arch=('x86_64')
-license=('custom')
+license=('BSD-3-Clause')
 depends=('java-runtime>=25' 'hicolor-icon-theme')
 makedepends=('git' 'jdk25-openjdk')
 # Pinned to HEAD's commit: without it makepkg keeps building the branch its src/ clone was first made from.
@@ -30,6 +30,7 @@ package() {
     install -dm755 "$pkgdir/usr/share/java/$pkgname"
     install -m644 jars/*.jar "$pkgdir/usr/share/java/$pkgname/"
     install -Dm755 native/libskiko-linux-x64.so "$pkgdir/usr/lib/$pkgname/libskiko-linux-x64.so"
+    install -Dm644 "$srcdir/$pkgname/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
     cd "$srcdir/$pkgname/packaging/linux"
     install -Dm644 mqtt-discover.desktop "$pkgdir/usr/share/applications/$pkgname.desktop"
     install -Dm644 icons/mqtt-discover.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/$pkgname.png"
