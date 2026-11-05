@@ -12,9 +12,10 @@ source=("$pkgname::git+file://$(realpath "$startdir/../..")")
 sha256sums=('SKIP')
 
 # Version from gradle.properties plus the commit (Arch VCS convention), so pacman upgrades between commits.
+# pkgver allows no hyphen: build metadata is dropped and 1.2.0-rc.1 becomes 1.2.0rc.1, which vercmp sorts before 1.2.0.
 pkgver() {
     cd "$pkgname"
-    printf "%s.r%s.g%s" "$(sed -n 's/^version=//p' gradle.properties)" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+    printf "%s.r%s.g%s" "$(sed -n 's/^version=//p' gradle.properties | sed 's/+.*//; s/-//g')" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
 }
 
 build() {

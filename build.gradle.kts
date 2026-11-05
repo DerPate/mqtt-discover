@@ -11,12 +11,25 @@ plugins {
 
 group = "app.mqttdiscover"
 
-/** Installers accept only numeric versions (MSI: MAJOR.MINOR.BUILD, MAJOR and MINOR ≤ 255, BUILD ≤ 65535); fail here, not on the Windows machine. */
-val appVersion: String = project.version.toString().also { v ->
-    val parts = Regex("""(\d+)\.(\d+)\.(\d+)""").matchEntire(v)?.groupValues?.drop(1)?.map(String::toInt)
-    require(parts != null && parts[0] <= 255 && parts[1] <= 255 && parts[2] <= 65535) {
-        "version=$v in gradle.properties must be MAJOR.MINOR.PATCH with MAJOR, MINOR ≤ 255 and PATCH ≤ 65535 (MSI rule)"
+/** The app version, Semantic Versioning 2.0.0 (D17); build info, the jar manifest and artifact names carry it in full. */
+val appVersion: String = project.version.toString()
+private val semVer = Regex(
+    """(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)""" +
+        """(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?""" +
+        """(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?""",
+)
+
+/**
+ * Installers accept only numeric versions (MSI: MAJOR.MINOR.BUILD, MAJOR and MINOR ≤ 255, BUILD ≤ 65535), so they get the
+ * version core without pre-release or build metadata; fail here, not on the Windows machine.
+ */
+val installerVersion: String = run {
+    val parts = semVer.matchEntire(appVersion)?.groupValues?.subList(1, 4)?.map(String::toInt)
+    require(parts != null) { "version=$appVersion in gradle.properties is not a Semantic Version (MAJOR.MINOR.PATCH[-PRE][+BUILD])" }
+    require(parts[0] <= 255 && parts[1] <= 255 && parts[2] <= 65535) {
+        "version=$appVersion in gradle.properties: MAJOR, MINOR ≤ 255 and PATCH ≤ 65535 (MSI rule)"
     }
+    parts.joinToString(".")
 }
 
 fun git(vararg args: String): Provider<String> = providers.exec {
@@ -135,7 +148,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Msi)
             packageName = "mqtt-discover"
-            packageVersion = appVersion
+            packageVersion = installerVersion
             // From `./gradlew suggestRuntimeModules` (JDK 25: EC crypto lives in java.base, so no jdk.crypto.ec).
             modules("java.instrument", "java.management", "java.naming", "java.prefs", "java.sql", "jdk.unsupported")
         }

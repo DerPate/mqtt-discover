@@ -5,7 +5,8 @@ Proposed process (D17 in the master plan); nothing here is automated yet, and no
 ## Version
 
 - The version is set in one place: `version=` in `gradle.properties`. The jar manifest, `build-info.properties` (read by the app as `BuildInfo`), the Compose distributables, the release archive and the Arch package all take it from there.
-- Format: `MAJOR.MINOR.PATCH`, numbers only, MAJOR and MINOR ≤ 255, PATCH ≤ 65535. The build fails on anything else, because MSI (and DEB upstream ordering) would reject or misorder it later on the Windows machine. Pre-releases are a lower PATCH or MINOR, not a `-rc1` suffix.
+- Format: [Semantic Versioning 2.0.0](https://semver.org), `MAJOR.MINOR.PATCH[-PRE][+BUILD]`, for example `1.2.0` or `1.2.0-rc.1`. MAJOR and MINOR ≤ 255, PATCH ≤ 65535. The build fails on anything else, because MSI would reject it later on the Windows machine.
+- Build info, the jar manifest and artifact names carry the full version. Installers (MSI, DEB) get only the numeric core (`1.2.0-rc.1` → `1.2.0`), so a pre-release and its final release have the same installer version: build installers from final releases only. The Arch package drops build metadata and the hyphen (`1.2.0rc.1.rN.gHASH`), which pacman sorts before `1.2.0`.
 - Every build records its commit (`commit=` in `build-info.properties`, `-dirty` when tracked files had uncommitted changes); the diagnostics report (`report.json` → `environment.appVersion`) carries the version, so load-run evidence can be tied to a build.
 
 ## Steps
@@ -23,4 +24,4 @@ Proposed process (D17 in the master plan); nothing here is automated yet, and no
 
 - Where artifacts are published (Forgejo/Gitea release on `git.dominikbreu.dev`, a file share) and whether a CI job builds them.
 - Code signing on Windows; MSI `upgradeUuid` and per-user install (D16).
-- Whether the app shows its version to users (window title or an About entry) — a UI change, to be agreed first.
+- The About dialog that shows the version to users (agreed 2026-11-05; mockup first, see the master plan backlog).
