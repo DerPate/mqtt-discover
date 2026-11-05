@@ -2,6 +2,7 @@ package app.mqttdiscover.profiles
 
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import kotlin.io.path.exists
 import kotlin.io.path.Path
 
@@ -36,12 +37,19 @@ object ConfigLocation {
 
     /**
      * Copies the profiles of the app's former name once, when [current] does not exist yet; [legacy] stays untouched.
-     * Returns whether a copy was made.
+     * The copy goes through a temporary file and an atomic move (spec §16), so a failed copy leaves no [current] behind
+     * and the next start tries again. Returns whether a copy was made.
      */
     fun migrateLegacyProfiles(current: Path = profilesFile(), legacy: Path = legacyProfilesFile()): Boolean {
         if (current.exists() || !legacy.exists()) return false
         Files.createDirectories(current.parent)
-        Files.copy(legacy, current)
+        val tmp = Files.createTempFile(current.parent, "profiles", ".json.tmp")
+        try {
+            Files.write(tmp, Files.readAllBytes(legacy))
+            Files.move(tmp, current, StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            Files.deleteIfExists(tmp)
+        }
         return true
     }
 

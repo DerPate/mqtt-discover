@@ -1,6 +1,7 @@
 package app.mqttdiscover.profiles
 
 import org.junit.jupiter.api.io.TempDir
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.Path
@@ -9,6 +10,7 @@ import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -49,6 +51,17 @@ class ConfigLocationTest {
         assertFalse(ConfigLocation.migrateLegacyProfiles(current, legacy))
 
         assertEquals("""{"new":true}""", current.readText())
+    }
+
+    @Test
+    fun `a failed copy leaves neither a profiles file nor a temporary file, so the next start tries again`() {
+        val legacy = dir.resolve("mqtt-explorer/profiles.json").also { Files.createDirectories(it) }
+        val current = dir.resolve("mqtt-discover/profiles.json")
+
+        assertFailsWith<IOException> { ConfigLocation.migrateLegacyProfiles(current, legacy) }
+
+        assertFalse(current.exists())
+        assertEquals(emptyList(), Files.list(current.parent).use { it.toList() })
     }
 
     @Test
