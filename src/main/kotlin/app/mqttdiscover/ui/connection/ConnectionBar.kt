@@ -3,6 +3,9 @@ package app.mqttdiscover.ui.connection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -22,6 +25,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +49,7 @@ fun ConnectionBar(
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
     onEditProfiles: () -> Unit,
+    onAbout: () -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
@@ -74,6 +82,25 @@ fun ConnectionBar(
             enabled = active != null && state !is ConnectionState.Disconnecting,
         )
         ToolButton("Edit profiles…", onEditProfiles)
+        InfoButton(onAbout)
+    }
+}
+
+@Composable
+private fun InfoButton(onClick: () -> Unit) {
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    Box(
+        Modifier.size(24.dp)
+            .background(if (hovered) Tokens.hover else Color.Transparent, CircleShape)
+            .border(1.dp, Tokens.line, CircleShape)
+            .hoverable(hover)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "About MQTT Discover" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("i", color = if (hovered) Tokens.text else Tokens.muted, fontSize = Tokens.uiSize, fontWeight = FontWeight.SemiBold, fontFamily = Tokens.uiFont)
     }
 }
 

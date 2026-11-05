@@ -43,6 +43,12 @@ import app.mqttdiscover.mqtt.SecretKind
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.ProfileLoadResult
 import app.mqttdiscover.profiles.ProfilesDocument
+import app.mqttdiscover.ui.about.AboutDialogContent
+import app.mqttdiscover.ui.about.AboutInfo
+import app.mqttdiscover.ui.about.LicenseEntry
+import app.mqttdiscover.ui.about.LicensesContent
+import app.mqttdiscover.ui.about.ThirdPartyLicenses
+import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.ui.connection.ConnectionBar
 import app.mqttdiscover.ui.profiles.ConfigErrorBanner
 import app.mqttdiscover.ui.profiles.FileField
@@ -55,6 +61,7 @@ import app.mqttdiscover.ui.tree.SelectionState
 import app.mqttdiscover.ui.tree.TreePane
 import app.mqttdiscover.ui.theme.Tokens
 import kotlinx.coroutines.delay
+import java.awt.Desktop
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.IOException
@@ -140,6 +147,9 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
         }
     }
     var editingProfiles by remember { mutableStateOf(false) }
+    var aboutOpen by remember { mutableStateOf(false) }
+    var aboutNote by remember { mutableStateOf<String?>(null) }
+    var licensesOpen by remember { mutableStateOf(false) }
     val doc = document.doc
     val active = doc.profiles.firstOrNull { it.id == doc.lastActiveProfileId } ?: doc.profiles.firstOrNull()
 
@@ -217,6 +227,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                     onConnect = { active?.let(graph.connections::connect) },
                     onDisconnect = graph.connections::disconnect,
                     onEditProfiles = { editingProfiles = true },
+                    onAbout = { aboutOpen = true },
                 )
             },
             subscriptions = { SubscriptionStrip(subs, graph.subscriptions::add, graph.subscriptions::remove) },
@@ -300,6 +311,50 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
         ) {
             val dialogState = remember { ProfilesDialogState(doc.profiles, active?.id, graph.tlsLoader) }
             ProfilesDialogContent(dialogState, graph.profileStore.file, ::pickFile, onCancel = { editingProfiles = false }, onSave = ::save)
+        }
+    }
+
+    if (aboutOpen) {
+        DialogWindow(
+            onCloseRequest = { aboutOpen = false; aboutNote = null },
+            title = "About MQTT Discover",
+            state = rememberDialogState(size = DpSize(580.dp, 720.dp)),
+        ) {
+            val info = remember { AboutInfo.current(graph.profileStore.file.parent, ConfigLocation.logDirectory()) }
+            AboutDialogContent(
+                info = info,
+                note = aboutNote,
+                onCopy = {
+                    Clipboard.setText(info.asText())
+                    aboutNote = "Build information copied."
+                },
+                onOpenFolder = { dir ->
+                    uiScope.launch {
+                        aboutNote = withContext(Dispatchers.IO) {
+                            try {
+                                Desktop.getDesktop().open(dir.toFile())
+                                null
+                            } catch (e: Exception) {
+                                // Desktop.open throws IllegalArgumentException for a missing folder and UnsupportedOperationException without a desktop.
+                                "$dir could not be opened: ${e.message}"
+                            }
+                        }
+                    }
+                },
+                onShowLicenses = { licensesOpen = true },
+                onClose = { aboutOpen = false; aboutNote = null },
+            )
+        }
+    }
+
+    if (licensesOpen) {
+        DialogWindow(
+            onCloseRequest = { licensesOpen = false },
+            title = "Third-party licenses",
+            state = rememberDialogState(size = DpSize(760.dp, 640.dp)),
+        ) {
+            val entries by produceState(emptyList<LicenseEntry>()) { value = withContext(Dispatchers.IO) { ThirdPartyLicenses.load() } }
+            LicensesContent(entries, onClose = { licensesOpen = false })
         }
     }
 
