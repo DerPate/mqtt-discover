@@ -74,8 +74,9 @@ class IsolationIT {
     private suspend fun AppGraph.awaitState(timeout: Duration = 20.seconds, p: (ConnectionState) -> Boolean) =
         withTimeout(timeout) { connections.state.first(p) }
 
-    private suspend fun AppGraph.awaitActiveSubscriptions(timeout: Duration = 20.seconds) =
-        withTimeout(timeout) { subscriptions.subscriptions.first { s -> s.isNotEmpty() && s.all { it.status is SubscriptionStatus.Active } } }
+    private suspend fun AppGraph.awaitActiveSubscriptions(timeout: Duration = 20.seconds) = withTimeout(timeout) {
+        subscriptions.subscriptions.first { s -> s.isNotEmpty() && s.all { it.status is SubscriptionStatus.Active } }
+    }
 
     private suspend fun AppGraph.connectTo(p: EnvironmentProfile) {
         subscriptions.load(p.subscriptions)
@@ -148,7 +149,8 @@ class IsolationIT {
             done.set(true)
             watcher.coroutineContext[kotlinx.coroutines.Job]?.cancel()
             g.shutdown()
-            ta.join(5_000); tb.join(5_000)
+            ta.join(5_000)
+            tb.join(5_000)
         }
     }
 
@@ -169,10 +171,15 @@ class IsolationIT {
                 }
             }
             g.connectTo(a)
-            brokerA.helperClient().use { it.publishWith().topic("a/source").qos(MqttQos.AT_LEAST_ONCE).payload("from-a".toByteArray()).send() }
+            brokerA.helperClient().use {
+                it.publishWith().topic("a/source").qos(MqttQos.AT_LEAST_ONCE).payload("from-a".toByteArray()).send()
+            }
             val source = withTimeout(10.seconds) {
                 var r = g.stateOwner.withState { history.forTopic("a/source").firstOrNull() }
-                while (r == null) { delay(50); r = g.stateOwner.withState { history.forTopic("a/source").firstOrNull() } }
+                while (r == null) {
+                    delay(50)
+                    r = g.stateOwner.withState { history.forTopic("a/source").firstOrNull() }
+                }
                 r
             }
             val connected = g.connections.state.value as ConnectionState.Connected
@@ -205,7 +212,11 @@ class IsolationIT {
     @Test
     fun `network drop and resume reconnects with backoff and re-subscribes`(): Unit = runBlocking {
         val a = profile("a", brokerA, "a/#")
-        brokerA.helperClient().use { h -> (1..10).forEach { h.publishWith().topic("a/r/$it").retain(true).qos(MqttQos.AT_LEAST_ONCE).payload("r$it".toByteArray()).send() } }
+        brokerA.helperClient().use { h ->
+            (1..10).forEach {
+                h.publishWith().topic("a/r/$it").retain(true).qos(MqttQos.AT_LEAST_ONCE).payload("r$it".toByteArray()).send()
+            }
+        }
         val g = graph()
         val states = Collections.synchronizedList(mutableListOf<ConnectionState>())
         val watcher = CoroutineScope(Dispatchers.Default).launch { g.connections.state.collect { states += it } }
@@ -248,7 +259,9 @@ class IsolationIT {
             broker.helperClient().use { h ->
                 val async = h.toAsync()
                 (0 until 20_000).map { i ->
-                    async.publishWith().topic("burst/b-${i / 100}/t-$i").retain(true).qos(MqttQos.AT_LEAST_ONCE).payload(ByteArray(256)).send()
+                    async.publishWith().topic(
+                        "burst/b-${i / 100}/t-$i",
+                    ).retain(true).qos(MqttQos.AT_LEAST_ONCE).payload(ByteArray(256)).send()
                 }.forEach { it.join() }
             }
             val g = graph()

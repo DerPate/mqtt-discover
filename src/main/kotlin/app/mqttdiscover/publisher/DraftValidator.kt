@@ -36,7 +36,11 @@ object DraftValidator {
             if (d.retain && caps.retainAvailable == false) errors[DraftField.RETAIN] = "This broker doesn’t support retained messages."
             caps.maximumPacketSize?.let { max ->
                 val size = estimatedPacketBytes(d, version)
-                if (size > max) errors[DraftField.SIZE] = "The message is ${size.grouped()} bytes; the broker accepts up to ${max.grouped()}."
+                if (size >
+                    max
+                ) {
+                    errors[DraftField.SIZE] = "The message is ${size.grouped()} bytes; the broker accepts up to ${max.grouped()}."
+                }
             }
         }
         return errors
@@ -71,13 +75,21 @@ object DraftValidator {
 
     private fun validateProperties(p: DraftProperties, errors: MutableMap<DraftField, String>) {
         utf8Problem(p.contentType)?.let { errors[DraftField.CONTENT_TYPE] = it }
-        p.userProperties.firstNotNullOfOrNull { utf8Problem(it.name) ?: utf8Problem(it.value) }?.let { errors[DraftField.USER_PROPERTY] = it }
+        p.userProperties.firstNotNullOfOrNull {
+            utf8Problem(it.name) ?: utf8Problem(it.value)
+        }?.let { errors[DraftField.USER_PROPERTY] = it }
         if (p.expiryEnabled) {
             val n = p.expiryText.takeIf { s -> s.isNotEmpty() && s.all { it in '0'..'9' } }?.toBigInteger()
             if (n == null || n > MAX_EXPIRY.toBigInteger()) errors[DraftField.EXPIRY] = "Enter whole seconds (0 to 4,294,967,295)."
         }
         if (p.responseTopic.isNotEmpty()) {
-            val problem = if (p.responseTopic.contains('+') || p.responseTopic.contains('#')) "A response topic can’t contain wildcards." else TopicNames.validateTopicName(p.responseTopic)
+            val problem = if (p.responseTopic.contains('+') ||
+                p.responseTopic.contains('#')
+            ) {
+                "A response topic can’t contain wildcards."
+            } else {
+                TopicNames.validateTopicName(p.responseTopic)
+            }
             problem?.let { errors[DraftField.RESPONSE_TOPIC] = it }
         }
         if (p.correlationText.isNotEmpty()) {
@@ -94,6 +106,7 @@ object DraftValidator {
         if (p.correlationText.isEmpty()) return null
         return when (p.correlationEncoding) {
             CorrelationEncoding.UTF8 -> p.correlationText.encodeToByteArray()
+
             CorrelationEncoding.BASE64 -> try {
                 Base64.getDecoder().decode(p.correlationText)
             } catch (_: IllegalArgumentException) {
@@ -115,7 +128,10 @@ object DraftValidator {
     }
 
     private fun isJson(text: String): Boolean =
-        JsonStreamFormatter.format(ByteArraySource(text.encodeToByteArray()), Int.MAX_VALUE) { true }.let { it is FormatResult.Formatted || it is FormatResult.Unsupported }
+        JsonStreamFormatter.format(ByteArraySource(text.encodeToByteArray()), Int.MAX_VALUE) { true }.let {
+            it is FormatResult.Formatted ||
+                it is FormatResult.Unsupported
+        }
 
     private fun estimatedPacketBytes(d: PublisherDraft, version: MqttVersion): Long {
         var n = encodedPayloadBytes(d).toLong() + d.topic.encodeToByteArray().size + PACKET_OVERHEAD

@@ -72,7 +72,9 @@ data class RunRecord(
         }
 
         private fun slope(r: ReportDocument): Double? {
-            val points = r.memory.samples.map { java.time.Instant.parse(it.at).epochSecond.toDouble() / 60.0 to it.residentBytes.toDouble() }
+            val points = r.memory.samples.map {
+                java.time.Instant.parse(it.at).epochSecond.toDouble() / 60.0 to it.residentBytes.toDouble()
+            }
             val last = points.lastOrNull() ?: return null
             val window = points.filter { it.first >= last.first - 10.0 }
             if (window.size < 2) return null

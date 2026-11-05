@@ -37,7 +37,8 @@ internal fun rowRuns(text: AnnotatedString, base: Color): List<RowRun> {
     return cuts.zipWithNext().filter { (a, b) -> b > a }.map { (a, b) ->
         val covering = spans.filter { it.start <= a && it.end >= b }
         RowRun(
-            a, b,
+            a,
+            b,
             covering.lastOrNull { it.item.color.isSpecified }?.item?.color ?: base,
             covering.lastOrNull { it.item.background.isSpecified }?.item?.background,
         )
@@ -84,17 +85,20 @@ private object RowFonts {
     private const val FAMILY = "JetBrains Mono"
 
     val collection: FontCollection by lazy {
-        val bytes = RowFonts::class.java.getResourceAsStream("/${Tokens.monoRegularFile}")!!.use { it.readBytes() }
+        val bytes = RowFonts::class.java.getResourceAsStream("/${Tokens.MONO_REGULAR_FILE}")!!.use { it.readBytes() }
         val typeface = FontMgr.default.makeFromData(Data.makeFromBytes(bytes))!!
         // The system font manager stays as fallback for glyphs JetBrains Mono lacks, as with Compose text.
-        FontCollection().setAssetFontManager(TypefaceFontProvider().registerTypeface(typeface, FAMILY)).setDefaultFontManager(FontMgr.default)
+        FontCollection().setAssetFontManager(
+            TypefaceFontProvider().registerTypeface(typeface, FAMILY),
+        ).setDefaultFontManager(FontMgr.default)
     }
 
     private val styles = HashMap<Triple<Int, Int?, Float>, TextStyle>()
 
-    fun style(color: Color, background: Color?, size: Float): TextStyle = styles.getOrPut(Triple(color.toArgb(), background?.toArgb(), size)) {
-        TextStyle().setFontFamilies(arrayOf(FAMILY)).setFontSize(size).setColor(color.toArgb()).apply {
-            if (background != null) setBackground(Paint().apply { this.color = background.toArgb() })
+    fun style(color: Color, background: Color?, size: Float): TextStyle =
+        styles.getOrPut(Triple(color.toArgb(), background?.toArgb(), size)) {
+            TextStyle().setFontFamilies(arrayOf(FAMILY)).setFontSize(size).setColor(color.toArgb()).apply {
+                if (background != null) setBackground(Paint().apply { this.color = background.toArgb() })
+            }
         }
-    }
 }

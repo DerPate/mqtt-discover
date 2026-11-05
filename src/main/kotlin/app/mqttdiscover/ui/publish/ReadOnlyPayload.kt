@@ -21,12 +21,34 @@ import app.mqttdiscover.ui.theme.Tokens
 fun ReadOnlyPayloadViewer(src: ByteSource, reason: OriginalReason, view: ReadOnlyPayload?, editLimitBytes: Int) {
     val banner = when (reason) {
         OriginalReason.ABOVE_EDIT_LIMIT ->
-            "${PreviewText.sizeLabel(src.size.toLong())} is above the ${PreviewText.sizeLabel(editLimitBytes.toLong())} edit limit. The original bytes are sent unmodified."
+            "${PreviewText.sizeLabel(
+                src.size.toLong(),
+            )} is above the ${PreviewText.sizeLabel(editLimitBytes.toLong())} edit limit. The original bytes are sent unmodified."
+
         OriginalReason.NOT_UTF8 -> "This payload isn’t valid UTF-8 text, so it can’t be edited. It is sent unmodified."
     }
     Column(Modifier.fillMaxWidth().border(1.dp, Tokens.line)) {
-        Text(banner, color = Tokens.warn, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+        Text(
+            banner,
+            color = Tokens.warn,
+            fontSize = Tokens.uiSize,
+            fontFamily = Tokens.uiFont,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+        )
         HorizontalDivider(color = Tokens.line)
-        if (view != null) PayloadRows(view.src, view.index, json = false, view.gutter, key = view.src, firstMatch = null, query = "", modifier = Modifier.height(220.dp))
+        if (view !=
+            null
+        ) {
+            PayloadRows(
+                view.src,
+                view.index,
+                json = false,
+                view.gutter,
+                key = view.src,
+                firstMatch = null,
+                query = "",
+                modifier = Modifier.height(220.dp),
+            )
+        }
     }
 }

@@ -22,7 +22,10 @@ import kotlin.test.Test
 class ConnectionBarUiTest {
     @Test
     fun `long error keeps Connect and Edit profiles visible`() = runComposeUiTest {
-        val error = ConnectionState.Error("1", ConnectError.Tls(TlsError.FileMissing(Path("C:/Users/Jürgen Ö/certs/some/deeply/nested/folder/structure/prod-eu-client.pfx"))))
+        val error = ConnectionState.Error(
+            "1",
+            ConnectError.Tls(TlsError.FileMissing(Path("C:/Users/Jürgen Ö/certs/some/deeply/nested/folder/structure/prod-eu-client.pfx"))),
+        )
         setContent {
             AppTheme {
                 Box(Modifier.width(1100.dp)) {
@@ -39,7 +42,9 @@ class ConnectionBarUiTest {
     fun `the info button opens About`() = runComposeUiTest {
         var about = 0
         setContent {
-            AppTheme { ConnectionBar(listOf(sampleProfile()), sampleProfile(), ConnectionState.Disconnected, {}, {}, {}, {}, onAbout = { about++ }) }
+            AppTheme {
+                ConnectionBar(listOf(sampleProfile()), sampleProfile(), ConnectionState.Disconnected, {}, {}, {}, {}, onAbout = { about++ })
+            }
         }
         onNodeWithContentDescription("About MQTT Discover").performClick()
         kotlin.test.assertEquals(1, about)

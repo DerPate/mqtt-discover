@@ -48,19 +48,39 @@ class PublishRoundTripIT {
     private val loader = TlsMaterialLoader()
     private val factory = HiveMqConnectionFactory()
 
-    @BeforeAll fun start() { broker.start(); limited.start() }
-    @AfterAll fun stop() { broker.stop(); limited.stop() }
+    @BeforeAll fun start() {
+        broker.start()
+        limited.start()
+    }
+
+    @AfterAll fun stop() {
+        broker.stop()
+        limited.stop()
+    }
 
     private class Inbox : ConnectionListener {
         val records = Channel<MessageRecord>(Channel.UNLIMITED)
-        override fun onMessage(record: MessageRecord) { records.trySend(record) }
+        override fun onMessage(record: MessageRecord) {
+            records.trySend(record)
+        }
         override fun onConnectionLost(cause: Throwable?) {}
     }
 
     private val identity by lazy { HiveMqTlsBroker.clientFiles(pki).let { IdentityReference.PemFiles(it.cert, it.key) } }
 
-    private suspend fun open(version: MqttVersion = MqttVersion.V5, inbox: Inbox = Inbox(), on: HiveMqTlsBroker = broker): Pair<MqttConnection, ConnectResult.Connected> {
-        val p = EnvironmentProfile("p", "test", on.host, on.port, "rt-" + System.nanoTime(), version, TrustConfig.CaFile(pki.caPem), identity, null, emptyList())
+    private suspend fun open(
+        version: MqttVersion = MqttVersion.V5,
+        inbox: Inbox = Inbox(),
+        on: HiveMqTlsBroker = broker,
+    ): Pair<MqttConnection, ConnectResult.Connected> {
+        val p =
+            EnvironmentProfile(
+                "p", "test", on.host, on.port, "rt-" + System.nanoTime(), version,
+                TrustConfig.CaFile(
+                    pki.caPem,
+                ),
+                identity, null, emptyList(),
+            )
         val c = factory.create(p, loader.load(p.trust, p.identity, null), Generation(1), null, null, inbox)
         return c to assertIs<ConnectResult.Connected>(c.connect())
     }
@@ -88,8 +108,13 @@ class PublishRoundTripIT {
         }
     }
 
-    private fun req(topic: String, payload: ByteArray, retain: Boolean = false, props: PublishProperties? = PublishProperties(), qos: Qos = Qos.AT_LEAST_ONCE) =
-        PublishRequest(topic, Payload.takeOwnership(payload), qos, retain, props)
+    private fun req(
+        topic: String,
+        payload: ByteArray,
+        retain: Boolean = false,
+        props: PublishProperties? = PublishProperties(),
+        qos: Qos = Qos.AT_LEAST_ONCE,
+    ) = PublishRequest(topic, Payload.takeOwnership(payload), qos, retain, props)
 
     @Test
     fun `mqtt 5 properties round trip`() = runBlocking {
@@ -97,9 +122,18 @@ class PublishRoundTripIT {
         val (sub, _) = open(inbox = inbox)
         sub.subscribe(listOf(SubscriptionSpec("rt/props", Qos.AT_LEAST_ONCE)))
         val ups = listOf(UserProperty("a", "1"), UserProperty("a", "2"), UserProperty("b", "3"))
-        val out = publish(req("rt/props", "{}".encodeToByteArray(), props = PublishProperties(
-            contentType = "application/json", responseTopic = "rt/reply", correlationData = Payload.takeOwnership(byteArrayOf(0x00, 0xFF.toByte(), 0x10)), userProperties = ups,
-        )))
+        val out = publish(
+            req(
+                "rt/props",
+                "{}".encodeToByteArray(),
+                props = PublishProperties(
+                    contentType = "application/json",
+                    responseTopic = "rt/reply",
+                    correlationData = Payload.takeOwnership(byteArrayOf(0x00, 0xFF.toByte(), 0x10)),
+                    userProperties = ups,
+                ),
+            ),
+        )
         assertEquals(PublishOutcome.Acknowledged("PUBACK Success (0x00)"), out)
         val r = withTimeout(10.seconds) { sub.let { inbox.records.receive() } }
         sub.disconnect()
@@ -114,7 +148,10 @@ class PublishRoundTripIT {
     fun `qos 0 and qos 2 outcomes`() = runBlocking {
         assertEquals(PublishOutcome.Submitted, publish(req("rt/q", "x".encodeToByteArray(), qos = Qos.AT_MOST_ONCE)))
         // Without subscribers the broker answers with the success code 0x10, and the outcome says so.
-        assertEquals(PublishOutcome.Acknowledged("PUBREC No matching subscribers (0x10)"), publish(req("rt/q", "x".encodeToByteArray(), qos = Qos.EXACTLY_ONCE)))
+        assertEquals(
+            PublishOutcome.Acknowledged("PUBREC No matching subscribers (0x10)"),
+            publish(req("rt/q", "x".encodeToByteArray(), qos = Qos.EXACTLY_ONCE)),
+        )
         val (sub, _) = open()
         sub.subscribe(listOf(SubscriptionSpec("rt/q", Qos.EXACTLY_ONCE)))
         val withSubscriber = publish(req("rt/q", "x".encodeToByteArray(), qos = Qos.EXACTLY_ONCE))
@@ -135,7 +172,14 @@ class PublishRoundTripIT {
     @Test
     fun `payload format indicator omitted vs unspecified`() = runBlocking {
         publish(req("rt/pfi/omitted", "a".encodeToByteArray(), retain = true, props = PublishProperties(payloadFormat = null)))
-        publish(req("rt/pfi/unspecified", "a".encodeToByteArray(), retain = true, props = PublishProperties(payloadFormat = PayloadFormat.UNSPECIFIED)))
+        publish(
+            req(
+                "rt/pfi/unspecified",
+                "a".encodeToByteArray(),
+                retain = true,
+                props = PublishProperties(payloadFormat = PayloadFormat.UNSPECIFIED),
+            ),
+        )
         publish(req("rt/pfi/utf8", "a".encodeToByteArray(), retain = true, props = PublishProperties(payloadFormat = PayloadFormat.UTF_8)))
         val seen = fresh("rt/pfi/#").associate { it.topic to it.properties!!.payloadFormat }
         println("D13 payload format indicator as received: $seen")
@@ -148,7 +192,10 @@ class PublishRoundTripIT {
     fun `empty retained publish clears exact topic only`() = runBlocking {
         publish(req("rt/clear", "a".encodeToByteArray(), retain = true))
         publish(req("rt/clear/child", "c".encodeToByteArray(), retain = true))
-        assertEquals(PublishOutcome.Acknowledged("PUBACK No matching subscribers (0x10)"), publish(req("rt/clear", ByteArray(0), retain = true)))
+        assertEquals(
+            PublishOutcome.Acknowledged("PUBACK No matching subscribers (0x10)"),
+            publish(req("rt/clear", ByteArray(0), retain = true)),
+        )
         assertEquals(emptyList(), fresh("rt/clear"))
         assertEquals(listOf("c"), fresh("rt/clear/child").map { it.payload!!.copyBytes().decodeToString() })
     }
@@ -163,14 +210,33 @@ class PublishRoundTripIT {
     @Test
     fun `25 MB JSON and text publish and receive byte-exact`() = runBlocking {
         val unit = """{"id":12345,"name":"sensor-ä","v":[1,2,3]},""".encodeToByteArray()
-        val json = ByteArray(25_000_000).also { b -> b[0] = '['.code.toByte(); for (i in 1 until b.size - 2) b[i] = unit[(i - 1) % unit.size]; b[b.size - 2] = '0'.code.toByte(); b[b.size - 1] = ']'.code.toByte() }
+        val json = ByteArray(25_000_000).also { b ->
+            b[0] = '['.code.toByte()
+            for (i in 1 until b.size - 2) {
+                b[i] =
+                    unit[(i - 1) % unit.size]
+            }
+            b[b.size - 2] = '0'.code.toByte()
+            b[b.size - 1] = ']'.code.toByte()
+        }
         val text = ByteArray(25_000_000) { ('a' + it % 26).code.toByte() }
         val inbox = Inbox()
         val (sub, _) = open(inbox = inbox)
         sub.subscribe(listOf(SubscriptionSpec("rt/big/#", Qos.AT_LEAST_ONCE)))
         val sha = { b: ByteArray -> MessageDigest.getInstance("SHA-256").digest(b).toList() }
         for ((topic, bytes) in listOf("rt/big/json" to json, "rt/big/text" to text)) {
-            val fromDraft = DraftValidator.toRequest(PublisherDraft(1, "p", topic, DraftPayload.Original(Payload.takeOwnership(bytes.copyOf()), OriginalReason.ABOVE_EDIT_LIMIT), Qos.AT_LEAST_ONCE, false, DraftProperties()), MqttVersion.V5)
+            val fromDraft = DraftValidator.toRequest(
+                PublisherDraft(
+                    1,
+                    "p",
+                    topic,
+                    DraftPayload.Original(Payload.takeOwnership(bytes.copyOf()), OriginalReason.ABOVE_EDIT_LIMIT),
+                    Qos.AT_LEAST_ONCE,
+                    false,
+                    DraftProperties(),
+                ),
+                MqttVersion.V5,
+            )
             assertIs<PublishOutcome.Acknowledged>(publish(fromDraft))
             val r = withTimeout(30.seconds) { inbox.records.receive() }
             assertEquals(topic, r.topic)
@@ -181,7 +247,10 @@ class PublishRoundTripIT {
 
     @Test
     fun `mqtt 3_1_1 empty retained clear works`() = runBlocking {
-        assertEquals(PublishOutcome.Acknowledged("PUBACK received"), publish(req("rt/v3", "a".encodeToByteArray(), retain = true, props = null), MqttVersion.V3_1_1))
+        assertEquals(
+            PublishOutcome.Acknowledged("PUBACK received"),
+            publish(req("rt/v3", "a".encodeToByteArray(), retain = true, props = null), MqttVersion.V3_1_1),
+        )
         assertEquals(1, fresh("rt/v3", version = MqttVersion.V3_1_1).size)
         publish(req("rt/v3", ByteArray(0), retain = true, props = null), MqttVersion.V3_1_1)
         assertEquals(emptyList(), fresh("rt/v3", version = MqttVersion.V3_1_1))

@@ -32,7 +32,12 @@ object StatusSegments {
     private const val MEMORY_CEILING = 4_000_000_000L
     private val time = DateTimeFormatter.ofPattern("HH:mm:ss")
 
-    fun of(s: StatusCounters, flushIntervalMs: Long, zone: ZoneId = ZoneId.systemDefault(), warnings: List<String> = emptyList()): List<StatusSegment> = buildList {
+    fun of(
+        s: StatusCounters,
+        flushIntervalMs: Long,
+        zone: ZoneId = ZoneId.systemDefault(),
+        warnings: List<String> = emptyList(),
+    ): List<StatusSegment> = buildList {
         warnings.forEach { add(StatusSegment(it, warn = true)) }
         add(StatusSegment("${s.receivedPerSecond.roundToLong().grouped()} msg/s"))
         add(StatusSegment("Processed ${s.processed.grouped()}"))
@@ -43,7 +48,13 @@ object StatusSegments {
         if (s.latestPayloadsDropped > 0) add(StatusSegment("Latest payloads dropped ${s.latestPayloadsDropped.grouped()}", warn = true))
         add(StatusSegment("Ingress loss ${s.ingressLoss.grouped()}", warn = s.ingressLoss > 0))
         if (s.payloadsRejected > 0) add(StatusSegment("Payloads not kept ${s.payloadsRejected.grouped()}", warn = true))
-        add(StatusSegment(s.residentBytes?.let { "Memory ${PreviewText.sizeLabel(it)} of ${PreviewText.sizeLabel(MEMORY_CEILING)}" } ?: "Memory n/a"))
+        add(
+            StatusSegment(
+                s.residentBytes?.let {
+                    "Memory ${PreviewText.sizeLabel(it)} of ${PreviewText.sizeLabel(MEMORY_CEILING)}"
+                } ?: "Memory n/a",
+            ),
+        )
         add(StatusSegment("Display lag ${s.displayLagMs.grouped()} ms"))
         add(StatusSegment("Update every $flushIntervalMs ms"))
     }
@@ -60,7 +71,14 @@ fun StatusStrip(status: StatusCounters, flushIntervalMs: Long, flushed: Boolean,
     ) {
         for ((i, seg) in segments.withIndex()) {
             val text = @Composable {
-                Text(seg.text, color = if (seg.warn) Tokens.warn else Tokens.muted, fontFamily = Tokens.monoFont, fontSize = Tokens.hintSize, maxLines = 1, softWrap = false)
+                Text(
+                    seg.text,
+                    color = if (seg.warn) Tokens.warn else Tokens.muted,
+                    fontFamily = Tokens.monoFont,
+                    fontSize = Tokens.hintSize,
+                    maxLines = 1,
+                    softWrap = false,
+                )
             }
             if (i == segments.lastIndex) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

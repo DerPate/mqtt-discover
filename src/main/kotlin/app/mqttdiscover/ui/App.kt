@@ -1,5 +1,6 @@
 package app.mqttdiscover.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,11 +11,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.foundation.background
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpSize
@@ -25,42 +26,41 @@ import app.mqttdiscover.AppGraph
 import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.core.grouped
-import app.mqttdiscover.payload.ViewMode
-import app.mqttdiscover.ui.inspect.Clipboard
-import app.mqttdiscover.ui.inspect.InspectActions
-import app.mqttdiscover.ui.inspect.InspectPane
-import app.mqttdiscover.publisher.PublisherDraft
-import app.mqttdiscover.ui.publish.PublishActions
-import app.mqttdiscover.ui.publish.PublishPane
-import app.mqttdiscover.ui.publish.PublishTarget
-import app.mqttdiscover.ui.publish.PublishUiState
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.mqtt.SecretKind
+import app.mqttdiscover.payload.ViewMode
+import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.ProfileLoadResult
 import app.mqttdiscover.profiles.ProfilesDocument
+import app.mqttdiscover.publisher.PublisherDraft
 import app.mqttdiscover.ui.about.AboutDialogContent
 import app.mqttdiscover.ui.about.AboutInfo
 import app.mqttdiscover.ui.about.LicenseEntry
 import app.mqttdiscover.ui.about.LicensesContent
 import app.mqttdiscover.ui.about.ThirdPartyLicenses
-import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.ui.connection.ConnectionBar
+import app.mqttdiscover.ui.inspect.Clipboard
+import app.mqttdiscover.ui.inspect.InspectActions
+import app.mqttdiscover.ui.inspect.InspectPane
 import app.mqttdiscover.ui.profiles.ConfigErrorBanner
 import app.mqttdiscover.ui.profiles.FileField
 import app.mqttdiscover.ui.profiles.PasswordPromptContent
 import app.mqttdiscover.ui.profiles.ProfilesDialogContent
 import app.mqttdiscover.ui.profiles.ProfilesDialogState
+import app.mqttdiscover.ui.publish.PublishActions
+import app.mqttdiscover.ui.publish.PublishPane
+import app.mqttdiscover.ui.publish.PublishTarget
+import app.mqttdiscover.ui.publish.PublishUiState
 import app.mqttdiscover.ui.status.StatusStrip
 import app.mqttdiscover.ui.subscriptions.SubscriptionStrip
+import app.mqttdiscover.ui.theme.Tokens
 import app.mqttdiscover.ui.tree.SelectionState
 import app.mqttdiscover.ui.tree.TreePane
-import app.mqttdiscover.ui.theme.Tokens
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.awt.Desktop
 import java.awt.FileDialog
 import java.awt.Frame
@@ -70,7 +70,9 @@ import java.nio.file.Path
 /** Holds the profiles document and whether it may be written back (never over a file that failed to load). */
 class AppDocument(initial: ProfileLoadResult) {
     var loadResult by mutableStateOf(initial)
-    var doc by mutableStateOf((initial as? ProfileLoadResult.Loaded)?.doc ?: ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null))
+    var doc by mutableStateOf(
+        (initial as? ProfileLoadResult.Loaded)?.doc ?: ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null),
+    )
     val writable: Boolean get() = loadResult !is ProfileLoadResult.Malformed
 }
 
@@ -135,7 +137,9 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                 graph.stateOwner.followLatest()
                 graph.uiBridge.refresh()
             }
-            override fun setMode(m: ViewMode) { viewMode = m }
+            override fun setMode(m: ViewMode) {
+                viewMode = m
+            }
             override fun find(q: String) = graph.payloadJobs.find(q)
             override fun copyAll() {
                 val payload = graph.uiBridge.revisions.value.selection?.shown?.payload ?: return
@@ -293,7 +297,10 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                 StatusStrip(revision.status, graph.limits.flushIntervalMs, flushed, listOfNotNull(graph.loggingWarning))
                 notice?.let {
                     Text(
-                        it, color = Tokens.text, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont,
+                        it,
+                        color = Tokens.text,
+                        fontSize = Tokens.hintSize,
+                        fontFamily = Tokens.uiFont,
                         modifier = Modifier.align(Alignment.CenterEnd).background(Tokens.panel).padding(horizontal = 12.dp),
                     )
                 }
@@ -316,7 +323,10 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
 
     if (aboutOpen) {
         DialogWindow(
-            onCloseRequest = { aboutOpen = false; aboutNote = null },
+            onCloseRequest = {
+                aboutOpen = false
+                aboutNote = null
+            },
             title = "About MQTT Discover",
             state = rememberDialogState(size = DpSize(580.dp, 720.dp)),
         ) {
@@ -342,7 +352,10 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                     }
                 },
                 onShowLicenses = { licensesOpen = true },
-                onClose = { aboutOpen = false; aboutNote = null },
+                onClose = {
+                    aboutOpen = false
+                    aboutNote = null
+                },
             )
         }
     }

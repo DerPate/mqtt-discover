@@ -11,9 +11,13 @@ class ProfileValidatorTest {
     private fun errors(p: EnvironmentProfile, all: List<EnvironmentProfile> = listOf(p)) = ProfileValidator.validate(all, p)
 
     @Test fun `valid profile has no errors`() = assertEquals(emptyList(), errors(ok))
+
     @Test fun `host`() = assertEquals(FieldError("host", "Enter the broker host."), errors(ok.copy(host = "")).single())
+
     @Test fun `port`() = assertEquals(FieldError("port", "Enter a port from 1 to 65535."), errors(ok.copy(port = 0)).single())
+
     @Test fun `name`() = assertEquals(FieldError("name", "Enter a name."), errors(ok.copy(name = " ")).single())
+
     @Test fun `client id`() = assertEquals(FieldError("clientId", "Enter a client ID."), errors(ok.copy(clientId = "")).single())
 
     @Test

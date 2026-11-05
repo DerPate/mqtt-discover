@@ -17,6 +17,7 @@ fun rec(
     size: Int = payload?.size ?: 0,
     generation: Generation = Generation(1),
     nanos: Long = System.nanoTime(),
-): MessageRecord = MessageRecord(id, generation, topic, Instant.now(), nanos, payload?.let(Payload::takeOwnership), size, Qos.AT_MOST_ONCE, false, null)
+): MessageRecord =
+    MessageRecord(id, generation, topic, Instant.now(), nanos, payload?.let(Payload::takeOwnership), size, Qos.AT_MOST_ONCE, false, null)
 
 fun Payload.decodeUtf8(): String = copyBytes().decodeToString()

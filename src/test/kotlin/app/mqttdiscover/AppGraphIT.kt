@@ -59,7 +59,9 @@ class AppGraphIT {
                 graph.connections.provideSecret("demo", SecretKind.BUNDLE_PASSWORD, "s3cret".toCharArray())
                 assertIs<ConnectionState.Connected>(awaitState { it is ConnectionState.Connected })
 
-                withTimeout(15.seconds) { graph.subscriptions.subscriptions.first { s -> s.all { it.status is SubscriptionStatus.Active } } }
+                withTimeout(15.seconds) {
+                    graph.subscriptions.subscriptions.first { s -> s.all { it.status is SubscriptionStatus.Active } }
+                }
                 assertEquals(null, graph.subscriptions.add(SubscriptionSpec("plant/#", Qos.AT_MOST_ONCE)))
                 assertEquals("plant/# is already in the list.", graph.subscriptions.add(SubscriptionSpec("plant/#", Qos.AT_LEAST_ONCE)))
                 withTimeout(15.seconds) {
@@ -76,7 +78,14 @@ class AppGraphIT {
 
                 graph.connections.disconnect()
                 assertEquals(ConnectionState.Disconnected, awaitState { it == ConnectionState.Disconnected })
-                withTimeout(15.seconds) { graph.subscriptions.subscriptions.first { s -> s.all { it.status == SubscriptionStatus.NotSubscribed } } }
+                withTimeout(15.seconds) {
+                    graph.subscriptions.subscriptions.first { s ->
+                        s.all {
+                            it.status ==
+                                SubscriptionStatus.NotSubscribed
+                        }
+                    }
+                }
             } finally {
                 graph.shutdown()
             }

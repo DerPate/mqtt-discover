@@ -58,7 +58,12 @@ fun AboutDialogContent(
         ) {
             Column {
                 Text("MQTT Discover", color = Tokens.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = Tokens.uiFont)
-                Text("Desktop client for HiveMQ brokers over mTLS", color = Tokens.muted, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
+                Text(
+                    "Desktop client for HiveMQ brokers over mTLS",
+                    color = Tokens.muted,
+                    fontSize = Tokens.uiSize,
+                    fontFamily = Tokens.uiFont,
+                )
             }
             Group("Build") {
                 Field("Version", info.version)
@@ -76,7 +81,13 @@ fun AboutDialogContent(
             Group("Third-party software") {
                 MAIN_LICENSES.forEach { (name, license) ->
                     Row(Modifier.fillMaxWidth()) {
-                        Text(name, color = Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont, modifier = Modifier.weight(1f))
+                        Text(
+                            name,
+                            color = Tokens.text,
+                            fontSize = Tokens.uiSize,
+                            fontFamily = Tokens.uiFont,
+                            modifier = Modifier.weight(1f),
+                        )
                         Text(license, color = Tokens.faint, fontSize = Tokens.hintSize, fontFamily = Tokens.monoFont)
                     }
                 }
@@ -85,9 +96,19 @@ fun AboutDialogContent(
             }
         }
         HorizontalDivider(color = Tokens.line)
-        Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Row(Modifier.weight(1f)) {
-                if (note != null) Hint(note, Tokens.text) else Hint("Copy adds version, commit, runtime and folders as text for bug reports. No profiles, passwords or keys.")
+                if (note !=
+                    null
+                ) {
+                    Hint(note, Tokens.text)
+                } else {
+                    Hint("Copy adds version, commit, runtime and folders as text for bug reports. No profiles, passwords or keys.")
+                }
             }
             ToolButton("Copy", onCopy)
             ToolButton("Close", onClose, primary = true)
@@ -115,7 +136,10 @@ private fun Field(label: String, value: String, action: (@Composable () -> Unit)
 @Composable
 internal fun Link(text: String, onClick: () -> Unit) {
     Text(
-        text, color = LINK, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont,
+        text,
+        color = LINK,
+        fontSize = Tokens.uiSize,
+        fontFamily = Tokens.uiFont,
         modifier = Modifier.clickable(role = Role.Button, onClick = onClick).padding(horizontal = 2.dp),
     )
 }

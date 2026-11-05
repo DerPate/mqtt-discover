@@ -44,19 +44,33 @@ class HiveMqConnectionIT {
     private val loader = TlsMaterialLoader()
     private val factory = HiveMqConnectionFactory()
 
-    @BeforeAll fun start() { broker.start() }
-    @AfterAll fun stop() { broker.stop() }
+    @BeforeAll fun start() {
+        broker.start()
+    }
+
+    @AfterAll fun stop() {
+        broker.stop()
+    }
 
     private class Inbox : ConnectionListener {
         val records = Channel<MessageRecord>(Channel.UNLIMITED)
-        override fun onMessage(record: MessageRecord) { records.trySend(record) }
+        override fun onMessage(record: MessageRecord) {
+            records.trySend(record)
+        }
         override fun onConnectionLost(cause: Throwable?) {}
     }
 
-    private fun profile(version: MqttVersion, identity: IdentityReference, trust: TrustConfig = TrustConfig.CaFile(pki.caPem), host: String = broker.host, port: Int = broker.port) =
-        EnvironmentProfile("p", "test", host, port, "it-" + System.nanoTime(), version, trust, identity, null, emptyList())
+    private fun profile(
+        version: MqttVersion,
+        identity: IdentityReference,
+        trust: TrustConfig = TrustConfig.CaFile(pki.caPem),
+        host: String = broker.host,
+        port: Int = broker.port,
+    ) = EnvironmentProfile("p", "test", host, port, "it-" + System.nanoTime(), version, trust, identity, null, emptyList())
 
-    private fun pemIdentity(ca: TestPki.Ca = pki.ca) = HiveMqTlsBroker.clientFiles(pki, ca = ca).let { IdentityReference.PemFiles(it.cert, it.key) }
+    private fun pemIdentity(ca: TestPki.Ca = pki.ca) = HiveMqTlsBroker.clientFiles(pki, ca = ca).let {
+        IdentityReference.PemFiles(it.cert, it.key)
+    }
 
     private fun connection(p: EnvironmentProfile, inbox: ConnectionListener = Inbox(), secret: CharArray? = null) =
         factory.create(p, loader.load(p.trust, p.identity, secret), Generation(1), null, null, inbox)
@@ -66,10 +80,15 @@ class HiveMqConnectionIT {
         val inbox = Inbox()
         val c = connection(profile(MqttVersion.V5, pemIdentity()), inbox)
         assertIs<ConnectResult.Connected>(c.connect())
-        assertEquals(listOf(SubscribeOutcome.Granted("props/#", Qos.AT_LEAST_ONCE)), c.subscribe(listOf(SubscriptionSpec("props/#", Qos.AT_LEAST_ONCE))))
+        assertEquals(
+            listOf(SubscribeOutcome.Granted("props/#", Qos.AT_LEAST_ONCE)),
+            c.subscribe(listOf(SubscriptionSpec("props/#", Qos.AT_LEAST_ONCE))),
+        )
         broker.helperClient().use { h ->
             h.publishWith().topic("props/a").qos(MqttQos.AT_LEAST_ONCE).payload("hello".toByteArray())
-                .contentType("application/json").payloadFormatIndicator(com.hivemq.client.mqtt.mqtt5.message.publish.Mqtt5PayloadFormatIndicator.UTF_8)
+                .contentType(
+                    "application/json",
+                ).payloadFormatIndicator(com.hivemq.client.mqtt.mqtt5.message.publish.Mqtt5PayloadFormatIndicator.UTF_8)
                 .messageExpiryInterval(60).correlationData(byteArrayOf(0, 1, 2)).responseTopic("props/reply")
                 .userProperties().add("a", "1").add("a", "2").add("b", "3").applyUserProperties().send()
         }
@@ -90,7 +109,9 @@ class HiveMqConnectionIT {
 
     @Test
     fun `mqtt 3_1_1 over mTLS with PFX connects and receives retained`() = runBlocking {
-        broker.helperClient().use { h -> h.publishWith().topic("v3/r").qos(MqttQos.AT_LEAST_ONCE).retain(true).payload("x".toByteArray()).send() }
+        broker.helperClient().use { h ->
+            h.publishWith().topic("v3/r").qos(MqttQos.AT_LEAST_ONCE).retain(true).payload("x".toByteArray()).send()
+        }
         val pw = "pw".toCharArray()
         val bundle = pki.writePkcs12("explorer" to pki.clientCert("explorer"), password = pw)
         val inbox = Inbox()
@@ -116,7 +137,10 @@ class HiveMqConnectionIT {
     fun `untrusted broker is reported`() = runBlocking {
         val otherCa = pki.newCa("other-root")
         val trust = TrustConfig.CaFile(pki.writeCerts("other-ca", listOf(otherCa.cert)))
-        assertEquals(ConnectResult.Failed(ConnectError.UntrustedServer), connection(profile(MqttVersion.V5, pemIdentity(), trust)).connect())
+        assertEquals(
+            ConnectResult.Failed(ConnectError.UntrustedServer),
+            connection(profile(MqttVersion.V5, pemIdentity(), trust)).connect(),
+        )
     }
 
     @Test

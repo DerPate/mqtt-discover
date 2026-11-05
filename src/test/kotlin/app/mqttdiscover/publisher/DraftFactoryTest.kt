@@ -20,12 +20,31 @@ import kotlin.test.assertTrue
 class DraftFactoryTest {
     private val factory = DraftFactory(RuntimeLimits(editLimitBytes = 1_000))
 
-    private fun record(payload: ByteArray? = """{"t":1}""".encodeToByteArray(), props: PublishProperties? = PublishProperties(), retain: Boolean = true, qos: Qos = Qos.EXACTLY_ONCE) =
-        MessageRecord(1, Generation(1), "plant/temp", Instant.EPOCH, 0, payload?.let(Payload::takeOwnership), payload?.size ?: 5, qos, retain, props)
+    private fun record(
+        payload: ByteArray? = """{"t":1}""".encodeToByteArray(),
+        props: PublishProperties? = PublishProperties(),
+        retain: Boolean = true,
+        qos: Qos = Qos.EXACTLY_ONCE,
+    ) = MessageRecord(
+        1,
+        Generation(
+            1,
+        ),
+        "plant/temp", Instant.EPOCH, 0, payload?.let(Payload::takeOwnership), payload?.size ?: 5, qos, retain, props,
+    )
 
     @Test
     fun `copy keeps topic qos props and turns retain off`() {
-        val d = factory.copyFrom(record(props = PublishProperties(contentType = "application/json", payloadFormat = PayloadFormat.UNSPECIFIED, responseTopic = "r/1")), "prod")
+        val d = factory.copyFrom(
+            record(
+                props = PublishProperties(
+                    contentType = "application/json",
+                    payloadFormat = PayloadFormat.UNSPECIFIED,
+                    responseTopic = "r/1",
+                ),
+            ),
+            "prod",
+        )
         assertEquals("plant/temp", d.topic)
         assertEquals(Qos.EXACTLY_ONCE, d.qos)
         assertEquals(false, d.retain)
@@ -48,10 +67,16 @@ class DraftFactoryTest {
         val utf8 = factory.copyFrom(record(props = PublishProperties(correlationData = Payload.utf8("req-ä"))), "prod").properties
         assertEquals("req-ä", utf8.correlationText)
         assertEquals(CorrelationEncoding.UTF8, utf8.correlationEncoding)
-        val bin = factory.copyFrom(record(props = PublishProperties(correlationData = Payload.takeOwnership(byteArrayOf(0x00, 0xFF.toByte(), 0x10)))), "prod")
+        val bin = factory.copyFrom(
+            record(props = PublishProperties(correlationData = Payload.takeOwnership(byteArrayOf(0x00, 0xFF.toByte(), 0x10)))),
+            "prod",
+        )
         assertEquals("AP8Q", bin.properties.correlationText)
         assertEquals(CorrelationEncoding.BASE64, bin.properties.correlationEncoding)
-        assertContentEquals(byteArrayOf(0x00, 0xFF.toByte(), 0x10), DraftValidator.toRequest(bin, app.mqttdiscover.core.MqttVersion.V5).properties!!.correlationData!!.copyBytes())
+        assertContentEquals(
+            byteArrayOf(0x00, 0xFF.toByte(), 0x10),
+            DraftValidator.toRequest(bin, app.mqttdiscover.core.MqttVersion.V5).properties!!.correlationData!!.copyBytes(),
+        )
     }
 
     @Test
@@ -86,7 +111,10 @@ class DraftFactoryTest {
     @Test
     fun `valid json payload becomes Text JSON, otherwise Text TEXT`() {
         assertEquals(DraftPayload.Text("""{"t":1}""", TextFormat.JSON), factory.copyFrom(record(), "prod").payload)
-        assertEquals(DraftPayload.Text("mps=1.2", TextFormat.TEXT), factory.copyFrom(record(payload = "mps=1.2".encodeToByteArray()), "prod").payload)
+        assertEquals(
+            DraftPayload.Text("mps=1.2", TextFormat.TEXT),
+            factory.copyFrom(record(payload = "mps=1.2".encodeToByteArray()), "prod").payload,
+        )
         assertEquals(DraftPayload.Text("", TextFormat.JSON), factory.copyFrom(record(payload = ByteArray(0)), "prod").payload)
     }
 

@@ -56,7 +56,13 @@ class PayloadJobsTest {
         jobs.show(small, ViewMode.FORMATTED, 10)
         val v = ready(10)
         assertSame(small, v.record)
-        assertTrue(seen.none { it is PayloadView.Ready && it.selectionRevision != 10L }, seen.map { it::class.simpleName to it.selectionRevision }.toString())
+        assertTrue(
+            seen.none { it is PayloadView.Ready && it.selectionRevision != 10L },
+            seen.map {
+                it::class.simpleName to
+                    it.selectionRevision
+            }.toString(),
+        )
         assertEquals(9, jobs.cancelledJobs)
         val formatted = owner.withState { ledger.bytesHeldOnlyBy(Holder.FORMATTED) }
         assertEquals(v.src.size.toLong(), formatted)
@@ -88,7 +94,10 @@ class PayloadJobsTest {
         jobs.show(r, ViewMode.FORMATTED, 1)
         val v = ready(1)
         assertSame<Any?>(r.payload, v.src)
-        assertEquals(Notice(NoticeKind.WARN, "Formatted view isn’t available: nesting deeper than 1,000 levels. The raw view below is complete."), v.notice)
+        assertEquals(
+            Notice(NoticeKind.WARN, "Formatted view isn’t available: nesting deeper than 1,000 levels. The raw view below is complete."),
+            v.notice,
+        )
     }
 
     @Test
@@ -110,7 +119,13 @@ class PayloadJobsTest {
         j.show(r, ViewMode.FORMATTED, 1)
         val v = withTimeout(10_000) { j.view.first { it is PayloadView.Ready } } as PayloadView.Ready
         assertSame<Any?>(r.payload, v.src)
-        assertEquals(Notice(NoticeKind.WARN, "Formatted view isn’t available: 2.0 kB is above the 1.0 kB formatting budget. The raw view below is complete."), v.notice)
+        assertEquals(
+            Notice(
+                NoticeKind.WARN,
+                "Formatted view isn’t available: 2.0 kB is above the 1.0 kB formatting budget. The raw view below is complete.",
+            ),
+            v.notice,
+        )
     }
 
     @Test
@@ -153,7 +168,10 @@ class PayloadJobsTest {
         assertEquals(GutterMode.BYTE_OFFSETS, v.gutter)
         assertEquals(25_000, v.index.rowCount)
         assertEquals(
-            Notice(NoticeKind.INFO, "2,500,000 bytes · one line, wrapped into 25,000 rows of 100 characters · rows are decoded as you scroll · gutter shows byte offset"),
+            Notice(
+                NoticeKind.INFO,
+                "2,500,000 bytes · one line, wrapped into 25,000 rows of 100 characters · rows are decoded as you scroll · gutter shows byte offset",
+            ),
             v.notice,
         )
         jobs.show(rec("t", "x".repeat(250)), ViewMode.RAW, 2)

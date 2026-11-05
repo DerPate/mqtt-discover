@@ -35,7 +35,14 @@ class IngressCounters internal constructor() {
         lossSince.set(null)
     }
 
-    fun snapshot() = IngressSnapshot(queuedCount.get(), queuedBytes.get(), droppedCount.get(), droppedBytes.get(), payloadsRejected.get(), lossSince.get())
+    fun snapshot() = IngressSnapshot(
+        queuedCount.get(),
+        queuedBytes.get(),
+        droppedCount.get(),
+        droppedBytes.get(),
+        payloadsRejected.get(),
+        lossSince.get(),
+    )
 }
 
 /**

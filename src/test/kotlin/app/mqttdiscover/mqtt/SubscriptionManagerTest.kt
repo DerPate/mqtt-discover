@@ -67,7 +67,16 @@ class SubscriptionManagerTest {
 
     @Test
     fun `connect subscribes all desired filters and shows partial failure`() = runTest {
-        broker.subscribeResponder = { if (it.filter == "fleet/#") SubscribeOutcome.Refused(it.filter, "Not authorized (0x87)") else SubscribeOutcome.Granted(it.filter, it.qos) }
+        broker.subscribeResponder =
+            {
+                if (it.filter ==
+                    "fleet/#"
+                ) {
+                    SubscribeOutcome.Refused(it.filter, "Not authorized (0x87)")
+                } else {
+                    SubscribeOutcome.Granted(it.filter, it.qos)
+                }
+            }
         val f = fixture()
         f.subs.load(listOf(plant, fleet))
         assertEquals(SubscriptionStatus.NotSubscribed, f.subs.status("plant/#"))
@@ -101,7 +110,15 @@ class SubscriptionManagerTest {
         settle()
         assertEquals(listOf(listOf("plant/#")), broker.last.unsubscribeCalls)
         assertEquals(listOf(SubscriptionSpec("plant/line1/#", Qos.EXACTLY_ONCE)), broker.last.subscribeCalls.last())
-        assertEquals(listOf(SubscriptionState(SubscriptionSpec("plant/line1/#", Qos.EXACTLY_ONCE), SubscriptionStatus.Failed("Topic filter invalid (0x8F)"))), f.subs.subscriptions.value)
+        assertEquals(
+            listOf(
+                SubscriptionState(
+                    SubscriptionSpec("plant/line1/#", Qos.EXACTLY_ONCE),
+                    SubscriptionStatus.Failed("Topic filter invalid (0x8F)"),
+                ),
+            ),
+            f.subs.subscriptions.value,
+        )
     }
 
     @Test
@@ -144,7 +161,12 @@ class SubscriptionManagerTest {
         settle()
         f.connections.disconnect()
         settle()
-        assertEquals(listOf(SubscriptionStatus.NotSubscribed, SubscriptionStatus.NotSubscribed), f.subs.subscriptions.value.map { it.status })
+        assertEquals(
+            listOf(SubscriptionStatus.NotSubscribed, SubscriptionStatus.NotSubscribed),
+            f.subs.subscriptions.value.map {
+                it.status
+            },
+        )
     }
 
     @Test

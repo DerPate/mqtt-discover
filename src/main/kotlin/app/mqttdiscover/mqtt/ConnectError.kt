@@ -54,10 +54,30 @@ sealed interface ConnectError {
                 val credentials = code == Mqtt3ConnAckReturnCode.BAD_USER_NAME_OR_PASSWORD || code == Mqtt3ConnAckReturnCode.NOT_AUTHORIZED
                 return Refused(ReasonText.of(code.name, code.code), credentials)
             }
-            if (chain.any { it is CertPathValidatorException || it.javaClass.simpleName == "SunCertPathBuilderException" }) return UntrustedServer
-            if (chain.any { it is CertificateException && (it.message ?: "").contains("match", ignoreCase = true) }) return HostnameMismatch(host)
-            if (chain.any { it is SSLException && (it.message ?: "").contains("alert", ignoreCase = true) }) return ClientCertificateRejected
-            if (chain.any { it is ConnectException || it is UnknownHostException || it is NoRouteToHostException }) return Unreachable(host, port)
+            if (chain.any {
+                    it is CertPathValidatorException || it.javaClass.simpleName == "SunCertPathBuilderException"
+                }
+            ) {
+                return UntrustedServer
+            }
+            if (chain.any {
+                    it is CertificateException && (it.message ?: "").contains("match", ignoreCase = true)
+                }
+            ) {
+                return HostnameMismatch(host)
+            }
+            if (chain.any {
+                    it is SSLException && (it.message ?: "").contains("alert", ignoreCase = true)
+                }
+            ) {
+                return ClientCertificateRejected
+            }
+            if (chain.any {
+                    it is ConnectException || it is UnknownHostException || it is NoRouteToHostException
+                }
+            ) {
+                return Unreachable(host, port)
+            }
             if (chain.any { it is TimeoutException || it.javaClass.simpleName.contains("Timeout") }) return Timeout
             return Other(chain.last().message ?: chain.last().javaClass.simpleName)
         }

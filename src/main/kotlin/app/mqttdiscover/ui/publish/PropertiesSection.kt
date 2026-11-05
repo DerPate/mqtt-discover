@@ -40,15 +40,21 @@ fun PropertiesSection(p: DraftProperties, errors: Map<DraftField, String>, onCha
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             (if (open) "▾ " else "▸ ") + "MQTT 5 properties",
-            color = Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont,
+            color = Tokens.text,
+            fontSize = Tokens.uiSize,
+            fontFamily = Tokens.uiFont,
             modifier = Modifier.clickable(role = Role.Button) { open = !open },
         )
         if (!open) return@Column
         Label("User properties", "· order and duplicate names are kept")
         p.userProperties.forEachIndexed { i, u ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextInput(u.name, { v -> onChange(p.copy(userProperties = p.userProperties.replace(i, u.copy(name = v)))) }, Modifier.weight(1f), placeholder = "Name", tag = "up-name-$i")
-                TextInput(u.value, { v -> onChange(p.copy(userProperties = p.userProperties.replace(i, u.copy(value = v)))) }, Modifier.weight(1f), placeholder = "Value", tag = "up-value-$i")
+                TextInput(u.name, { v ->
+                    onChange(p.copy(userProperties = p.userProperties.replace(i, u.copy(name = v))))
+                }, Modifier.weight(1f), placeholder = "Name", tag = "up-name-$i")
+                TextInput(u.value, { v ->
+                    onChange(p.copy(userProperties = p.userProperties.replace(i, u.copy(value = v))))
+                }, Modifier.weight(1f), placeholder = "Value", tag = "up-value-$i")
                 ToolButton("×", { onChange(p.copy(userProperties = p.userProperties.filterIndexed { k, _ -> k != i })) })
             }
         }
@@ -58,14 +64,20 @@ fun PropertiesSection(p: DraftProperties, errors: Map<DraftField, String>, onCha
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
                 Label("Content type")
-                TextInput(p.contentType, { onChange(p.copy(contentType = it)) }, Modifier.fillMaxWidth(), placeholder = "application/json", tag = "content-type")
+                TextInput(p.contentType, {
+                    onChange(p.copy(contentType = it))
+                }, Modifier.fillMaxWidth(), placeholder = "application/json", tag = "content-type")
                 Error(errors[DraftField.CONTENT_TYPE])
             }
             Column(Modifier.weight(1f)) {
                 Label("Payload format indicator")
                 Select(
                     p.payloadFormat,
-                    listOf(PayloadFormatChoice.OMITTED to "Omitted", PayloadFormatChoice.UNSPECIFIED to "0 · unspecified bytes", PayloadFormatChoice.UTF_8 to "1 · UTF-8"),
+                    listOf(
+                        PayloadFormatChoice.OMITTED to "Omitted",
+                        PayloadFormatChoice.UNSPECIFIED to "0 · unspecified bytes",
+                        PayloadFormatChoice.UTF_8 to "1 · UTF-8",
+                    ),
                 ) { onChange(p.copy(payloadFormat = it)) }
             }
         }
@@ -73,10 +85,18 @@ fun PropertiesSection(p: DraftProperties, errors: Map<DraftField, String>, onCha
         Label("Message expiry")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Check("Set expiry", p.expiryEnabled) { onChange(p.copy(expiryEnabled = it)) }
-            if (p.expiryEnabled) TextInput(p.expiryText, { onChange(p.copy(expiryText = it)) }, Modifier.width(120.dp), mono = true, tag = "expiry")
+            if (p.expiryEnabled) {
+                TextInput(p.expiryText, {
+                    onChange(p.copy(expiryText = it))
+                }, Modifier.width(120.dp), mono = true, tag = "expiry")
+            }
             Hint("seconds · not set means no expiry, 0 expires immediately")
         }
-        if (p.expiryCopiedFromReceived && p.expiryEnabled) Hint("Copied from a received message. The broker may already have reduced it; it is sent as a new interval.")
+        if (p.expiryCopiedFromReceived &&
+            p.expiryEnabled
+        ) {
+            Hint("Copied from a received message. The broker may already have reduced it; it is sent as a new interval.")
+        }
         Error(errors[DraftField.EXPIRY])
 
         Label("Response topic")
@@ -86,7 +106,9 @@ fun PropertiesSection(p: DraftProperties, errors: Map<DraftField, String>, onCha
         Label("Correlation data")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextInput(p.correlationText, { onChange(p.copy(correlationText = it)) }, Modifier.weight(1f), mono = true, tag = "correlation")
-            Select(p.correlationEncoding, listOf(CorrelationEncoding.UTF8 to "UTF-8 text", CorrelationEncoding.BASE64 to "Base64 bytes")) { onChange(p.copy(correlationEncoding = it)) }
+            Select(p.correlationEncoding, listOf(CorrelationEncoding.UTF8 to "UTF-8 text", CorrelationEncoding.BASE64 to "Base64 bytes")) {
+                onChange(p.copy(correlationEncoding = it))
+            }
         }
         Error(errors[DraftField.CORRELATION])
     }
@@ -111,7 +133,9 @@ internal fun Error(text: String?) {
 internal fun Check(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Text(
         (if (checked) "☑ " else "☐ ") + label,
-        color = Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont,
+        color = Tokens.text,
+        fontSize = Tokens.uiSize,
+        fontFamily = Tokens.uiFont,
         modifier = Modifier.clickable(role = Role.Checkbox) { onChange(!checked) }.padding(vertical = 2.dp),
     )
 }

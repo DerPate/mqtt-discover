@@ -12,7 +12,8 @@ import kotlin.test.assertTrue
 class RowIndexTest {
     private fun src(s: String) = ByteArraySource(s.encodeToByteArray())
     private fun build(s: String, wrap: Int = 100) = RowIndex.build(src(s), wrap) { true }!!
-    private fun rows(s: String, wrap: Int = 100): List<String> = build(s, wrap).let { idx -> (0 until idx.rowCount).map { idx.rowText(src(s), it) } }
+    private fun rows(s: String, wrap: Int = 100): List<String> =
+        build(s, wrap).let { idx -> (0 until idx.rowCount).map { idx.rowText(src(s), it) } }
 
     @Test
     fun `wraps a single minified line at 100 code points`() {

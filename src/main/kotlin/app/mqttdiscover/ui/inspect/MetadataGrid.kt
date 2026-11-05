@@ -44,15 +44,37 @@ fun MetadataGrid(r: MessageRecord, version: MqttVersion, zone: ZoneId) {
         Cell("QoS", plain(r.qos.code.toString()))
         Cell("Retain flag", plain(if (r.retain) "set (retained delivery)" else "not set"))
         if (version == MqttVersion.V3_1_1) {
-            Wide("MQTT 5 properties") { Text("Not available on an MQTT 3.1.1 connection", color = Tokens.faint, fontFamily = Tokens.monoFont, fontSize = Tokens.monoSize) }
+            Wide("MQTT 5 properties") {
+                Text(
+                    "Not available on an MQTT 3.1.1 connection",
+                    color = Tokens.faint,
+                    fontFamily = Tokens.monoFont,
+                    fontSize = Tokens.monoSize,
+                )
+            }
             return@FlowRow
         }
         val p = r.properties
         Cell("Content type", plain(p?.contentType))
-        Cell("Payload format", plain(when (p?.payloadFormat) { PayloadFormat.UTF_8 -> "UTF-8 (1)"; PayloadFormat.UNSPECIFIED -> "unspecified (0)"; null -> null }))
+        Cell(
+            "Payload format",
+            plain(
+                when (p?.payloadFormat) {
+                    PayloadFormat.UTF_8 -> "UTF-8 (1)"
+                    PayloadFormat.UNSPECIFIED -> "unspecified (0)"
+                    null -> null
+                },
+            ),
+        )
         Cell(
             "Message expiry",
-            p?.messageExpirySeconds?.let { s -> buildAnnotatedString { append("${s.grouped()} s "); withStyle(faint) { append("(as received)") } } } ?: notSet(),
+            p?.messageExpirySeconds?.let { s ->
+                buildAnnotatedString {
+                    append("${s.grouped()} s ")
+                    withStyle(faint) { append("(as received)") }
+                }
+            }
+                ?: notSet(),
         )
         Cell("Response topic", plain(p?.responseTopic))
         Cell(
@@ -70,7 +92,15 @@ fun MetadataGrid(r: MessageRecord, version: MqttVersion, zone: ZoneId) {
         Wide("User properties (${ups.size}, in received order)") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (ups.isEmpty()) Text("none", color = Tokens.faint, fontFamily = Tokens.monoFont, fontSize = Tokens.monoSize)
-                for (u in ups) Text("${u.name} = ${u.value}", color = Tokens.text, fontFamily = Tokens.monoFont, fontSize = Tokens.monoSize, modifier = Modifier.testTag("userprop"))
+                for (u in ups) {
+                    Text(
+                        "${u.name} = ${u.value}",
+                        color = Tokens.text,
+                        fontFamily = Tokens.monoFont,
+                        fontSize = Tokens.monoSize,
+                        modifier = Modifier.testTag("userprop"),
+                    )
+                }
             }
         }
     }
@@ -80,7 +110,14 @@ fun MetadataGrid(r: MessageRecord, version: MqttVersion, zone: ZoneId) {
 private fun Cell(label: String, value: AnnotatedString) {
     Column(Modifier.width(150.dp)) {
         Text(label, color = Tokens.faint, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont)
-        Text(value, color = Tokens.text, fontFamily = Tokens.monoFont, fontSize = Tokens.monoSize, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            value,
+            color = Tokens.text,
+            fontFamily = Tokens.monoFont,
+            fontSize = Tokens.monoSize,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -91,4 +128,3 @@ private fun Wide(label: String, content: @Composable () -> Unit) {
         content()
     }
 }
-

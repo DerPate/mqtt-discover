@@ -120,7 +120,9 @@ class PublisherController(
             combine(blocked, sentOpId, service.operations) { b, id, ops -> Triple(b, id, ops) }.collect { (b, id, ops) ->
                 _result.value = when {
                     b != null -> ResultLine(b, ResultKind.ERR)
+
                     id == null -> null
+
                     else -> ops.firstOrNull { it.id == id }?.let { op ->
                         ResultLine(
                             op.text(),
@@ -177,6 +179,7 @@ class PublisherController(
                     blocked.value = null
                     sentOpId.value = r.op.id
                 }
+
                 is SendResult.Blocked -> blocked.value = r.message
             }
         }

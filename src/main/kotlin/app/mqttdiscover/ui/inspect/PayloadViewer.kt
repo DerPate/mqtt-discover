@@ -23,9 +23,9 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.ByteSource
 import app.mqttdiscover.core.grouped
-import app.mqttdiscover.payload.RowIndex
 import app.mqttdiscover.payload.GutterMode
 import app.mqttdiscover.payload.PayloadView
+import app.mqttdiscover.payload.RowIndex
 import app.mqttdiscover.payload.SearchState
 import app.mqttdiscover.ui.theme.Tokens
 
@@ -36,13 +36,24 @@ import app.mqttdiscover.ui.theme.Tokens
  */
 @Composable
 fun PayloadViewer(view: PayloadView.Ready, search: SearchState, query: String, modifier: Modifier = Modifier) {
-    val firstMatch = (search as? SearchState.Done)?.takeIf { it.selectionRevision == view.selectionRevision }?.result?.matchRows?.firstOrNull()
+    val firstMatch = (search as? SearchState.Done)?.takeIf {
+        it.selectionRevision == view.selectionRevision
+    }?.result?.matchRows?.firstOrNull()
     PayloadRows(view.src, view.index, view.json, view.gutter, view.record to view.mode, firstMatch, query, modifier)
 }
 
 /** Rows of [src]; [key] identifies the content so the scroll position resets when it changes. */
 @Composable
-fun PayloadRows(src: ByteSource, index: RowIndex, json: Boolean, gutter: GutterMode, key: Any, firstMatch: Int?, query: String, modifier: Modifier = Modifier) {
+fun PayloadRows(
+    src: ByteSource,
+    index: RowIndex,
+    json: Boolean,
+    gutter: GutterMode,
+    key: Any,
+    firstMatch: Int?,
+    query: String,
+    modifier: Modifier = Modifier,
+) {
     val listState = remember(key) { LazyListState() }
     LaunchedEffect(key, firstMatch) { if (firstMatch != null) listState.scrollToItem(firstMatch) }
     Box(modifier.fillMaxSize()) {
@@ -57,7 +68,14 @@ fun PayloadRows(src: ByteSource, index: RowIndex, json: Boolean, gutter: GutterM
 private fun PayloadRow(src: ByteSource, index: RowIndex, json: Boolean, gutterMode: GutterMode, row: Int, query: String) {
     val gutter = when (gutterMode) {
         GutterMode.BYTE_OFFSETS -> index.rowStarts[row].grouped()
-        GutterMode.LINE_NUMBERS -> if (row > 0 && index.lineOfRow[row] == index.lineOfRow[row - 1]) "↪" else (index.lineOfRow[row] + 1).grouped()
+
+        GutterMode.LINE_NUMBERS -> if (row > 0 &&
+            index.lineOfRow[row] == index.lineOfRow[row - 1]
+        ) {
+            "↪"
+        } else {
+            (index.lineOfRow[row] + 1).grouped()
+        }
     }
     val text = remember(src, index, row, query, json) {
         val raw = index.rowText(src, row)
@@ -65,7 +83,12 @@ private fun PayloadRow(src: ByteSource, index: RowIndex, json: Boolean, gutterMo
         markMatches(base, query)
     }
     Row(Modifier.fillMaxWidth().height(18.dp)) {
-        PaintedRowText(AnnotatedString(gutter), Modifier.width(92.dp).padding(end = 12.dp).testTag("gutter"), color = Tokens.faint, alignEnd = true)
+        PaintedRowText(
+            AnnotatedString(gutter),
+            Modifier.width(92.dp).padding(end = 12.dp).testTag("gutter"),
+            color = Tokens.faint,
+            alignEnd = true,
+        )
         PaintedRowText(text, Modifier.weight(1f).testTag("payload-row"))
     }
 }
@@ -80,4 +103,3 @@ private fun markMatches(base: AnnotatedString, query: String): AnnotatedString {
     }
     return b.toAnnotatedString()
 }
-

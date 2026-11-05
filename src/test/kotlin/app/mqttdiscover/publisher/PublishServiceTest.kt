@@ -57,8 +57,13 @@ class PublishServiceTest {
         return Rig(m, PublishService(m, this, profileName = { names[it] }, serializer = serializer))
     }
 
-    private fun draft(profileId: String = "1", text: String = "hello", qos: Qos = Qos.AT_LEAST_ONCE, retain: Boolean = false, props: DraftProperties = DraftProperties()) =
-        PublisherDraft(1, profileId, "t/1", DraftPayload.Text(text, TextFormat.TEXT), qos, retain, props)
+    private fun draft(
+        profileId: String = "1",
+        text: String = "hello",
+        qos: Qos = Qos.AT_LEAST_ONCE,
+        retain: Boolean = false,
+        props: DraftProperties = DraftProperties(),
+    ) = PublisherDraft(1, profileId, "t/1", DraftPayload.Text(text, TextFormat.TEXT), qos, retain, props)
 
     private fun TestScope.connected(version: MqttVersion = MqttVersion.V5): Rig {
         val r = rig()
@@ -85,11 +90,17 @@ class PublishServiceTest {
     @Test
     fun `done lines per QoS`() = runTest {
         val r = connected()
-        r.service.send(draft(qos = Qos.AT_MOST_ONCE), MqttVersion.V5); advanceUntilIdle()
-        assertEquals(OperationStatus.Done("Published to t/1 on prod-eu: handed to the connection (QoS 0 has no acknowledgment)."), r.status())
-        r.service.send(draft(qos = Qos.AT_LEAST_ONCE), MqttVersion.V5); advanceUntilIdle()
+        r.service.send(draft(qos = Qos.AT_MOST_ONCE), MqttVersion.V5)
+        advanceUntilIdle()
+        assertEquals(
+            OperationStatus.Done("Published to t/1 on prod-eu: handed to the connection (QoS 0 has no acknowledgment)."),
+            r.status(),
+        )
+        r.service.send(draft(qos = Qos.AT_LEAST_ONCE), MqttVersion.V5)
+        advanceUntilIdle()
         assertEquals(OperationStatus.Done("Published to t/1 on prod-eu: PUBACK Success (0x00)."), r.status())
-        r.service.send(draft(qos = Qos.EXACTLY_ONCE), MqttVersion.V5); advanceUntilIdle()
+        r.service.send(draft(qos = Qos.EXACTLY_ONCE), MqttVersion.V5)
+        advanceUntilIdle()
         assertEquals(OperationStatus.Done("Published to t/1 on prod-eu: PUBREC Success (0x00)."), r.status())
         assertEquals(3, r.service.operations.value.size)
     }
@@ -97,9 +108,12 @@ class PublishServiceTest {
     @Test
     fun `empty retained done line`() = runTest {
         val r = connected()
-        r.service.send(draft(text = "", retain = true), MqttVersion.V5); advanceUntilIdle()
+        r.service.send(draft(text = "", retain = true), MqttVersion.V5)
+        advanceUntilIdle()
         assertEquals(
-            OperationStatus.Done("Empty retained message published to t/1 on prod-eu: PUBACK Success (0x00). This clears the retained value on this exact topic."),
+            OperationStatus.Done(
+                "Empty retained message published to t/1 on prod-eu: PUBACK Success (0x00). This clears the retained value on this exact topic.",
+            ),
             r.status(),
         )
         assertEquals(0, broker.last.published.single().payload.size)
@@ -109,7 +123,8 @@ class PublishServiceTest {
     fun `refused line`() = runTest {
         val r = connected()
         broker.publishResponder = { PublishOutcome.Refused("Not authorized (0x87)") }
-        r.service.send(draft(), MqttVersion.V5); advanceUntilIdle()
+        r.service.send(draft(), MqttVersion.V5)
+        advanceUntilIdle()
         assertEquals(OperationStatus.Failed("Refused by prod-eu: Not authorized (0x87)."), r.status())
     }
 
@@ -124,7 +139,12 @@ class PublishServiceTest {
         advanceUntilIdle()
         broker.publishGate!!.complete(Unit)
         advanceUntilIdle()
-        assertEquals(OperationStatus.Unknown("Outcome unknown: the connection to prod-eu closed while sending. The message was not resent to staging."), r.status())
+        assertEquals(
+            OperationStatus.Unknown(
+                "Outcome unknown: the connection to prod-eu closed while sending. The message was not resent to staging.",
+            ),
+            r.status(),
+        )
         assertEquals(1, old.published.size)
         assertTrue(broker.last !== old)
         assertEquals(0, broker.last.published.size)
@@ -140,7 +160,10 @@ class PublishServiceTest {
     @Test
     fun `wrong environment line`() = runTest {
         val r = connected()
-        assertEquals(SendResult.Blocked("Not sent: staging is no longer the active environment."), r.service.send(draft(profileId = "2"), MqttVersion.V5))
+        assertEquals(
+            SendResult.Blocked("Not sent: staging is no longer the active environment."),
+            r.service.send(draft(profileId = "2"), MqttVersion.V5),
+        )
         assertEquals(0, broker.last.published.size)
     }
 
@@ -150,7 +173,10 @@ class PublishServiceTest {
         broker.publishGate = CompletableDeferred()
         repeat(8) { assertIs<SendResult.Started>(r.service.send(draft(), MqttVersion.V5)) }
         advanceUntilIdle()
-        assertEquals(SendResult.Blocked("Wait for earlier messages to finish sending (8 in progress)."), r.service.send(draft(), MqttVersion.V5))
+        assertEquals(
+            SendResult.Blocked("Wait for earlier messages to finish sending (8 in progress)."),
+            r.service.send(draft(), MqttVersion.V5),
+        )
         broker.publishGate!!.complete(Unit)
         advanceUntilIdle()
         assertIs<SendResult.Started>(r.service.send(draft(), MqttVersion.V5))
@@ -159,7 +185,10 @@ class PublishServiceTest {
     @Test
     fun `keeps the last 20 operations, newest first`() = runTest {
         val r = connected()
-        repeat(25) { r.service.send(draft(text = "m$it"), MqttVersion.V5); advanceUntilIdle() }
+        repeat(25) {
+            r.service.send(draft(text = "m$it"), MqttVersion.V5)
+            advanceUntilIdle()
+        }
         advanceUntilIdle()
         val ops = r.service.operations.value
         assertEquals(20, ops.size)
@@ -169,10 +198,12 @@ class PublishServiceTest {
     @Test
     fun `mqtt 3 never receives properties`() = runTest {
         val r = connected(MqttVersion.V3_1_1)
-        r.service.send(draft(), MqttVersion.V3_1_1); advanceUntilIdle()
+        r.service.send(draft(), MqttVersion.V3_1_1)
+        advanceUntilIdle()
         assertNull(broker.last.published.single().properties)
         val v5 = connected()
-        v5.service.send(draft(props = DraftProperties(userProperties = listOf(UserProperty("a", "1")))), MqttVersion.V5); advanceUntilIdle()
+        v5.service.send(draft(props = DraftProperties(userProperties = listOf(UserProperty("a", "1")))), MqttVersion.V5)
+        advanceUntilIdle()
         assertEquals(listOf(UserProperty("a", "1")), broker.last.published.single().properties!!.userProperties)
     }
 
@@ -184,7 +215,9 @@ class PublishServiceTest {
             r.manager.connect(profile("1"))
             advanceUntilIdle()
             r.service.send(draft(), MqttVersion.V5)
-            withContext(Dispatchers.Default) { withTimeout(5_000) { r.service.operations.first { ops -> ops.firstOrNull()?.status is OperationStatus.Done } } }
+            withContext(Dispatchers.Default) {
+                withTimeout(5_000) { r.service.operations.first { ops -> ops.firstOrNull()?.status is OperationStatus.Done } }
+            }
             assertTrue(broker.last.publishThreads.single().startsWith("publish-serializer"), broker.last.publishThreads.toString())
         } finally {
             pool.close()

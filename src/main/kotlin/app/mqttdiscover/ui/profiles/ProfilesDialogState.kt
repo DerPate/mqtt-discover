@@ -15,7 +15,14 @@ import java.nio.file.Path
 import java.util.UUID
 import kotlin.random.Random
 
-enum class FileField(val kind: FileKind) { CA(FileKind.CA_CERTIFICATE), CERT(FileKind.CERTIFICATE_CHAIN), KEY(FileKind.PRIVATE_KEY), PFX(FileKind.PKCS12) }
+enum class FileField(val kind: FileKind) {
+    CA(
+        FileKind.CA_CERTIFICATE,
+    ),
+    CERT(FileKind.CERTIFICATE_CHAIN),
+    KEY(FileKind.PRIVATE_KEY),
+    PFX(FileKind.PKCS12),
+}
 
 /** Working copy edited by the profile dialog; nothing is persisted until [save] succeeds and the caller stores it. */
 class ProfilesDialogState(
@@ -105,6 +112,7 @@ class ProfilesDialogState(
                     put(FileField.CERT, id.certificateChain)
                     put(FileField.KEY, id.privateKey)
                 }
+
                 is IdentityReference.Pkcs12 -> put(FileField.PFX, id.bundle)
             }
         }

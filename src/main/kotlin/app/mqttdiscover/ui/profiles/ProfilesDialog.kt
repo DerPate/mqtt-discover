@@ -57,7 +57,11 @@ fun ProfilesDialogContent(
             }
         }
         HorizontalDivider(color = Tokens.line)
-        Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Hint("Saved to $configFile. No messages, passwords, or keys are stored.")
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {}
             ToolButton("Cancel", onCancel)
@@ -78,7 +82,12 @@ private fun ProfileList(state: ProfilesDialogState) {
                         .selectable(current, onClick = { state.select(p.id) }, role = Role.Tab)
                         .padding(horizontal = 8.dp, vertical = 5.dp),
                 ) {
-                    Text(p.name + if (state.isActive(p.id)) " · active" else "", color = Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
+                    Text(
+                        p.name + if (state.isActive(p.id)) " · active" else "",
+                        color = Tokens.text,
+                        fontSize = Tokens.uiSize,
+                        fontFamily = Tokens.uiFont,
+                    )
                     Text("${p.host}:${p.port}", color = Tokens.faint, fontSize = Tokens.hintSize, fontFamily = Tokens.monoFont)
                 }
             }
@@ -97,16 +106,42 @@ private fun ProfileForm(state: ProfilesDialogState, onPickFile: (FileField) -> P
     Section("Connection") {
         Labeled("Name") { TextInput(p.name, { v -> state.update { it.copy(name = v) } }, Modifier.fillMaxWidth()) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f)) { Labeled("Broker host") { TextInput(p.host, { v -> state.update { it.copy(host = v.trim()) } }, Modifier.fillMaxWidth(), mono = true) } }
+            Column(Modifier.weight(1f)) {
+                Labeled("Broker host") {
+                    TextInput(p.host, { v -> state.update { it.copy(host = v.trim()) } }, Modifier.fillMaxWidth(), mono = true)
+                }
+            }
             Column(Modifier.width(110.dp)) {
                 Labeled("Port") {
-                    TextInput(if (p.port == 0) "" else p.port.toString(), { v -> state.update { it.copy(port = v.filter(Char::isDigit).take(5).toIntOrNull() ?: 0) } }, Modifier.fillMaxWidth(), mono = true)
+                    TextInput(
+                        if (p.port ==
+                            0
+                        ) {
+                            ""
+                        } else {
+                            p.port.toString()
+                        },
+                        { v ->
+                            state.update {
+                                it.copy(
+                                    port =
+                                    v.filter(Char::isDigit).take(5).toIntOrNull() ?: 0,
+                                )
+                            }
+                        },
+                        Modifier.fillMaxWidth(),
+                        mono = true,
+                    )
                 }
             }
         }
-        Labeled("Client ID") { TextInput(p.clientId, { v -> state.update { it.copy(clientId = v) } }, Modifier.fillMaxWidth(), mono = true) }
+        Labeled("Client ID") {
+            TextInput(p.clientId, { v -> state.update { it.copy(clientId = v) } }, Modifier.fillMaxWidth(), mono = true)
+        }
         Labeled("Protocol") {
-            Radios(listOf("MQTT 5" to MqttVersion.V5, "MQTT 3.1.1" to MqttVersion.V3_1_1), p.version) { v -> state.update { it.copy(version = v) } }
+            Radios(listOf("MQTT 5" to MqttVersion.V5, "MQTT 3.1.1" to MqttVersion.V3_1_1), p.version) { v ->
+                state.update { it.copy(version = v) }
+            }
         }
         Hint("Used as chosen; the connection never falls back to another version.")
     }
@@ -124,44 +159,69 @@ private fun ProfileForm(state: ProfilesDialogState, onPickFile: (FileField) -> P
     }
     Section("Client certificate (mTLS)") {
         val id = p.identity
-        Radios(listOf("Certificate and key files (PEM)" to true, "PKCS#12 / PFX bundle" to false), id is IdentityReference.PemFiles) { pem ->
+        Radios(
+            listOf("Certificate and key files (PEM)" to true, "PKCS#12 / PFX bundle" to false),
+            id is IdentityReference.PemFiles,
+        ) { pem ->
             state.update {
-                it.copy(identity = if (pem) IdentityReference.PemFiles(Path.of(""), Path.of("")) else IdentityReference.Pkcs12(Path.of(""), null))
+                it.copy(
+                    identity = if (pem) {
+                        IdentityReference.PemFiles(
+                            Path.of(""),
+                            Path.of(""),
+                        )
+                    } else {
+                        IdentityReference.Pkcs12(Path.of(""), null)
+                    },
+                )
             }
         }
         when (id) {
             is IdentityReference.PemFiles -> {
-                FileInput("Certificate or chain", id.certificateChain, state.fileChecks[FileField.CERT], { onPickFile(FileField.CERT) }) { path ->
+                FileInput("Certificate or chain", id.certificateChain, state.fileChecks[FileField.CERT], {
+                    onPickFile(FileField.CERT)
+                }) { path ->
                     state.update { it.copy(identity = id.copy(certificateChain = path)) }
                 }
                 FileInput("Private key", id.privateKey, state.fileChecks[FileField.KEY], { onPickFile(FileField.KEY) }) { path ->
                     state.update { it.copy(identity = id.copy(privateKey = path)) }
                 }
             }
+
             is IdentityReference.Pkcs12 -> {
                 FileInput("Bundle file", id.bundle, state.fileChecks[FileField.PFX], { onPickFile(FileField.PFX) }) { path ->
                     state.update { it.copy(identity = id.copy(bundle = path)) }
                 }
                 Labeled("Identity in bundle") {
-                    TextInput(id.alias.orEmpty(), { v -> state.update { it.copy(identity = id.copy(alias = v.ifBlank { null })) } }, Modifier.fillMaxWidth(), mono = true, placeholder = "Leave empty if the bundle holds one identity")
+                    TextInput(id.alias.orEmpty(), { v ->
+                        state.update { it.copy(identity = id.copy(alias = v.ifBlank { null })) }
+                    }, Modifier.fillMaxWidth(), mono = true, placeholder = "Leave empty if the bundle holds one identity")
                 }
             }
         }
         Hint("Only file paths are saved. Keys and passwords stay in their files and are asked for each session.")
     }
     Section("Username (optional, in addition to mTLS)") {
-        TextInput(p.username.orEmpty(), { v -> state.update { it.copy(username = v.ifBlank { null }) } }, Modifier.fillMaxWidth(), placeholder = "Leave empty if the broker uses the certificate only")
+        TextInput(p.username.orEmpty(), { v ->
+            state.update { it.copy(username = v.ifBlank { null }) }
+        }, Modifier.fillMaxWidth(), placeholder = "Leave empty if the broker uses the certificate only")
         if (p.username != null) Hint("The password is asked when connecting.")
     }
     Section("Subscriptions") {
         p.subscriptions.forEachIndexed { i, s ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextInput(s.filter, { v -> state.update { it.copy(subscriptions = it.subscriptions.replace(i, s.copy(filter = v))) } }, Modifier.weight(1f), mono = true)
+                TextInput(s.filter, { v ->
+                    state.update { it.copy(subscriptions = it.subscriptions.replace(i, s.copy(filter = v))) }
+                }, Modifier.weight(1f), mono = true)
                 QosPicker(s.qos) { q -> state.update { it.copy(subscriptions = it.subscriptions.replace(i, s.copy(qos = q))) } }
                 ToolButton("×", { state.update { it.copy(subscriptions = it.subscriptions.filterIndexed { j, _ -> j != i }) } })
             }
         }
-        Row { ToolButton("Add filter", { state.update { it.copy(subscriptions = it.subscriptions + SubscriptionSpec("", Qos.AT_MOST_ONCE)) } }) }
+        Row {
+            ToolButton("Add filter", {
+                state.update { it.copy(subscriptions = it.subscriptions + SubscriptionSpec("", Qos.AT_MOST_ONCE)) }
+            })
+        }
         Hint("Subscribed automatically after each connect.")
     }
 }
@@ -193,7 +253,9 @@ private fun <T> Radios(options: List<Pair<String, T>>, selected: T, onSelect: (T
         options.forEach { (label, value) ->
             Text(
                 (if (value == selected) "◉ " else "○ ") + label,
-                color = Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont,
+                color = Tokens.text,
+                fontSize = Tokens.uiSize,
+                fontFamily = Tokens.uiFont,
                 modifier = Modifier.selectable(value == selected, onClick = { onSelect(value) }, role = Role.RadioButton),
             )
         }
@@ -204,7 +266,9 @@ private fun <T> Radios(options: List<Pair<String, T>>, selected: T, onSelect: (T
 fun QosPicker(qos: Qos, onChange: (Qos) -> Unit) {
     Text(
         "QoS ${qos.code}",
-        color = Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont,
+        color = Tokens.text,
+        fontSize = Tokens.uiSize,
+        fontFamily = Tokens.uiFont,
         modifier = Modifier.border(1.dp, Tokens.line, RoundedCornerShape(4.dp))
             .clickable(role = Role.DropdownList) { onChange(Qos.entries[(qos.ordinal + 1) % Qos.entries.size]) }
             .padding(horizontal = 8.dp, vertical = 4.dp),

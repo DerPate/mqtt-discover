@@ -28,7 +28,10 @@ class HistoryStore(private val limits: RuntimeLimits, private val ledger: Payloa
     fun add(r: MessageRecord) {
         all.addLast(r)
         byTopic.getOrPut(r.topic) { ArrayDeque() }.addLast(r)
-        r.payload?.let { ledger.retain(it, Holder.HISTORY); bytes += it.size }
+        r.payload?.let {
+            ledger.retain(it, Holder.HISTORY)
+            bytes += it.size
+        }
         while (all.size > limits.historyMaxCount) remove(0)
     }
 
@@ -68,7 +71,10 @@ class HistoryStore(private val limits: RuntimeLimits, private val ledger: Payloa
         list.removeAt(list.indexOfFirst { it === r })
         if (list.isEmpty()) byTopic.remove(r.topic)
         pinned -= r
-        r.payload?.let { ledger.release(it, Holder.HISTORY); bytes -= it.size }
+        r.payload?.let {
+            ledger.release(it, Holder.HISTORY)
+            bytes -= it.size
+        }
         evicted++
     }
 }

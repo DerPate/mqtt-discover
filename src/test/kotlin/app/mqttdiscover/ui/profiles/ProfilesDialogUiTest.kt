@@ -2,10 +2,10 @@ package app.mqttdiscover.ui.profiles
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.tls.TlsMaterialLoader
@@ -49,7 +49,11 @@ class ProfilesDialogUiTest {
     fun `profile dialog shows the agreed sections, hints and footer`() = runComposeUiTest {
         val state = ProfilesDialogState(listOf(sampleProfile()), "1", TlsMaterialLoader())
         setContent {
-            AppTheme { ProfilesDialogContent(state, configFile = Path("/home/u/.config/mqtt-discover/profiles.json"), onPickFile = { null }, onCancel = {}, onSave = {}) }
+            AppTheme {
+                ProfilesDialogContent(state, configFile = Path("/home/u/.config/mqtt-discover/profiles.json"), onPickFile = {
+                    null
+                }, onCancel = {}, onSave = {})
+            }
         }
         listOf(
             "Connection", "Server trust", "Client certificate (mTLS)", "Subscriptions",

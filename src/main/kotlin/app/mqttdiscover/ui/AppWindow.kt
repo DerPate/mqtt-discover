@@ -65,7 +65,8 @@ fun AppWindowContent(
                             state = rememberDraggableState { delta ->
                                 val minFraction = with(density) { 320.dp.toPx() } / total
                                 val maxFraction = 1f - with(density) { 380.dp.toPx() } / total
-                                fraction = (fraction + delta / total).coerceIn(minFraction.coerceAtMost(0.5f), maxFraction.coerceAtLeast(0.5f))
+                                fraction =
+                                    (fraction + delta / total).coerceIn(minFraction.coerceAtMost(0.5f), maxFraction.coerceAtLeast(0.5f))
                             },
                             onDragStopped = { onTreeFractionChange(fraction) },
                         ),

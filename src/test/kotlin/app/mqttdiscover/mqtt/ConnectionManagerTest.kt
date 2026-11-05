@@ -36,7 +36,11 @@ class ConnectionManagerTest {
 
     private fun pemProfile(id: String = "1", name: String = "prod-eu"): EnvironmentProfile {
         val f = pki.writePem(pki.clientCert("explorer"), KeyFormat.PKCS8)
-        return sampleProfile(id = id, name = name, identity = IdentityReference.PemFiles(f.cert, f.key)).copy(trust = TrustConfig.CaFile(pki.caPem))
+        return sampleProfile(
+            id = id,
+            name = name,
+            identity = IdentityReference.PemFiles(f.cert, f.key),
+        ).copy(trust = TrustConfig.CaFile(pki.caPem))
     }
 
     private fun TestScope.manager(): ConnectionManager {
@@ -75,7 +79,10 @@ class ConnectionManagerTest {
         assertEquals(ConnectionState.SecretRequired("1", SecretKind.BUNDLE_PASSWORD, bundle, null), m.state.value)
         m.provideSecret("1", SecretKind.BUNDLE_PASSWORD, "wrong".toCharArray())
         advanceUntilIdle()
-        assertEquals(ConnectionState.SecretRequired("1", SecretKind.BUNDLE_PASSWORD, bundle, "Wrong password. The bundle could not be opened."), m.state.value)
+        assertEquals(
+            ConnectionState.SecretRequired("1", SecretKind.BUNDLE_PASSWORD, bundle, "Wrong password. The bundle could not be opened."),
+            m.state.value,
+        )
         m.provideSecret("1", SecretKind.BUNDLE_PASSWORD, "s3cret".toCharArray())
         advanceUntilIdle()
         assertIs<ConnectionState.Connected>(m.state.value)
@@ -117,9 +124,11 @@ class ConnectionManagerTest {
         broker.last.loseConnection()
         runCurrent()
         assertEquals(ConnectionState.Reconnecting("1", 1, 1_000), m.state.value)
-        advanceTimeBy(1_001); runCurrent()
+        advanceTimeBy(1_001)
+        runCurrent()
         assertEquals(ConnectionState.Reconnecting("1", 2, 2_000), m.state.value)
-        advanceTimeBy(2_001); runCurrent()
+        advanceTimeBy(2_001)
+        runCurrent()
         assertEquals(ConnectionState.Reconnecting("1", 3, 4_000), m.state.value)
         advanceUntilIdle()
         assertEquals(ConnectionState.Error("1", ConnectError.Unreachable("h", 1)), m.state.value)
@@ -167,7 +176,10 @@ class ConnectionManagerTest {
         assertEquals(before.next(), m.generation.value)
         assertEquals(listOf(before.next()), resets)
         assertTrue(old.disconnected)
-        assertEquals(ConnectionState.Connected("2", broker.last.version, (m.state.value as ConnectionState.Connected).capabilities), m.state.value)
+        assertEquals(
+            ConnectionState.Connected("2", broker.last.version, (m.state.value as ConnectionState.Connected).capabilities),
+            m.state.value,
+        )
         assertEquals(before.next(), broker.last.generation)
     }
 
@@ -229,7 +241,9 @@ class ConnectionManagerTest {
     @Test
     fun `certificate file that cannot be parsed ends in Error, not Connecting`() = runTest {
         val f = pki.writePem(pki.clientCert("explorer"), KeyFormat.PKCS8)
-        val corrupt = dir.resolve("corrupt.key").apply { toFile().writeText("-----BEGIN PRIVATE KEY-----\n!!!not base64!!!\n-----END PRIVATE KEY-----\n") }
+        val corrupt = dir.resolve("corrupt.key").apply {
+            toFile().writeText("-----BEGIN PRIVATE KEY-----\n!!!not base64!!!\n-----END PRIVATE KEY-----\n")
+        }
         val m = manager()
         m.connect(sampleProfile(identity = IdentityReference.PemFiles(f.cert, corrupt)).copy(trust = TrustConfig.CaFile(pki.caPem)))
         advanceUntilIdle()
@@ -242,11 +256,18 @@ class ConnectionManagerTest {
         val p = pemProfile().copy(username = "svc")
         m.connect(p)
         advanceUntilIdle()
-        broker.connectResults.addLast(ConnectResult.Failed(ConnectError.Refused("Bad user name or password (0x86)", credentialsRejected = true)))
+        broker.connectResults.addLast(
+            ConnectResult.Failed(ConnectError.Refused("Bad user name or password (0x86)", credentialsRejected = true)),
+        )
         m.provideSecret("1", SecretKind.USERNAME_PASSWORD, "typo".toCharArray())
         advanceUntilIdle()
         assertEquals(
-            ConnectionState.SecretRequired("1", SecretKind.USERNAME_PASSWORD, null, "The broker refused the connection: Bad user name or password (0x86)."),
+            ConnectionState.SecretRequired(
+                "1",
+                SecretKind.USERNAME_PASSWORD,
+                null,
+                "The broker refused the connection: Bad user name or password (0x86).",
+            ),
             m.state.value,
         )
         m.provideSecret("1", SecretKind.USERNAME_PASSWORD, "right".toCharArray())
@@ -271,9 +292,11 @@ class ConnectionManagerTest {
         val m = manager()
         broker.connectGate = CompletableDeferred()
         m.connect(pemProfile())
-        advanceTimeBy(9_999); runCurrent()
+        advanceTimeBy(9_999)
+        runCurrent()
         assertEquals(ConnectionState.Connecting("1"), m.state.value)
-        advanceTimeBy(2); runCurrent()
+        advanceTimeBy(2)
+        runCurrent()
         advanceUntilIdle()
         assertEquals(ConnectionState.Error("1", ConnectError.Timeout), m.state.value)
         assertTrue(broker.last.disconnected)

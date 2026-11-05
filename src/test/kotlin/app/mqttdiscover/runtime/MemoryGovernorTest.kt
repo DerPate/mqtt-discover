@@ -17,7 +17,10 @@ class MemoryGovernorTest {
         val history = HistoryStore(limits, ledger)
         val governor = MemoryGovernor(ledger, history, index)
 
-        fun ingest(r: MessageRecord): MessageRecord = governor.admit(r).also { index.apply(it); history.add(it) }
+        fun ingest(r: MessageRecord): MessageRecord = governor.admit(r).also {
+            index.apply(it)
+            history.add(it)
+        }
     }
 
     private fun big(topic: String, bytes: Int) = rec(topic, payload = ByteArray(bytes))

@@ -52,9 +52,11 @@ class UiBridgeTest {
                 delay(10)
             }
         }
-        advanceTimeBy(1_001); runCurrent()
+        advanceTimeBy(1_001)
+        runCurrent()
         assertEquals(4, r.bridge.revisions.value.revision)
-        advanceTimeBy(1_000); runCurrent()
+        advanceTimeBy(1_000)
+        runCurrent()
         assertEquals(8, r.bridge.revisions.value.revision)
         assertEquals(200L, r.bridge.revisions.value.totalMessages)
     }
@@ -147,7 +149,8 @@ class UiBridgeTest {
         bridge.start(backgroundScope)
         repeat(3) { ingress.offer(rec("h/$it", "abc")) }
         ingress.offer(rec("too-big", payload = ByteArray(200)))
-        advanceTimeBy(small.flushIntervalMs); runCurrent()
+        advanceTimeBy(small.flushIntervalMs)
+        runCurrent()
         val s = bridge.revisions.value.status
         assertEquals(2, s.historyCount)
         assertEquals(3, s.historyBytes)
@@ -155,9 +158,12 @@ class UiBridgeTest {
         assertEquals(1, s.payloadsRejected)
         assertTrue(s.oldestHistoryAt != null)
         owner.clearWorkspace()
-        advanceTimeBy(small.flushIntervalMs); runCurrent()
+        advanceTimeBy(small.flushIntervalMs)
+        runCurrent()
         val c = bridge.revisions.value.status
-        assertEquals(0, c.historyCount); assertEquals(0, c.evicted); assertEquals(0, c.payloadsRejected)
+        assertEquals(0, c.historyCount)
+        assertEquals(0, c.evicted)
+        assertEquals(0, c.payloadsRejected)
         assertEquals(0, owner.withState { ledger.usedBytes })
     }
 
@@ -197,14 +203,16 @@ class UiBridgeTest {
         fun load() {
             repeat(5) { ingress.offer(rec("t/$it")) }
             ingress.offer(rec("big", payload = ByteArray(50)))
-            advanceTimeBy(small.flushIntervalMs); runCurrent()
+            advanceTimeBy(small.flushIntervalMs)
+            runCurrent()
             val s = bridge.revisions.value.status
             assertTrue(s.processed > 0 && s.ingressLoss > 0 && s.payloadsRejected > 0, "$s")
         }
         for (reset in listOf({ owner.clearWorkspace() }, { owner.resetFor(Generation(2)) })) {
             load()
             reset()
-            advanceTimeBy(small.flushIntervalMs); runCurrent()
+            advanceTimeBy(small.flushIntervalMs)
+            runCurrent()
             val s = bridge.revisions.value.status
             assertEquals(0, s.processed)
             assertEquals(0, s.ingressLoss)
@@ -222,14 +230,15 @@ class UiBridgeTest {
         val caller = ManualDispatcher()
         val scope = kotlinx.coroutines.CoroutineScope(caller)
         scope.launch { r.bridge.tickNow() }
-        caller.runNewest(); runCurrent()
+        caller.runNewest()
+        runCurrent()
         scope.launch { r.bridge.tickNow() }
-        caller.runNewest(); runCurrent()
+        caller.runNewest()
+        runCurrent()
         // Both builds are done (revisions 1 and 2); their callers now resume in reverse order.
         caller.runAllNewestFirst()
         assertEquals(2, r.bridge.revisions.value.revision)
     }
-
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -242,7 +251,8 @@ class UiBridgeMemoryTest {
         var samples = 0L
         val bridge = UiBridge(owner, limits, LatencyRecorder(), { testScheduler.currentTime * 1_000_000 }) { ++samples * 1_000_000 }
         bridge.start(backgroundScope)
-        advanceTimeBy(2_001); runCurrent()
+        advanceTimeBy(2_001)
+        runCurrent()
         assertEquals(8, bridge.revisions.value.revision)
         assertEquals(2L, samples)
         assertEquals(2_000_000L, bridge.revisions.value.status.residentBytes)
@@ -251,7 +261,11 @@ class UiBridgeMemoryTest {
 
 private class ManualDispatcher : kotlinx.coroutines.CoroutineDispatcher() {
     private val tasks = ArrayDeque<Runnable>()
-    override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) { tasks.addLast(block) }
+    override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+        tasks.addLast(block)
+    }
     fun runNewest() = tasks.removeLast().run()
-    fun runAllNewestFirst() { while (tasks.isNotEmpty()) tasks.removeLast().run() }
+    fun runAllNewestFirst() {
+        while (tasks.isNotEmpty()) tasks.removeLast().run()
+    }
 }

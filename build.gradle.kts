@@ -1,7 +1,7 @@
+import org.gradle.kotlin.dsl.support.serviceOf
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import java.net.URI
 import java.security.MessageDigest
-import org.gradle.kotlin.dsl.support.serviceOf
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -145,7 +145,12 @@ configurations[loadtest.runtimeOnlyConfigurationName].extendsFrom(configurations
 
 /** Shared by `run`, the distributables and the app process the load runner starts. */
 val appJvmArgs = listOf(
-    "-Xmx2g", "-XX:+UseZGC", "-XX:SoftMaxHeapSize=1g", "-XX:TrimNativeHeapInterval=5000", "-XX:MaxDirectMemorySize=512m", "-XX:+ExitOnOutOfMemoryError",
+    "-Xmx2g",
+    "-XX:+UseZGC",
+    "-XX:SoftMaxHeapSize=1g",
+    "-XX:TrimNativeHeapInterval=5000",
+    "-XX:MaxDirectMemorySize=512m",
+    "-XX:+ExitOnOutOfMemoryError",
     "-Djava.util.logging.manager=org.jboss.logmanager.LogManager",
 )
 
@@ -215,7 +220,8 @@ val archLauncher by tasks.registering {
             |    done
             |fi
             |exec "${'$'}java" ${archJvmArgs.joinToString(" ")} -cp '/usr/share/java/mqtt-discover/*' app.mqttdiscover.MainKt "${'$'}@"
-            |""".trimMargin(),
+            |
+            """.trimMargin(),
         )
     }
 }
@@ -244,13 +250,24 @@ tasks.register<JavaExec>("viewerProbe") {
 }
 
 /** The release artifact per OS (D12): the app directory as one archive, named with version, OS and architecture. */
-val osTag: String = System.getProperty("os.name").lowercase().let { if (it.startsWith("windows")) "windows" else if (it.startsWith("mac")) "macos" else "linux" }
+val osTag: String = System.getProperty("os.name").lowercase().let {
+    if (it.startsWith("windows")) {
+        "windows"
+    } else if (it.startsWith("mac")) {
+        "macos"
+    } else {
+        "linux"
+    }
+}
 val archTag: String = System.getProperty("os.arch").let { if (it == "amd64" || it == "x86_64") "x64" else it }
 
 val appDirArchive = if (osTag == "windows") {
     tasks.register<Zip>("appDirArchive")
 } else {
-    tasks.register<Tar>("appDirArchive") { compression = Compression.GZIP; archiveExtension = "tar.gz" }
+    tasks.register<Tar>("appDirArchive") {
+        compression = Compression.GZIP
+        archiveExtension = "tar.gz"
+    }
 }
 appDirArchive.configure {
     description = "Packs the createDistributable app directory into build/release/mqtt-discover-<version>-<os>-<arch>."
@@ -289,7 +306,8 @@ val appRunScript = tasks.register("appRunScript") {
             |#!/bin/sh
             |here=${'$'}(dirname "${'$'}(readlink -f "${'$'}0")")
             |exec "${'$'}here/mqtt-discover/bin/mqtt-discover" "${'$'}@"
-            |""".trimMargin(),
+            |
+            """.trimMargin(),
         )
     }
 }
@@ -320,7 +338,9 @@ tasks.register("appImage") {
     val execOps = project.serviceOf<org.gradle.process.ExecOperations>()
     doLast {
         val sq = squashfs.get().asFile
-        execOps.exec { commandLine("mksquashfs", appDirPath.get().asFile.path, sq.path, "-comp", "zstd", "-root-owned", "-noappend", "-quiet") }
+        execOps.exec {
+            commandLine("mksquashfs", appDirPath.get().asFile.path, sq.path, "-comp", "zstd", "-root-owned", "-noappend", "-quiet")
+        }
         val target = out.get().asFile
         target.parentFile.mkdirs()
         target.outputStream().use { o ->

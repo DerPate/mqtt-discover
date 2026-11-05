@@ -17,9 +17,14 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class AboutUiTest {
     private val info = AboutInfo(
-        version = "1.2.0-rc.1", commit = "44ebf58a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e", commitDate = "2026-11-05",
-        java = "25.0.1 · Eclipse Adoptium", os = "Linux 7.2.14 · amd64", hivemqClient = "1.4.1",
-        configDirectory = Path("/home/u/.config/mqtt-discover"), logDirectory = Path("/home/u/.local/state/mqtt-discover"),
+        version = "1.2.0-rc.1",
+        commit = "44ebf58a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e",
+        commitDate = "2026-11-05",
+        java = "25.0.1 · Eclipse Adoptium",
+        os = "Linux 7.2.14 · amd64",
+        hivemqClient = "1.4.1",
+        configDirectory = Path("/home/u/.config/mqtt-discover"),
+        logDirectory = Path("/home/u/.local/state/mqtt-discover"),
     )
 
     @Test
@@ -29,7 +34,11 @@ class AboutUiTest {
         var closed = 0
         val opened = mutableListOf<Path>()
         setContent {
-            AppTheme { AboutDialogContent(info, note = null, onCopy = { copied++ }, onOpenFolder = { opened.add(it) }, onShowLicenses = { licenses++ }, onClose = { closed++ }) }
+            AppTheme {
+                AboutDialogContent(info, note = null, onCopy = {
+                    copied++
+                }, onOpenFolder = { opened.add(it) }, onShowLicenses = { licenses++ }, onClose = { closed++ })
+            }
         }
         onNodeWithText("1.2.0-rc.1").assertIsDisplayed()
         onNodeWithText("44ebf58 · 2026-11-05").assertIsDisplayed()
@@ -45,7 +54,12 @@ class AboutUiTest {
 
     @Test
     fun `About shows the note in place of the footer hint`() = runComposeUiTest {
-        setContent { AppTheme { AboutDialogContent(info, note = "Build information copied.", onCopy = {}, onOpenFolder = {}, onShowLicenses = {}, onClose = {}) } }
+        setContent {
+            AppTheme {
+                AboutDialogContent(info, note = "Build information copied.", onCopy = {
+                }, onOpenFolder = {}, onShowLicenses = {}, onClose = {})
+            }
+        }
         onNodeWithText("Build information copied.").assertIsDisplayed()
     }
 

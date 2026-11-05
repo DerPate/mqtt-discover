@@ -34,31 +34,54 @@ import kotlin.test.assertEquals
 class PublishPaneUiTest {
     private val prod = PublishTarget("1", "prod-eu", "mqtt.prod-eu.internal", MqttVersion.V5, connected = true, capabilities = null)
 
-    private fun draft(text: String = "{}", retain: Boolean = false, props: DraftProperties = DraftProperties(), payload: DraftPayload = DraftPayload.Text(text, TextFormat.JSON)) =
-        PublisherDraft(1, "1", "plant/t", payload, Qos.AT_LEAST_ONCE, retain, props)
+    private fun draft(
+        text: String = "{}",
+        retain: Boolean = false,
+        props: DraftProperties = DraftProperties(),
+        payload: DraftPayload = DraftPayload.Text(text, TextFormat.JSON),
+    ) = PublisherDraft(1, "1", "plant/t", payload, Qos.AT_LEAST_ONCE, retain, props)
 
     private class Recorder : PublishActions {
         var sends = 0
         val drafts = mutableListOf<PublisherDraft>()
         var current: PublisherDraft? = null
-        override fun edit(transform: (PublisherDraft) -> PublisherDraft) { drafts += transform(current!!) }
-        override fun send() { sends++ }
+        override fun edit(transform: (PublisherDraft) -> PublisherDraft) {
+            drafts += transform(current!!)
+        }
+        override fun send() {
+            sends++
+        }
     }
 
-    private fun state(d: PublisherDraft = draft(), target: PublishTarget? = prod, errors: Map<DraftField, String> = emptyMap(), canSend: Boolean = true, original: ReadOnlyPayload? = null, result: ResultLine? = null) =
-        PublishUiState(d, errors, "2 bytes · UTF-8 · QoS 1 → prod-eu", canSend, result, target, original, 1_000_000)
+    private fun state(
+        d: PublisherDraft = draft(),
+        target: PublishTarget? = prod,
+        errors: Map<DraftField, String> = emptyMap(),
+        canSend: Boolean = true,
+        original: ReadOnlyPayload? = null,
+        result: ResultLine? = null,
+    ) = PublishUiState(d, errors, "2 bytes · UTF-8 · QoS 1 → prod-eu", canSend, result, target, original, 1_000_000)
 
-    private fun androidx.compose.ui.test.ComposeUiTest.pane(s: PublishUiState, actions: PublishActions = Recorder().also { it.current = s.draft }) =
-        setContent { AppTheme { Box(Modifier.size(900.dp, 1_200.dp)) { PublishPane(s, actions) } } }
+    private fun androidx.compose.ui.test.ComposeUiTest.pane(
+        s: PublishUiState,
+        actions: PublishActions = Recorder().also {
+            it.current =
+                s.draft
+        },
+    ) = setContent { AppTheme { Box(Modifier.size(900.dp, 1_200.dp)) { PublishPane(s, actions) } } }
 
     @Test
     fun `retain hint copy`() = runComposeUiTest {
         var s by mutableStateOf(state(draft(text = "", retain = true)))
         setContent { AppTheme { Box(Modifier.size(900.dp, 1_200.dp)) { PublishPane(s, Recorder()) } } }
-        onNodeWithText("Empty retained message: clears the retained value on this exact topic. Child topics and local history are not affected.").assertExists()
-        s = state(draft(text = "", retain = false)); waitForIdle()
+        onNodeWithText(
+            "Empty retained message: clears the retained value on this exact topic. Child topics and local history are not affected.",
+        ).assertExists()
+        s = state(draft(text = "", retain = false))
+        waitForIdle()
         onNodeWithText("Empty message without retain: an existing retained value on this topic is kept.").assertExists()
-        s = state(draft(text = "{}", retain = true)); waitForIdle()
+        s = state(draft(text = "{}", retain = true))
+        waitForIdle()
         onNodeWithText("The broker keeps this as the retained value for this exact topic.").assertExists()
     }
 
@@ -73,7 +96,9 @@ class PublishPaneUiTest {
     @Test
     fun `mqtt 3 replaces properties with explanation`() = runComposeUiTest {
         pane(state(target = prod.copy(version = MqttVersion.V3_1_1)))
-        onNodeWithText("MQTT 5 properties are unavailable on an MQTT 3.1.1 connection. Topic, payload, QoS and retain still work, including clearing a retained message.").assertExists()
+        onNodeWithText(
+            "MQTT 5 properties are unavailable on an MQTT 3.1.1 connection. Topic, payload, QoS and retain still work, including clearing a retained message.",
+        ).assertExists()
         onNodeWithText("MQTT 5 properties").assertDoesNotExist()
     }
 
@@ -98,7 +123,9 @@ class PublishPaneUiTest {
     @Test
     fun `copied expiry hint`() = runComposeUiTest {
         pane(state(draft(props = DraftProperties(expiryEnabled = true, expiryText = "42", expiryCopiedFromReceived = true))))
-        onNodeWithText("Copied from a received message. The broker may already have reduced it; it is sent as a new interval.").assertExists()
+        onNodeWithText(
+            "Copied from a received message. The broker may already have reduced it; it is sent as a new interval.",
+        ).assertExists()
         onNodeWithText("seconds · not set means no expiry, 0 expires immediately").assertExists()
     }
 
@@ -111,7 +138,8 @@ class PublishPaneUiTest {
         onNodeWithText("Enter a topic.").assertExists()
         onNodeWithText("Send").performClick()
         assertEquals(0, actions.sends)
-        s = state(canSend = true); waitForIdle()
+        s = state(canSend = true)
+        waitForIdle()
         onNodeWithText("Send").performClick()
         assertEquals(1, actions.sends)
     }

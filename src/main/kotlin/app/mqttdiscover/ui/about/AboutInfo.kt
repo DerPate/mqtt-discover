@@ -14,7 +14,11 @@ data class AboutInfo(
     val configDirectory: Path,
     val logDirectory: Path,
 ) {
-    val shortCommit: String get() = Regex("([0-9a-f]{7})[0-9a-f]{33}(-dirty)?").matchEntire(commit)?.let { it.groupValues[1] + it.groupValues[2] } ?: commit
+    val shortCommit: String get() = Regex("([0-9a-f]{7})[0-9a-f]{33}(-dirty)?").matchEntire(commit)?.let {
+        it.groupValues[1] +
+            it.groupValues[2]
+    }
+        ?: commit
 
     fun asText(): String = """
         MQTT Discover $version

@@ -3,8 +3,8 @@ package app.mqttdiscover.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +28,19 @@ fun RightPane(tab: RightTab, onTab: (RightTab) -> Unit, inspect: @Composable () 
         Row(Modifier.fillMaxWidth().background(Tokens.panel)) {
             for ((t, label) in listOf(RightTab.INSPECT to "Inspect", RightTab.PUBLISH to "Publish")) {
                 Column(Modifier.width(IntrinsicSize.Max).clickable(role = Role.Tab) { onTab(t) }) {
-                    Text(label, color = if (t == tab) Tokens.text else Tokens.muted, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp))
+                    Text(
+                        label,
+                        color = if (t ==
+                            tab
+                        ) {
+                            Tokens.text
+                        } else {
+                            Tokens.muted
+                        },
+                        fontSize = Tokens.uiSize,
+                        fontFamily = Tokens.uiFont,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                    )
                     Box(Modifier.fillMaxWidth().height(2.dp).background(if (t == tab) Tokens.accent else Tokens.panel))
                 }
             }

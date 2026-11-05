@@ -39,7 +39,10 @@ class SubscriptionManager(private val connections: ConnectionManager, private va
     fun add(spec: SubscriptionSpec): String? {
         problem(spec.filter, ignore = null)?.let { return it }
         val c = connections.activeConnection
-        _subscriptions.update { it + SubscriptionState(spec, if (c != null) SubscriptionStatus.Pending else SubscriptionStatus.NotSubscribed) }
+        _subscriptions.update {
+            it +
+                SubscriptionState(spec, if (c != null) SubscriptionStatus.Pending else SubscriptionStatus.NotSubscribed)
+        }
         c?.let { op { subscribe(it, listOf(spec)) } }
         return null
     }
@@ -50,7 +53,15 @@ class SubscriptionManager(private val connections: ConnectionManager, private va
         val c = connections.activeConnection
         val wasSubscribed = old.status is SubscriptionStatus.Active || old.status is SubscriptionStatus.Pending
         _subscriptions.update { list ->
-            list.map { if (it.spec.filter == oldFilter) SubscriptionState(new, if (c != null) SubscriptionStatus.Pending else SubscriptionStatus.NotSubscribed) else it }
+            list.map {
+                if (it.spec.filter ==
+                    oldFilter
+                ) {
+                    SubscriptionState(new, if (c != null) SubscriptionStatus.Pending else SubscriptionStatus.NotSubscribed)
+                } else {
+                    it
+                }
+            }
         }
         c?.let {
             op {
@@ -78,9 +89,10 @@ class SubscriptionManager(private val connections: ConnectionManager, private va
     fun matchesActive(topic: String): Boolean =
         _subscriptions.value.any { it.status is SubscriptionStatus.Active && TopicNames.matches(it.spec.filter, topic) }
 
-    private fun problem(filter: String, ignore: String?): String? =
-        TopicNames.validateFilter(filter)
-            ?: "$filter is already in the list.".takeIf { _subscriptions.value.any { it.spec.filter == filter && it.spec.filter != ignore } }
+    private fun problem(filter: String, ignore: String?): String? = TopicNames.validateFilter(filter)
+        ?: "$filter is already in the list.".takeIf {
+            _subscriptions.value.any { it.spec.filter == filter && it.spec.filter != ignore }
+        }
 
     private fun op(block: suspend () -> Unit) {
         scope.launch(start = CoroutineStart.UNDISPATCHED) { lock.withLock { block() } }
@@ -89,7 +101,17 @@ class SubscriptionManager(private val connections: ConnectionManager, private va
     private suspend fun subscribeAll(c: MqttConnection) {
         val specs = _subscriptions.value.filter { it.status != SubscriptionStatus.Removing }.map { it.spec }
         if (specs.isEmpty()) return
-        _subscriptions.update { list -> list.map { if (it.status == SubscriptionStatus.Removing) it else it.copy(status = SubscriptionStatus.Pending) } }
+        _subscriptions.update { list ->
+            list.map {
+                if (it.status ==
+                    SubscriptionStatus.Removing
+                ) {
+                    it
+                } else {
+                    it.copy(status = SubscriptionStatus.Pending)
+                }
+            }
+        }
         subscribe(c, specs)
     }
 
@@ -103,7 +125,16 @@ class SubscriptionManager(private val connections: ConnectionManager, private va
         }
         for (o in outcomes) {
             when (o) {
-                is SubscribeOutcome.Granted -> LOG.infof("Subscribed %s QoS %d: granted QoS %d", o.filter, specs.first { it.filter == o.filter }.qos.code, o.qos.code)
+                is SubscribeOutcome.Granted -> LOG.infof(
+                    "Subscribed %s QoS %d: granted QoS %d",
+                    o.filter,
+                    specs.first {
+                        it.filter ==
+                            o.filter
+                    }.qos.code,
+                    o.qos.code,
+                )
+
                 is SubscribeOutcome.Refused -> LOG.warnf("Subscription %s refused: %s", o.filter, o.reason)
             }
         }

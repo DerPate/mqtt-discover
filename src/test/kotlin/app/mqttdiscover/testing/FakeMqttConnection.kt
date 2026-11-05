@@ -25,13 +25,16 @@ import java.util.concurrent.CopyOnWriteArrayList
 class FakeBroker : MqttConnectionFactory {
     val connections = CopyOnWriteArrayList<FakeMqttConnection>()
     val connectResults = ArrayDeque<ConnectResult>()
+
     /** When set, connect() suspends until the gate completes. */
     var connectGate: CompletableDeferred<Unit>? = null
+
     /** When set, subscribe() suspends until the gate completes. */
     var subscribeGate: CompletableDeferred<Unit>? = null
     var unsubscribeGate: CompletableDeferred<Unit>? = null
     var subscribeResponder: (SubscriptionSpec) -> SubscribeOutcome = { SubscribeOutcome.Granted(it.filter, it.qos) }
     var receivedPassword: CharArray? = null
+
     /** When set, publish() suspends until the gate completes. */
     var publishGate: CompletableDeferred<Unit>? = null
     var publishResponder: (PublishRequest) -> PublishOutcome = {
@@ -109,7 +112,13 @@ class FakeMqttConnection(
     }
 
     fun emit(topic: String, payload: String = "x") = listener.onMessage(
-        MessageRecord(++nextId, generation, topic, Instant.now(), System.nanoTime(), Payload.utf8(payload), payload.length, Qos.AT_MOST_ONCE, false, null),
+        MessageRecord(
+            ++nextId, generation, topic, Instant.now(), System.nanoTime(),
+            Payload.utf8(
+                payload,
+            ),
+            payload.length, Qos.AT_MOST_ONCE, false, null,
+        ),
     )
 
     fun loseConnection(cause: Throwable? = RuntimeException("network down")) = listener.onConnectionLost(cause)

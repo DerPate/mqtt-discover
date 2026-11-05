@@ -72,7 +72,12 @@ class ProfilesDialogStateTest {
         assertNull(s.save())
         assertEquals("2", s.selected.id)
         assertEquals("Enter the broker host.", s.error)
-        s.update { it.copy(host = "h", subscriptions = listOf(SubscriptionSpec("a/#", Qos.AT_MOST_ONCE), SubscriptionSpec("a/#", Qos.AT_LEAST_ONCE))) }
+        s.update {
+            it.copy(
+                host = "h",
+                subscriptions = listOf(SubscriptionSpec("a/#", Qos.AT_MOST_ONCE), SubscriptionSpec("a/#", Qos.AT_LEAST_ONCE)),
+            )
+        }
         assertNull(s.save())
         assertEquals("a/# is listed twice.", s.error)
         s.update { it.copy(subscriptions = emptyList()) }

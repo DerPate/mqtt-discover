@@ -15,8 +15,15 @@ import java.util.concurrent.atomic.AtomicLong
 class DraftFactory(private val limits: RuntimeLimits) {
     private val revisions = AtomicLong()
 
-    fun blank(profileId: String) =
-        PublisherDraft(revisions.incrementAndGet(), profileId, "", DraftPayload.Text("", TextFormat.JSON), Qos.AT_LEAST_ONCE, false, DraftProperties())
+    fun blank(profileId: String) = PublisherDraft(
+        revisions.incrementAndGet(),
+        profileId,
+        "",
+        DraftPayload.Text("", TextFormat.JSON),
+        Qos.AT_LEAST_ONCE,
+        false,
+        DraftProperties(),
+    )
 
     /** Retain is turned off (spec §5 proposed default); the record's payload must still be kept. */
     fun copyFrom(r: MessageRecord, profileId: String): PublisherDraft {
@@ -27,8 +34,14 @@ class DraftFactory(private val limits: RuntimeLimits) {
             val text = strictUtf8(payload.copyBytes())
             when {
                 text == null -> DraftPayload.Original(payload, OriginalReason.NOT_UTF8)
-                text.isEmpty() || JsonStreamFormatter.format(ByteArraySource(payload.copyBytes()), Int.MAX_VALUE) { true }.let { it is FormatResult.Formatted || it is FormatResult.Unsupported } ->
+
+                text.isEmpty() ||
+                    JsonStreamFormatter.format(ByteArraySource(payload.copyBytes()), Int.MAX_VALUE) { true }.let {
+                        it is FormatResult.Formatted ||
+                            it is FormatResult.Unsupported
+                    } ->
                     DraftPayload.Text(text, TextFormat.JSON)
+
                 else -> DraftPayload.Text(text, TextFormat.TEXT)
             }
         }
@@ -55,13 +68,26 @@ class DraftFactory(private val limits: RuntimeLimits) {
                     correlationText != null -> correlationText
                     else -> Base64.getEncoder().encodeToString(correlation)
                 },
-                correlationEncoding = if (correlation != null && correlationText == null) CorrelationEncoding.BASE64 else CorrelationEncoding.UTF8,
+                correlationEncoding = if (correlation != null &&
+                    correlationText == null
+                ) {
+                    CorrelationEncoding.BASE64
+                } else {
+                    CorrelationEncoding.UTF8
+                },
             )
         }
         return PublisherDraft(revisions.incrementAndGet(), profileId, r.topic, draftPayload, r.qos, false, props)
     }
 
     /** Zero bytes, retain on, QoS 1, no properties; preparing it sends nothing. */
-    fun retainedClear(topic: String, profileId: String) =
-        PublisherDraft(revisions.incrementAndGet(), profileId, topic, DraftPayload.Text("", TextFormat.JSON), Qos.AT_LEAST_ONCE, true, DraftProperties())
+    fun retainedClear(topic: String, profileId: String) = PublisherDraft(
+        revisions.incrementAndGet(),
+        profileId,
+        topic,
+        DraftPayload.Text("", TextFormat.JSON),
+        Qos.AT_LEAST_ONCE,
+        true,
+        DraftProperties(),
+    )
 }

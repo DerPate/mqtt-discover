@@ -13,9 +13,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -130,11 +130,13 @@ class PayloadJobs(
                     src = f.output
                     json = true
                 }
+
                 is FormatResult.TooLarge -> notice = Notice(
                     NoticeKind.WARN,
                     "Formatted view isn’t available: ${PreviewText.sizeLabel(f.size.toLong())} is above the " +
                         "${PreviewText.sizeLabel(f.budget.toLong())} formatting budget. The raw view below is complete.",
                 )
+
                 is FormatResult.Unsupported -> notice = Notice(
                     NoticeKind.WARN,
                     "Formatted view isn’t available: ${
@@ -145,10 +147,12 @@ class PayloadJobs(
                         }
                     }. The raw view below is complete.",
                 )
+
                 is FormatResult.Invalid -> {
                     json = false
                     notice = Notice(NoticeKind.WARN, "Not valid JSON. Showing the payload as text.")
                 }
+
                 FormatResult.Cancelled -> return null
             }
         }

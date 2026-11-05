@@ -3,8 +3,8 @@ package app.mqttdiscover.tls
 import app.mqttdiscover.profiles.IdentityReference
 import app.mqttdiscover.profiles.TrustConfig
 import org.bouncycastle.asn1.ASN1Primitive
-import org.bouncycastle.asn1.pkcs.PrivateKeyInfo
 import org.bouncycastle.asn1.pkcs.Pfx
+import org.bouncycastle.asn1.pkcs.PrivateKeyInfo
 import org.bouncycastle.cert.X509CertificateHolder
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter
 import org.bouncycastle.jce.provider.BouncyCastleProvider
@@ -47,11 +47,14 @@ class TlsMaterialLoader {
                 FileKind.CA_CERTIFICATE -> certificates(path).firstOrNull()
                     ?.let { FileCheck.Ok("✓ X.509 CA certificate · ${commonName(it)} · valid until ${date(it)}") }
                     ?: FileCheck.Problem("No certificate found in this file.")
+
                 FileKind.CERTIFICATE_CHAIN -> certificates(path).takeIf { it.isNotEmpty() }?.let { chain ->
                     val count = if (chain.size == 1) "1 certificate" else "${chain.size} certificates"
                     FileCheck.Ok("✓ Certificate chain with $count · CN=${commonName(chain.first())} · valid until ${date(chain.first())}")
                 } ?: FileCheck.Problem("No certificate found in this file.")
+
                 FileKind.PRIVATE_KEY -> describeKey(path)
+
                 FileKind.PKCS12 -> if (isPkcs12(path)) {
                     FileCheck.Ok("✓ PKCS#12 bundle · password is asked when connecting")
                 } else {
@@ -90,6 +93,7 @@ class TlsMaterialLoader {
 
     private fun trustManagers(trust: TrustConfig): TrustManagerFactory? = when (trust) {
         TrustConfig.SystemStore -> null
+
         is TrustConfig.CaFile -> {
             val certs = certificates(requireFile(trust.path))
             if (certs.isEmpty()) throw TlsException(TlsError.Unreadable(trust.path, "no certificate found"))
@@ -108,8 +112,10 @@ class TlsMaterialLoader {
         val keyObject = pemObjects(keyPath).firstOrNull(::isKeyObject) ?: throw TlsException(TlsError.NoPrivateKey(keyPath))
         val key = when (keyObject) {
             is PrivateKeyInfo -> keyConverter.getPrivateKey(keyObject)
+
             // SEC1 keys may omit the embedded public key, so only the private part is converted.
             is PEMKeyPair -> keyConverter.getPrivateKey(keyObject.privateKeyInfo)
+
             is PKCS8EncryptedPrivateKeyInfo -> {
                 val pw = secret ?: throw TlsException(TlsError.PasswordRequired(keyPath))
                 val info = try {
@@ -119,6 +125,7 @@ class TlsMaterialLoader {
                 }
                 keyConverter.getPrivateKey(info)
             }
+
             is PEMEncryptedKeyPair -> {
                 val pw = secret ?: throw TlsException(TlsError.PasswordRequired(keyPath))
                 val pair = try {
@@ -128,6 +135,7 @@ class TlsMaterialLoader {
                 }
                 keyConverter.getPrivateKey(pair.privateKeyInfo)
             }
+
             else -> throw TlsException(TlsError.NoPrivateKey(keyPath))
         }
         return toJdkKey(key) to chain
@@ -168,13 +176,17 @@ class TlsMaterialLoader {
         val obj = pemObjects(path).firstOrNull(::isKeyObject) ?: return FileCheck.Problem("No private key found in this file.")
         return when (obj) {
             is PKCS8EncryptedPrivateKeyInfo -> FileCheck.Ok("✓ Private key, PKCS#8, encrypted · password is asked when connecting")
+
             is PEMEncryptedKeyPair -> FileCheck.Ok("✓ Private key, legacy PEM, encrypted · password is asked when connecting")
+
             is PrivateKeyInfo -> FileCheck.Ok("✓ Private key, PKCS#8, unencrypted · ${algorithm(keyConverter.getPrivateKey(obj))}")
+
             is PEMKeyPair -> {
                 val key = keyConverter.getPrivateKey(obj.privateKeyInfo)
                 val format = if (key.algorithm == "RSA") "PKCS#1" else "SEC1"
                 FileCheck.Ok("✓ Private key, $format, unencrypted · ${algorithm(key)}")
             }
+
             else -> FileCheck.Problem("No private key found in this file.")
         }
     }
@@ -187,7 +199,10 @@ class TlsMaterialLoader {
 
     /** BouncyCastle names EC keys "ECDSA"; JSSE and SunEC only accept JDK "EC"/"RSA" key objects. */
     private fun toJdkKey(key: PrivateKey): PrivateKey {
-        val alg = when (key.algorithm) { "ECDSA", "EC" -> "EC"; else -> key.algorithm }
+        val alg = when (key.algorithm) {
+            "ECDSA", "EC" -> "EC"
+            else -> key.algorithm
+        }
         return KeyFactory.getInstance(alg).generatePrivate(PKCS8EncodedKeySpec(key.encoded))
     }
 
@@ -206,8 +221,14 @@ class TlsMaterialLoader {
             else -> throw TlsException(TlsError.Unreadable(keyPath, "${key.algorithm} keys are not supported"))
         }
         val probe = "mqtt-discover key check".toByteArray()
-        val sig = Signature.getInstance(alg).apply { initSign(key); update(probe) }.sign()
-        return Signature.getInstance(alg).apply { initVerify(cert.publicKey); update(probe) }.verify(sig)
+        val sig = Signature.getInstance(alg).apply {
+            initSign(key)
+            update(probe)
+        }.sign()
+        return Signature.getInstance(alg).apply {
+            initVerify(cert.publicKey)
+            update(probe)
+        }.verify(sig)
     }
 
     private fun certificates(path: Path): List<X509Certificate> =
@@ -236,6 +257,5 @@ class TlsMaterialLoader {
         c.subjectX500Principal.name.split(',').map(String::trim).firstOrNull { it.startsWith("CN=") }?.removePrefix("CN=")
             ?: c.subjectX500Principal.name
 
-    private fun date(c: X509Certificate): String =
-        DateTimeFormatter.ISO_LOCAL_DATE.format(c.notAfter.toInstant().atZone(ZoneOffset.UTC))
+    private fun date(c: X509Certificate): String = DateTimeFormatter.ISO_LOCAL_DATE.format(c.notAfter.toInstant().atZone(ZoneOffset.UTC))
 }

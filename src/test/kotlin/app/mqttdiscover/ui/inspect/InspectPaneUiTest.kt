@@ -2,20 +2,20 @@ package app.mqttdiscover.ui.inspect
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.ByteArraySource
 import app.mqttdiscover.core.Generation
@@ -44,14 +44,21 @@ import kotlin.test.assertEquals
 class InspectPaneUiTest {
     private val at = Instant.parse("2026-11-03T08:15:42.123Z")
     private val props = PublishProperties(
-        contentType = "application/json", payloadFormat = PayloadFormat.UTF_8, messageExpirySeconds = 60,
+        contentType = "application/json",
+        payloadFormat = PayloadFormat.UTF_8,
+        messageExpirySeconds = 60,
         userProperties = listOf(UserProperty("a", "1"), UserProperty("a", "2"), UserProperty("b", "3")),
     )
-    private val record = MessageRecord(7, Generation(1), "plant/line-1/temp", at, 0, Payload.utf8("""{"t":70.2}"""), 10, Qos.AT_LEAST_ONCE, true, props)
+    private val record =
+        MessageRecord(7, Generation(1), "plant/line-1/temp", at, 0, Payload.utf8("""{"t":70.2}"""), 10, Qos.AT_LEAST_ONCE, true, props)
 
     private fun snapshot(
-        shown: MessageRecord? = record, pinned: Boolean = false, still: Boolean = true, newer: Int = 0,
-        structural: Boolean = false, path: String = "plant/line-1/temp",
+        shown: MessageRecord? = record,
+        pinned: Boolean = false,
+        still: Boolean = true,
+        newer: Int = 0,
+        structural: Boolean = false,
+        path: String = "plant/line-1/temp",
     ) = SelectionSnapshot(
         path, 1, shown, pinned, still, newer,
         listOf(HistoryEntry(8, at.plusMillis(500), 412, false), HistoryEntry(7, at, 10, true)), at, structural, 2, 7,
@@ -59,14 +66,30 @@ class InspectPaneUiTest {
 
     private class Recorder : InspectActions {
         val calls = mutableListOf<String>()
-        override fun copyTopic() { calls += "copyTopic" }
-        override fun copyToPublisher(r: MessageRecord) { calls += "copyToPublisher:${r.receiveId}" }
-        override fun prepareRetainedClear(topic: String) { calls += "clear:$topic" }
-        override fun pin(id: Long) { calls += "pin:$id" }
-        override fun followLatest() { calls += "follow" }
-        override fun setMode(m: ViewMode) { calls += "mode:$m" }
-        override fun find(q: String) { calls += "find:$q" }
-        override fun copyAll() { calls += "copyAll" }
+        override fun copyTopic() {
+            calls += "copyTopic"
+        }
+        override fun copyToPublisher(r: MessageRecord) {
+            calls += "copyToPublisher:${r.receiveId}"
+        }
+        override fun prepareRetainedClear(topic: String) {
+            calls += "clear:$topic"
+        }
+        override fun pin(id: Long) {
+            calls += "pin:$id"
+        }
+        override fun followLatest() {
+            calls += "follow"
+        }
+        override fun setMode(m: ViewMode) {
+            calls += "mode:$m"
+        }
+        override fun find(q: String) {
+            calls += "find:$q"
+        }
+        override fun copyAll() {
+            calls += "copyAll"
+        }
     }
 
     private fun ready(text: String, gutter: GutterMode = GutterMode.LINE_NUMBERS): PayloadView.Ready {
@@ -75,10 +98,16 @@ class InspectPaneUiTest {
     }
 
     private fun androidx.compose.ui.test.ComposeUiTest.pane(
-        selection: SelectionSnapshot?, view: PayloadView = PayloadView.None(1), search: SearchState = SearchState.Idle,
-        version: MqttVersion = MqttVersion.V5, connected: Boolean = true, actions: InspectActions = Recorder(),
+        selection: SelectionSnapshot?,
+        view: PayloadView = PayloadView.None(1),
+        search: SearchState = SearchState.Idle,
+        version: MqttVersion = MqttVersion.V5,
+        connected: Boolean = true,
+        actions: InspectActions = Recorder(),
     ) = setContent {
-        AppTheme { Box(Modifier.size(1_000.dp, 800.dp)) { InspectPane(selection, view, search, version, connected, actions, ZoneOffset.UTC) } }
+        AppTheme {
+            Box(Modifier.size(1_000.dp, 800.dp)) { InspectPane(selection, view, search, version, connected, actions, ZoneOffset.UTC) }
+        }
     }
 
     private fun SemanticsNodeInteractionsProvider.texts(tag: String): List<String> =
@@ -93,7 +122,9 @@ class InspectPaneUiTest {
     @Test
     fun `empty states`() = runComposeUiTest {
         var connected by androidx.compose.runtime.mutableStateOf(true)
-        setContent { AppTheme { InspectPane(null, PayloadView.None(0), SearchState.Idle, MqttVersion.V5, connected, Recorder(), ZoneOffset.UTC) } }
+        setContent {
+            AppTheme { InspectPane(null, PayloadView.None(0), SearchState.Idle, MqttVersion.V5, connected, Recorder(), ZoneOffset.UTC) }
+        }
         onNodeWithText("Select a topic in the tree to inspect its latest message.").assertExists()
         connected = false
         waitForIdle()
@@ -104,7 +135,13 @@ class InspectPaneUiTest {
     fun `pin banner copy`() = runComposeUiTest {
         val actions = Recorder()
         var snap by androidx.compose.runtime.mutableStateOf(snapshot(pinned = true, newer = 3))
-        setContent { AppTheme { Box(Modifier.size(1_000.dp, 800.dp)) { InspectPane(snap, PayloadView.None(1), SearchState.Idle, MqttVersion.V5, true, actions, ZoneOffset.UTC) } } }
+        setContent {
+            AppTheme {
+                Box(Modifier.size(1_000.dp, 800.dp)) {
+                    InspectPane(snap, PayloadView.None(1), SearchState.Idle, MqttVersion.V5, true, actions, ZoneOffset.UTC)
+                }
+            }
+        }
         onNodeWithText("Pinned message from 08:15:42.123 · 3 newer messages since").assertExists()
         onNodeWithText("Back to latest").performClick()
         assertEquals(listOf("follow"), actions.calls)
@@ -169,7 +206,13 @@ class InspectPaneUiTest {
     @Test
     fun `byte offset gutter and empty payload`() = runComposeUiTest {
         var view by androidx.compose.runtime.mutableStateOf<PayloadView>(ready("x".repeat(1_250), GutterMode.BYTE_OFFSETS))
-        setContent { AppTheme { Box(Modifier.size(1_000.dp, 800.dp)) { InspectPane(snapshot(), view, SearchState.Idle, MqttVersion.V5, true, Recorder(), ZoneOffset.UTC) } } }
+        setContent {
+            AppTheme {
+                Box(Modifier.size(1_000.dp, 800.dp)) {
+                    InspectPane(snapshot(), view, SearchState.Idle, MqttVersion.V5, true, Recorder(), ZoneOffset.UTC)
+                }
+            }
+        }
         assertEquals(listOf("0", "100", "200"), texts("gutter").take(3))
         assertEquals("1,200", texts("gutter").last { it == "1,200" })
         view = PayloadView.Empty(1)

@@ -13,6 +13,7 @@ import com.fasterxml.jackson.module.kotlin.KotlinFeature
 import com.fasterxml.jackson.module.kotlin.KotlinModule
 import com.fasterxml.jackson.module.kotlin.jacksonMapperBuilder
 import com.fasterxml.jackson.module.kotlin.readValue
+import org.jboss.logging.Logger
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -23,7 +24,6 @@ import kotlin.io.path.exists
 import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
-import org.jboss.logging.Logger
 
 sealed interface ProfileLoadResult {
     data class Loaded(val doc: ProfilesDocument) : ProfileLoadResult
@@ -65,12 +65,19 @@ class ProfileStore(val file: Path) {
             .addModule(
                 SimpleModule()
                     // Paths are stored exactly as chosen; Jackson's default URI form would resolve foreign (e.g. Windows) paths.
-                    .addSerializer(Path::class.java, object : JsonSerializer<Path>() {
-                        override fun serialize(value: Path, gen: JsonGenerator, serializers: SerializerProvider) = gen.writeString(value.toString())
-                    })
-                    .addDeserializer(Path::class.java, object : JsonDeserializer<Path>() {
-                        override fun deserialize(p: JsonParser, ctxt: DeserializationContext): Path = Path.of(p.valueAsString)
-                    }),
+                    .addSerializer(
+                        Path::class.java,
+                        object : JsonSerializer<Path>() {
+                            override fun serialize(value: Path, gen: JsonGenerator, serializers: SerializerProvider) =
+                                gen.writeString(value.toString())
+                        },
+                    )
+                    .addDeserializer(
+                        Path::class.java,
+                        object : JsonDeserializer<Path>() {
+                            override fun deserialize(p: JsonParser, ctxt: DeserializationContext): Path = Path.of(p.valueAsString)
+                        },
+                    ),
             )
             .enable(SerializationFeature.INDENT_OUTPUT)
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)

@@ -65,7 +65,9 @@ class PreviewTextTest {
 
     @Test
     fun `size labels use decimal units`() {
-        assertEquals(listOf("0 B", "412 B", "1.2 kB", "999.9 kB", "1.0 MB", "25.0 MB", "4.00 GB"),
-            listOf(0L, 412L, 1_200L, 999_900L, 1_000_000L, 25_000_000L, 4_000_000_000L).map(PreviewText::sizeLabel))
+        assertEquals(
+            listOf("0 B", "412 B", "1.2 kB", "999.9 kB", "1.0 MB", "25.0 MB", "4.00 GB"),
+            listOf(0L, 412L, 1_200L, 999_900L, 1_000_000L, 25_000_000L, 4_000_000_000L).map(PreviewText::sizeLabel),
+        )
     }
 }

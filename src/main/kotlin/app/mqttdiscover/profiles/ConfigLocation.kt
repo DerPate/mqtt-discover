@@ -3,8 +3,8 @@ package app.mqttdiscover.profiles
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import kotlin.io.path.exists
 import kotlin.io.path.Path
+import kotlin.io.path.exists
 
 object ConfigLocation {
     private const val APP_DIR = "mqtt-discover"
@@ -59,9 +59,10 @@ object ConfigLocation {
         home: Path = Path(System.getProperty("user.home")),
     ): Path = configBase(osName, env, home).resolve(APP_DIR)
 
-    private fun configBase(osName: String, env: Map<String, String>, home: Path): Path = if (osName.startsWith("Windows", ignoreCase = true)) {
-        env["APPDATA"]?.let(::Path) ?: home.resolve("AppData/Roaming")
-    } else {
-        env["XDG_CONFIG_HOME"]?.takeIf { it.isNotBlank() }?.let(::Path) ?: home.resolve(".config")
-    }
+    private fun configBase(osName: String, env: Map<String, String>, home: Path): Path =
+        if (osName.startsWith("Windows", ignoreCase = true)) {
+            env["APPDATA"]?.let(::Path) ?: home.resolve("AppData/Roaming")
+        } else {
+            env["XDG_CONFIG_HOME"]?.takeIf { it.isNotBlank() }?.let(::Path) ?: home.resolve(".config")
+        }
 }

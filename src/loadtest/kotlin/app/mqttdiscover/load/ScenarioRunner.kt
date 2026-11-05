@@ -1,5 +1,6 @@
 package app.mqttdiscover.load
 
+import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.core.Qos
 import app.mqttdiscover.core.SubscriptionSpec
 import app.mqttdiscover.diag.ReportDocument
@@ -9,7 +10,6 @@ import app.mqttdiscover.profiles.ProfileLoadResult
 import app.mqttdiscover.profiles.ProfileStore
 import app.mqttdiscover.profiles.ProfilesDocument
 import app.mqttdiscover.profiles.TrustConfig
-import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.testing.HiveMqTlsBroker
 import app.mqttdiscover.testing.TestPki
 import app.mqttdiscover.tls.TlsMaterialLoader
@@ -42,7 +42,9 @@ private class Args(argv: Array<String>) {
 
     init {
         val opts = argv.drop(1).chunked(2).associate { it[0].removePrefix("--") to it.getOrElse(1) { "" } }
-        val base = Scenarios.all[argv.firstOrNull()] ?: error("usage: <${Scenarios.all.keys.joinToString("|")}> [--duration PT2M] [--broker host:port --tls profiles.json]")
+        val base =
+            Scenarios.all[argv.firstOrNull()]
+                ?: error("usage: <${Scenarios.all.keys.joinToString("|")}> [--duration PT2M] [--broker host:port --tls profiles.json]")
         scenario = opts["duration"]?.let { base.copy(duration = Duration.parse(it)) } ?: base
         broker = opts["broker"]
         tls = opts["tls"]?.let(Path::of)
@@ -81,8 +83,9 @@ private fun externalTarget(broker: String, profiles: Path): Target {
 private val windows = System.getProperty("os.name").startsWith("Windows")
 
 /** JVM options the app directory's launcher passes, from `lib/app/mqtt-discover.cfg`. */
-private fun launcherJvmArgs(appDir: Path): List<String> =
-    Files.readAllLines(appDir.resolve("lib/app/mqtt-discover.cfg")).filter { it.startsWith("java-options=") }.map { it.removePrefix("java-options=") }
+private fun launcherJvmArgs(appDir: Path): List<String> = Files.readAllLines(appDir.resolve("lib/app/mqtt-discover.cfg")).filter {
+    it.startsWith("java-options=")
+}.map { it.removePrefix("java-options=") }
 
 /** Starts the app from the runner's classpath with [jvmArgs] or, with [appDir], through the packaged launcher and its bundled runtime. */
 private fun launchApp(runDir: Path, jvmArgs: List<String>, appDir: Path?): Process {
@@ -162,7 +165,9 @@ fun main(argv: Array<String>) = runBlocking {
     val payload = ByteArray(s.payloadBytes) { ('a'.code + it % 26).toByte() }
     try {
         val profile = target.profile.copy(subscriptions = listOf(SubscriptionSpec(FILTER, Qos.AT_LEAST_ONCE)))
-        ProfileStore(runDir.resolve("config/mqtt-discover/profiles.json")).save(ProfilesDocument(profiles = listOf(profile), lastActiveProfileId = profile.id))
+        ProfileStore(
+            runDir.resolve("config/mqtt-discover/profiles.json"),
+        ).save(ProfilesDocument(profiles = listOf(profile), lastActiveProfileId = profile.id))
         LoadGenerator(target.generatorEndpoint).use { gen ->
             try {
                 // A retained probe tells the runner the app has subscribed: its first callback delivery.
@@ -175,34 +180,48 @@ fun main(argv: Array<String>) = runBlocking {
 
                 app = launchApp(runDir, args.appJvmArgs, args.appDir)
                 val expectedRetained = 1L + s.retainedPreload
-                val ready = awaitReport(runDir, Duration.ofSeconds(90)) { it.counters.received >= if (s.retainedPreload > 0) expectedRetained else 1 }
+                val ready = awaitReport(runDir, Duration.ofSeconds(90)) {
+                    it.counters.received >=
+                        if (s.retainedPreload > 0) expectedRetained else 1
+                }
                 println("app subscribed; callback deliveries so far: ${ready?.counters?.received}")
                 val sentBefore = gen.sent.get()
                 val genStart = System.nanoTime()
 
                 when {
                     s.newTopicsPerSecond > 0 -> gen.paced(s.ratePerSecond, s.duration) { n -> "load/card/g-${n / 1_000}/t-$n" to payload }
+
                     s.ratePerSecond > 0 -> {
-                        val large = if (s.largePayloadBytes > 0) launch {
-                            delay(s.duration.toMillis() / 2)
-                            listOf(
-                                "load/large/text" to text(s.largePayloadBytes),
-                                "load/large/json" to json(s.largePayloadBytes, pretty = true),
-                                "load/large/json-min" to json(s.largePayloadBytes, pretty = false),
-                            ).forEachIndexed { i, (topic, bytes) ->
-                                gen.publish(i.toLong(), topic, bytes, MqttQos.AT_LEAST_ONCE)
-                                delay(5_000)
+                        val large = if (s.largePayloadBytes > 0) {
+                            launch {
+                                delay(s.duration.toMillis() / 2)
+                                listOf(
+                                    "load/large/text" to text(s.largePayloadBytes),
+                                    "load/large/json" to json(s.largePayloadBytes, pretty = true),
+                                    "load/large/json-min" to json(s.largePayloadBytes, pretty = false),
+                                ).forEachIndexed { i, (topic, bytes) ->
+                                    gen.publish(i.toLong(), topic, bytes, MqttQos.AT_LEAST_ONCE)
+                                    delay(5_000)
+                                }
                             }
-                        } else null
-                        gen.paced(s.ratePerSecond, s.duration) { n -> "load/normal/area-${n % s.topics / 25}/dev-${n % s.topics}" to payload }
+                        } else {
+                            null
+                        }
+                        gen.paced(s.ratePerSecond, s.duration) { n ->
+                            "load/normal/area-${n % s.topics / 25}/dev-${n % s.topics}" to payload
+                        }
                         large?.join()
                     }
+
                     else -> delay(s.duration.toMillis())
                 }
                 gen.awaitAcknowledged()
                 val genSeconds = (System.nanoTime() - genStart) / 1e9
                 val expected = (ready?.counters?.received ?: 0) + (gen.sent.get() - sentBefore)
-                awaitReport(runDir, Duration.ofSeconds(60)) { it.counters.received >= expected && it.counters.processed >= it.counters.received - it.counters.ingressLoss }
+                awaitReport(runDir, Duration.ofSeconds(60)) {
+                    it.counters.received >= expected &&
+                        it.counters.processed >= it.counters.received - it.counters.ingressLoss
+                }
 
                 app.destroy()
                 exitCode = if (app.waitFor(30, TimeUnit.SECONDS)) app.exitValue() else app.destroyForcibly().let { null }

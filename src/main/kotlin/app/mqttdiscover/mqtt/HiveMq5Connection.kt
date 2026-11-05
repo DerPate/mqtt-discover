@@ -10,20 +10,20 @@ import app.mqttdiscover.profiles.EnvironmentProfile
 import com.hivemq.client.mqtt.MqttClient
 import com.hivemq.client.mqtt.MqttClientTransportConfig
 import com.hivemq.client.mqtt.MqttGlobalPublishFilter
+import com.hivemq.client.mqtt.datatypes.MqttTopicFilter
 import com.hivemq.client.mqtt.mqtt5.Mqtt5AsyncClient
 import com.hivemq.client.mqtt.mqtt5.datatypes.Mqtt5UserProperties
 import com.hivemq.client.mqtt.mqtt5.datatypes.Mqtt5UserProperty
 import com.hivemq.client.mqtt.mqtt5.exceptions.Mqtt5PubAckException
 import com.hivemq.client.mqtt.mqtt5.exceptions.Mqtt5PubRecException
+import com.hivemq.client.mqtt.mqtt5.exceptions.Mqtt5SubAckException
+import com.hivemq.client.mqtt.mqtt5.exceptions.Mqtt5UnsubAckException
 import com.hivemq.client.mqtt.mqtt5.message.publish.Mqtt5PayloadFormatIndicator
 import com.hivemq.client.mqtt.mqtt5.message.publish.Mqtt5Publish
 import com.hivemq.client.mqtt.mqtt5.message.publish.Mqtt5PublishResult
-import com.hivemq.client.mqtt.mqtt5.exceptions.Mqtt5SubAckException
-import com.hivemq.client.mqtt.mqtt5.exceptions.Mqtt5UnsubAckException
 import com.hivemq.client.mqtt.mqtt5.message.subscribe.Mqtt5Subscription
 import com.hivemq.client.mqtt.mqtt5.message.subscribe.suback.Mqtt5SubAckReasonCode
 import com.hivemq.client.mqtt.mqtt5.message.unsubscribe.unsuback.Mqtt5UnsubAckReasonCode
-import com.hivemq.client.mqtt.datatypes.MqttTopicFilter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.future.await
 import java.time.Instant
@@ -119,6 +119,7 @@ internal class HiveMq5Connection(
             when (code) {
                 Mqtt5SubAckReasonCode.GRANTED_QOS_0, Mqtt5SubAckReasonCode.GRANTED_QOS_1, Mqtt5SubAckReasonCode.GRANTED_QOS_2 ->
                     SubscribeOutcome.Granted(spec.filter, app.mqttdiscover.core.Qos.of(code.code))
+
                 else -> SubscribeOutcome.Refused(spec.filter, ReasonText.of(code))
             }
         }
@@ -152,7 +153,15 @@ internal class HiveMq5Connection(
                 if (props != null) {
                     props.contentType?.let(::contentType)
                     props.payloadFormat?.let {
-                        payloadFormatIndicator(if (it == PayloadFormat.UTF_8) Mqtt5PayloadFormatIndicator.UTF_8 else Mqtt5PayloadFormatIndicator.UNSPECIFIED)
+                        payloadFormatIndicator(
+                            if (it ==
+                                PayloadFormat.UTF_8
+                            ) {
+                                Mqtt5PayloadFormatIndicator.UTF_8
+                            } else {
+                                Mqtt5PayloadFormatIndicator.UNSPECIFIED
+                            },
+                        )
                     }
                     props.messageExpirySeconds?.let(::messageExpiryInterval) ?: noMessageExpiry()
                     props.responseTopic?.let(::responseTopic)
@@ -168,19 +177,34 @@ internal class HiveMq5Connection(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            return if (PublishOutcome.isConnectionLoss(e)) PublishOutcome.ConnectionLost else PublishOutcome.Refused(e.message ?: e.javaClass.simpleName)
+            return if (PublishOutcome.isConnectionLoss(e)) {
+                PublishOutcome.ConnectionLost
+            } else {
+                PublishOutcome.Refused(e.message ?: e.javaClass.simpleName)
+            }
         }
         result.error.orElse(null)?.let { error ->
             return when (error) {
                 is Mqtt5PubAckException -> PublishOutcome.Refused(ReasonText.of(error.mqttMessage.reasonCode))
+
                 is Mqtt5PubRecException -> PublishOutcome.Refused(ReasonText.of(error.mqttMessage.reasonCode))
-                else -> if (PublishOutcome.isConnectionLoss(error)) PublishOutcome.ConnectionLost else PublishOutcome.Refused(error.message ?: error.javaClass.simpleName)
+
+                else -> if (PublishOutcome.isConnectionLoss(error)) {
+                    PublishOutcome.ConnectionLost
+                } else {
+                    PublishOutcome.Refused(error.message ?: error.javaClass.simpleName)
+                }
             }
         }
         return when (result) {
-            is Mqtt5PublishResult.Mqtt5Qos2CompleteResult -> PublishOutcome.Acknowledged("PUBREC/PUBCOMP ${ReasonText.of(result.pubComp.reasonCode)}")
+            is Mqtt5PublishResult.Mqtt5Qos2CompleteResult -> PublishOutcome.Acknowledged(
+                "PUBREC/PUBCOMP ${ReasonText.of(result.pubComp.reasonCode)}",
+            )
+
             is Mqtt5PublishResult.Mqtt5Qos2Result -> PublishOutcome.Acknowledged("PUBREC ${ReasonText.of(result.pubRec.reasonCode)}")
+
             is Mqtt5PublishResult.Mqtt5Qos1Result -> PublishOutcome.Acknowledged("PUBACK ${ReasonText.of(result.pubAck.reasonCode)}")
+
             else -> PublishOutcome.Submitted
         }
     }

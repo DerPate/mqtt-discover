@@ -14,16 +14,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.jboss.logging.Logger
 
-/**
- * Sends drafts on the connection that is active at Send and reports what the protocol said (spec §5 Dispatch and
- * feedback). A send is never rerouted or resent: when that connection closes first, the outcome is unknown.
- */
 /** What the publisher UI needs from the publish service. */
 interface PublishSink {
     val operations: StateFlow<List<PublishOperation>>
     fun send(draft: PublisherDraft, version: MqttVersion): SendResult
 }
 
+/**
+ * Sends drafts on the connection that is active at Send and reports what the protocol said (spec §5 Dispatch and
+ * feedback). A send is never rerouted or resent: when that connection closes first, the outcome is unknown.
+ */
 class PublishService(
     private val connections: ConnectionManager,
     private val scope: CoroutineScope,
@@ -48,13 +48,25 @@ class PublishService(
         val conn = connections.activeConnection
         val state = connections.state.value
         val activeProfile = state.profileIdOrNull()
-        if (activeProfile != null && activeProfile != draft.profileId) return SendResult.Blocked("Not sent: $env is no longer the active environment.")
+        if (activeProfile != null &&
+            activeProfile != draft.profileId
+        ) {
+            return SendResult.Blocked("Not sent: $env is no longer the active environment.")
+        }
         if (state !is ConnectionState.Connected || conn == null) return SendResult.Blocked("Not connected to $env.")
         val op = synchronized(lock) {
-            if (outstanding >= maxOutstanding) return SendResult.Blocked("Wait for earlier messages to finish sending ($outstanding in progress).")
+            if (outstanding >=
+                maxOutstanding
+            ) {
+                return SendResult.Blocked("Wait for earlier messages to finish sending ($outstanding in progress).")
+            }
             outstanding++
             PublishOperation(
-                ++nextId, draft.profileId, env, conn.generation, draft.topic, DraftValidator.encodedPayloadBytes(draft), draft.qos, draft.retain,
+                ++nextId, draft.profileId, env, conn.generation, draft.topic,
+                DraftValidator.encodedPayloadBytes(
+                    draft,
+                ),
+                draft.qos, draft.retain,
                 OperationStatus.Sending,
             ).also(::record)
         }
@@ -66,11 +78,16 @@ class PublishService(
                 } else {
                     when (val outcome = conn.publish(request)) {
                         is PublishOutcome.Acknowledged -> done(op, outcome.text)
+
                         PublishOutcome.Submitted -> done(op, "handed to the connection (QoS 0 has no acknowledgment)")
+
                         is PublishOutcome.Refused -> OperationStatus.Failed("Refused by $env: ${outcome.reason}.")
+
                         PublishOutcome.ConnectionLost -> {
                             val current = connections.state.value.profileIdOrNull()?.let(::name) ?: env
-                            OperationStatus.Unknown("Outcome unknown: the connection to $env closed while sending. The message was not resent to $current.")
+                            OperationStatus.Unknown(
+                                "Outcome unknown: the connection to $env closed while sending. The message was not resent to $current.",
+                            )
                         }
                     }
                 }
@@ -80,9 +97,23 @@ class PublishService(
                 OperationStatus.Failed("Not sent: ${e.message ?: e.javaClass.simpleName}.")
             }
             when (status) {
-                is OperationStatus.Done -> LOG.infof("Published to %s on %s: %d bytes, QoS %d, retain %s", op.topic, env, op.bytes, op.qos.code, op.retain)
+                is OperationStatus.Done -> LOG.infof(
+                    "Published to %s on %s: %d bytes, QoS %d, retain %s",
+                    op.topic,
+                    env,
+                    op.bytes,
+                    op.qos.code,
+                    op.retain,
+                )
+
                 is OperationStatus.Failed -> LOG.warnf("Publish to %s on %s failed: %s", op.topic, env, status.message)
-                is OperationStatus.Unknown -> LOG.warnf("Publish to %s on %s: outcome unknown (connection closed while sending)", op.topic, env)
+
+                is OperationStatus.Unknown -> LOG.warnf(
+                    "Publish to %s on %s: outcome unknown (connection closed while sending)",
+                    op.topic,
+                    env,
+                )
+
                 else -> Unit
             }
             synchronized(lock) {
@@ -119,7 +150,6 @@ class PublishService(
     private companion object {
         const val KEPT = 20
     }
-
 }
 
 private val LOG: Logger = Logger.getLogger(PublishService::class.java)

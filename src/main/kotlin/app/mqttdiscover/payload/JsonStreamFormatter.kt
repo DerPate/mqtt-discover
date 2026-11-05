@@ -7,9 +7,9 @@ import com.fasterxml.jackson.core.JsonGenerator
 import com.fasterxml.jackson.core.JsonParser
 import com.fasterxml.jackson.core.JsonProcessingException
 import com.fasterxml.jackson.core.JsonToken
-import com.fasterxml.jackson.core.json.JsonWriteFeature
 import com.fasterxml.jackson.core.StreamReadConstraints
 import com.fasterxml.jackson.core.exc.StreamConstraintsException
+import com.fasterxml.jackson.core.json.JsonWriteFeature
 import com.fasterxml.jackson.core.util.DefaultIndenter
 import com.fasterxml.jackson.core.util.DefaultPrettyPrinter
 import com.fasterxml.jackson.core.util.Separators
@@ -37,7 +37,9 @@ object JsonStreamFormatter {
     private const val CHECK_EVERY_TOKENS = 4_096
 
     private val factory: JsonFactory = JsonFactory.builder()
-        .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(1_000).maxNumberLength(10_000).maxStringLength(Int.MAX_VALUE).build())
+        .streamReadConstraints(
+            StreamReadConstraints.builder().maxNestingDepth(1_000).maxNumberLength(10_000).maxStringLength(Int.MAX_VALUE).build(),
+        )
         .enable(JsonWriteFeature.COMBINE_UNICODE_SURROGATES_IN_UTF8)
         .build()
 
@@ -62,11 +64,19 @@ object JsonStreamFormatter {
                     while (true) {
                         if (++tokens % CHECK_EVERY_TOKENS == 0 && !isActive()) return FormatResult.Cancelled
                         copy(token, p, g)
-                        if (token.isStructStart) depth++ else if (token.isStructEnd) depth--
+                        if (token.isStructStart) {
+                            depth++
+                        } else if (token.isStructEnd) {
+                            depth--
+                        }
                         if (depth == 0) break
                         token = p.nextToken() ?: return FormatResult.Invalid("Unexpected end of input.", src.size.toLong())
                     }
-                    if (p.nextToken() != null) return FormatResult.Invalid("Unexpected content after the JSON value.", p.currentTokenLocation().byteOffset)
+                    if (p.nextToken() !=
+                        null
+                    ) {
+                        return FormatResult.Invalid("Unexpected content after the JSON value.", p.currentTokenLocation().byteOffset)
+                    }
                 }
             }
         } catch (_: BoundedOutput.Overflow) {

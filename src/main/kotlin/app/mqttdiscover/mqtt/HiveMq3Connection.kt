@@ -107,8 +107,11 @@ internal class HiveMq3Connection(
             e.mqttMessage.returnCodes
         }
         return specs.zip(codes) { spec, code ->
-            if (code == Mqtt3SubAckReturnCode.FAILURE) SubscribeOutcome.Refused(spec.filter, "Refused by broker (SUBACK 0x80)")
-            else SubscribeOutcome.Granted(spec.filter, Qos.of(code.code))
+            if (code == Mqtt3SubAckReturnCode.FAILURE) {
+                SubscribeOutcome.Refused(spec.filter, "Refused by broker (SUBACK 0x80)")
+            } else {
+                SubscribeOutcome.Granted(spec.filter, Qos.of(code.code))
+            }
         }
     }
 
@@ -130,7 +133,11 @@ internal class HiveMq3Connection(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            return if (PublishOutcome.isConnectionLoss(e)) PublishOutcome.ConnectionLost else PublishOutcome.Refused(e.message ?: e.javaClass.simpleName)
+            return if (PublishOutcome.isConnectionLoss(e)) {
+                PublishOutcome.ConnectionLost
+            } else {
+                PublishOutcome.Refused(e.message ?: e.javaClass.simpleName)
+            }
         }
         return when (request.qos) {
             app.mqttdiscover.core.Qos.AT_MOST_ONCE -> PublishOutcome.Submitted

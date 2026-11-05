@@ -24,5 +24,4 @@ class ProcessMemoryTest {
             .removePrefix("VmRSS:").trim().substringBefore(' ').toLong() * 1024
         assertTrue(abs(r - vmRss) <= vmRss / 10, "oshi=$r vmRss=$vmRss")
     }
-
 }

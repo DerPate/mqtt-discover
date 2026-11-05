@@ -47,7 +47,15 @@ class PublisherControllerTest {
 
     private class Rig(val c: PublisherController, val sink: Sink, val owner: StateOwner)
 
-    private val prod = PublishTarget("1", "prod-eu", "mqtt.prod-eu.internal", MqttVersion.V5, connected = true, capabilities = BrokerCapabilities(Qos.EXACTLY_ONCE, true, null))
+    private val prod =
+        PublishTarget(
+            "1",
+            "prod-eu",
+            "mqtt.prod-eu.internal",
+            MqttVersion.V5,
+            connected = true,
+            capabilities = BrokerCapabilities(Qos.EXACTLY_ONCE, true, null),
+        )
 
     private fun TestScope.rig(target: PublishTarget? = prod): Rig {
         val d = StandardTestDispatcher(testScheduler)
@@ -59,12 +67,20 @@ class PublisherControllerTest {
         return Rig(c, sink, owner)
     }
 
-    private fun record(bytes: ByteArray) = MessageRecord(1, Generation(1), "plant/t", Instant.EPOCH, 0, Payload.takeOwnership(bytes), bytes.size, Qos.AT_LEAST_ONCE, true, null)
+    private fun record(bytes: ByteArray) = MessageRecord(
+        1,
+        Generation(
+            1,
+        ),
+        "plant/t", Instant.EPOCH, 0, Payload.takeOwnership(bytes), bytes.size, Qos.AT_LEAST_ONCE, true, null,
+    )
 
     @Test
     fun `summary line`() = runTest {
         val r = rig()
-        r.c.edit { it.copy(topic = "t", payload = DraftPayload.Text("x".repeat(412), TextFormat.TEXT), qos = Qos.AT_LEAST_ONCE, retain = true) }
+        r.c.edit {
+            it.copy(topic = "t", payload = DraftPayload.Text("x".repeat(412), TextFormat.TEXT), qos = Qos.AT_LEAST_ONCE, retain = true)
+        }
         runCurrent()
         assertEquals("412 bytes · UTF-8 · QoS 1 · retain → prod-eu", r.c.summary.value)
         r.c.copyFrom(record(ByteArray(25_000_000) { 'x'.code.toByte() }))
@@ -81,7 +97,8 @@ class PublisherControllerTest {
         runCurrent()
         assertEquals("Enter a topic.", r.c.errors.value[DraftField.TOPIC])
         assertEquals(false, r.c.canSend.value)
-        r.c.send(); runCurrent()
+        r.c.send()
+        runCurrent()
         assertTrue(r.sink.sent.isEmpty())
         r.c.edit { it.copy(topic = "t/1") }
         runCurrent()
@@ -91,7 +108,8 @@ class PublisherControllerTest {
         assertEquals(false, r.c.canSend.value)
         r.c.setTarget(prod)
         runCurrent()
-        r.c.send(); runCurrent()
+        r.c.send()
+        runCurrent()
         assertEquals("t/1", r.sink.sent.single().first.topic)
         assertEquals(ResultLine("Sending 0 bytes to t/1 on prod-eu…", ResultKind.BUSY), r.c.result.value)
     }
@@ -102,7 +120,8 @@ class PublisherControllerTest {
         r.sink.result = { SendResult.Blocked("Wait for earlier messages to finish sending (8 in progress).") }
         r.c.edit { it.copy(topic = "t/1") }
         runCurrent()
-        r.c.send(); runCurrent()
+        r.c.send()
+        runCurrent()
         assertEquals(ResultLine("Wait for earlier messages to finish sending (8 in progress).", ResultKind.ERR), r.c.result.value)
     }
 
@@ -111,7 +130,8 @@ class PublisherControllerTest {
         val r = rig()
         r.c.edit { it.copy(topic = "t/1") }
         runCurrent()
-        r.c.send(); runCurrent()
+        r.c.send()
+        runCurrent()
         val op = r.sink.operations.value.single()
         r.sink.operations.value = listOf(op.copy(status = OperationStatus.Done("Published to t/1 on prod-eu: PUBACK Success (0x00).")))
         runCurrent()
@@ -138,7 +158,8 @@ class PublisherControllerTest {
         val r = rig()
         r.c.edit { it.copy(topic = "t/1") }
         runCurrent()
-        r.c.send(); runCurrent()
+        r.c.send()
+        runCurrent()
         val op = r.sink.operations.value.single()
         r.c.resetWorkspace()
         r.c.setTarget(prod.copy(profileId = "2", profileName = "staging"))
@@ -181,5 +202,9 @@ class PublisherControllerTest {
 private var nextOp = 0L
 
 private fun op(d: PublisherDraft, status: OperationStatus) = PublishOperation(
-    ++nextOp, d.profileId, "prod-eu", Generation(1), d.topic, app.mqttdiscover.publisher.DraftValidator.encodedPayloadBytes(d), d.qos, d.retain, status,
+    ++nextOp, d.profileId, "prod-eu",
+    Generation(
+        1,
+    ),
+    d.topic, app.mqttdiscover.publisher.DraftValidator.encodedPayloadBytes(d), d.qos, d.retain, status,
 )

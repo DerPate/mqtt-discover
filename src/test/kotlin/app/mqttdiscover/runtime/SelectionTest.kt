@@ -33,9 +33,11 @@ class SelectionTest {
     @Test
     fun `following latest updates shown record and revision`() = runTest {
         val r = rig()
-        val r1 = rec("t", "1"); val r2 = rec("t", "2")
+        val r1 = rec("t", "1")
+        val r2 = rec("t", "2")
         send(r, r1)
-        r.owner.select("t"); runCurrent()
+        r.owner.select("t")
+        runCurrent()
         val s1 = r.snap()!!
         assertSame(r1, s1.shown)
         assertFalse(s1.pinned)
@@ -52,9 +54,12 @@ class SelectionTest {
     @Test
     fun `pinning keeps shown stable while newer messages arrive and counts them`() = runTest {
         val r = rig()
-        val r1 = rec("t", "1"); val r2 = rec("t", "2")
+        val r1 = rec("t", "1")
+        val r2 = rec("t", "2")
         send(r, r1, r2)
-        r.owner.select("t"); r.owner.pin(r1.receiveId); runCurrent()
+        r.owner.select("t")
+        r.owner.pin(r1.receiveId)
+        runCurrent()
         val s1 = r.snap()!!
         assertSame(r1, s1.shown)
         assertTrue(s1.pinned && s1.pinnedStillInHistory)
@@ -64,7 +69,8 @@ class SelectionTest {
         assertSame(r1, s2.shown)
         assertEquals(3, s2.newerSincePinned)
         assertEquals(s1.selectionRevision, s2.selectionRevision)
-        r.owner.followLatest(); runCurrent()
+        r.owner.followLatest()
+        runCurrent()
         val s3 = r.snap()!!
         assertFalse(s3.pinned)
         assertEquals("4", s3.shown!!.payload!!.decodeUtf8())
@@ -76,7 +82,9 @@ class SelectionTest {
         val r = rig(RuntimeLimits(historyMaxCount = 2))
         val r1 = rec("t", "11111")
         send(r, r1)
-        r.owner.select("t"); r.owner.pin(r1.receiveId); runCurrent()
+        r.owner.select("t")
+        r.owner.pin(r1.receiveId)
+        runCurrent()
         send(r, rec("t", "2"), rec("t", "3"))
         val s = r.snap()!!
         assertSame(r1, s.shown)
@@ -89,10 +97,13 @@ class SelectionTest {
         val r = rig(RuntimeLimits(historyMaxCount = 2))
         val r1 = rec("t", "11111")
         send(r, r1)
-        r.owner.select("t"); r.owner.pin(r1.receiveId); runCurrent()
+        r.owner.select("t")
+        r.owner.pin(r1.receiveId)
+        runCurrent()
         send(r, rec("t", "2"), rec("u", "3"))
         assertEquals(7, r.owner.withState { ledger.usedBytes })
-        r.owner.select("u"); runCurrent()
+        r.owner.select("u")
+        runCurrent()
         assertEquals(2, r.owner.withState { ledger.usedBytes })
         val s = r.snap()!!
         assertEquals("u", s.path)
@@ -103,7 +114,8 @@ class SelectionTest {
     fun `structural node selection has no shown record`() = runTest {
         val r = rig()
         send(r, rec("a/b", "1"), rec("a/c", "2"))
-        r.owner.select("a"); runCurrent()
+        r.owner.select("a")
+        runCurrent()
         val s = r.snap()!!
         assertNull(s.shown)
         assertTrue(s.isStructural)
@@ -117,13 +129,18 @@ class SelectionTest {
         val r = rig()
         val r1 = rec("t", "1")
         send(r, r1)
-        r.owner.select("t"); r.owner.pin(r1.receiveId); runCurrent()
-        r.owner.clearWorkspace(); runCurrent()
+        r.owner.select("t")
+        r.owner.pin(r1.receiveId)
+        runCurrent()
+        r.owner.clearWorkspace()
+        runCurrent()
         assertNull(r.snap())
         assertEquals(0, r.owner.withState { ledger.usedBytes })
         send(r, rec("t", "2"))
-        r.owner.select("t"); runCurrent()
-        r.owner.resetFor(Generation(2)); runCurrent()
+        r.owner.select("t")
+        runCurrent()
+        r.owner.resetFor(Generation(2))
+        runCurrent()
         assertNull(r.snap())
     }
 
@@ -132,7 +149,8 @@ class SelectionTest {
         val r = rig()
         val bridge = UiBridge(r.owner, RuntimeLimits(), app.mqttdiscover.diag.LatencyRecorder(), { 0L }) { null }
         send(r, rec("t", "1"))
-        r.owner.select("t"); runCurrent()
+        r.owner.select("t")
+        runCurrent()
         bridge.tickNow()
         assertEquals("t", bridge.revisions.value.selection!!.path)
     }

@@ -17,7 +17,10 @@ class HistoryStoreTest {
     fun `history evicts oldest by count and keeps cumulative counters`() {
         val index = TopicIndex(limits, ledger)
         val all = (1..5).map { rec("t", "v$it") }
-        all.forEach { index.apply(it); h.add(it) }
+        all.forEach {
+            index.apply(it)
+            h.add(it)
+        }
         assertEquals(3, h.count)
         assertEquals(2, h.evicted)
         assertEquals(5, index.find("t")!!.messageCount)
@@ -30,19 +33,25 @@ class HistoryStoreTest {
 
     @Test
     fun `per-topic history is newest first and shares instances`() {
-        val r1 = rec("a", "1"); val r2 = rec("b", "2"); val r3 = rec("a", "3")
+        val r1 = rec("a", "1")
+        val r2 = rec("b", "2")
+        val r3 = rec("a", "3")
         listOf(r1, r2, r3).forEach(h::add)
         val a = h.forTopic("a")
         assertEquals(2, a.size)
-        assertSame(r3, a[0]); assertSame(r1, a[1])
+        assertSame(r3, a[0])
+        assertSame(r1, a[1])
         assertSame(r2, h.forTopic("b").single())
         assertEquals(emptyList(), h.forTopic("c"))
     }
 
     @Test
     fun `pinned record survives eviction and stays counted`() {
-        val r1 = rec("a", "11"); val r2 = rec("a", "222")
-        h.add(r1); h.add(r2); h.pin(r1)
+        val r1 = rec("a", "11")
+        val r2 = rec("a", "222")
+        h.add(r1)
+        h.add(r2)
+        h.pin(r1)
         assertTrue(h.evictOldestFreeing())
         assertFalse(h.evictOldestFreeing())
         assertEquals(1, h.count)
@@ -55,7 +64,8 @@ class HistoryStoreTest {
     @Test
     fun `count cap evicts the oldest record even when pinned`() {
         val r1 = rec("a", "1")
-        h.add(r1); h.pin(r1)
+        h.add(r1)
+        h.pin(r1)
         repeat(3) { h.add(rec("a", "x")) }
         assertEquals(3, h.count)
         assertFalse(h.forTopic("a").any { it === r1 })
@@ -74,7 +84,9 @@ class HistoryStoreTest {
     fun `clear releases every history hold and restarts the eviction counter`() {
         repeat(5) { h.add(rec("a", "x")) }
         h.clear()
-        assertEquals(0, h.count); assertEquals(0, h.bytes); assertEquals(0, h.evicted)
+        assertEquals(0, h.count)
+        assertEquals(0, h.bytes)
+        assertEquals(0, h.evicted)
         assertNull(h.oldestAt)
         assertEquals(0, ledger.usedBytes)
     }

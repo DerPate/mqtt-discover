@@ -44,12 +44,23 @@ fun PasswordPromptContent(
         Modifier.fillMaxSize().background(Tokens.panel).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("Password for $fileName", color = Tokens.text, fontWeight = FontWeight.SemiBold, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
+        Text(
+            "Password for $fileName",
+            color = Tokens.text,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = Tokens.uiSize,
+            fontFamily = Tokens.uiFont,
+        )
         Text(
             "Needed to connect to $profileName. It is kept in memory until the app closes and is never saved.",
-            color = Tokens.muted, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont,
+            color = Tokens.muted,
+            fontSize = Tokens.uiSize,
+            fontFamily = Tokens.uiFont,
         )
-        TextInput(value, { value = it; localError = null }, Modifier.fillMaxWidth(), password = true, tag = "password", onSubmit = submit)
+        TextInput(value, {
+            value = it
+            localError = null
+        }, Modifier.fillMaxWidth(), password = true, tag = "password", onSubmit = submit)
         (localError ?: error)?.let { Text(it, color = Tokens.err, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End)) {
             ToolButton("Cancel", onCancel)

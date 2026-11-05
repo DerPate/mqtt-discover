@@ -28,7 +28,10 @@ fun HistoryColumn(s: SelectionSnapshot, zone: ZoneId, onPin: (Long) -> Unit, onF
     Column(Modifier.width(190.dp).fillMaxHeight()) {
         Text(
             "History · ${s.history.size} kept · oldest ${s.historyOldestAt?.clock(zone) ?: "–"}",
-            color = Tokens.faint, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            color = Tokens.faint,
+            fontSize = Tokens.hintSize,
+            fontFamily = Tokens.uiFont,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
         )
         HorizontalDivider(color = Tokens.line)
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
@@ -42,15 +45,26 @@ fun HistoryColumn(s: SelectionSnapshot, zone: ZoneId, onPin: (Long) -> Unit, onF
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(e.receivedAt.clock(zone), color = Tokens.text, fontSize = Tokens.hintSize, fontFamily = Tokens.monoFont)
-                    Text(PreviewText.sizeLabel(e.size.toLong()) + if (e.retain) " · R" else "", color = Tokens.faint, fontSize = Tokens.hintSize, fontFamily = Tokens.monoFont)
+                    Text(
+                        PreviewText.sizeLabel(e.size.toLong()) + if (e.retain) " · R" else "",
+                        color = Tokens.faint,
+                        fontSize = Tokens.hintSize,
+                        fontFamily = Tokens.monoFont,
+                    )
                 }
             }
         }
         HorizontalDivider(color = Tokens.line)
         Text(
             "Follow latest",
-            color = if (s.pinned) Tokens.accent else Tokens.faint, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont,
-            modifier = Modifier.clickable(enabled = s.pinned, role = Role.Button, onClick = onFollowLatest).padding(horizontal = 10.dp, vertical = 6.dp),
+            color = if (s.pinned) Tokens.accent else Tokens.faint,
+            fontSize = Tokens.hintSize,
+            fontFamily = Tokens.uiFont,
+            modifier = Modifier.clickable(
+                enabled = s.pinned,
+                role = Role.Button,
+                onClick = onFollowLatest,
+            ).padding(horizontal = 10.dp, vertical = 6.dp),
         )
     }
 }

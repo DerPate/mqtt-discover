@@ -1,17 +1,11 @@
 package app.mqttdiscover.ui.tree
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -24,12 +18,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
@@ -54,7 +54,12 @@ internal object TreeColumns {
     const val PREVIEW_WEIGHT = 1.5f
 }
 
-internal val monoStyle get() = TextStyle(fontFamily = Tokens.monoFont, fontSize = Tokens.monoSize, color = Tokens.text, fontFeatureSettings = "tnum")
+internal val monoStyle get() = TextStyle(
+    fontFamily = Tokens.monoFont,
+    fontSize = Tokens.monoSize,
+    color = Tokens.text,
+    fontFeatureSettings = "tnum",
+)
 
 @Composable
 internal fun TreeRow(row: RowSummary, selected: Boolean, nowNanos: Long, onToggle: (String, Boolean) -> Unit, onSelect: (String) -> Unit) {
@@ -67,7 +72,10 @@ internal fun TreeRow(row: RowSummary, selected: Boolean, nowNanos: Long, onToggl
         horizontalArrangement = Arrangement.spacedBy(TreeColumns.gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.weight(TreeColumns.TOPIC_WEIGHT).widthIn(min = TreeColumns.minTopic).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.weight(TreeColumns.TOPIC_WEIGHT).widthIn(min = TreeColumns.minTopic).fillMaxHeight(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             // The indent and the triangle form one target over the full row height; the glyph alone is too small to hit with a mouse.
             val toggle = remember { MutableInteractionSource() }
             val hovered by toggle.collectIsHoveredAsState()
@@ -85,8 +93,19 @@ internal fun TreeRow(row: RowSummary, selected: Boolean, nowNanos: Long, onToggl
             ) {
                 if (row.hasChildren) {
                     Box(Modifier.align(Alignment.CenterEnd).size(16.dp, 18.dp), contentAlignment = Alignment.Center) {
-                        if (hovered) Box(Modifier.matchParentSize().background(Tokens.hover, RoundedCornerShape(3.dp)).testTag("twisty-hover:${row.path}"))
-                        Triangle(row.expanded, if (hovered) Tokens.text else Tokens.muted, Modifier.size(9.dp).testTag("twisty-glyph:${row.path}"))
+                        if (hovered) {
+                            Box(
+                                Modifier.matchParentSize().background(
+                                    Tokens.hover,
+                                    RoundedCornerShape(3.dp),
+                                ).testTag("twisty-hover:${row.path}"),
+                            )
+                        }
+                        Triangle(
+                            row.expanded,
+                            if (hovered) Tokens.text else Tokens.muted,
+                            Modifier.size(9.dp).testTag("twisty-glyph:${row.path}"),
+                        )
                     }
                 }
             }
@@ -96,9 +115,24 @@ internal fun TreeRow(row: RowSummary, selected: Boolean, nowNanos: Long, onToggl
                 Text(row.segment, style = monoStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        NumberCell(if (row.descendantTopics == 0) "–" else row.descendantTopics.grouped(), TreeColumns.topics, "topics:${row.path}", row.descendantTopics == 0)
+        NumberCell(
+            if (row.descendantTopics ==
+                0
+            ) {
+                "–"
+            } else {
+                row.descendantTopics.grouped()
+            },
+            TreeColumns.topics,
+            "topics:${row.path}",
+            row.descendantTopics == 0,
+        )
         NumberCell(row.messages.grouped(), TreeColumns.messages, "messages:${row.path}", false)
-        Row(Modifier.width(TreeColumns.last), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.width(TreeColumns.last),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             val age = nowNanos - row.lastActivityNanos
             Box(Modifier.size(6.dp).alpha(AgeFormat.activityAlpha(age)).background(Tokens.activity, CircleShape))
             Text(AgeFormat.format(age), style = monoStyle.copy(color = Tokens.muted), maxLines = 1)
@@ -113,9 +147,13 @@ private fun Triangle(expanded: Boolean, color: Color, modifier: Modifier) {
     Canvas(modifier) {
         val path = Path().apply {
             if (expanded) {
-                moveTo(0f, size.height * 0.2f); lineTo(size.width, size.height * 0.2f); lineTo(size.width / 2, size.height * 0.9f)
+                moveTo(0f, size.height * 0.2f)
+                lineTo(size.width, size.height * 0.2f)
+                lineTo(size.width / 2, size.height * 0.9f)
             } else {
-                moveTo(size.width * 0.2f, 0f); lineTo(size.width * 0.9f, size.height / 2); lineTo(size.width * 0.2f, size.height)
+                moveTo(size.width * 0.2f, 0f)
+                lineTo(size.width * 0.9f, size.height / 2)
+                lineTo(size.width * 0.2f, size.height)
             }
             close()
         }
@@ -139,14 +177,18 @@ private fun RowScope.Preview(row: RowSummary) {
     val text = buildAnnotatedString {
         when (val p = row.preview) {
             PreviewText.None -> {}
+
             PreviewText.Empty -> withStyle(faint) { append("0 bytes") }
+
             is PreviewText.Text -> append(p.text)
+
             is PreviewText.Large -> {
                 withStyle(faint) { append(p.sizeLabel) }
                 append(" ")
                 append(p.text)
                 append("…")
             }
+
             PreviewText.NotRetained -> withStyle(faint) { append("payload not kept (over the size limit)") }
         }
     }

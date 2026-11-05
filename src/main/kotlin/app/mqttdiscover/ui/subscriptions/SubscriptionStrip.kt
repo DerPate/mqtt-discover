@@ -56,7 +56,9 @@ fun SubscriptionStrip(subscriptions: List<SubscriptionState>, onAdd: (Subscripti
                     append("${subscriptions.size} filters · $active active")
                     if (failed > 0) withStyle(SpanStyle(color = Tokens.err)) { append(" · $failed failed") }
                 },
-                color = Tokens.muted, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont,
+                color = Tokens.muted,
+                fontSize = Tokens.uiSize,
+                fontFamily = Tokens.uiFont,
             )
         } else {
             subscriptions.forEach { Chip(it, onRemove) }
@@ -65,7 +67,20 @@ fun SubscriptionStrip(subscriptions: List<SubscriptionState>, onAdd: (Subscripti
                     error = onAdd(SubscriptionSpec(filter.trim(), qos))
                     if (error == null) filter = ""
                 }
-                TextInput(filter, { filter = it; error = null }, Modifier.width(300.dp), placeholder = "Add filter, e.g. plant/+/press/#", mono = true, tag = "new-filter", onSubmit = submit)
+                TextInput(
+                    filter,
+                    {
+                        filter = it
+                        error = null
+                    },
+                    Modifier.width(
+                        300.dp,
+                    ),
+                    placeholder = "Add filter, e.g. plant/+/press/#",
+                    mono = true,
+                    tag = "new-filter",
+                    onSubmit = submit,
+                )
                 QosPicker(qos) { qos = it }
                 ToolButton("Subscribe", submit)
             }

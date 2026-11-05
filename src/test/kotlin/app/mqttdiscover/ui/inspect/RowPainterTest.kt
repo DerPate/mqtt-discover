@@ -1,20 +1,20 @@
 package app.mqttdiscover.ui.inspect
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.runtime.Composable
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.ui.theme.AppTheme
@@ -64,13 +64,18 @@ class RowPainterTest {
 
     @Test
     fun `a painted row looks like Compose text with the same styles`() {
-        val row = JsonRowHighlighter.highlight("{\"device\":\"press-12\",\"values\":[1.5,2.25],\"ok\":true,\"note\":null}", startsInString = false)
+        val row = JsonRowHighlighter.highlight(
+            "{\"device\":\"press-12\",\"values\":[1.5,2.25],\"ok\":true,\"note\":null}",
+            startsInString = false,
+        )
         val styled = buildAnnotatedString {
             append(row)
             addStyle(SpanStyle(background = Tokens.warn.copy(alpha = 0.35f)), 2, 8)
         }
         assertLooksLike(
-            expected = { Text(styled, color = Tokens.text, fontFamily = Tokens.monoFont, fontSize = Tokens.monoSize, maxLines = 1, softWrap = false) },
+            expected = {
+                Text(styled, color = Tokens.text, fontFamily = Tokens.monoFont, fontSize = Tokens.monoSize, maxLines = 1, softWrap = false)
+            },
             actual = { PaintedRowText(styled) },
         )
     }
@@ -80,27 +85,47 @@ class RowPainterTest {
         assertLooksLike(
             expected = {
                 Text(
-                    "12,345,600", color = Tokens.faint, fontFamily = Tokens.monoFont, fontSize = Tokens.monoSize, textAlign = TextAlign.End, maxLines = 1,
+                    "12,345,600",
+                    color = Tokens.faint,
+                    fontFamily = Tokens.monoFont,
+                    fontSize = Tokens.monoSize,
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
                     modifier = Modifier.width(92.dp).padding(end = 12.dp),
                 )
             },
-            actual = { PaintedRowText(AnnotatedString("12,345,600"), Modifier.width(92.dp).padding(end = 12.dp), color = Tokens.faint, alignEnd = true) },
+            actual = {
+                PaintedRowText(
+                    AnnotatedString("12,345,600"),
+                    Modifier.width(92.dp).padding(end = 12.dp),
+                    color = Tokens.faint,
+                    alignEnd = true,
+                )
+            },
         )
     }
 
     private fun assertLooksLike(expected: @Composable () -> Unit, actual: @Composable () -> Unit) {
         fun render(content: @Composable () -> Unit): Image =
             ImageComposeScene(900, 39, Density(1.5f)) { AppTheme { Box(Modifier.size(600.dp, 26.dp).background(Tokens.bg)) { content() } } }
-                .let { scene -> try { scene.render() } finally { scene.close() } }
+                .let { scene ->
+                    try {
+                        scene.render()
+                    } finally {
+                        scene.close()
+                    }
+                }
         val a = org.jetbrains.skia.Bitmap.makeFromImage(render(expected))
         val b = org.jetbrains.skia.Bitmap.makeFromImage(render(actual))
         var differing = 0
         var inked = 0
-        for (y in 0 until a.height) for (x in 0 until a.width) {
-            val p = a.getColor(x, y)
-            val q = b.getColor(x, y)
-            if (p != Tokens.bg.toArgb()) inked++
-            if ((0..2).any { c -> abs((p shr (8 * c) and 0xFF) - (q shr (8 * c) and 0xFF)) > 24 }) differing++
+        for (y in 0 until a.height) {
+            for (x in 0 until a.width) {
+                val p = a.getColor(x, y)
+                val q = b.getColor(x, y)
+                if (p != Tokens.bg.toArgb()) inked++
+                if ((0..2).any { c -> abs((p shr (8 * c) and 0xFF) - (q shr (8 * c) and 0xFF)) > 24 }) differing++
+            }
         }
         assertTrue(inked > 200, "reference rendered nothing")
         assertTrue(differing <= inked / 50, "$differing of $inked inked pixels differ")

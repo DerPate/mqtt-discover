@@ -3,6 +3,7 @@ package app.mqttdiscover.diag
 import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.core.Qos
 import app.mqttdiscover.core.SubscriptionSpec
+import app.mqttdiscover.core.UserProperty
 import app.mqttdiscover.mqtt.BackoffPolicy
 import app.mqttdiscover.mqtt.ConnectError
 import app.mqttdiscover.mqtt.ConnectResult
@@ -21,7 +22,6 @@ import app.mqttdiscover.publisher.DraftProperties
 import app.mqttdiscover.publisher.PublishService
 import app.mqttdiscover.publisher.PublisherDraft
 import app.mqttdiscover.publisher.TextFormat
-import app.mqttdiscover.core.UserProperty
 import app.mqttdiscover.testing.FakeBroker
 import app.mqttdiscover.testing.KeyFormat
 import app.mqttdiscover.testing.TestPki
@@ -77,7 +77,15 @@ class LoggingTest {
         val f = pki.writePem(pki.clientCert("explorer"), KeyFormat.PKCS8)
         val profile = sampleProfile(identity = IdentityReference.PemFiles(f.cert, f.key)).copy(trust = TrustConfig.CaFile(pki.caPem))
         val broker = FakeBroker().apply { connectResults.addLast(ConnectResult.Failed(ConnectError.Refused("Not authorized (0x87)"))) }
-        val manager = ConnectionManager(broker, TlsMaterialLoader(), SessionSecrets(), this, BackoffPolicy(), ioDispatcher = StandardTestDispatcher(testScheduler))
+        val manager =
+            ConnectionManager(
+                broker,
+                TlsMaterialLoader(),
+                SessionSecrets(),
+                this,
+                BackoffPolicy(),
+                ioDispatcher = StandardTestDispatcher(testScheduler),
+            )
 
         manager.connect(profile)
         advanceUntilIdle()
@@ -113,9 +121,16 @@ class LoggingTest {
         advanceUntilIdle()
         publish.send(
             PublisherDraft(
-                1, profile.id, "plant/line1/press", DraftPayload.Text("SECRET-payload", TextFormat.TEXT), Qos.AT_LEAST_ONCE, false,
+                1,
+                profile.id,
+                "plant/line1/press",
+                DraftPayload.Text("SECRET-payload", TextFormat.TEXT),
+                Qos.AT_LEAST_ONCE,
+                false,
                 DraftProperties(
-                    correlationText = "SECRET-correlation", contentType = "SECRET-type", responseTopic = "SECRET/reply",
+                    correlationText = "SECRET-correlation",
+                    contentType = "SECRET-type",
+                    responseTopic = "SECRET/reply",
                     userProperties = listOf(UserProperty("SECRET-name", "SECRET-value")),
                 ),
             ),

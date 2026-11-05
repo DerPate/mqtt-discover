@@ -53,7 +53,9 @@ class TreeIT {
                 graph.subscriptions.load(profile.subscriptions)
                 graph.connections.connect(profile)
                 withTimeout(15.seconds) { graph.connections.state.first { it is ConnectionState.Connected } }
-                withTimeout(15.seconds) { graph.subscriptions.subscriptions.first { s -> s.all { it.status is SubscriptionStatus.Active } } }
+                withTimeout(15.seconds) {
+                    graph.subscriptions.subscriptions.first { s -> s.all { it.status is SubscriptionStatus.Active } }
+                }
 
                 val publishing = AtomicBoolean(true)
                 val gaps = mutableListOf<Long>()

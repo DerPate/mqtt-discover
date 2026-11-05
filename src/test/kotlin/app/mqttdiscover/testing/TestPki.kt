@@ -2,13 +2,13 @@ package app.mqttdiscover.testing
 
 import org.bouncycastle.asn1.pkcs.PrivateKeyInfo
 import org.bouncycastle.asn1.x500.X500Name
-import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo
 import org.bouncycastle.asn1.x509.BasicConstraints
 import org.bouncycastle.asn1.x509.ExtendedKeyUsage
 import org.bouncycastle.asn1.x509.Extension
 import org.bouncycastle.asn1.x509.GeneralName
 import org.bouncycastle.asn1.x509.GeneralNames
 import org.bouncycastle.asn1.x509.KeyPurposeId
+import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder
 import org.bouncycastle.jce.provider.BouncyCastleProvider
@@ -72,8 +72,11 @@ class TestPki(private val dir: Path, caName: String = "test-root-ca") {
         JcaPEMWriter(key.writer()).use { w ->
             when (keyFormat) {
                 KeyFormat.PKCS8 -> w.writeObject(PemObject("PRIVATE KEY", issued.keys.private.encoded))
+
                 KeyFormat.PKCS1_RSA -> w.writeObject(issued.keys.private)
+
                 KeyFormat.SEC1_EC -> w.writeObject(PemObject("EC PRIVATE KEY", opensslSec1(issued.keys)))
+
                 KeyFormat.PKCS8_ENCRYPTED -> w.writeObject(
                     JcaPKCS8Generator(
                         issued.keys.private,
@@ -136,7 +139,12 @@ class TestPki(private val dir: Path, caName: String = "test-root-ca") {
     private fun issue(subject: String, ca: Ca, keyAlgorithm: String, extend: (JcaX509v3CertificateBuilder) -> Unit): Issued {
         val keys = keyPair(keyAlgorithm)
         val builder = JcaX509v3CertificateBuilder(
-            X500Name(ca.cert.subjectX500Principal.name), nextSerial(), notBefore(), notAfter(), X500Name(subject), keys.public,
+            X500Name(ca.cert.subjectX500Principal.name),
+            nextSerial(),
+            notBefore(),
+            notAfter(),
+            X500Name(subject),
+            keys.public,
         )
         extend(builder)
         val cert = sign(builder, ca.keys)

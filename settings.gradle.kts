@@ -1,7 +1,14 @@
 pluginManagement {
-    repositories { gradlePluginPortal(); mavenCentral(); google() }
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+        google()
+    }
 }
 dependencyResolutionManagement {
-    repositories { mavenCentral(); google() }
+    repositories {
+        mavenCentral()
+        google()
+    }
 }
 rootProject.name = "mqtt-discover"

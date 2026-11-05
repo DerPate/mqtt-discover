@@ -29,7 +29,9 @@ object ThirdPartyLicenses {
         .sortedBy { it.name }
 
     fun load(): List<LicenseEntry> {
-        val json = ThirdPartyLicenses::class.java.getResourceAsStream("/app/mqttdiscover/third-party-licenses.json")!!.use { it.readBytes().decodeToString() }
+        val json = ThirdPartyLicenses::class.java.getResourceAsStream("/app/mqttdiscover/third-party-licenses.json")!!.use {
+            it.readBytes().decodeToString()
+        }
         return parse(json) + FONTS
     }
 }

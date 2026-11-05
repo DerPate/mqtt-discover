@@ -6,19 +6,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performMouseInput
-import androidx.compose.ui.test.assertWidthIsAtLeast
-import androidx.compose.ui.test.assertHeightIsAtLeast
-import androidx.compose.ui.test.click
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -33,8 +33,15 @@ import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class TreePaneUiTest {
-    private fun row(path: String, depth: Int, hasChildren: Boolean, expanded: Boolean = false, topics: Int = 0, preview: PreviewText = PreviewText.None, segment: String = path.substringAfterLast('/')) =
-        RowSummary(path, segment, depth, hasChildren, expanded, topics, 3, 0, preview)
+    private fun row(
+        path: String,
+        depth: Int,
+        hasChildren: Boolean,
+        expanded: Boolean = false,
+        topics: Int = 0,
+        preview: PreviewText = PreviewText.None,
+        segment: String = path.substringAfterLast('/'),
+    ) = RowSummary(path, segment, depth, hasChildren, expanded, topics, 3, 0, preview)
 
     private fun revision(rows: List<RowSummary>, complete: Boolean = true, topics: Int = 1_234, messages: Long = 56_789) =
         UiRevision(Generation(1), 1, rows, topics, messages, complete, StatusCounters.ZERO.copy(untrackedDeliveries = 42), null, 0)
@@ -42,7 +49,9 @@ class TreePaneUiTest {
     @Test
     fun `summary uses singular for one`() = runComposeUiTest {
         var counts by mutableStateOf(1 to 1L)
-        setContent { AppTheme { TreePane(revision(collapsed, topics = counts.first, messages = counts.second), null, 0, { _, _ -> }, {}, {}, {}) } }
+        setContent {
+            AppTheme { TreePane(revision(collapsed, topics = counts.first, messages = counts.second), null, 0, { _, _ -> }, {}, {}, {}) }
+        }
         onNodeWithText("1 topic · 1 message").assertExists()
         counts = 0 to 0L
         waitForIdle()
@@ -80,11 +89,21 @@ class TreePaneUiTest {
         )
         val toggles = mutableListOf<Pair<String, Boolean>>()
         val selects = mutableListOf<String>()
-        setContent { AppTheme { Box(Modifier.size(1_200.dp, 400.dp)) { TreePane(revision(nested), null, 0, { p, e -> toggles += p to e }, { selects += it }, {}, {}) } } }
+        setContent {
+            AppTheme {
+                Box(Modifier.size(1_200.dp, 400.dp)) {
+                    TreePane(revision(nested), null, 0, { p, e -> toggles += p to e }, {
+                        selects +=
+                            it
+                    }, {}, {})
+                }
+            }
+        }
         // Mouse, not touch: Compose widens touch targets to a minimum size but not mouse targets.
         // Row padding is 10 dp and a depth-2 row is indented by 14 dp before its 16 dp triangle.
-        onNodeWithTag("row:plant/line1").performMouseInput { click(Offset(14.dp.toPx(), 1.dp.toPx())) }       // in the indent, top edge
-        onNodeWithTag("row:plant/line1").performMouseInput { click(Offset(38.dp.toPx(), height - 1.dp.toPx())) } // at the triangle, bottom edge
+        onNodeWithTag("row:plant/line1").performMouseInput { click(Offset(14.dp.toPx(), 1.dp.toPx())) } // in the indent, top edge
+        // At the triangle, bottom edge.
+        onNodeWithTag("row:plant/line1").performMouseInput { click(Offset(38.dp.toPx(), height - 1.dp.toPx())) }
         assertEquals(listOf("plant/line1" to true, "plant/line1" to true), toggles)
         assertEquals(emptyList(), selects)
     }
@@ -156,11 +175,24 @@ class TreePaneUiTest {
     fun `header and footer copy`() = runComposeUiTest {
         var cleared = false
         var collapsedAll = false
-        setContent { AppTheme { TreePane(revision(collapsed, complete = false), null, 0, { _, _ -> }, {}, { collapsedAll = true }, { cleared = true }) } }
+        setContent {
+            AppTheme {
+                TreePane(revision(collapsed, complete = false), null, 0, { _, _ -> }, {}, { collapsedAll = true }, {
+                    cleared =
+                        true
+                })
+            }
+        }
         onAllNodesWithText("Topics").assertCountEquals(2) // pane title and column header, as in the mockup
-        listOf("Topic", "Messages", "Last", "Payload on this exact topic", "1,234 topics · 56,789 messages",
+        listOf(
+            "Topic",
+            "Messages",
+            "Last",
+            "Payload on this exact topic",
+            "1,234 topics · 56,789 messages",
             "Counts are received deliveries since the workspace started. Structural rows show no payload.",
-            "Topic limit reached: 42 deliveries to new topics are not shown.").forEach { onNodeWithText(it).assertExists() }
+            "Topic limit reached: 42 deliveries to new topics are not shown.",
+        ).forEach { onNodeWithText(it).assertExists() }
         onNodeWithText("Collapse all").performClick()
         onNodeWithText("Clear workspace").performClick()
         assertEquals(true, collapsedAll)

@@ -27,9 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -100,7 +100,13 @@ private fun InfoButton(onClick: () -> Unit) {
             .semantics { contentDescription = "About MQTT Discover" },
         contentAlignment = Alignment.Center,
     ) {
-        Text("i", color = if (hovered) Tokens.text else Tokens.muted, fontSize = Tokens.uiSize, fontWeight = FontWeight.SemiBold, fontFamily = Tokens.uiFont)
+        Text(
+            "i",
+            color = if (hovered) Tokens.text else Tokens.muted,
+            fontSize = Tokens.uiSize,
+            fontWeight = FontWeight.SemiBold,
+            fontFamily = Tokens.uiFont,
+        )
     }
 }
 
@@ -111,18 +117,29 @@ fun identityLabel(id: IdentityReference): String = when (id) {
 
 fun stateLabel(state: ConnectionState): Pair<Color, String> = when (state) {
     ConnectionState.Disconnected -> Tokens.faint to "Disconnected"
+
     is ConnectionState.SecretRequired -> Tokens.warn to "Waiting for password"
+
     is ConnectionState.Connecting -> Tokens.warn to "Connecting"
+
     is ConnectionState.Connected -> Tokens.ok to "Connected"
-    is ConnectionState.Reconnecting -> Tokens.warn to "Reconnecting (attempt ${state.attempt}, next in ${(state.nextAttemptInMs + 999) / 1000} s)"
+
+    is ConnectionState.Reconnecting ->
+        Tokens.warn to
+            "Reconnecting (attempt ${state.attempt}, next in ${(state.nextAttemptInMs + 999) / 1000} s)"
+
     ConnectionState.Disconnecting -> Tokens.warn to "Disconnecting"
+
     is ConnectionState.Error -> Tokens.err to state.error.message
 }
 
 @Composable
 private fun Chip(text: String) {
     Text(
-        text, color = Tokens.muted, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont,
+        text,
+        color = Tokens.muted,
+        fontSize = Tokens.hintSize,
+        fontFamily = Tokens.uiFont,
         modifier = Modifier.border(1.dp, Tokens.line, RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
@@ -133,14 +150,19 @@ private fun ProfilePicker(profiles: List<EnvironmentProfile>, active: Environmen
     Box {
         Text(
             (active?.name ?: "No profile") + " ▾",
-            color = Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont,
+            color = Tokens.text,
+            fontSize = Tokens.uiSize,
+            fontFamily = Tokens.uiFont,
             modifier = Modifier.border(1.dp, Tokens.line, RoundedCornerShape(4.dp))
                 .clickable(role = Role.DropdownList) { open = true }
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         )
         DropdownMenu(open, { open = false }) {
             profiles.forEach { p ->
-                DropdownMenuItem(text = { Text(p.name, fontFamily = Tokens.uiFont) }, onClick = { open = false; onSelect(p) })
+                DropdownMenuItem(text = { Text(p.name, fontFamily = Tokens.uiFont) }, onClick = {
+                    open = false
+                    onSelect(p)
+                })
             }
         }
     }

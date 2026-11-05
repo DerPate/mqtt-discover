@@ -50,7 +50,8 @@ class DiagnosticsReportTest {
             callbacks.onDelivery()
             ingress.offer(rec("plant/line-$it/temp", "SECRET-PAYLOAD"))
         }
-        frames.onFrame(); frames.onFrame()
+        frames.onFrame()
+        frames.onFrame()
         runBlocking {
             while (owner.processedCount < 5) kotlinx.coroutines.delay(5)
             bridge.tickNow()
@@ -94,7 +95,10 @@ class DiagnosticsReportTest {
     fun `peak resident bytes is the highest sample`() {
         val values = ArrayDeque(listOf(100L, 300L, 200L))
         val report = DiagnosticsReport(
-            LatencyRecorder(), FrameStallRecorder(), CallbackRateRecorder(), { StatusCounters.ZERO },
+            LatencyRecorder(),
+            FrameStallRecorder(),
+            CallbackRateRecorder(),
+            { StatusCounters.ZERO },
             memory = { values.removeFirst() },
         )
         repeat(3) { report.sample() }
@@ -108,7 +112,8 @@ class DiagnosticsReportTest {
     fun `a failed write does not stop sampling or later writes`() = kotlinx.coroutines.test.runTest {
         val path = dir.resolve("report.json")
         Files.createDirectories(path.resolve("blocker"))
-        val report = DiagnosticsReport(LatencyRecorder(), FrameStallRecorder(), CallbackRateRecorder(), { StatusCounters.ZERO }, memory = { 1L })
+        val report =
+            DiagnosticsReport(LatencyRecorder(), FrameStallRecorder(), CallbackRateRecorder(), { StatusCounters.ZERO }, memory = { 1L })
         report.start(this, path, kotlinx.coroutines.test.StandardTestDispatcher(testScheduler))
         testScheduler.advanceTimeBy(10_500)
         assertTrue(Files.isDirectory(path), "first write must have failed")

@@ -17,17 +17,21 @@ object TreeKeyboard {
         val row = rows[i]
         return when (key) {
             Key.DirectionDown -> rows.getOrNull(i + 1)?.let { TreeAction.Select(it.path) }
+
             Key.DirectionUp -> rows.getOrNull(i - 1)?.let { TreeAction.Select(it.path) }
+
             Key.DirectionRight -> when {
                 !row.hasChildren -> null
                 !row.expanded -> TreeAction.Toggle(row.path, true)
                 else -> rows.getOrNull(i + 1)?.let { TreeAction.Select(it.path) }
             }
+
             Key.DirectionLeft -> when {
                 row.hasChildren && row.expanded -> TreeAction.Toggle(row.path, false)
                 row.depth > 1 -> TreeAction.Select(parentPath(row))
                 else -> null
             }
+
             else -> null
         }
     }

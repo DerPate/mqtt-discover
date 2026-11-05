@@ -8,8 +8,6 @@ import app.mqttdiscover.tls.TlsError
 import app.mqttdiscover.tls.TlsException
 import app.mqttdiscover.tls.TlsMaterial
 import app.mqttdiscover.tls.TlsMaterialLoader
-import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +27,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jboss.logging.Logger
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Owns the single active broker connection. Every state transition runs as an operation serialized by [lock];
@@ -144,13 +144,19 @@ class ConnectionManager(
             withContext(ioDispatcher) { tls.load(p.trust, p.identity, secrets.get(p.id, secretKind)) }
         } catch (e: TlsException) {
             val next = when (val err = e.error) {
-                is TlsError.PasswordRequired -> ConnectionState.SecretRequired(p.id, secretKind, err.path, null).also { LOG.infof("%s needs a password for %s", p.name, err.path) }
+                is TlsError.PasswordRequired -> ConnectionState.SecretRequired(p.id, secretKind, err.path, null).also {
+                    LOG.infof("%s needs a password for %s", p.name, err.path)
+                }
+
                 is TlsError.WrongPassword -> {
                     secrets.remove(p.id, secretKind)
                     LOG.warnf("Wrong password for %s (%s)", err.path, p.name)
                     ConnectionState.SecretRequired(p.id, secretKind, err.path, err.message)
                 }
-                else -> ConnectionState.Error(p.id, ConnectError.Tls(err)).also { LOG.warnf("TLS material for %s rejected: %s", p.name, err.message) }
+
+                else -> ConnectionState.Error(p.id, ConnectError.Tls(err)).also {
+                    LOG.warnf("TLS material for %s rejected: %s", p.name, err.message)
+                }
             }
             post(sid) { _state.value = next }
             return
@@ -194,6 +200,7 @@ class ConnectionManager(
                         LOG.infof("Connected to %s (%s:%d, %s)", p.name, p.host, p.port, c.version)
                     }
                 }
+
                 is ConnectResult.Failed -> {
                     closeQuietly(c)
                     val error = result.error

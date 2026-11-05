@@ -23,7 +23,12 @@ fun main() {
     val logDir = ConfigLocation.logDirectory()
     val logFile = Logging.init(logDir)
     try {
-        if (ConfigLocation.migrateLegacyProfiles()) LOG.infof("Copied profiles of the former mqtt-explorer from %s", ConfigLocation.legacyProfilesFile())
+        if (ConfigLocation.migrateLegacyProfiles()) {
+            LOG.infof(
+                "Copied profiles of the former mqtt-explorer from %s",
+                ConfigLocation.legacyProfilesFile(),
+            )
+        }
     } catch (e: IOException) {
         LOG.warnf("Could not copy profiles of the former mqtt-explorer from %s: %s", ConfigLocation.legacyProfilesFile(), e.message)
     }

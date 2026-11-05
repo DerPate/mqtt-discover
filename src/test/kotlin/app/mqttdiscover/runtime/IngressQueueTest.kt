@@ -63,7 +63,10 @@ class IngressQueueTest {
     fun `awaitNonEmpty resumes after offer from another thread`() = runBlocking {
         val q = IngressQueue(RuntimeLimits())
         val waiter = async { q.awaitNonEmpty() }
-        thread { Thread.sleep(50); q.offer(rec()) }
+        thread {
+            Thread.sleep(50)
+            q.offer(rec())
+        }
         withTimeout(5.seconds) { waiter.await() }
         assertEquals(1, q.drainAll().size)
     }

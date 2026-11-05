@@ -70,13 +70,26 @@ fun TreePane(
         onSelect(path)
         val i = rows.indexOfFirst { it.path == path }
         val visible = listState.layoutInfo.visibleItemsInfo
-        if (i >= 0 && (visible.isEmpty() || i < visible.first().index || i > visible.last().index)) scope.launch { listState.scrollToItem(i) }
+        if (i >= 0 &&
+            (visible.isEmpty() || i < visible.first().index || i > visible.last().index)
+        ) {
+            scope.launch { listState.scrollToItem(i) }
+        }
     }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text("Topics", color = Tokens.text, fontWeight = FontWeight.SemiBold, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
-            Text("${revision.totalTopics.grouped()} ${if (revision.totalTopics == 1) "topic" else "topics"} · ${revision.totalMessages.grouped()} ${if (revision.totalMessages == 1L) "message" else "messages"}", color = Tokens.faint, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
+            Text(
+                "${revision.totalTopics.grouped()} ${if (revision.totalTopics == 1) "topic" else "topics"} · ${revision.totalMessages.grouped()} ${if (revision.totalMessages == 1L) "message" else "messages"}",
+                color = Tokens.faint,
+                fontSize = Tokens.uiSize,
+                fontFamily = Tokens.uiFont,
+            )
             Spacer(Modifier.weight(1f))
             ToolButton("Collapse all", onCollapseAll)
             ToolButton("Clear workspace", onClear)
@@ -123,7 +136,9 @@ fun TreePane(
         HorizontalDivider(color = Tokens.line)
         Text(
             "Counts are received deliveries since the workspace started. Structural rows show no payload.",
-            color = Tokens.faint, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont,
+            color = Tokens.faint,
+            fontSize = Tokens.hintSize,
+            fontFamily = Tokens.uiFont,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }
@@ -132,7 +147,10 @@ fun TreePane(
 @Composable
 private fun ColumnHeader() {
     val style = monoStyle.copy(color = Tokens.faint, fontFamily = Tokens.uiFont, fontSize = Tokens.hintSize)
-    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(TreeColumns.gap)) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(TreeColumns.gap),
+    ) {
         Text("Topic", style = style, modifier = Modifier.weight(TreeColumns.TOPIC_WEIGHT).widthIn(min = TreeColumns.minTopic))
         Text("Topics", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(TreeColumns.topics))
         Text("Messages", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(TreeColumns.messages))
@@ -147,7 +165,9 @@ private val INCOMPLETE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
 private fun Banner(text: String) {
     Text(
         text,
-        color = Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont,
+        color = Tokens.text,
+        fontSize = Tokens.uiSize,
+        fontFamily = Tokens.uiFont,
         modifier = Modifier.fillMaxWidth().background(Tokens.warn.copy(alpha = 0.15f)).padding(horizontal = 10.dp, vertical = 4.dp),
     )
 }

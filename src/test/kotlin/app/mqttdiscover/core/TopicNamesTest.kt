@@ -20,10 +20,17 @@ class TopicNamesTest {
         assertEquals("Enter a topic.", TopicNames.validateTopicName(""))
         assertEquals("Wildcards (+ and #) can’t be used in a publish topic.", TopicNames.validateTopicName("a/+/b"))
         assertEquals("Topics can’t contain the null character (U+0000).", TopicNames.validateTopicName("a\u0000b"))
-        assertEquals("Too long: 65,536 bytes, the limit is 65,535.", java.util.Locale.getDefault().let { prev ->
-            java.util.Locale.setDefault(java.util.Locale.GERMANY)
-            try { TopicNames.validateTopicName("x".repeat(65_536)) } finally { java.util.Locale.setDefault(prev) }
-        })
+        assertEquals(
+            "Too long: 65,536 bytes, the limit is 65,535.",
+            java.util.Locale.getDefault().let { prev ->
+                java.util.Locale.setDefault(java.util.Locale.GERMANY)
+                try {
+                    TopicNames.validateTopicName("x".repeat(65_536))
+                } finally {
+                    java.util.Locale.setDefault(prev)
+                }
+            },
+        )
         assertNull(TopicNames.validateTopicName("x".repeat(65_535)))
     }
 

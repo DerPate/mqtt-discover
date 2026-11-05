@@ -45,7 +45,8 @@ class OverloadUiTest {
                     AppTheme {
                         Column {
                             Column(Modifier.height(300.dp)) {
-                                TreePane(UiRevision(Generation(1), 1, emptyList(), 0, 0, complete, status, null, 0), null, 0, { _, _ -> }, {}, {}, {})
+                                TreePane(UiRevision(Generation(1), 1, emptyList(), 0, 0, complete, status, null, 0), null, 0, { _, _ ->
+                                }, {}, {}, {})
                             }
                             StatusStrip(status, 250, flushed = false)
                         }
@@ -60,7 +61,9 @@ class OverloadUiTest {
     @Test
     fun `one dropped message reads singular`() = runComposeUiTest {
         val status = StatusCounters.ZERO.copy(ingressLoss = 1, countsIncompleteSince = lossAt)
-        setContent { AppTheme { TreePane(UiRevision(Generation(1), 1, emptyList(), 0, 0, true, status, null, 0), null, 0, { _, _ -> }, {}, {}, {}) } }
+        setContent {
+            AppTheme { TreePane(UiRevision(Generation(1), 1, emptyList(), 0, 0, true, status, null, 0), null, 0, { _, _ -> }, {}, {}, {}) }
+        }
         onNodeWithText("Counts incomplete since $clock: 1 message was dropped before processing.").assertExists()
     }
 }

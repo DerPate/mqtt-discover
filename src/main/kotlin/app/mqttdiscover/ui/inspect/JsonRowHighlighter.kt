@@ -24,17 +24,20 @@ object JsonRowHighlighter {
                     style(this, row, i, end)
                     i = end
                 }
+
                 (c.isDigit() || (c == '-' && i + 1 < row.length && row[i + 1].isDigit())) && boundaryBefore(row, i) -> {
                     val end = numberEnd(row, i)
                     if (boundaryAfter(row, end)) addStyle(SpanStyle(color = Tokens.jsonNumber), i, end)
                     i = maxOf(end, i + 1)
                 }
+
                 c.isLetter() && boundaryBefore(row, i) -> {
                     var end = i
                     while (end < row.length && row[end].isLetterOrDigit()) end++
                     if (row.substring(i, end) in LITERALS) addStyle(SpanStyle(color = Tokens.jsonLiteral), i, end)
                     i = end
                 }
+
                 else -> i++
             }
         }
