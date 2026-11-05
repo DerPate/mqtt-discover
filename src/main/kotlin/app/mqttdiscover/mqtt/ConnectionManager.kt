@@ -141,7 +141,7 @@ class ConnectionManager(
     private suspend fun establishAndConnect(sid: Long, p: EnvironmentProfile, gen: Generation) {
         val secretKind = if (p.identity is IdentityReference.Pkcs12) SecretKind.BUNDLE_PASSWORD else SecretKind.KEY_PASSWORD
         val material = try {
-            withContext(ioDispatcher) { tls.load(p.trust, p.identity, secrets.get(p.id, secretKind)) }
+            withContext(ioDispatcher) { tls.load(p.trust!!, p.identity!!, secrets.get(p.id, secretKind)) }
         } catch (e: TlsException) {
             val next = when (val err = e.error) {
                 is TlsError.PasswordRequired -> ConnectionState.SecretRequired(p.id, secretKind, err.path, null).also {

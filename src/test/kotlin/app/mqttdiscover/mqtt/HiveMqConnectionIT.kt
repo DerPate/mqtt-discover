@@ -73,7 +73,7 @@ class HiveMqConnectionIT {
     }
 
     private fun connection(p: EnvironmentProfile, inbox: ConnectionListener = Inbox(), secret: CharArray? = null) =
-        factory.create(p, loader.load(p.trust, p.identity, secret), Generation(1), null, null, inbox)
+        factory.create(p, loader.load(p.trust!!, p.identity!!, secret), Generation(1), null, null, inbox)
 
     @Test
     fun `mqtt 5 over mTLS with PEM connects and receives properties`() = runBlocking {

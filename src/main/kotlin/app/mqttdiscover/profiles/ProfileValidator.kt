@@ -25,6 +25,8 @@ object ProfileValidator {
             }
 
             is IdentityReference.Pkcs12 -> if (id.bundle.isUnset()) add(FieldError("identity", "Choose a PKCS#12 / PFX bundle."))
+
+            null -> Unit
         }
         val seen = mutableSetOf<String>()
         for (s in p.subscriptions) {

@@ -200,6 +200,8 @@ private fun ProfileForm(state: ProfilesDialogState, onPickFile: (FileField) -> P
                     }, Modifier.fillMaxWidth(), mono = true, placeholder = "Leave empty if the bundle holds one identity")
                 }
             }
+
+            null -> Unit
         }
         Hint("Only file paths are saved. Keys and passwords stay in their files and are asked for each session.")
     }

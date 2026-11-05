@@ -61,7 +61,7 @@ fun ConnectionBar(
         if (active != null) {
             Text("${active.host}:${active.port}", color = Tokens.muted, fontSize = Tokens.monoSize, fontFamily = Tokens.monoFont)
             Chip(if (active.version == MqttVersion.V5) "MQTT 5" else "MQTT 3.1.1")
-            Chip(identityLabel(active.identity))
+            Chip(identityLabel(active.identity!!))
         }
         val (dot, label) = stateLabel(state)
         Box(Modifier.size(8.dp).background(dot, CircleShape))

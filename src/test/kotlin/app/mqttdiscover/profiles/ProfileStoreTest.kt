@@ -27,8 +27,56 @@ class ProfileStoreTest {
         assertEquals(WindowSettings(1600, 900, 0.56f), loaded.window)
         val json = store.file.readText()
         assertFalse(json.contains("password", ignoreCase = true))
-        assertTrue(Regex("\"schemaVersion\"\\s*:\\s*1").containsMatchIn(json))
+        assertTrue(Regex("\"schemaVersion\"\\s*:\\s*2").containsMatchIn(json))
         assertEquals(listOf("profiles.json"), dir.listDirectoryEntries().map { it.name })
+    }
+
+    @Test
+    fun `version 1 file loads as tcp mtls`(@TempDir dir: Path) {
+        val f = dir.resolve("profiles.json").apply {
+            writeText(
+                """
+                {
+                  "schemaVersion" : 1,
+                  "profiles" : [ {
+                    "id" : "1",
+                    "name" : "prod-eu",
+                    "host" : "mqtt.prod-eu.internal",
+                    "port" : 8883,
+                    "clientId" : "mqtt-discover-prod-01",
+                    "version" : "V5",
+                    "trust" : { "type" : "caFile", "path" : "/certs/internal-root-ca.pem" },
+                    "identity" : { "type" : "pkcs12", "bundle" : "/certs/prod-eu-client.pfx", "alias" : "explorer" },
+                    "username" : null,
+                    "subscriptions" : [ { "filter" : "plant/#", "qos" : "AT_LEAST_ONCE" }, { "filter" : "fleet/#", "qos" : "AT_MOST_ONCE" } ]
+                  } ],
+                  "lastActiveProfileId" : "1"
+                }
+                """.trimIndent(),
+            )
+        }
+        val doc = (ProfileStore(f).load() as ProfileLoadResult.Loaded).doc
+        val p = doc.profiles.single()
+        assertEquals(sampleProfile(), p)
+        assertEquals(Transport.Tcp, p.transport)
+        assertEquals(SecurityMode.MTLS, p.security)
+        ProfileStore(f).save(doc.copy(lastActiveProfileId = null))
+        assertTrue(Regex("\"schemaVersion\"\\s*:\\s*2").containsMatchIn(f.readText()))
+    }
+
+    @Test
+    fun `round trips every transport and security combination`(@TempDir dir: Path) {
+        val store = ProfileStore(dir.resolve("profiles.json"))
+        val profiles = listOf(Transport.Tcp, Transport.WebSocket("/ws")).flatMap { t ->
+            SecurityMode.entries.map { s ->
+                sampleProfile(id = "$t-$s", name = "$t-$s").copy(transport = t, security = s).normalized()
+            }
+        }
+        store.save(ProfilesDocument(profiles = profiles, lastActiveProfileId = null))
+        val loaded = (store.load() as ProfileLoadResult.Loaded).doc
+        assertEquals(profiles, loaded.profiles)
+        assertEquals(2, loaded.schemaVersion)
+        assertEquals(null, loaded.profiles.first { it.security == SecurityMode.NONE }.trust)
     }
 
     @Test

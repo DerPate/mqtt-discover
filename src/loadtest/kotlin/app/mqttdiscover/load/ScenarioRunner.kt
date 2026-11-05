@@ -76,7 +76,7 @@ private fun externalTarget(broker: String, profiles: Path): Target {
     }
     val (host, port) = broker.split(':').let { it[0] to it[1].toInt() }
     val profile = p.copy(host = host, port = port)
-    val tls = TlsMaterialLoader().load(profile.trust, profile.identity, null)
+    val tls = TlsMaterialLoader().load(profile.trust!!, profile.identity!!, null)
     return Target(profile, Endpoint(host, port, tls), "external $broker", {})
 }
 

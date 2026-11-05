@@ -114,6 +114,8 @@ class ProfilesDialogState(
                 }
 
                 is IdentityReference.Pkcs12 -> put(FileField.PFX, id.bundle)
+
+                null -> Unit
             }
         }
         fileChecks = paths.filterValues { it.toString().isNotBlank() }.mapValues { (field, path) -> tls.inspect(path, field.kind) }

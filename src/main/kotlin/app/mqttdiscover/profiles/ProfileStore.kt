@@ -47,7 +47,7 @@ class ProfileStore(val file: Path) {
     fun save(doc: ProfilesDocument) {
         file.toAbsolutePath().parent.createDirectories()
         val tmp = file.resolveSibling("${file.name}.tmp")
-        tmp.writeText(mapper.writeValueAsString(doc))
+        tmp.writeText(mapper.writeValueAsString(doc.copy(schemaVersion = CURRENT_SCHEMA_VERSION)))
         Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         LOG.infof("Profiles saved to %s", file)
     }
