@@ -207,7 +207,7 @@ No binary codecs, schema registry, plugin system, scripting, automatic replay, b
 1. Profiles, mTLS, connection lifecycle, editable subscriptions.
 2. Topic state, compact virtualized tree, counters, and periodic background-to-UI updates.
 3. Bounded history, large JSON/text inspection, and publisher copy/edit/send.
-4. Performance verification, overload visibility, reconnect isolation, and separately built/tested Linux and Windows distributions. Bundle a compatible JVM runtime; exact installer formats and supported OS versions remain packaging decisions.
+4. Performance verification, overload visibility, reconnect isolation, and separately built/tested Linux and Windows distributions. Bundle a compatible JVM runtime, except in Arch Linux packages, which depend on the system Java runtime per the Arch Java packaging guidelines; exact installer formats and supported OS versions remain packaging decisions.
 5. Optional diff and explicit export after the core workflows are usable.
 
 Acceptance checks:
@@ -418,7 +418,7 @@ Proposed persistence is one schema-versioned JSON profile/settings document in t
 
 Profiles may store desired subscription patterns; histories, expanded topic inventory, received payloads, draft payloads, and diff results are not restored across starts. Window size and optional UI preferences may persist as non-message settings. Explicit exports are user-managed files and are not auto-loaded on startup.
 
-Use a single Kotlin/JVM Gradle project initially, with package boundaries for profiles, MQTT, runtime, payloads, publisher, and presentation. Prefer internal interfaces over a plugin framework. Pin compatible Kotlin/Compose/HiveMQ/JDK versions during implementation; no unverified version numbers are mandated here. Build and test installers on their target OS with a bundled runtime. Installer formats, supported OS versions, signing, and release distribution remain deployment choices.
+Use a single Kotlin/JVM Gradle project initially, with package boundaries for profiles, MQTT, runtime, payloads, publisher, and presentation. Prefer internal interfaces over a plugin framework. Pin compatible Kotlin/Compose/HiveMQ/JDK versions during implementation; no unverified version numbers are mandated here. Build and test installers on their target OS with a bundled runtime; Arch Linux packages never bundle one and depend on the system Java runtime instead. Installer formats, supported OS versions, signing, and release distribution remain deployment choices.
 
 Diagnostics use bounded rotating logs without payloads, private keys, passwords, or full property contents. Expose received/processed rates, ingress queue bytes/count, drops, history evictions, unavailable payloads, worker queue length, flush/display lag, and heap/process memory. Distinguish measured process usage from estimated internal allocations.
 
