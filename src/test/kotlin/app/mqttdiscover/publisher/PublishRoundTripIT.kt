@@ -81,7 +81,7 @@ class PublishRoundTripIT {
                 ),
                 identity, null, emptyList(),
             )
-        val c = factory.create(p, loader.load(p.trust!!, p.identity!!, null), Generation(1), null, null, inbox)
+        val c = factory.create(p, loader.load(p, null), Generation(1), null, null, inbox)
         return c to assertIs<ConnectResult.Connected>(c.connect())
     }
 

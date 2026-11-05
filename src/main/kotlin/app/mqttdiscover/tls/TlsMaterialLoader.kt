@@ -1,6 +1,8 @@
 package app.mqttdiscover.tls
 
+import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.IdentityReference
+import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.profiles.TrustConfig
 import org.bouncycastle.asn1.ASN1Primitive
 import org.bouncycastle.asn1.pkcs.Pfx
@@ -71,7 +73,15 @@ class TlsMaterialLoader {
         return ks.aliases().toList().filter(ks::isKeyEntry)
     }
 
-    fun load(trust: TrustConfig, identity: IdentityReference, secret: CharArray?): TlsMaterial {
+    /** `null` for a profile without security; trust only for TLS; trust and client identity for mTLS. */
+    fun load(profile: EnvironmentProfile, secret: CharArray?): TlsMaterial? = when (profile.security) {
+        SecurityMode.NONE -> null
+        SecurityMode.TLS -> load(requireNotNull(profile.trust), null, null)
+        SecurityMode.MTLS -> load(requireNotNull(profile.trust), requireNotNull(profile.identity), secret)
+    }
+
+    fun load(trust: TrustConfig, identity: IdentityReference?, secret: CharArray?): TlsMaterial {
+        if (identity == null) return TlsMaterial(null, trustManagers(trust))
         val (key, chain) = when (identity) {
             is IdentityReference.PemFiles -> loadPem(identity, secret)
             is IdentityReference.Pkcs12 -> loadPkcs12(identity, secret)

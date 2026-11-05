@@ -4,6 +4,8 @@ import app.mqttdiscover.core.Generation
 import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.IdentityReference
+import app.mqttdiscover.profiles.SecurityMode
+import app.mqttdiscover.profiles.Transport
 import app.mqttdiscover.tls.TlsError
 import app.mqttdiscover.tls.TlsException
 import app.mqttdiscover.tls.TlsMaterial
@@ -71,7 +73,7 @@ class ConnectionManager(
     private var sessionJob: Job? = null
     private var established: Established? = null
 
-    private class Established(val material: TlsMaterial, val username: String?, val password: CharArray?)
+    private class Established(val material: TlsMaterial?, val username: String?, val password: CharArray?)
 
     fun addMessageSink(sink: (MessageRecord) -> Unit) {
         sinks += sink
@@ -141,7 +143,7 @@ class ConnectionManager(
     private suspend fun establishAndConnect(sid: Long, p: EnvironmentProfile, gen: Generation) {
         val secretKind = if (p.identity is IdentityReference.Pkcs12) SecretKind.BUNDLE_PASSWORD else SecretKind.KEY_PASSWORD
         val material = try {
-            withContext(ioDispatcher) { tls.load(p.trust!!, p.identity!!, secrets.get(p.id, secretKind)) }
+            loadTls(p, secretKind)
         } catch (e: TlsException) {
             val next = when (val err = e.error) {
                 is TlsError.PasswordRequired -> ConnectionState.SecretRequired(p.id, secretKind, err.path, null).also {
@@ -176,6 +178,12 @@ class ConnectionManager(
         attempt(sid, p, gen, Established(material, p.username, password), reconnectAttempt = 0)
     }
 
+    private suspend fun loadTls(p: EnvironmentProfile, secretKind: SecretKind): TlsMaterial? {
+        if (p.security == SecurityMode.NONE) return null
+        val secret = if (p.security == SecurityMode.MTLS) secrets.get(p.id, secretKind) else null
+        return withContext(ioDispatcher) { tls.load(p, secret) }
+    }
+
     private suspend fun attempt(sid: Long, p: EnvironmentProfile, gen: Generation, est: Established, reconnectAttempt: Int) {
         val link = Link(gen)
         val c = factory.create(p, est.material, gen, est.username, est.password, link)
@@ -197,7 +205,7 @@ class ConnectionManager(
                     } else {
                         _connection.value = c
                         _state.value = ConnectionState.Connected(p.id, c.version, result.capabilities)
-                        LOG.infof("Connected to %s (%s:%d, %s)", p.name, p.host, p.port, c.version)
+                        LOG.infof("Connected to %s (%s:%d, %s, %s, %s)", p.name, p.host, p.port, c.version, transportName(p), p.security)
                     }
                 }
 
@@ -263,3 +271,5 @@ class ConnectionManager(
 }
 
 private val LOG: Logger = Logger.getLogger(ConnectionManager::class.java)
+
+private fun transportName(p: EnvironmentProfile) = if (p.transport is Transport.WebSocket) "WebSocket" else "TCP"

@@ -1,7 +1,9 @@
 package app.mqttdiscover.tls
 
 import app.mqttdiscover.profiles.IdentityReference
+import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.profiles.TrustConfig
+import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.testing.KeyFormat
 import app.mqttdiscover.testing.TestPki
 import org.junit.jupiter.api.io.TempDir
@@ -26,9 +28,44 @@ class TlsMaterialLoaderTest {
     private val pki by lazy { TestPki(dir) }
     private val loader = TlsMaterialLoader()
 
-    private fun TlsMaterial.km() = keyManagerFactory.keyManagers.single() as X509KeyManager
+    private fun TlsMaterial.km() = keyManagerFactory!!.keyManagers.single() as X509KeyManager
     private fun TlsMaterial.onlyAlias(keyType: String = "RSA") = km().getClientAliases(keyType, null).single()
     private fun failure(block: () -> Unit) = assertFailsWith<TlsException> { block() }.error
+
+    @Test
+    fun `no security loads nothing and touches no file`() {
+        val gone = dir.resolve("gone.pem")
+        val p = sampleProfile(identity = IdentityReference.PemFiles(gone, gone))
+            .copy(security = SecurityMode.NONE, trust = TrustConfig.CaFile(gone))
+        assertNull(loader.load(p, null))
+    }
+
+    @Test
+    fun `tls loads trust without a client identity`() {
+        val m = loader.load(sampleProfile().copy(security = SecurityMode.TLS, trust = TrustConfig.CaFile(pki.caPem), identity = null), null)
+        assertNotNull(m)
+        assertNull(m.keyManagerFactory)
+        assertNotNull(m.trustManagerFactory)
+    }
+
+    @Test
+    fun `tls ignores an identity left in the profile`() {
+        val gone = dir.resolve("gone.pfx")
+        val p = sampleProfile(identity = IdentityReference.Pkcs12(gone, null))
+            .copy(security = SecurityMode.TLS, trust = TrustConfig.SystemStore)
+        val m = loader.load(p, null)
+        assertNotNull(m)
+        assertNull(m.keyManagerFactory)
+    }
+
+    @Test
+    fun `mtls loads trust and identity from the profile`() {
+        val files = pki.writePem(pki.clientCert("explorer"), KeyFormat.PKCS8)
+        val p = sampleProfile(identity = IdentityReference.PemFiles(files.cert, files.key)).copy(trust = TrustConfig.CaFile(pki.caPem))
+        val m = loader.load(p, null)
+        assertNotNull(m)
+        assertNotNull(m.km().getPrivateKey(m.onlyAlias()))
+    }
 
     @ParameterizedTest
     @EnumSource(KeyFormat::class)

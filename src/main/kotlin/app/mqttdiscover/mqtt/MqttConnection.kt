@@ -21,7 +21,8 @@ interface MqttConnection {
 fun interface MqttConnectionFactory {
     fun create(
         profile: EnvironmentProfile,
-        tls: TlsMaterial,
+        /** `null` connects without TLS. */
+        tls: TlsMaterial?,
         generation: Generation,
         username: String?,
         password: CharArray?,

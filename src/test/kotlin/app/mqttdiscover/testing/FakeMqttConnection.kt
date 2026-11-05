@@ -34,6 +34,7 @@ class FakeBroker : MqttConnectionFactory {
     var unsubscribeGate: CompletableDeferred<Unit>? = null
     var subscribeResponder: (SubscriptionSpec) -> SubscribeOutcome = { SubscribeOutcome.Granted(it.filter, it.qos) }
     var receivedPassword: CharArray? = null
+    var receivedTls: TlsMaterial? = null
 
     /** When set, publish() suspends until the gate completes. */
     var publishGate: CompletableDeferred<Unit>? = null
@@ -52,13 +53,14 @@ class FakeBroker : MqttConnectionFactory {
 
     override fun create(
         profile: EnvironmentProfile,
-        tls: TlsMaterial,
+        tls: TlsMaterial?,
         generation: Generation,
         username: String?,
         password: CharArray?,
         listener: ConnectionListener,
     ): MqttConnection {
         receivedPassword = password
+        receivedTls = tls
         return FakeMqttConnection(this, profile, generation, listener).also(connections::add)
     }
 }

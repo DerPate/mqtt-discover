@@ -4,6 +4,7 @@ import app.mqttdiscover.core.Generation
 import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.IdentityReference
+import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.profiles.TrustConfig
 import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.testing.FakeBroker
@@ -25,6 +26,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -66,6 +69,39 @@ class ConnectionManagerTest {
         assertEquals(ConnectionState.Connecting("1"), seen[1])
         assertIs<ConnectionState.Connected>(seen.last())
         assertEquals(broker.last, m.activeConnection)
+    }
+
+    @Test
+    fun `profile without security connects without loading tls or asking for a key password`() = runTest {
+        val m = manager()
+        val seen = states(m)
+        runCurrent()
+        val gone = dir.resolve("gone.pfx")
+        m.connect(sampleProfile(identity = IdentityReference.Pkcs12(gone, null)).copy(security = SecurityMode.NONE))
+        advanceUntilIdle()
+        runCurrent()
+        assertIs<ConnectionState.Connected>(seen.last())
+        assertTrue(seen.none { it is ConnectionState.SecretRequired })
+        assertNull(broker.receivedTls)
+    }
+
+    @Test
+    fun `tls profile ignores a leftover bundle and asks no bundle password`() = runTest {
+        val m = manager()
+        val seen = states(m)
+        runCurrent()
+        val bundle = pki.writePkcs12("explorer" to pki.clientCert("explorer"), password = "pw".toCharArray())
+        m.connect(
+            sampleProfile(identity = IdentityReference.Pkcs12(bundle, null))
+                .copy(security = SecurityMode.TLS, trust = TrustConfig.CaFile(pki.caPem)),
+        )
+        advanceUntilIdle()
+        runCurrent()
+        assertIs<ConnectionState.Connected>(seen.last())
+        assertTrue(seen.none { it is ConnectionState.SecretRequired })
+        val tls = assertNotNull(broker.receivedTls)
+        assertNull(tls.keyManagerFactory)
+        assertNotNull(tls.trustManagerFactory)
     }
 
     @Test

@@ -3,16 +3,18 @@ package app.mqttdiscover.mqtt
 import app.mqttdiscover.core.Generation
 import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.profiles.EnvironmentProfile
+import app.mqttdiscover.profiles.Transport
 import app.mqttdiscover.tls.TlsMaterial
 import com.hivemq.client.mqtt.MqttClientSslConfig
 import com.hivemq.client.mqtt.MqttClientTransportConfig
+import com.hivemq.client.mqtt.MqttWebSocketConfig
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
 class HiveMqConnectionFactory(private val receiveIds: AtomicLong = AtomicLong()) : MqttConnectionFactory {
     override fun create(
         profile: EnvironmentProfile,
-        tls: TlsMaterial,
+        tls: TlsMaterial?,
         generation: Generation,
         username: String?,
         password: CharArray?,
@@ -30,16 +32,22 @@ class HiveMqConnectionFactory(private val receiveIds: AtomicLong = AtomicLong())
 
         // Host name verification is left to the client's default endpoint identification;
         // HiveMqConnectionIT "wrong host name is reported" pins that behavior.
-        fun transport(profile: EnvironmentProfile, tls: TlsMaterial): MqttClientTransportConfig {
-            val ssl = MqttClientSslConfig.builder()
-                .keyManagerFactory(tls.keyManagerFactory)
-                .apply { tls.trustManagerFactory?.let(::trustManagerFactory) }
-                .handshakeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                .build()
+        fun transport(profile: EnvironmentProfile, tls: TlsMaterial?): MqttClientTransportConfig {
+            val ssl = tls?.let {
+                MqttClientSslConfig.builder()
+                    .apply { it.keyManagerFactory?.let(::keyManagerFactory) }
+                    .apply { it.trustManagerFactory?.let(::trustManagerFactory) }
+                    .handshakeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .build()
+            }
+            val webSocket = (profile.transport as? Transport.WebSocket)?.let {
+                MqttWebSocketConfig.builder().serverPath(it.path).handshakeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS).build()
+            }
             return MqttClientTransportConfig.builder()
                 .serverHost(profile.host)
                 .serverPort(profile.port)
                 .sslConfig(ssl)
+                .webSocketConfig(webSocket)
                 .socketConnectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
                 .mqttConnectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
                 .build()
