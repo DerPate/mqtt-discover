@@ -1,12 +1,13 @@
 # MQTT Discover
 
-A desktop client for inspecting and publishing MQTT traffic on HiveMQ brokers over mTLS. Built with Kotlin, Compose Desktop and the HiveMQ MQTT Client, for Linux and Windows.
+A desktop client for inspecting and publishing MQTT traffic on HiveMQ brokers. Built with Kotlin, Compose Desktop and the HiveMQ MQTT Client, for Linux and Windows.
 
 It is meant to stay responsive during retained-message bursts (2,000+ messages/s after subscribing) and while viewing large payloads (up to 25 MB), all within a 4 GB memory ceiling.
 
 ## Features
 
-- Saved environment profiles. One environment is active at a time, and connections use mandatory mTLS (PEM key/certificate pairs or PFX/PKCS#12 bundles).
+- Saved environment profiles. One environment is active at a time.
+- Per-profile transport (TCP or WebSocket) and security: none, TLS (broker certificate and host name verified), or mTLS with PEM key/certificate pairs or PFX/PKCS#12 bundles. There is no fallback between modes, and an unencrypted connection to a remote host shows "Connected (unencrypted)" in amber.
 - MQTT 5, with MQTT 3.1.1 as a per-profile fallback (no silent downgrade).
 - Editable subscription patterns.
 - A virtualized topic tree that expands at every level, with subtree counters, last activity and payload previews.
@@ -27,7 +28,7 @@ Requires JDK 25. Docker is only needed for the integration tests and load runs.
 ```
 ./gradlew run                # start the app
 ./gradlew check              # ktlint, detekt, unit tests
-./gradlew integrationTest    # HiveMQ CE with mTLS via Testcontainers
+./gradlew integrationTest    # HiveMQ CE (TCP, TLS, mTLS, WebSocket) via Testcontainers
 ```
 
 Packaging (app directory, AppImage, Arch package, MSI) is covered in [BUILDING.md](BUILDING.md).
@@ -38,7 +39,7 @@ Packaging (app directory, AppImage, Arch package, MSI) is covered in [BUILDING.m
 | --- | --- |
 | [mqtt-discover-design-spec.md](mqtt-discover-design-spec.md) | Functional, design and technical specification |
 | [mockup/layout-mockup.html](mockup/layout-mockup.html) | Agreed UI layout |
-| [Master plan](docs/superpowers/plans/2026-11-03-mqtt-discover-master.md) | Status board, decision log (D1–D21), backlog |
+| [Master plan](docs/superpowers/plans/2026-11-03-mqtt-discover-master.md) | Status board, decision log (D1–D23), backlog |
 | [BUILDING.md](BUILDING.md) | Build, run, test, package |
 | [CODING_STANDARDS.md](CODING_STANDARDS.md) | Code conventions, formatting, static analysis |
 | [docs/release/README.md](docs/release/README.md) | Versioning and release process |
