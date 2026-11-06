@@ -31,6 +31,10 @@ sealed interface ConnectError {
     data class Unreachable(val host: String, val port: Int) : ConnectError {
         override val message get() = "Can’t reach $host:$port. Check the host, port and network."
     }
+    data class WebSocketRejected(val host: String, val port: Int, val status: String) : ConnectError {
+        override val message get() =
+            "The server at $host:$port answered HTTP $status instead of opening a WebSocket. Check the port and path."
+    }
     data object Timeout : ConnectError {
         override val message get() = "The broker didn’t answer within 10 seconds."
     }
@@ -42,6 +46,9 @@ sealed interface ConnectError {
     }
 
     companion object {
+        // Netty is only a runtime dependency of the HiveMQ client, so its handshake exception is matched by name.
+        private val HANDSHAKE_STATUS = Regex("""getStatus: (\d{3}.*)$""")
+
         fun from(t: Throwable, host: String, port: Int): ConnectError {
             val chain = generateSequence(t) { it.cause }.take(16).toList()
             chain.firstNotNullOfOrNull { it as? Mqtt5ConnAckException }?.let {
@@ -53,6 +60,10 @@ sealed interface ConnectError {
                 val code = it.mqttMessage.returnCode
                 val credentials = code == Mqtt3ConnAckReturnCode.BAD_USER_NAME_OR_PASSWORD || code == Mqtt3ConnAckReturnCode.NOT_AUTHORIZED
                 return Refused(ReasonText.of(code.name, code.code), credentials)
+            }
+            chain.firstOrNull { it.javaClass.simpleName == "WebSocketClientHandshakeException" }?.let {
+                val status = HANDSHAKE_STATUS.find(it.message.orEmpty())?.groupValues?.get(1)
+                if (status != null) return WebSocketRejected(host, port, status)
             }
             if (chain.any {
                     it is CertPathValidatorException || it.javaClass.simpleName == "SunCertPathBuilderException"
