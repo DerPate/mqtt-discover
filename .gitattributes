@@ -1,0 +1,5 @@
+# Line endings are LF everywhere, also on a Windows checkout (Git for Windows sets core.autocrlf=true system-wide).
+# Spotless follows these attributes, so formatting checks agree between Linux and Windows.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
