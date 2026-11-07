@@ -1,0 +1,9 @@
+# Only the sources and the build scripts go into the image build; it is warmed, not shipped.
+.git
+**/build
+.gradle
+.kotlin
+.idea
+openwiki
+docs
+mockup
