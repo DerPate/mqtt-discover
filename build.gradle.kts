@@ -320,13 +320,19 @@ appDirArchive.configure {
 val appImageRuntimeUrl = "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64"
 val appImageRuntimeSha256 = "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
 
+// -PappImageRuntime=<file> takes the runtime from a local copy instead of GitHub (the CI image sets it, so release builds
+// need no network); the checksum is checked either way.
+val appImageRuntimeLocal: Provider<String> = providers.gradleProperty("appImageRuntime")
+
 val appImageRuntime = tasks.register("appImageRuntime") {
-    description = "Downloads the pinned AppImage type-2 runtime and checks its SHA-256."
+    description = "Downloads the pinned AppImage type-2 runtime (or copies -PappImageRuntime) and checks its SHA-256."
     val out = layout.buildDirectory.file("appimage/runtime-x86_64")
+    val local = appImageRuntimeLocal
     inputs.property("sha256", appImageRuntimeSha256)
     outputs.file(out)
     doLast {
-        val bytes = URI(appImageRuntimeUrl).toURL().openStream().use { it.readBytes() }
+        val bytes = local.orNull?.let { File(it).readBytes() }
+            ?: URI(appImageRuntimeUrl).toURL().openStream().use { it.readBytes() }
         val actual = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         check(actual == appImageRuntimeSha256) { "AppImage runtime checksum mismatch: $actual" }
         out.get().asFile.writeBytes(bytes)
@@ -378,7 +384,12 @@ tasks.register("appImage") {
     doLast {
         val sq = squashfs.get().asFile
         execOps.exec {
-            commandLine("mksquashfs", appDirPath.get().asFile.path, sq.path, "-comp", "zstd", "-root-owned", "-noappend", "-quiet")
+            // -mem: mksquashfs sizes its cache limit from the host's physical RAM (25 %) and ignores container limits; in a 2 GB
+            // CI container it allowed itself 3.9 GB. It used under 300 MB there, but the cap keeps it bounded; 256 MB is plenty.
+            commandLine(
+                "mksquashfs", appDirPath.get().asFile.path, sq.path,
+                "-comp", "zstd", "-root-owned", "-noappend", "-quiet", "-mem", "256M",
+            )
         }
         val target = out.get().asFile
         target.parentFile.mkdirs()
