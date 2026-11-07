@@ -34,8 +34,8 @@ class AboutInfoTest {
             Java 25.0.1 · Eclipse Adoptium
             OS Linux 7.2.14 · amd64
             HiveMQ MQTT Client 1.4.1
-            Configuration /home/u/.config/mqtt-discover
-            Logs /home/u/.local/state/mqtt-discover
+            Configuration ${info.configDirectory}
+            Logs ${info.logDirectory}
             """.trimIndent(),
             text,
         )
