@@ -106,6 +106,40 @@ The MSI installs per user without administrator rights into `%LOCALAPPDATA%\mqtt
 | `build/release/` | release artifacts |
 | `build/loadtest/<scenario>-<timestamp>/` | load run records |
 
+## CI (OneDev)
+
+`.onedev-buildspec.yml` has three jobs, modelled on the jwt-desktop project:
+
+| Job | Trigger | Does |
+| --- | --- | --- |
+| CI | every branch update | compile, `test`, `detekt spotlessCheck`; publishes the JUnit report |
+| Release | tag `v*` | `test`, `appDirArchive appImage` (tar.gz, AppImage), the Arch package, `SHA256SUMS`; publishes them as artifacts and as the project site |
+| CI image | `main`, when `packaging/ci/*/Dockerfile` or the Gradle files change | builds and pushes the two images below to the OneDev registry |
+
+Images (`packaging/ci/`, build context is the repository root):
+
+- `@server@/mqtt-discover/ci:jdk25-1` (`jdk/Dockerfile`): Eclipse Temurin 25 with `git`, `squashfs-tools`, `procps` and the libraries Skiko needs for the UI tests (`libgl1`, `libx11-6`, `libfontconfig1`), the pinned AppImage runtime (`ORG_GRADLE_PROJECT_appImageRuntime`, checksum checked by the build as well) and a warm Gradle home (`GRADLE_USER_HOME=/opt/gradle-home`: Gradle, plugins, dependencies, Kotlin compiler, detekt, ktlint). Temurin rather than a distribution JDK because the tar.gz and the AppImage bundle this JDK, and Temurin's builds run on older glibc. Alpine (musl) and distroless (JRE only, no shell) cannot build the app.
+- `@server@/mqtt-discover/ci:arch-1` (`arch/Dockerfile`): Arch Linux with `base-devel`, `git`, `jdk25-openjdk` and a warm Gradle home owned by `builder`; `packaging/ci/arch-package.sh` runs `makepkg` as `builder` on the checked-out commit.
+
+The jobs download nothing: the full CI sequence and the Arch package were checked with networking off (`docker run --network none`). After a dependency change the CI image job refreshes the warm Gradle home; until a job runs on the new image, Gradle downloads only what is missing. Bump an image tag in the build spec when its Dockerfile changes.
+
+### Memory: 2 GB per job
+
+Measured on 2026-11-07 in containers with `--memory=2g --cpus=4`:
+
+| Job | Time | Peak |
+| --- | --- | --- |
+| CI sequence plus tar.gz and AppImage, CI image, no network | 95 s | 1,619 MiB |
+| Arch package, arch image, no network | 44 s | 1,804 MiB |
+
+The largest process is the Kotlin compile daemon (about 0.9 GB), and it stays alive after compiling. In one Gradle run, tests, jlink and mksquashfs start on top of it, and at 2 GB the kernel killed processes (the run with tests took 10 min and a UI test timed out; with 3 GB the same run passed in 88 s). So the jobs run Gradle in phases: `classes testClasses` first, then `pkill -f KotlinCompileDaemon`, then `test`, `detekt spotlessCheck` and the packaging tasks, which find the classes up to date and start no compiler. `--max-workers=2` keeps parallel work bounded.
+
+Not helpful, tried: compiling Kotlin inside the Gradle daemon (`kotlin.compiler.execution.strategy=in-process`) makes the Gradle daemon grow to about 1 GB and get killed; capping the Kotlin daemon's heap barely lowers its footprint; the `out-of-process` strategy no longer exists in Kotlin 2.4. mksquashfs sizes its cache limit from the host's RAM, not the container's (3.9 GB inside a 2 GB container); the build caps it with `-mem 256M`.
+
+A job's memory requirement in OneDev only steers scheduling; set the actual limit in the job executor's Docker options (for example `--memory=2g --cpus=4`), otherwise the JVMs size their heaps from the host's RAM.
+
+Not in CI: `integrationTest` and the load runs (HiveMQ through Testcontainers, so the executor would need the Docker socket, and the broker's memory comes on top), and Windows artifacts.
+
 ## Releasing
 
 Version bump, gates, tag and per-OS builds are described in `docs/release/README.md`.
