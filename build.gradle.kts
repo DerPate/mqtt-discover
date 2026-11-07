@@ -37,7 +37,9 @@ val installerVersion: String = run {
 }
 
 fun git(vararg args: String): Provider<String> = providers.exec {
-    commandLine("git", *args)
+    // Read only: without --no-optional-locks `git status` refreshes the index under .git/index.lock, and a build that is
+    // stopped meanwhile leaves the lock behind, blocking every later git command.
+    commandLine("git", "--no-optional-locks", *args)
     isIgnoreExitValue = true
 }.standardOutput.asText.map { it.trim() }
 
@@ -78,7 +80,10 @@ tasks.jar {
     manifest { attributes("Implementation-Title" to "mqtt-discover", "Implementation-Version" to appVersion) }
 }
 
-kotlin { jvmToolchain(25) }
+/** JDK for compiling, tests, `run` and the bundled runtime; independent of the JDK that runs Gradle (`JAVA_HOME`). */
+val javaVersion = 25
+
+kotlin { jvmToolchain(javaVersion) }
 
 // Formatting (CODING_STANDARDS.md): ktlint reads its rules from .editorconfig; `check` runs spotlessCheck.
 spotless {
@@ -151,14 +156,20 @@ val loadtest: SourceSet by sourceSets.creating {
 configurations[loadtest.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
 configurations[loadtest.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
 
+/** Compose Desktop builds only for the OS it runs on, so the build OS is the target OS. */
+val buildsOnWindows = System.getProperty("os.name").startsWith("Windows")
+
 /** Shared by `run`, the distributables and the app process the load runner starts. */
-val appJvmArgs = listOf(
+val appJvmArgs = listOfNotNull(
     "-Xmx2g",
     "-XX:+UseZGC",
     "-XX:SoftMaxHeapSize=1g",
-    "-XX:TrimNativeHeapInterval=5000",
+    // glibc only: on Windows the JVM ignores it and prints "Native heap trim is not supported on this platform".
+    "-XX:TrimNativeHeapInterval=5000".takeUnless { buildsOnWindows },
     "-XX:MaxDirectMemorySize=512m",
     "-XX:+ExitOnOutOfMemoryError",
+    // Skiko and JNA load native libraries; without this JDK 25 prints a restricted-method warning for each.
+    "--enable-native-access=ALL-UNNAMED",
     "-Djava.util.logging.manager=org.jboss.logmanager.LogManager",
 )
 
@@ -186,11 +197,27 @@ mapOf("loadNormal" to "normal", "loadBurst" to "retainedBurst", "loadLarge" to "
 compose.desktop {
     application {
         mainClass = "app.mqttdiscover.MainKt"
+        // `run`, `createDistributable` and the installers take java, jlink and jpackage from here. Compose defaults to the JDK
+        // running Gradle, so with JAVA_HOME on an older JDK `run` failed with UnsupportedClassVersionError and the app
+        // directory would have bundled a runtime that cannot load the classes.
+        javaHome = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(javaVersion) }
+            .get().metadata.installationPath.asFile.absolutePath
         jvmArgs += appJvmArgs
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Msi)
             packageName = "mqtt-discover"
             packageVersion = installerVersion
+            vendor = "MQTT Discover"
+            description = "MQTT client for exploring HiveMQ brokers"
+            windows {
+                // D16: per-user install, no administrator rights; %LOCALAPPDATA%\mqtt-discover.
+                perUserInstall = true
+                // Fixed for the life of the product: Windows upgrades an installed MSI in place only when this matches.
+                upgradeUuid = "D91ACF02-BF89-4CF2-80CC-6EC85BAF7C4F"
+                menu = true
+                menuGroup = "MQTT Discover"
+                shortcut = true
+            }
             // From `./gradlew suggestRuntimeModules` (JDK 25: EC crypto lives in java.base, so no jdk.crypto.ec).
             modules("java.instrument", "java.management", "java.naming", "java.prefs", "java.sql", "jdk.unsupported")
         }
