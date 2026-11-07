@@ -1,12 +1,17 @@
 package app.mqttdiscover.ui.status
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.runDesktopComposeUiTest
 import app.mqttdiscover.runtime.StatusCounters
 import app.mqttdiscover.ui.theme.AppTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class StatusStripUiTest {
@@ -67,5 +72,21 @@ class StatusStripUiTest {
             StatusSegment("Logging is off: /x isn’t writable.", warn = true),
             StatusSegments.of(status, 250, warnings = listOf("Logging is off: /x isn’t writable.")).first(),
         )
+    }
+
+    @Test
+    fun `a long notice gives way so the counters stay whole`() = runDesktopComposeUiTest(width = 1400, height = 40) {
+        val notice = "Logging is off: C:\\Users\\someone\\AppData\\Local\\Temp\\mqd-smoke\\Local\\mqtt-discover\\logs isn’t writable."
+        setContent {
+            AppTheme {
+                StatusStrip(status, 250, flushed = true, warnings = listOf(notice))
+            }
+        }
+        val root = onRoot().getBoundsInRoot()
+        listOf("Memory 662.6 MB of 4.00 GB", "Update every 250 ms").forEach { label ->
+            val bounds = onNodeWithText(label).assertIsDisplayed().getBoundsInRoot()
+            assertTrue(bounds.right <= root.right, "$label ends at ${bounds.right}, past the strip at ${root.right}")
+        }
+        onNodeWithText(notice).assertIsDisplayed()
     }
 }

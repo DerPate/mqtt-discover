@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.grouped
 import app.mqttdiscover.runtime.PreviewText
@@ -70,14 +71,18 @@ fun StatusStrip(status: StatusCounters, flushIntervalMs: Long, flushed: Boolean,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         for ((i, seg) in segments.withIndex()) {
+            // Notices come first and take the width the counters leave, so a long path never pushes counters off the strip.
+            val notice = i < warnings.size
             val text = @Composable {
                 Text(
                     seg.text,
+                    modifier = if (notice) Modifier.weight(1f, fill = false) else Modifier,
                     color = if (seg.warn) Tokens.warn else Tokens.muted,
                     fontFamily = Tokens.monoFont,
                     fontSize = Tokens.hintSize,
                     maxLines = 1,
                     softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (i == segments.lastIndex) {
