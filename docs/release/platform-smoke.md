@@ -6,17 +6,19 @@ Run on the release build of each OS, with the packaged app, not `./gradlew run`.
 - Arch Linux package (D16): `./package-arch.sh -si` → `/usr/bin/mqtt-discover` with the system Java 25+ runtime
 - Windows: `gradlew.bat createDistributable` → `build\compose\binaries\main\app\mqtt-discover\mqtt-discover.exe`
 
-The app directory bundles its runtime (`lib/runtime`, JDK 25, modules from `suggestRuntimeModules`). JVM options are in `lib/app/mqtt-discover.cfg`: `-Xmx2g -XX:+UseZGC -XX:SoftMaxHeapSize=1g -XX:TrimNativeHeapInterval=5000 -XX:MaxDirectMemorySize=512m -XX:+ExitOnOutOfMemoryError -Djava.util.logging.manager=org.jboss.logmanager.LogManager` (D15; one list `appJvmArgs` in `build.gradle.kts`).
+The app directory bundles its runtime (Linux `lib/runtime`, Windows `runtime\`; JDK 25, modules from `suggestRuntimeModules`). JVM options are in `lib/app/mqtt-discover.cfg` (Windows `app\mqtt-discover.cfg`): `-Xmx2g -XX:+UseZGC -XX:SoftMaxHeapSize=1g -XX:TrimNativeHeapInterval=5000 -XX:MaxDirectMemorySize=512m -XX:+ExitOnOutOfMemoryError --enable-native-access=ALL-UNNAMED -Djava.util.logging.manager=org.jboss.logmanager.LogManager`; Windows builds leave out `TrimNativeHeapInterval` (D15; one list `appJvmArgs` in `build.gradle.kts`).
+
+Windows runs on 2026-11-07: Windows 11 Pro, 125 % display scaling, app version 0.1.0. Launched with `APPDATA`/`LOCALAPPDATA` pointed at a temporary directory, so the user's real files were not touched; the checks of the window used screenshots taken with `PrintWindow`.
 
 | # | Check | Linux | Windows |
 | --- | --- | --- | --- |
-| 1 | Packaged launch on a machine (or account) without Java on `PATH` and without `JAVA_HOME`; the process uses `lib/runtime` | Pass 2026-11-04 (Arch, `env -i` without Java; `libjvm.so` from `lib/runtime`; window up after 12 s) | Open |
+| 1 | Packaged launch on a machine (or account) without Java on `PATH` and without `JAVA_HOME`; the process uses the bundled runtime | Pass 2026-11-04 (Arch, `env -i` without Java; `libjvm.so` from `lib/runtime`; window up after 12 s) | Pass 2026-11-07 (`PATH` without Java, no `JAVA_HOME`; the launcher starts a child `mqtt-discover.exe` that loads `runtime\bin\server\jvm.dll`; window after 2.4 s; closing it exits with code 0) |
 | 2 | Certificate selection through native file dialogs: CA file, PEM certificate + key, PFX bundle; paths with spaces and non-ASCII characters | Open | Open |
 | 3 | PFX password prompt: wrong password shows the error in the dialog; right password connects | Open | Open |
 | 4 | Clipboard: Copy topic, Copy all (payload), Copy to publisher | Open | Open |
 | 5 | Publish: text, JSON, empty retained (clear), QoS 0/1/2 result lines | Open | Open |
-| 6 | Configuration path: Linux `$XDG_CONFIG_HOME/mqtt-discover/profiles.json` (or `~/.config/…`); Windows `%APPDATA%\mqtt-discover\profiles.json` | Open | Open |
-| 7 | Log path: Linux `$XDG_STATE_HOME/mqtt-discover/mqtt-discover.log` (or `~/.local/state/…`); Windows `%LOCALAPPDATA%\mqtt-discover\logs\mqtt-discover.log`. No payloads, passwords or property values in it | Partly: file created on start (row 1 run) | Open |
-| 8 | Log directory not writable (e.g. `chmod a-w` / deny write ACL): app starts, status strip shows "Logging is off: <dir> isn’t writable." | Open | Open |
-| 9 | HiDPI at 150 % and 200 %: tree columns, history column and publish bar stay usable and readable (Review Focus 4) | n/a | Open |
+| 6 | Configuration path: Linux `$XDG_CONFIG_HOME/mqtt-discover/profiles.json` (or `~/.config/…`); Windows `%APPDATA%\mqtt-discover\profiles.json` | Open | Pass 2026-11-07 (`%APPDATA%\mqtt-discover\profiles.json` created on first close, with the window size) |
+| 7 | Log path: Linux `$XDG_STATE_HOME/mqtt-discover/mqtt-discover.log` (or `~/.local/state/…`); Windows `%LOCALAPPDATA%\mqtt-discover\logs\mqtt-discover.log`. No payloads, passwords or property values in it | Partly: file created on start (row 1 run) | Partly 2026-11-07: `%LOCALAPPDATA%\mqtt-discover\logs\mqtt-discover.log` created on start; only profile load/save lines, as no broker was connected |
+| 8 | Log directory not writable (e.g. `chmod a-w` / deny write ACL): app starts, status strip shows "Logging is off: <dir> isn’t writable." | Open | Pass 2026-11-07 (deny-write ACL on the log folder via `icacls`: the app starts, no file is created, the strip shows "Logging is off: …\logs isn’t writable."; the long path used to push the counters off the strip, fixed: notices now give way to the counters) |
+| 9 | HiDPI at 150 % and 200 %: tree columns, history column and publish bar stay usable and readable (Review Focus 4) | n/a | Open; at 125 % the main window opened wider than the screen and the profile dialog lost its Save/Cancel buttons to a long path, both fixed 2026-11-07 |
 | 10 | Restart restores profiles and window size, but no message history, tree or draft | Open | Open |

@@ -102,7 +102,8 @@ Rendering parity is a test, not a promise: `RowPainterTest` compares a painted r
 - **4 GB ceiling: pass.** Highest RSS in any automated run 1.29 GB with the shipped settings; 2.6 GB while hand-scrolling a 25 MB JSON payload before iteration 4, and 1.25 GB in the faster off-screen scroll probe after it (7.4 GB before).
 - **Plateau: pass** with the shipped settings (−14.2 MB/min over the last 10 minutes; history at its 100,000-record cap and evicting throughout). G1 and plain ZGC failed it.
 - **Zero ingress loss: pass** in every run, including the burst at up to 11,200 callbacks/s.
-- Open: Windows (working-set measurement, D11), benchmark hardware (O2), a manual hand-scroll re-check of iteration 4.
+- Windows (2026-11-07, i7-13700HX, 32 GB): working-set measurement works (D11, `ProcessMemoryTest`). The 2-minute `loadNormal` peaked at 1.27 GB, `loadBurst` at 1.09 GB (classpath JVM, D15 settings; `TrimNativeHeapInterval` was still in the list and ignored by the JVM on Windows). No soak or large-payload scroll run on Windows yet.
+- Open: benchmark hardware (O2), a manual hand-scroll re-check of iteration 4, a Windows soak.
 
 ## Memory split (O3)
 

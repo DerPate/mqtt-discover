@@ -6,13 +6,13 @@ How to build, run, test and package the app on Linux and Windows. Background for
 
 | What | Needed for | Notes |
 | --- | --- | --- |
-| JDK 25 | everything | The build uses a Gradle toolchain (`jvmToolchain(25)`) with no download resolver: a JDK 25 must be installed where Gradle finds it (`/usr/lib/jvm/…`, `JAVA_HOME`, SDKMAN, …). Arch: `jdk25-openjdk`. Gradle itself runs on any JDK ≥ 17. |
+| JDK 25 | everything | The build uses a Gradle toolchain (`jvmToolchain(25)`) with no download resolver: a JDK 25 must be installed where Gradle finds it (`/usr/lib/jvm/…`, `JAVA_HOME`, SDKMAN, …). Arch: `jdk25-openjdk`; Windows: e.g. Eclipse Adoptium 25. Gradle itself runs on any JDK ≥ 17: compiling, tests, `run`, jlink and jpackage all take the toolchain JDK, so `JAVA_HOME` may point at an older one. |
 | Gradle | — | Use the wrapper (`./gradlew`, Windows `gradlew.bat`); it pins Gradle 9.8.2. |
 | git | build info | The commit goes into the build; outside a git checkout it is recorded as `unknown`. |
 | Docker | `integrationTest`, load runs | Testcontainers starts `hivemq/hivemq-ce` with mTLS. |
 | `mksquashfs` (squashfs-tools) | `appImage` | Linux only. |
 | `makepkg` | Arch package | Arch Linux only. |
-| WiX 3 or 4 on `PATH` | `packageMsi` | Windows only; not set up yet (D16). |
+| — | `packageMsi` | Windows only. No WiX install needed: the Compose plugin downloads WiX 3.11 into the build (`downloadWix`, `unzipWix`) and hands it to jpackage. |
 | `dpkg-deb` / `rpmbuild` | `packageDeb` / `packageRpm` | Untested so far. |
 
 Compose Desktop cannot cross-build: Windows artifacts are built on Windows, Linux artifacts on Linux.
@@ -55,15 +55,15 @@ All release artifacts land in `build/release/`.
 
 | Artifact | Platform | Command | Output |
 | --- | --- | --- | --- |
-| App directory | Linux, Windows | `./gradlew createDistributable` | `build/compose/binaries/main/app/mqtt-discover/` — app jars, a bundled jlink'd JDK 25 (`lib/runtime`), launcher `bin/mqtt-discover` (Windows `mqtt-discover.exe`). Run it with `./gradlew runDistributable`. |
+| App directory | Linux, Windows | `./gradlew createDistributable` | `build/compose/binaries/main/app/mqtt-discover/` — app jars, a bundled jlink'd JDK 25 (`lib/runtime`; Windows `runtime\`), launcher `bin/mqtt-discover` (Windows `mqtt-discover.exe` next to `app\` and `runtime\`). Run it with `./gradlew runDistributable`. |
 | App directory archive | Linux, Windows | `./gradlew appDirArchive` | `mqtt-discover-<version>-linux-x64.tar.gz` / `…-windows-x64.zip`, the app directory plus `mqtt-discover/LICENSE` |
 | AppImage | Linux x86_64 | `./gradlew appImage` | `mqtt-discover-<version>-x86_64.AppImage` |
 | Arch package | Arch Linux | `./package-arch.sh` (add `-si` to install) | `mqtt-discover-<version>.r<N>.g<hash>-1-x86_64.pkg.tar.zst` |
-| MSI | Windows | `gradlew.bat packageMsi` | `build\compose\binaries\main\msi\` (needs WiX; open) |
+| MSI | Windows | `gradlew.bat packageMsi` | `build\compose\binaries\main\msi\mqtt-discover-<version>.msi`, per-user install (D16) |
 
 ### App directory
 
-The base of the Linux and Windows artifacts. `createDistributable` copies the jars, unpacks Skiko's native library next to them, writes `lib/app/mqtt-discover.cfg` with `appJvmArgs`, and builds a minimal runtime with jlink from the modules listed in `nativeDistributions.modules(...)`. After adding a dependency that needs another JDK module, run `./gradlew suggestRuntimeModules` and update that list; a missing module shows up only at run time as `ClassNotFoundException`. The app directory needs no installed Java.
+The base of the Linux and Windows artifacts. `createDistributable` copies the jars, unpacks Skiko's native library next to them, writes `lib/app/mqtt-discover.cfg` (Windows `app\mqtt-discover.cfg`) with `appJvmArgs`, and builds a minimal runtime with jlink from the modules listed in `nativeDistributions.modules(...)`. After adding a dependency that needs another JDK module, run `./gradlew suggestRuntimeModules` and update that list; a missing module shows up only at run time as `ClassNotFoundException`. The app directory needs no installed Java.
 
 ### AppImage
 
@@ -90,7 +90,9 @@ gradlew.bat appDirArchive
 gradlew.bat packageMsi
 ```
 
-The MSI still needs WiX, a fixed `upgradeUuid` and the per-user vs. machine-wide decision (D16).
+The MSI installs per user without administrator rights into `%LOCALAPPDATA%\mqtt-discover`, with a Start menu entry and a desktop shortcut. Its `upgradeUuid` in `build.gradle.kts` is fixed for the life of the product: a new MSI with the same value upgrades the installed one in place, so never change it. Vendor is "MQTT Discover" (D16).
+
+`appJvmArgs` depends on the build OS (Compose cannot cross-build): `-XX:TrimNativeHeapInterval` is left out on Windows, where the JVM does not support native heap trimming and would print a warning (D15).
 
 ## Build outputs
 

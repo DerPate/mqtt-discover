@@ -58,4 +58,4 @@ Not automated: GUI automation on this machine is off-limits (user decision, slic
 - Run `./gradlew run` against the internal environment.
 - During traffic, expand and collapse deep branches.
 - Record a screen capture showing the 250 ms updates (flush dot in the status strip) and correct counts on collapsed parents.
-- Check "Memory … of 4.00 GB" on Windows. The JNA path is untested there; if it fails, the strip shows "Memory n/a".
+- Check "Memory … of 4.00 GB" on Windows. Done 2026-11-07: the packaged app showed "Memory 438.7 MB of 4.00 GB" right after start (OSHI working set), and `ProcessMemoryTest` passes on Windows.

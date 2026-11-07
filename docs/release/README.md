@@ -23,5 +23,5 @@ Proposed process (D17 in the master plan); nothing here is automated yet, and no
 ## Open
 
 - Where artifacts are published (Forgejo/Gitea release on `git.dominikbreu.dev`, a file share) and whether a CI job builds them.
-- Code signing on Windows; MSI `upgradeUuid` and per-user install (D16).
+- Code signing on Windows. (MSI per-user install and fixed `upgradeUuid`: decided 2026-11-07, D16.)
 - The About dialog that shows the version to users (agreed 2026-11-05; mockup first, see the master plan backlog).

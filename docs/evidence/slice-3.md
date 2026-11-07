@@ -68,6 +68,6 @@ What the broker round trips (`PublishRoundTripIT`) establish:
 Never automated here: the GUI is not launched or driven by the agent.
 
 - [ ] Linux, real environment: inspect the latest message and the history; pin an entry while traffic flows; copy it to the publisher, edit it and send it; prepare a retained clear on a scratch topic, send it, and confirm with a fresh subscription that the child retained value remains. Add screenshots.
-- [ ] Windows: the same steps, plus `./gradlew test --tests '*ProcessMemoryTest*'` (D11).
+- [ ] Windows: the same steps. (`ProcessMemoryTest` (D11) passed on Windows 2026-11-07; its Linux-only `VmRSS` case is skipped there.)
 - [ ] 25 MB JSON and 25 MB text from a helper while baseline traffic runs: raw and formatted views, Find, copy to the publisher, send unmodified. Record the responsiveness observations and the resident memory shown in the status strip.
 - [ ] Task 7's `./gradlew run` check of the inspect pane.

@@ -43,9 +43,18 @@ jpackage --type app-image --name mqtt-explorer --app-version 0.1.0 --input build
 - x86_64 only (the runtime and Skiko's native library are per architecture).
 - Not done: AppStream metadata (`usr/share/metainfo`), update information (zsync) and signing. The icon is a placeholder (`packaging/linux/icons/`), also used by the Arch package.
 
-## Windows (open)
+## Windows
 
-Route A on Windows needs WiX for `packageMsi` (jpackage looks for WiX 3 or 4 on `PATH`), plus a fixed `upgradeUuid` so MSIs upgrade in place, and the per-user vs. machine-wide decision (`perUserInstall`). The MSI version must be `MAJOR.MINOR.BUILD` (MAJOR, MINOR ≤ 255, BUILD ≤ 65535). Run on the user's machine:
+Run 2026-11-07 on the user's machine: Windows 11 Pro, Intel Core i7-13700HX, 32 GB, Eclipse Adoptium JDK 25.0.5, Docker Desktop 29.9.2.
+
+- `createDistributable` and `appDirArchive` work; the app directory is `mqtt-discover.exe`, `app\` (jars, `mqtt-discover.cfg`) and `runtime\` (jlink'd JDK). Zip: `build\release\mqtt-discover-0.1.0-windows-x64.zip`, 90 MB.
+- `packageMsi` needs no installed WiX: the Compose plugin downloads WiX 3.11 into the build (`downloadWix`, `unzipWix`). WiX 3.14 from winget would need administrator rights and the .NET 3.5 Windows feature; not needed.
+- The first MSI (91 MB) had jpackage's defaults: `ALLUSERS=1` (machine-wide, UAC), `Manufacturer=Unbekannt` (the localized "Unknown") and an `UpgradeCode` derived from vendor and name, so it would have depended on the build machine's language. Decided 2026-11-07 (user): per-user install, vendor "MQTT Discover"; `upgradeUuid` is now fixed in `build.gradle.kts`.
+- The jpackage launcher starts the JVM in a child `mqtt-discover.exe`; that child loads `runtime\bin\server\jvm.dll` with no Java on `PATH` and no `JAVA_HOME`.
+- The MSI version must be `MAJOR.MINOR.BUILD` (MAJOR, MINOR ≤ 255, BUILD ≤ 65535); the build checks it (D17).
+- Per-user MSI, 2026-11-07, silent `msiexec /qn` without elevation: 0.1.0 installs to `%LOCALAPPDATA%\mqtt-discover\` (exit 0, publisher "MQTT Discover", Start menu folder "MQTT Discover" and a desktop shortcut); the installed app opens with nothing on stderr; 0.1.1 (`-Pversion=0.1.1`) upgrades in place, leaving one entry at 0.1.1; uninstall removes the entry, the folder and both shortcuts. Apps & features shows the name `mqtt-discover` (jpackage takes it from `packageName`).
+- Also fixed: Compose ran `run`, jlink and jpackage on the JDK running Gradle, so with `JAVA_HOME` on JDK 21 `run` failed with `UnsupportedClassVersionError` (classes are built for 25); `javaHome` now comes from the toolchain.
+- Open: code signing.
 
 ```
 gradlew.bat createDistributable
