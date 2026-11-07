@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -72,8 +73,8 @@ fun ProfilesDialogContent(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Hint("Saved to $configFile. No messages, passwords, or keys are stored.")
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {}
+            // The hint takes the space the buttons leave, so a long path wraps instead of squeezing them.
+            Box(Modifier.weight(1f)) { Hint("Saved to $configFile. No messages, passwords, or keys are stored.") }
             ToolButton("Cancel", onCancel)
             ToolButton("Save", { state.save()?.let(onSave) }, primary = true)
         }

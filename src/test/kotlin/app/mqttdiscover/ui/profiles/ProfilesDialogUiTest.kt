@@ -1,12 +1,17 @@
 package app.mqttdiscover.ui.profiles
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.tls.TlsMaterialLoader
 import app.mqttdiscover.ui.theme.AppTheme
@@ -17,6 +22,8 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class ProfilesDialogUiTest {
+    private val configFile = Path("/home/u/.config/mqtt-discover/profiles.json")
+
     @Test
     fun `password prompt shows wrong-password error and stays open`() = runComposeUiTest {
         var cancelled = false
@@ -50,7 +57,7 @@ class ProfilesDialogUiTest {
         val state = ProfilesDialogState(listOf(sampleProfile()), "1", TlsMaterialLoader())
         setContent {
             AppTheme {
-                ProfilesDialogContent(state, configFile = Path("/home/u/.config/mqtt-discover/profiles.json"), onPickFile = {
+                ProfilesDialogContent(state, configFile = configFile, onPickFile = {
                     null
                 }, onCancel = {}, onSave = {})
             }
@@ -61,7 +68,7 @@ class ProfilesDialogUiTest {
             "The broker's certificate and host name are always verified.",
             "Only file paths are saved. Keys and passwords stay in their files and are asked for each session.",
             "Subscribed automatically after each connect.",
-            "Saved to /home/u/.config/mqtt-discover/profiles.json. No messages, passwords, or keys are stored.",
+            "Saved to $configFile. No messages, passwords, or keys are stored.",
         ).forEach { onNodeWithText(it).assertExists() }
         onNodeWithText("Delete").performClick()
         onNodeWithText("This is the active profile. Switch to another profile before deleting it.").assertExists()
@@ -94,5 +101,28 @@ class ProfilesDialogUiTest {
         onNodeWithText("Path").assertExists()
         onNodeWithText("/mqtt").assertExists()
         assertEquals(8443, state.selected.port)
+    }
+
+    @Test
+    fun `footer buttons stay visible next to a long configuration path`() = runComposeUiTest {
+        val longPath = Path("C:/Users/someone/git/mqtt-discover/build/loadtest/normal-20261107-132820/config/mqtt-discover/profiles.json")
+        setContent {
+            AppTheme {
+                Box(Modifier.size(900.dp, 760.dp)) {
+                    ProfilesDialogContent(
+                        ProfilesDialogState(listOf(sampleProfile()), "1", TlsMaterialLoader()),
+                        configFile = longPath,
+                        onPickFile = { null },
+                        onCancel = {},
+                        onSave = {},
+                    )
+                }
+            }
+        }
+        listOf("Cancel", "Save").forEach { label ->
+            val bounds = onNodeWithText(label).assertIsDisplayed().getBoundsInRoot()
+            assertTrue(bounds.right - bounds.left > 30.dp, "$label is squeezed to ${bounds.right - bounds.left}")
+            assertTrue(bounds.bottom - bounds.top < 40.dp, "$label wraps to ${bounds.bottom - bounds.top}")
+        }
     }
 }

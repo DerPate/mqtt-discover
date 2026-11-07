@@ -4,9 +4,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import app.mqttdiscover.diag.Logging
@@ -14,6 +16,8 @@ import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.WindowSettings
 import app.mqttdiscover.ui.App
 import app.mqttdiscover.ui.AppDocument
+import app.mqttdiscover.ui.initialWindowSize
+import app.mqttdiscover.ui.primaryScreenArea
 import app.mqttdiscover.ui.theme.AppTheme
 import org.jboss.logging.Logger
 import java.io.IOException
@@ -40,7 +44,10 @@ fun main() {
     }
     application {
         val saved = document.doc.window
-        val windowState = rememberWindowState(size = saved?.let { DpSize(it.width.dp, it.height.dp) } ?: DpSize(1600.dp, 900.dp))
+        val windowState = rememberWindowState(
+            position = WindowPosition(Alignment.Center),
+            size = initialWindowSize(saved?.let { DpSize(it.width.dp, it.height.dp) }, primaryScreenArea()),
+        )
         var treeFraction by remember { mutableFloatStateOf(saved?.treeWidthFraction ?: 0.56f) }
         Window(
             onCloseRequest = {
