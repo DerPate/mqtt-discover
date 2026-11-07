@@ -57,6 +57,7 @@ Where the app keeps things: profiles in `~/.config/mqtt-explorer/profiles.json` 
 | Add diagnostics or log events | [Diagnostics and logging](operations/diagnostics-and-logging.md) |
 | Run performance evidence or release gates | [Load harness and release gates](operations/load-harness-and-release-gates.md) |
 | Build or check a release package | [Packaging](operations/packaging.md) |
+| Build, package or check on Windows | [Windows](operations/windows.md) |
 | Write or find tests | [Testing](testing/test-strategy.md) |
 
 ## Ground rules from the plan
