@@ -2,6 +2,7 @@ package app.mqttdiscover.payload
 
 import app.mqttdiscover.core.ByteArraySource
 import app.mqttdiscover.core.Payload
+import app.mqttdiscover.testing.PerfBudget
 import kotlin.system.measureTimeMillis
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -66,7 +67,7 @@ class PayloadSearchTest {
         repeat(2) { PayloadSearch.find(p, idx, "SENSOR-Ä") { true } }
         var r: SearchResult? = null
         val ms = measureTimeMillis { r = PayloadSearch.find(p, idx, "name\":\"sensor-x") { true } }
-        assertTrue(ms < 2_000, "took $ms ms")
+        assertTrue(ms < PerfBudget.current.ms(2_000), "took $ms ms, budget ${PerfBudget.current.describe(2_000)}")
         assertEquals(0, r!!.total)
     }
 }

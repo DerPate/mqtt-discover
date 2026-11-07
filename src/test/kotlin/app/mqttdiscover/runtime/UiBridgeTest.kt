@@ -3,6 +3,7 @@ package app.mqttdiscover.runtime
 import app.mqttdiscover.core.Generation
 import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.diag.LatencyRecorder
+import app.mqttdiscover.testing.PerfBudget
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -186,7 +187,8 @@ class UiBridgeTest {
             bridge.tickNow()
             val ms = burst("flat", 20_000) // the clear restarted processedCount
             assertEquals(20_000, bridge.revisions.value.rows.size)
-            assertTrue(ms < 50, "first build with 20,000 new topics took $ms ms")
+            val budget = PerfBudget.current
+            assertTrue(ms < budget.ms(50), "first build with 20,000 new topics took $ms ms, budget ${budget.describe(50)}")
         } finally {
             scope.coroutineContext[kotlinx.coroutines.Job]!!.cancel()
         }

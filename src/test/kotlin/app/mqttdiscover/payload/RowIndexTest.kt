@@ -2,6 +2,7 @@ package app.mqttdiscover.payload
 
 import app.mqttdiscover.core.ByteArraySource
 import app.mqttdiscover.core.Payload
+import app.mqttdiscover.testing.PerfBudget
 import kotlin.system.measureTimeMillis
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -80,7 +81,7 @@ class RowIndexTest {
         repeat(2) { RowIndex.build(p, 100) { true } }
         var idx: RowIndex? = null
         val ms = measureTimeMillis { idx = RowIndex.build(p, 100) { true } }
-        assertTrue(ms < 3_000, "took $ms ms")
+        assertTrue(ms < PerfBudget.current.ms(3_000), "took $ms ms, budget ${PerfBudget.current.describe(3_000)}")
         assertFalse(idx!!.rowCount < 240_000)
         assertEquals(1, idx!!.lineCount)
     }

@@ -129,6 +129,8 @@ tasks.withType<Test>().configureEach {
     systemProperty("java.util.logging.manager", "org.jboss.logmanager.LogManager")
     systemProperty("expected.app.version", project.version.toString())
     systemProperty("expected.hivemq.version", libs.versions.hivemq.get())
+    // Scales the wall-clock budgets in tests (PerfBudget) on slower machines: -PperfBudgetFactor=10.
+    systemProperty("perf.budgetFactor", providers.gradleProperty("perfBudgetFactor").getOrElse("1"))
 }
 
 tasks.test {

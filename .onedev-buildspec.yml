@@ -27,7 +27,8 @@ jobs:
         G="./gradlew --no-daemon --console=plain --max-workers=2"
         $G classes testClasses
         pkill -f KotlinCompileDaemon || true
-        $G test
+        # Shared agent: wall-clock budgets in tests (PerfBudget) ×10; compiling here was about 9× slower than locally.
+        $G test -PperfBudgetFactor=10
         $G detekt spotlessCheck
     runAs: 0:0
     useTTY: true
@@ -74,7 +75,8 @@ jobs:
         G="./gradlew --no-daemon --console=plain --max-workers=2"
         $G classes testClasses
         pkill -f KotlinCompileDaemon || true
-        $G test
+        # Shared agent: wall-clock budgets in tests (PerfBudget) ×10; compiling here was about 9× slower than locally.
+        $G test -PperfBudgetFactor=10
         # The image sets ORG_GRADLE_PROJECT_appImageRuntime, so the AppImage runtime comes from the image, not GitHub.
         $G appDirArchive appImage
     runAs: 0:0

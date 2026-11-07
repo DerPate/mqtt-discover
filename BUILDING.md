@@ -41,6 +41,8 @@ Useful system properties: `-Dmqttdiscover.report=<file>` writes a JSON diagnosti
 ./gradlew integrationTest    # tests tagged "integration": HiveMQ CE in Docker, mTLS
 ```
 
+A few unit tests assert wall-clock budgets measured on the development machine (`PerfBudget`: tree rebuild after 20,000 new topics < 50 ms, 25 MB row index < 3 s, search < 2 s). On a slower machine, `-PperfBudgetFactor=<n>` multiplies all of them; the OneDev jobs pass 10, as compiling on the shared agent took about 9× as long as locally. A failure message names both the scaled and the measured budget.
+
 Load scenarios and the payload viewer memory probe are described in `docs/evidence/README.md`:
 
 ```
@@ -132,7 +134,7 @@ Measured on 2026-11-07 in containers with `--memory=2g --cpus=4`:
 | CI sequence plus tar.gz and AppImage, CI image, no network | 95 s | 1,619 MiB |
 | Arch package, arch image, no network | 44 s | 1,804 MiB |
 
-The largest process is the Kotlin compile daemon (about 0.9 GB), and it stays alive after compiling. In one Gradle run, tests, jlink and mksquashfs start on top of it, and at 2 GB the kernel killed processes (the run with tests took 10 min and a UI test timed out; with 3 GB the same run passed in 88 s). So the jobs run Gradle in phases: `classes testClasses` first, then `pkill -f KotlinCompileDaemon`, then `test`, `detekt spotlessCheck` and the packaging tasks, which find the classes up to date and start no compiler. `--max-workers=2` keeps parallel work bounded.
+The largest process is the Kotlin compile daemon (about 0.9 GB), and it stays alive after compiling. In one Gradle run, tests, jlink and mksquashfs start on top of it, and at 2 GB the kernel killed processes (the run with tests took 10 min and a UI test timed out; with 3 GB the same run passed in 88 s). So the jobs run Gradle in phases: `classes testClasses` first, then `pkill -f KotlinCompileDaemon`, then `test`, `detekt spotlessCheck` and the packaging tasks, which find the classes up to date and start no compiler. `--max-workers=2` keeps parallel work bounded, and `-PperfBudgetFactor=10` scales the tests' wall-clock budgets for the shared agent (first server run, 2026-11-07: everything passed except the 50 ms tree-rebuild budget; compiling took 1 min 57 s there against 13 s in the local container test).
 
 Not helpful, tried: compiling Kotlin inside the Gradle daemon (`kotlin.compiler.execution.strategy=in-process`) makes the Gradle daemon grow to about 1 GB and get killed; capping the Kotlin daemon's heap barely lowers its footprint; the `out-of-process` strategy no longer exists in Kotlin 2.4. mksquashfs sizes its cache limit from the host's RAM, not the container's (3.9 GB inside a 2 GB container); the build caps it with `-mem 256M`.
 
