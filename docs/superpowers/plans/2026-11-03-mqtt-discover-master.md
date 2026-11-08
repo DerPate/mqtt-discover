@@ -127,6 +127,7 @@ Copied from the spec or decided here; `RuntimeLimits` holds the configurable one
 | Ingress queue budget | 128 MiB (134,217,728 bytes) and 200,000 envelopes | §6 (count decided here) |
 | History count cap | 100,000 records (global) | decided here, tunable in slice 4 |
 | Topology limit | 100,000 exact topics | decided here, tunable in slice 4 |
+| Structural topic budget | 67,108,864 bytes (64 MiB) of estimated nodes and path strings, `topologyBudgetBytes` | D25, 2026-11-08; estimator checked against heap: 100k cardinality topics 33.8 MB measured |
 | Tree preview | first 2,048 bytes decoded, 140 characters shown | decided here |
 | Max heap | `-Xmx2g` | §6 |
 | Process memory ceiling | 4,000,000,000 resident bytes | §6 |

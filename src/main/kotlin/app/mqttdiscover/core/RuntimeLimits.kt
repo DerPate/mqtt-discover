@@ -12,6 +12,8 @@ data class RuntimeLimits(
     val ingressMaxCount: Int = 200_000,
     val historyMaxCount: Int = 100_000,
     val topologyMaxTopics: Int = 100_000,
+    /** Estimated bytes of topic nodes and their path strings (D25). */
+    val topologyBudgetBytes: Long = 67_108_864L,
     val previewBytes: Int = 2_048,
     val previewChars: Int = 140,
 ) {

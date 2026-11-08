@@ -123,8 +123,10 @@ class StateOwner(
         workspaceEpoch++
     }
 
-    private fun apply(r: MessageRecord) {
-        if (r.generation != generation) return
+    private fun apply(received: MessageRecord) {
+        if (received.generation != generation) return
+        val r = index.canonical(received)
+        // Topology admission comes first, so an untracked delivery can never evict useful history (Review Focus 2).
         val admitted = if (index.wouldTrack(r.topic)) governor.admit(r) else r
         if (index.apply(admitted) != ApplyResult.UNTRACKED) {
             history.add(admitted)
@@ -132,7 +134,7 @@ class StateOwner(
         }
         processedCount++
         onApply?.invoke()
-        latency?.record(LatencyStage.CALLBACK_TO_PROCESSED, System.nanoTime() - r.receivedNanos)
+        latency?.record(LatencyStage.CALLBACK_TO_PROCESSED, System.nanoTime() - received.receivedNanos)
     }
 
     private fun post(block: () -> Unit) {

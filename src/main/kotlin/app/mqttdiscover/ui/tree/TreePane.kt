@@ -95,7 +95,8 @@ fun TreePane(
             ToolButton("Clear workspace", onClear)
         }
         if (!revision.inventoryComplete) {
-            Banner("Topic limit reached: ${revision.status.untrackedDeliveries.grouped()} deliveries to new topics are not shown.")
+            val what = if (revision.topicCapacityReached) "Topic capacity reached" else "Topic limit reached"
+            Banner("$what: ${revision.status.untrackedDeliveries.grouped()} deliveries to new topics are not shown.")
         }
         revision.status.countsIncompleteSince?.let { since ->
             val n = revision.status.ingressLoss

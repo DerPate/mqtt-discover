@@ -3,20 +3,35 @@ package app.mqttdiscover.runtime
 import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.core.TopicNames
+import java.util.EnumSet
 
 enum class ApplyResult { NEW_TOPIC, UPDATED, UNTRACKED }
+
+enum class TopicAdmission { TRACKABLE, EXACT_LIMIT, STRUCTURE_LIMIT }
 
 data class PendingWindow(val oldestReceiveNanos: Long, val firstProcessedNanos: Long)
 
 /** Topic tree with exact-topic latest values and aggregates; state-owner thread only. Work per record is O(depth). */
 class TopicIndex(private val limits: RuntimeLimits, private val ledger: PayloadLedger = PayloadLedger(limits.payloadBudgetBytes)) {
-    var root = TopicNode("", "", 0, null)
-        private set
+    private val structure = TopicStructure(limits.topologyBudgetBytes)
+    val root: TopicNode get() = structure.root
     var exactTopicCount = 0
         private set
     var untrackedDeliveries = 0L
         private set
     var inventoryComplete = true
+        private set
+
+    /** Estimated bytes of every node and path string in the tree (D25); compared to the structural budget. */
+    val structuralBytes: Long get() = structure.bytes
+
+    private val rejections = EnumSet.noneOf(TopicAdmission::class.java)
+
+    /** A new topic was refused for structural capacity since the last clear. */
+    val structureLimitReached: Boolean get() = TopicAdmission.STRUCTURE_LIMIT in rejections
+
+    /** Why the most recent untracked delivery was refused; picks the tree header marker. */
+    var lastRejection: TopicAdmission? = null
         private set
     private var dirty = HashSet<TopicNode>()
     private var window: PendingWindow? = null
@@ -26,13 +41,16 @@ class TopicIndex(private val limits: RuntimeLimits, private val ledger: PayloadL
 
     fun apply(record: MessageRecord): ApplyResult {
         val levels = TopicNames.levels(record.topic)
-        val known = find(levels)
-        if (!admits(known)) {
+        val (deepest, matched) = structure.walk(levels)
+        val verdict = admission(levels, deepest, matched)
+        if (verdict != TopicAdmission.TRACKABLE) {
             untrackedDeliveries++
             inventoryComplete = false
+            lastRejection = verdict
+            rejections += verdict
             return ApplyResult.UNTRACKED
         }
-        val node = known ?: create(levels)
+        val node = if (matched == levels.size) deepest else structure.create(levels, record.topic, deepest, matched)
         val isNew = node.latest == null
         if (isNew) {
             exactTopicCount++
@@ -63,13 +81,38 @@ class TopicIndex(private val limits: RuntimeLimits, private val ledger: PayloadL
         return if (isNew) ApplyResult.NEW_TOPIC else ApplyResult.UPDATED
     }
 
-    fun find(path: String): TopicNode? = find(TopicNames.levels(path))
+    fun find(path: String): TopicNode? {
+        val levels = TopicNames.levels(path)
+        val (node, matched) = structure.walk(levels)
+        return if (matched == levels.size) node else null
+    }
 
     /** False when [apply] would count the record as untracked (topology full and the topic is new). */
-    fun wouldTrack(topic: String): Boolean = admits(find(TopicNames.levels(topic)))
+    fun wouldTrack(topic: String): Boolean = admission(topic) == TopicAdmission.TRACKABLE
 
-    /** The one exact-topic admission rule for [apply] and [wouldTrack]: a structural ancestor is a new exact topic too. */
-    private fun admits(known: TopicNode?): Boolean = known?.latest != null || exactTopicCount < limits.topologyMaxTopics
+    /**
+     * The one admission rule for [apply] and [wouldTrack]. An existing exact topic always updates; anything else,
+     * including a structural ancestor, is a new exact topic and must fit the topic cap and, for its missing nodes,
+     * the structural budget. Nothing is allocated to decide.
+     */
+    fun admission(topic: String): TopicAdmission {
+        val levels = TopicNames.levels(topic)
+        val (deepest, matched) = structure.walk(levels)
+        return admission(levels, deepest, matched)
+    }
+
+    /** Topic text for a record on an existing exact topic: the node's own path, so history shares one string. */
+    fun canonical(record: MessageRecord): MessageRecord {
+        val path = find(record.topic)?.path ?: return record
+        return if (path === record.topic) record else record.copy(topic = path)
+    }
+
+    private fun admission(levels: List<String>, deepest: TopicNode, matched: Int): TopicAdmission = when {
+        matched == levels.size && deepest.latest != null -> TopicAdmission.TRACKABLE
+        exactTopicCount >= limits.topologyMaxTopics -> TopicAdmission.EXACT_LIMIT
+        !structure.fits(levels, deepest, matched) -> TopicAdmission.STRUCTURE_LIMIT
+        else -> TopicAdmission.TRACKABLE
+    }
 
     /**
      * Replaces the least recently active latest payload and properties with not-retained markers; topic metadata and
@@ -92,7 +135,9 @@ class TopicIndex(private val limits: RuntimeLimits, private val ledger: PayloadL
     fun takePendingWindow(): PendingWindow? = window.also { window = null }
 
     fun clear() {
-        root = TopicNode("", "", 0, null)
+        structure.clear()
+        rejections.clear()
+        lastRejection = null
         exactTopicCount = 0
         untrackedDeliveries = 0
         inventoryComplete = true
@@ -100,23 +145,5 @@ class TopicIndex(private val limits: RuntimeLimits, private val ledger: PayloadL
         window = null
         payloadOrder.clear()
         ledger.releaseAll(Holder.LATEST)
-    }
-
-    private fun find(levels: List<String>): TopicNode? {
-        var n = root
-        for (l in levels) n = n.mutableChildren[l] ?: return null
-        return n
-    }
-
-    private fun create(levels: List<String>): TopicNode {
-        var n = root
-        for ((i, l) in levels.withIndex()) {
-            val parent = n
-            n = parent.mutableChildren.getOrPut(l) {
-                parent.sortedCache = null
-                TopicNode(l, if (parent === root) l else parent.path + "/" + l, i + 1, parent)
-            }
-        }
-        return n
     }
 }

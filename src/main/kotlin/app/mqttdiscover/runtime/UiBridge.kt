@@ -115,6 +115,7 @@ class UiBridge(
         return UiRevision(
             generation, revision, rows, index.exactTopicCount, index.root.messageCount, index.inventoryComplete,
             status, window?.oldestReceiveNanos, handoff, selectionSnapshot(),
+            topicCapacityReached = index.lastRejection == TopicAdmission.STRUCTURE_LIMIT,
         )
     }
 

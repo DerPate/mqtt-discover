@@ -198,6 +198,17 @@ class TreePaneUiTest {
         assertEquals(true, collapsedAll)
         assertEquals(true, cleared)
     }
+
+    @Test
+    fun `structural capacity has its own marker`() = runComposeUiTest {
+        setContent {
+            AppTheme {
+                TreePane(revision(collapsed, complete = false).copy(topicCapacityReached = true), null, 0, { _, _ -> }, {}, {}, {})
+            }
+        }
+        onNodeWithText("Topic capacity reached: 42 deliveries to new topics are not shown.").assertExists()
+        onNodeWithText("Topic limit reached: 42 deliveries to new topics are not shown.").assertDoesNotExist()
+    }
 }
 
 private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertTextEqualsCompat(expected: String) {
