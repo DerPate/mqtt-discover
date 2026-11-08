@@ -9,9 +9,11 @@ import app.mqttdiscover.core.TopicNames
 import app.mqttdiscover.core.grouped
 import app.mqttdiscover.mqtt.BrokerCapabilities
 import app.mqttdiscover.mqtt.PublishRequest
-import app.mqttdiscover.payload.FormatResult
-import app.mqttdiscover.payload.JsonStreamFormatter
+import app.mqttdiscover.payload.JsonValidation
+import app.mqttdiscover.payload.JsonValidation.isJsonLike
+import app.mqttdiscover.payload.JsonValidationResult
 import java.util.Base64
+import kotlin.coroutines.cancellation.CancellationException
 
 /** Field validation and serialization of a draft (spec §5). Runs off the UI thread; messages are user-facing copy. */
 object DraftValidator {
@@ -19,11 +21,17 @@ object DraftValidator {
     private const val MAX_EXPIRY = 4_294_967_295L
     private const val PACKET_OVERHEAD = 64
 
-    fun validate(d: PublisherDraft, version: MqttVersion, caps: BrokerCapabilities?): Map<DraftField, String> {
+    /** Throws [CancellationException] when [isActive] turns false during JSON validation. */
+    fun validate(
+        d: PublisherDraft,
+        version: MqttVersion,
+        caps: BrokerCapabilities?,
+        isActive: () -> Boolean = { true },
+    ): Map<DraftField, String> {
         val errors = LinkedHashMap<DraftField, String>()
         TopicNames.validateTopicName(d.topic)?.let { errors[DraftField.TOPIC] = it }
         val payload = d.payload
-        if (payload is DraftPayload.Text && payload.format == TextFormat.JSON && payload.text.isNotEmpty() && !isJson(payload.text)) {
+        if (payload is DraftPayload.Text && isInvalidJson(payload, isActive)) {
             errors[DraftField.PAYLOAD] = "Payload isn’t valid JSON. Fix it, or switch the format to Text to send it as is."
         }
         if (version == MqttVersion.V5) {
@@ -127,11 +135,14 @@ object DraftValidator {
         }
     }
 
-    private fun isJson(text: String): Boolean =
-        JsonStreamFormatter.format(ByteArraySource(text.encodeToByteArray()), Int.MAX_VALUE) { true }.let {
-            it is FormatResult.Formatted ||
-                it is FormatResult.Unsupported
-        }
+    private fun isInvalidJson(p: DraftPayload.Text, isActive: () -> Boolean) =
+        p.format == TextFormat.JSON && p.text.isNotEmpty() && !isJson(p.text, isActive)
+
+    private fun isJson(text: String, isActive: () -> Boolean): Boolean {
+        val r = JsonValidation.validate(ByteArraySource(text.encodeToByteArray()), isActive)
+        if (r == JsonValidationResult.Cancelled) throw CancellationException("validation superseded")
+        return r.isJsonLike
+    }
 
     private fun estimatedPacketBytes(d: PublisherDraft, version: MqttVersion): Long {
         var n = encodedPayloadBytes(d).toLong() + d.topic.encodeToByteArray().size + PACKET_OVERHEAD

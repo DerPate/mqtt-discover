@@ -109,6 +109,16 @@ class DraftFactoryTest {
     }
 
     @Test
+    fun `amplifying JSON just below the edit limit is recognized without formatting`() {
+        // Pretty-printing this would produce about 1 GB; recognition must stay token-only.
+        val zeros = (1_000_000 - 2 * 999 + 1) / 2
+        val s = "[".repeat(999) + List(zeros) { "0" }.joinToString(",") + "]".repeat(999)
+        assertTrue(s.length <= 1_000_000)
+        val d = DraftFactory(RuntimeLimits()).copyFrom(record(payload = s.encodeToByteArray()), "prod")
+        assertEquals(TextFormat.JSON, (d.payload as DraftPayload.Text).format)
+    }
+
+    @Test
     fun `valid json payload becomes Text JSON, otherwise Text TEXT`() {
         assertEquals(DraftPayload.Text("""{"t":1}""", TextFormat.JSON), factory.copyFrom(record(), "prod").payload)
         assertEquals(

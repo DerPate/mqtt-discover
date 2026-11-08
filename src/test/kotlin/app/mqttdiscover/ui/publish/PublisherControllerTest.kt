@@ -197,6 +197,71 @@ class PublisherControllerTest {
         assertEquals(null, r.c.original.value)
         assertEquals(0, r.owner.withState { ledger.usedBytes })
     }
+
+    private fun recordOn(topic: String, text: String) = record(text.encodeToByteArray()).copy(topic = topic)
+
+    @Test
+    fun `copy runs on the compute dispatcher, not inline`() = runTest {
+        val r = rig()
+        val before = r.c.draft.value
+        r.c.copyFrom(recordOn("plant/a", "{}"))
+        assertEquals(before, r.c.draft.value)
+        runCurrent()
+        assertEquals("plant/a", r.c.draft.value.topic)
+        assertEquals("1", r.c.draft.value.profileId)
+    }
+
+    @Test
+    fun `a later copy wins over a queued one`() = runTest {
+        val r = rig()
+        r.c.copyFrom(recordOn("plant/a", "{}"))
+        r.c.copyFrom(recordOn("plant/b", "{}"))
+        runCurrent()
+        assertEquals("plant/b", r.c.draft.value.topic)
+    }
+
+    @Test
+    fun `an edit after copy discards the queued copy`() = runTest {
+        val r = rig()
+        r.c.copyFrom(recordOn("plant/a", "{}"))
+        r.c.edit { it.copy(topic = "mine") }
+        runCurrent()
+        assertEquals("mine", r.c.draft.value.topic)
+    }
+
+    @Test
+    fun `workspace reset or retained clear discards the queued copy`() = runTest {
+        val r = rig()
+        r.c.copyFrom(recordOn("plant/a", "{}"))
+        r.c.resetWorkspace()
+        runCurrent()
+        assertEquals("", r.c.draft.value.topic)
+        r.c.copyFrom(recordOn("plant/a", "{}"))
+        r.c.prepareRetainedClear("plant/c")
+        runCurrent()
+        assertEquals("plant/c", r.c.draft.value.topic)
+    }
+
+    @Test
+    fun `an environment switch discards the queued copy`() = runTest {
+        val r = rig()
+        r.c.copyFrom(recordOn("plant/a", "{}"))
+        r.c.setTarget(prod.copy(profileId = "2", profileName = "staging"))
+        runCurrent()
+        assertEquals("2", r.c.draft.value.profileId)
+        assertEquals("", r.c.draft.value.topic)
+    }
+
+    @Test
+    fun `copied zero-byte and binary payloads keep their bytes`() = runTest {
+        val r = rig()
+        r.c.copyFrom(recordOn("plant/z", ""))
+        runCurrent()
+        assertEquals(DraftPayload.Text("", TextFormat.JSON), r.c.draft.value.payload)
+        r.c.copyFrom(record(byteArrayOf(0x61, 0xFF.toByte())))
+        runCurrent()
+        assertIs<DraftPayload.Original>(r.c.draft.value.payload)
+    }
 }
 
 private var nextOp = 0L

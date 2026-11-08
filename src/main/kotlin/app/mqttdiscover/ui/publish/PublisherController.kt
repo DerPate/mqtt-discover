@@ -22,6 +22,7 @@ import app.mqttdiscover.runtime.StateOwner
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -81,11 +82,17 @@ class PublisherController(
     // Only touched by the hold collector, which handles drafts one at a time.
     private var held: ByteSource? = null
 
+    /** Bumped by every draft replacement or edit; a queued copy applies only if nothing happened since it was asked for. */
+    private var intent = 0L
+    private val lock = Any()
+    private var copyJob: Job? = null
+
     init {
         scope.launch(compute) {
             combine(_draft, target) { d, t -> d to t }.collectLatest { (d, t) ->
                 val version = t?.version ?: MqttVersion.V5
-                val errs = DraftValidator.validate(d, version, t?.capabilities)
+                val job = coroutineContext[Job]
+                val errs = DraftValidator.validate(d, version, t?.capabilities) { job?.isActive != false }
                 val bytes = DraftValidator.encodedPayloadBytes(d)
                 val kind = if (d.payload is DraftPayload.Original) "original bytes, unmodified" else "UTF-8"
                 val retain = if (d.retain) " · retain" else ""
@@ -141,31 +148,56 @@ class PublisherController(
     fun setTarget(t: PublishTarget?) {
         val previous = target.value
         target.value = t
+        if (previous?.profileId != t?.profileId) replace { null }
         if (t != null && previous?.profileId != t.profileId && _draft.value.profileId != t.profileId) {
-            _draft.value = factory.blank(t.profileId)
+            replace { factory.blank(t.profileId) }
             clearResult()
         }
     }
 
     fun edit(transform: (PublisherDraft) -> PublisherDraft) {
-        val d = _draft.value
-        _draft.value = transform(d).copy(revision = d.revision + 1)
+        replace { d -> transform(d).copy(revision = d.revision + 1) }
     }
 
+    /**
+     * Builds the draft on [compute] (JSON recognition can take a while for a large payload). The target profile is
+     * captured now; any later copy, edit, reset or environment change discards the result.
+     */
     fun copyFrom(r: MessageRecord) {
-        _draft.value = factory.copyFrom(r, profileId())
-        clearResult()
+        val (asked, profileId) = synchronized(lock) {
+            copyJob?.cancel()
+            ++intent to profileId()
+        }
+        val job = scope.launch(compute) {
+            val job = coroutineContext[Job]
+            val d = factory.copyFrom(r, profileId) { job?.isActive != false }
+            val applied = synchronized(lock) {
+                (intent == asked).also { if (it) _draft.value = d }
+            }
+            if (applied) clearResult()
+        }
+        synchronized(lock) { if (intent == asked) copyJob = job }
     }
 
     fun prepareRetainedClear(topic: String) {
-        _draft.value = factory.retainedClear(topic, profileId())
+        replace { factory.retainedClear(topic, profileId()) }
         clearResult()
     }
 
     /** A new environment discards the draft together with the workspace (spec §5, Review Focus 5). */
     fun resetWorkspace() {
-        _draft.value = factory.blank(profileId())
+        replace { factory.blank(profileId()) }
         clearResult()
+    }
+
+    /** Applies [next] to the draft (or only invalidates a queued copy when it returns `null`). */
+    private fun replace(next: (PublisherDraft) -> PublisherDraft?) {
+        synchronized(lock) {
+            intent++
+            copyJob?.cancel()
+            copyJob = null
+            next(_draft.value)?.let { _draft.value = it }
+        }
     }
 
     fun send() {

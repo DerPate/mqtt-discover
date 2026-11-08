@@ -55,7 +55,7 @@ object JsonStreamFormatter {
         if (src.size > budgetBytes) return FormatResult.TooLarge(src.size, budgetBytes)
         val out = BoundedOutput(budgetBytes)
         try {
-            factory.createParser(SourceInputStream(src)).use { p ->
+            createParser(src).use { p ->
                 factory.createGenerator(out).use { g ->
                     g.prettyPrinter = DefaultPrettyPrinter(printer)
                     var token = p.nextToken() ?: return FormatResult.Invalid("No JSON content.", 0)
@@ -82,17 +82,20 @@ object JsonStreamFormatter {
         } catch (_: BoundedOutput.Overflow) {
             return FormatResult.TooLarge(out.written, budgetBytes)
         } catch (e: StreamConstraintsException) {
-            return FormatResult.Unsupported(
-                when {
-                    e.message.orEmpty().contains("nesting depth", ignoreCase = true) -> FormatLimit.NESTING
-                    e.message.orEmpty().contains("Number", ignoreCase = false) -> FormatLimit.NUMBER
-                    else -> FormatLimit.KEY
-                },
-            )
+            return FormatResult.Unsupported(limitOf(e))
         } catch (e: JsonProcessingException) {
             return FormatResult.Invalid(e.originalMessage, e.location?.byteOffset?.coerceAtLeast(0) ?: 0)
         }
         return FormatResult.Formatted(ByteArraySource(out.toByteArray()))
+    }
+
+    /** A parser with the shared constraints; [JsonValidation] uses the same one. */
+    internal fun createParser(src: ByteSource): JsonParser = factory.createParser(SourceInputStream(src))
+
+    internal fun limitOf(e: StreamConstraintsException): FormatLimit = when {
+        e.message.orEmpty().contains("nesting depth", ignoreCase = true) -> FormatLimit.NESTING
+        e.message.orEmpty().contains("Number", ignoreCase = false) -> FormatLimit.NUMBER
+        else -> FormatLimit.KEY
     }
 
     private fun copy(t: JsonToken, p: JsonParser, g: JsonGenerator) {
