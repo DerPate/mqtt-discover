@@ -50,7 +50,6 @@ import app.mqttdiscover.ui.profiles.ProfilesDialogContent
 import app.mqttdiscover.ui.profiles.ProfilesDialogState
 import app.mqttdiscover.ui.publish.PublishActions
 import app.mqttdiscover.ui.publish.PublishPane
-import app.mqttdiscover.ui.publish.PublishTarget
 import app.mqttdiscover.ui.publish.PublishUiState
 import app.mqttdiscover.ui.status.StatusStrip
 import app.mqttdiscover.ui.subscriptions.SubscriptionStrip
@@ -163,11 +162,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     LaunchedEffect(active?.id) { graph.subscriptions.load(active?.subscriptions.orEmpty()) }
     LaunchedEffect(Unit) { if (graph.autoConnect) active?.let(graph.connections::connect) }
     LaunchedEffect(doc.profiles) { graph.profileNames = doc.profiles.associate { it.id to it.name } }
-    val connected = state as? ConnectionState.Connected
-    val publishTarget = active?.let {
-        val live = connected?.takeIf { c -> c.profileId == it.id }
-        PublishTarget(it.id, it.name, it.host, live?.version ?: it.version, live != null, live?.capabilities)
-    }
+    val publishTarget = publishTarget(active, state)
     LaunchedEffect(publishTarget) { graph.publisher.setTarget(publishTarget) }
     val publishActions = remember(graph) {
         object : PublishActions {

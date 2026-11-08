@@ -42,6 +42,7 @@ import app.mqttdiscover.profiles.Transport
 import app.mqttdiscover.profiles.TrustConfig
 import app.mqttdiscover.profiles.encrypted
 import app.mqttdiscover.ui.ToolButton
+import app.mqttdiscover.ui.liveConnectionOf
 import app.mqttdiscover.ui.theme.Tokens
 
 @Composable
@@ -63,9 +64,21 @@ fun ConnectionBar(
         Text("MQTT Discover", color = Tokens.text, fontWeight = FontWeight.SemiBold, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
         ProfilePicker(profiles, active, onSelectProfile)
         if (active != null) {
-            Text(addressLabel(active), color = Tokens.muted, fontSize = Tokens.monoSize, fontFamily = Tokens.monoFont)
-            Chip(if (active.version == MqttVersion.V5) "MQTT 5" else "MQTT 3.1.1")
-            Chip(securityLabel(active))
+            // While connected, describe the established connection; saved edits apply at the next connect (R5).
+            val shown = liveConnectionOf(active, state)?.let {
+                active.copy(
+                    host = it.host,
+                    port = it.port,
+                    version = it.version,
+                    transport = it.transport,
+                    security = it.security,
+                    trust = it.trust,
+                    identity = it.identity,
+                )
+            } ?: active
+            Text(addressLabel(shown), color = Tokens.muted, fontSize = Tokens.monoSize, fontFamily = Tokens.monoFont)
+            Chip(if (shown.version == MqttVersion.V5) "MQTT 5" else "MQTT 3.1.1")
+            Chip(securityLabel(shown))
         }
         val (dot, label) = stateLabel(state)
         Box(Modifier.size(8.dp).background(dot, CircleShape))

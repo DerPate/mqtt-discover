@@ -73,6 +73,19 @@ class ConnectionManagerTest {
     }
 
     @Test
+    fun `connected state carries a snapshot of the endpoint it was established with`() = runTest {
+        val m = manager()
+        val p = pemProfile()
+        m.connect(p)
+        advanceUntilIdle()
+        val live = (m.state.value as ConnectionState.Connected).live!!
+        assertEquals(LiveConnectionInfo.of(p, (m.state.value as ConnectionState.Connected).version), live)
+        assertEquals(p.host, live.host)
+        assertEquals(p.port, live.port)
+        assertEquals(p.name, live.profileName)
+    }
+
+    @Test
     fun `profile without security connects without loading tls or asking for a key password`() = runTest {
         val m = manager()
         val seen = states(m)
@@ -223,13 +236,19 @@ class ConnectionManagerTest {
         advanceUntilIdle()
         val old = broker.last
         val before = m.generation.value
-        m.switchTo(pemProfile(id = "2", name = "staging"))
+        val staging = pemProfile(id = "2", name = "staging")
+        m.switchTo(staging)
         advanceUntilIdle()
         assertEquals(before.next(), m.generation.value)
         assertEquals(listOf(before.next()), resets)
         assertTrue(old.disconnected)
         assertEquals(
-            ConnectionState.Connected("2", broker.last.version, (m.state.value as ConnectionState.Connected).capabilities),
+            ConnectionState.Connected(
+                "2",
+                broker.last.version,
+                (m.state.value as ConnectionState.Connected).capabilities,
+                live = LiveConnectionInfo.of(staging, broker.last.version),
+            ),
             m.state.value,
         )
         assertEquals(before.next(), broker.last.generation)

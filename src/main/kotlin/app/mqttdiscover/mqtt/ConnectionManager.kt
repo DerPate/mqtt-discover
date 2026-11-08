@@ -213,6 +213,7 @@ class ConnectionManager(
                                 result.capabilities,
                                 unencryptedRemote =
                                 !p.encrypted && !isLocalHost(p.host),
+                                live = LiveConnectionInfo.of(p, c.version),
                             )
                         LOG.infof("Connected to %s (%s:%d, %s, %s, %s)", p.name, p.host, p.port, c.version, transportName(p), p.security)
                     }

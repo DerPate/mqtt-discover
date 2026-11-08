@@ -253,6 +253,16 @@ class PublisherControllerTest {
     }
 
     @Test
+    fun `a display update of the same profile neither drops nor redirects a queued copy`() = runTest {
+        val r = rig()
+        r.c.copyFrom(recordOn("plant/a", "{}"))
+        r.c.setTarget(prod.copy(host = "edited.example", profileName = "renamed"))
+        runCurrent()
+        assertEquals("plant/a", r.c.draft.value.topic)
+        assertEquals("1", r.c.draft.value.profileId)
+    }
+
+    @Test
     fun `copied zero-byte and binary payloads keep their bytes`() = runTest {
         val r = rig()
         r.c.copyFrom(recordOn("plant/z", ""))

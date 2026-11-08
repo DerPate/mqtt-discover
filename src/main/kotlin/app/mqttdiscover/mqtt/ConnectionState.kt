@@ -14,6 +14,7 @@ sealed interface ConnectionState {
         val version: MqttVersion,
         val capabilities: BrokerCapabilities,
         val unencryptedRemote: Boolean = false,
+        val live: LiveConnectionInfo? = null,
     ) : ConnectionState
     data class Reconnecting(val profileId: String, val attempt: Int, val nextAttemptInMs: Long) : ConnectionState
     data object Disconnecting : ConnectionState

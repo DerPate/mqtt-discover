@@ -14,6 +14,7 @@ import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.mqtt.BrokerCapabilities
 import app.mqttdiscover.mqtt.ConnectError
 import app.mqttdiscover.mqtt.ConnectionState
+import app.mqttdiscover.mqtt.LiveConnectionInfo
 import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.profiles.Transport
 import app.mqttdiscover.profiles.sampleProfile
@@ -70,5 +71,29 @@ class ConnectionBarUiTest {
         val state = ConnectionState.Connected("1", MqttVersion.V5, BrokerCapabilities(null, null, null), unencryptedRemote = true)
         setContent { AppTheme { ConnectionBar(listOf(editedToTls), editedToTls, state, {}, {}, {}, {}, {}) } }
         onNodeWithText("Connected (unencrypted)").assertIsDisplayed()
+    }
+
+    @Test
+    fun `while connected the bar shows the established endpoint, not saved edits`() = runComposeUiTest {
+        val live = sampleProfile()
+        val edited = live.copy(host = "b.example", port = 1883, version = MqttVersion.V3_1_1, security = SecurityMode.NONE)
+        val state = ConnectionState.Connected(
+            "1",
+            MqttVersion.V5,
+            BrokerCapabilities(null, null, null),
+            live = LiveConnectionInfo.of(live, MqttVersion.V5),
+        )
+        setContent { AppTheme { ConnectionBar(listOf(edited), edited, state, {}, {}, {}, {}, {}) } }
+        onNodeWithText("mqtt.prod-eu.internal:8883").assertIsDisplayed()
+        onNodeWithText("MQTT 5").assertIsDisplayed()
+        onNodeWithText("b.example:1883").assertDoesNotExist()
+        onNodeWithText("No TLS").assertDoesNotExist()
+    }
+
+    @Test
+    fun `disconnected the bar shows the saved profile`() = runComposeUiTest {
+        val edited = sampleProfile().copy(host = "b.example", port = 1883)
+        setContent { AppTheme { ConnectionBar(listOf(edited), edited, ConnectionState.Disconnected, {}, {}, {}, {}, {}) } }
+        onNodeWithText("b.example:1883").assertIsDisplayed()
     }
 }
