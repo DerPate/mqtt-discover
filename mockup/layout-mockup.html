@@ -624,6 +624,8 @@ function mountViewer(el, model) {
 function propsMeta(rec) {
   const P = PROFILES[S.profile];
   if (!P.v5) return `<div class="wide"><dt>MQTT 5 properties</dt><dd class="faint">Not available on an MQTT 3.1.1 connection</dd></div>`;
+  // D24: properties dropped under memory pressure; Copy to publisher is disabled for such a record.
+  if (rec.propsDropped) return `<div class="wide"><dt>MQTT 5 properties</dt><dd class="faint">MQTT 5 properties were not retained because of the memory limit.</dd></div>`;
   const p = rec.props || {};
   const item = (k, v) => `<div><dt>${k}</dt><dd>${v ?? '<span class="faint">not set</span>'}</dd></div>`;
   return item('Content type', p.ct && esc(p.ct)) + item('Payload format', p.pfi) +
@@ -756,7 +758,7 @@ function renderPublish() {
           ${tooBig ? '' : `<span class="seg-ctl" role="group" aria-label="Payload format"><button data-fmt="json" aria-pressed="${d.fmt === 'json'}">JSON</button><button data-fmt="text" aria-pressed="${d.fmt === 'text'}">Text</button></span>`}
           <span class="spacer"></span>${d.payload === '' && !tooBig ? '' : '<button class="link" id="pclearpl">Empty payload</button>'}</div>
         ${tooBig ? `<div class="ro-payload"><div class="banner warn">${fmtBytes(d.large.size)} is above the ${fmtBytes(EDIT_LIMIT)} edit limit. The original bytes are sent unmodified.</div><div class="viewer" id="pviewer"></div></div>`
-          : `<textarea id="ppayload" spellcheck="false" placeholder="Empty: sends 0 bytes">${esc(d.payload)}</textarea>`}
+          : `<textarea id="ppayload" spellcheck="false" placeholder="Empty: sends 0 bytes">${esc(d.payload)}</textarea>${d.editRejected ? `<div class="err">Payload editing is limited to ${fmtInt(EDIT_LIMIT)} UTF-8 bytes.</div>` : ''}`}
         <span class="err" id="e-payload"></span>
       </div>
       <div class="inline">
