@@ -159,7 +159,11 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     val doc = document.doc
     val active = doc.profiles.firstOrNull { it.id == doc.lastActiveProfileId } ?: doc.profiles.firstOrNull()
 
-    LaunchedEffect(active?.id) { graph.subscriptions.load(active?.subscriptions.orEmpty()) }
+    val session = remember(graph) { ProfileSessionController(graph.subscriptions::load) }
+    LaunchedEffect(active?.id) {
+        session.onActiveProfileChanged(active?.id)
+        graph.subscriptions.load(active?.subscriptions.orEmpty())
+    }
     LaunchedEffect(Unit) { if (graph.autoConnect) active?.let(graph.connections::connect) }
     LaunchedEffect(doc.profiles) { graph.profileNames = doc.profiles.associate { it.id to it.name } }
     val publishTarget = publishTarget(active, state)
@@ -204,7 +208,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
         } else {
             "Profiles saved."
         }
-        if (edited != null && state is ConnectionState.Disconnected) graph.subscriptions.load(edited.subscriptions)
+        session.onSaved(active, edited, idle = state is ConnectionState.Disconnected || state is ConnectionState.Error)
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -226,7 +230,12 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                     active = active,
                     state = state,
                     onSelectProfile = ::select,
-                    onConnect = { active?.let(graph.connections::connect) },
+                    onConnect = {
+                        active?.let {
+                            session.beforeExplicitConnect(it)
+                            graph.connections.connect(it)
+                        }
+                    },
                     onDisconnect = graph.connections::disconnect,
                     onEditProfiles = { editingProfiles = true },
                     onAbout = { aboutOpen = true },

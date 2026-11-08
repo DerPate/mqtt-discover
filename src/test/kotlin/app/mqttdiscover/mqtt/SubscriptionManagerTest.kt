@@ -280,4 +280,25 @@ class SubscriptionManagerTest {
         settle()
         assertEquals(listOf(plant), f.subs.subscriptions.value.map { it.spec })
     }
+
+    @Test
+    fun `defaults saved while connected reach the broker at the next explicit connect`() = runTest {
+        val f = fixture()
+        val session = app.mqttdiscover.ui.ProfileSessionController(f.subs::load)
+        val p = profile().copy(subscriptions = listOf(SubscriptionSpec("old/#", Qos.AT_LEAST_ONCE)))
+        val saved = p.copy(subscriptions = listOf(SubscriptionSpec("new/#", Qos.AT_LEAST_ONCE)))
+        f.subs.load(p.subscriptions)
+        f.connections.connect(p)
+        settle()
+        session.onSaved(p, saved, idle = false)
+        settle()
+        assertEquals(listOf(listOf(SubscriptionSpec("old/#", Qos.AT_LEAST_ONCE))), broker.last.subscribeCalls)
+        f.connections.disconnect()
+        settle()
+        session.beforeExplicitConnect(saved)
+        f.connections.connect(saved)
+        settle()
+        assertEquals(listOf(listOf(SubscriptionSpec("new/#", Qos.AT_LEAST_ONCE))), broker.last.subscribeCalls)
+        assertEquals(listOf("new/#"), f.subs.subscriptions.value.map { it.spec.filter })
+    }
 }
