@@ -23,7 +23,7 @@ Version `0.1.0`, release candidate (slices 1–4). The Linux release gates have 
 
 ## Download
 
-The latest release is on the [downloads page](https://git.dominikbreu.dev/mqtt-discover/~site/) (file list with SHA-256 checksums; also attached to the Release build in OneDev):
+The latest release is on the [downloads page](https://git.dominikbreu.dev/mqtt-discover/~sites/public/) (file list with SHA-256 checksums; also attached to the Release build in OneDev):
 
 | File | For |
 | --- | --- |

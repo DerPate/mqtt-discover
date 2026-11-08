@@ -127,7 +127,7 @@ The MSI installs per user without administrator rights into `%LOCALAPPDATA%\mqtt
 | Job | Trigger | Does |
 | --- | --- | --- |
 | CI | every branch update | compile, `test`, `detekt spotlessCheck`; publishes the JUnit report |
-| Release | tag `v*` | `test`, `appDirArchive appImage linuxPackages` (tar.gz, AppImage, DEB, RPM), the Arch package, `SHA256SUMS` and `index.html` (`packaging/ci/checksums.sh`); publishes them as artifacts and as the project site, the downloads page linked from the README (`https://git.dominikbreu.dev/mqtt-discover/~site/`) |
+| Release | tag `v*` | `test`, `appDirArchive appImage linuxPackages` (tar.gz, AppImage, DEB, RPM), the Arch package, `SHA256SUMS` and `index.html` (`packaging/ci/checksums.sh`); publishes them as artifacts and as the project site, the downloads page linked from the README (`https://git.dominikbreu.dev/mqtt-discover/~sites/public/`) |
 | CI image | `main`, when `packaging/ci/*/Dockerfile` or the Gradle files change | builds and pushes the two images below to the OneDev registry |
 
 Images (`packaging/ci/`, build context is the repository root):

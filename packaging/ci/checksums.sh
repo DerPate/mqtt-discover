@@ -38,7 +38,7 @@ code { font-size: .8rem; word-break: break-all; }
 </head>
 <body>
 <h1>MQTT Discover downloads</h1>
-<p>Built by the OneDev Release job from the latest <code>v*</code> tag. Checksums: <a href="SHA256SUMS">SHA256SUMS</a>.</p>
+<p>Built by the latest run of the OneDev Release job (a <code>v*</code> tag, or started by hand). Checksums: <a href="SHA256SUMS">SHA256SUMS</a>.</p>
 <table>
 <thead><tr><th>File</th><th>Size</th><th>For</th><th>SHA-256</th></tr></thead>
 <tbody>
