@@ -196,6 +196,9 @@ mapOf("loadNormal" to "normal", "loadBurst" to "retainedBurst", "loadLarge" to "
         }
     }
 
+val appVendor = "MQTT Discover"
+val appDescription = "MQTT client for exploring HiveMQ brokers"
+
 compose.desktop {
     application {
         mainClass = "app.mqttdiscover.MainKt"
@@ -206,11 +209,12 @@ compose.desktop {
             .get().metadata.installationPath.asFile.absolutePath
         jvmArgs += appJvmArgs
         nativeDistributions {
-            targetFormats(TargetFormat.Deb, TargetFormat.Msi)
+            // DEB and RPM: linuxDeb/linuxRpm below, not Compose's packageDeb/packageRpm.
+            targetFormats(TargetFormat.Msi)
             packageName = "mqtt-discover"
             packageVersion = installerVersion
-            vendor = "MQTT Discover"
-            description = "MQTT client for exploring HiveMQ brokers"
+            vendor = appVendor
+            description = appDescription
             windows {
                 // D16: per-user install, no administrator rights; %LOCALAPPDATA%\mqtt-discover.
                 perUserInstall = true
@@ -220,6 +224,8 @@ compose.desktop {
                 menuGroup = "MQTT Discover"
                 shortcut = true
             }
+            // The app directory's lib/mqtt-discover.png, which the DEB and RPM menu entries use.
+            linux { iconFile = project.file("packaging/linux/icons/mqtt-discover.png") }
             // From `./gradlew suggestRuntimeModules` (JDK 25: EC crypto lives in java.base, so no jdk.crypto.ec).
             modules("java.instrument", "java.management", "java.naming", "java.prefs", "java.sql", "jdk.unsupported")
         }
@@ -315,6 +321,52 @@ appDirArchive.configure {
     from("LICENSE") { into("mqtt-discover") }
     archiveFileName = "mqtt-discover-$appVersion-$osTag-$archTag.${if (osTag == "windows") "zip" else "tar.gz"}"
     destinationDirectory = layout.buildDirectory.dir("release")
+}
+
+// DEB and RPM (D16): jpackage packs the createDistributable app directory (bundled runtime) for /opt/mqtt-discover, with a
+// menu entry and LICENSE. Not Compose's packageDeb/packageRpm: Compose puts its own --resource-dir after any extra arguments,
+// and the templates in packaging/linux/jpackage are needed (dependencies jpackage cannot detect on the Ubuntu-based CI image,
+// a menu entry whose failure must not fail the package). Needs dpkg-deb and fakeroot, or rpmbuild.
+val jpackageTool: Provider<String> = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(javaVersion) }
+    .map { it.metadata.installationPath.file("bin/jpackage").asFile.path }
+val linuxPackageTemplates = layout.projectDirectory.dir("packaging/linux/jpackage")
+
+fun registerLinuxPackage(type: String) = tasks.register<Exec>("linux${type.replaceFirstChar(Char::uppercase)}") {
+    description = "Builds the $type package from the app directory into build/linux-packages/$type."
+    group = "distribution"
+    val appImage = tasks.named("createDistributable")
+    val out = layout.buildDirectory.dir("linux-packages/$type")
+    val appDirPath = layout.buildDirectory.dir("compose/binaries/main/app/mqtt-discover")
+    dependsOn(appImage)
+    inputs.files(appImage)
+    inputs.dir(linuxPackageTemplates)
+    inputs.files("LICENSE", "packaging/linux/icons/mqtt-discover.png")
+    inputs.property("version", installerVersion)
+    outputs.dir(out)
+    val tool = jpackageTool
+    doFirst {
+        delete(out)
+        commandLine(
+            tool.get(), "--type", type, "--dest", out.get().asFile.path,
+            "--app-image", appDirPath.get().asFile.path, "--name", "mqtt-discover",
+            "--app-version", installerVersion, "--vendor", appVendor, "--description", appDescription,
+            "--license-file", file("LICENSE").path, "--icon", file("packaging/linux/icons/mqtt-discover.png").path,
+            "--resource-dir", linuxPackageTemplates.asFile.path,
+            "--linux-package-name", "mqtt-discover", "--linux-app-release", "1", "--linux-shortcut",
+            "--linux-menu-group", "Development;Network;", "--linux-app-category", "net",
+            "--linux-rpm-license-type", "BSD-3-Clause",
+        )
+    }
+}
+val linuxDeb = registerLinuxPackage("deb")
+val linuxRpm = registerLinuxPackage("rpm")
+
+tasks.register<Copy>("linuxPackages") {
+    description = "Builds the DEB and RPM and copies them to build/release."
+    group = "distribution"
+    from(linuxDeb) { include("*.deb") }
+    from(linuxRpm) { include("*.rpm") }
+    into(layout.buildDirectory.dir("release"))
 }
 
 // AppImage (D16 route D): the Compose app directory inside an AppDir, packed as squashfs behind the AppImage type-2

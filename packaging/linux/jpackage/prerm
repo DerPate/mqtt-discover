@@ -1,0 +1,44 @@
+#!/bin/sh
+# mqtt-discover: JDK 25 jpackage template (template.prerm) with one change, marked CHANGED (BUILDING.md, "DEB and RPM").
+# prerm script for APPLICATION_PACKAGE
+#
+# see: dh_installdeb(1)
+
+set -e
+
+# summary of how this script can be called:
+#        * <prerm> `remove'
+#        * <old-prerm> `upgrade' <new-version>
+#        * <new-prerm> `failed-upgrade' <old-version>
+#        * <conflictor's-prerm> `remove' `in-favour' <package> <new-version>
+#        * <deconfigured's-prerm> `deconfigure' `in-favour'
+#          <package-being-installed> <version> `removing'
+#          <conflicting-package> <version>
+# for details, see https://www.debian.org/doc/debian-policy/ or
+# the debian-policy package
+
+
+package_type=deb
+COMMON_SCRIPTS
+DESKTOP_SCRIPTS
+LAUNCHER_AS_SERVICE_SCRIPTS
+
+case "$1" in
+    remove|upgrade|deconfigure)
+# CHANGED: without a desktop menu (/etc/xdg/menus) xdg-desktop-menu exits 3 and, under set -e, failed the whole package.
+(
+DESKTOP_COMMANDS_UNINSTALL
+) || echo "mqtt-discover: desktop menu entry not uninstalled (no desktop menu found)" >&2
+LAUNCHER_AS_SERVICE_COMMANDS_UNINSTALL
+    ;;
+
+    failed-upgrade)
+    ;;
+
+    *)
+        echo "prerm called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+exit 0

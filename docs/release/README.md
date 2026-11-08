@@ -6,7 +6,7 @@ Proposed process (D17 in the master plan); nothing here is automated yet, and no
 
 - The version is set in one place: `version=` in `gradle.properties`. The jar manifest, `build-info.properties` (read by the app as `BuildInfo`), the Compose distributables, the release archive and the Arch package all take it from there.
 - Format: [Semantic Versioning 2.0.0](https://semver.org), `MAJOR.MINOR.PATCH[-PRE][+BUILD]`, for example `1.2.0` or `1.2.0-rc.1`. MAJOR and MINOR ≤ 255, PATCH ≤ 65535. The build fails on anything else, because MSI would reject it later on the Windows machine.
-- Build info, the jar manifest and artifact names carry the full version. Installers (MSI, DEB) get only the numeric core (`1.2.0-rc.1` → `1.2.0`), so a pre-release and its final release have the same installer version: build installers from final releases only. The Arch package drops build metadata and the hyphen (`1.2.0rc.1.rN.gHASH`), which pacman sorts before `1.2.0`.
+- Build info, the jar manifest and artifact names carry the full version. Installers (MSI, DEB, RPM) get only the numeric core (`1.2.0-rc.1` → `1.2.0`), so a pre-release and its final release have the same installer version: build installers from final releases only. The Arch package drops build metadata and the hyphen (`1.2.0rc.1.rN.gHASH`), which pacman sorts before `1.2.0`.
 - Every build records its commit (`commit=` in `build-info.properties`, `-dirty` when tracked files had uncommitted changes); the diagnostics report (`report.json` → `environment.appVersion`) carries the version, so load-run evidence can be tied to a build.
 
 ## Steps
@@ -17,11 +17,12 @@ Proposed process (D17 in the master plan); nothing here is automated yet, and no
 4. Build the artifacts from the tag, on each OS (Compose cannot cross-build):
    - Linux: `./gradlew appImage` → `build/release/mqtt-discover-X.Y.Z-x86_64.AppImage` (single file; needs `mksquashfs` on the build host); `./gradlew appDirArchive` → `build/release/mqtt-discover-X.Y.Z-linux-x64.tar.gz` as the plain-directory alternative
    - Windows: `gradlew.bat appDirArchive` → `build\release\mqtt-discover-X.Y.Z-windows-x64.zip`
+   - DEB and RPM: `./gradlew linuxPackages` → `build/release/mqtt-discover_X.Y.Z-1_amd64.deb`, `mqtt-discover-X.Y.Z-1.x86_64.rpm` (bundled runtime, installed to `/opt/mqtt-discover`; needs `dpkg-deb`, `fakeroot`, `rpmbuild`)
    - Arch Linux: `./package-arch.sh` → `build/release/mqtt-discover-X.Y.Z.rN.gHASH-1-x86_64.pkg.tar.zst` (version plus commit count and hash, so pacman upgrades between commits)
 5. Check that the artifact reports the right build: the first line of a diagnostics report or `unzip -p <jar> app/mqttdiscover/build-info.properties` shows version and a commit without `-dirty`.
 
 ## Open
 
-- Linux artifacts (tar.gz, AppImage, Arch package, `SHA256SUMS`) are built by the OneDev Release job on a `v*` tag and published as job artifacts and as the project site (BUILDING.md, "CI"); not yet run on the server. Windows artifacts are still built by hand.
+- Linux artifacts (tar.gz, AppImage, DEB, RPM, Arch package, `SHA256SUMS`, the `index.html` downloads page) are built by the OneDev Release job on a `v*` tag and published as job artifacts and as the project site (BUILDING.md, "CI"), which the top-level README links as the downloads page. Windows artifacts are still built by hand.
 - Code signing on Windows. (MSI per-user install and fixed `upgradeUuid`: decided 2026-11-07, D16.)
 - The About dialog that shows the version to users (agreed 2026-11-05; mockup first, see the master plan backlog).

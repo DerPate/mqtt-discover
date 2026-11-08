@@ -18,7 +18,7 @@ jobs:
   - type: CommandStep
     name: test and check
     runInContainer: true
-    image: '@server@/mqtt-discover/ci:jdk25-1'
+    image: '@server@/mqtt-discover/ci:jdk25-2'
     interpreter:
       type: PosixInterpreter
       shell: sh
@@ -64,9 +64,9 @@ jobs:
     condition: SUCCESSFUL
     optional: false
   - type: CommandStep
-    name: tar.gz and appimage
+    name: tar.gz, appimage, deb and rpm
     runInContainer: true
-    image: '@server@/mqtt-discover/ci:jdk25-1'
+    image: '@server@/mqtt-discover/ci:jdk25-2'
     interpreter:
       type: PosixInterpreter
       shell: sh
@@ -78,7 +78,7 @@ jobs:
         # Shared agent: wall-clock budgets in tests (PerfBudget) ×10; compiling here was about 9× slower than locally.
         $G test -PperfBudgetFactor=10
         # The image sets ORG_GRADLE_PROJECT_appImageRuntime, so the AppImage runtime comes from the image, not GitHub.
-        $G appDirArchive appImage
+        $G appDirArchive appImage linuxPackages
     runAs: 0:0
     useTTY: true
     registryLogins:
@@ -107,15 +107,13 @@ jobs:
   - type: CommandStep
     name: checksums
     runInContainer: true
-    image: '@server@/mqtt-discover/ci:jdk25-1'
+    image: '@server@/mqtt-discover/ci:jdk25-2'
     interpreter:
       type: PosixInterpreter
       shell: sh
       commands: |
         set -eu
-        cd build/release
-        sha256sum -- * > SHA256SUMS
-        cat SHA256SUMS
+        packaging/ci/checksums.sh build/release
     runAs: 0:0
     useTTY: true
     registryLogins:
@@ -127,7 +125,7 @@ jobs:
   - type: PublishArtifactStep
     name: publish
     sourcePath: build/release
-    artifacts: '*.tar.gz *.AppImage *.pkg.tar.zst SHA256SUMS'
+    artifacts: '*.tar.gz *.AppImage *.pkg.tar.zst *.deb *.rpm SHA256SUMS index.html'
     condition: SUCCESSFUL
     optional: false
   - type: PublishSiteStep
@@ -162,8 +160,8 @@ jobs:
     dockerfile: packaging/ci/jdk/Dockerfile
     output:
       type: RegistryOutput
-      # Keep in sync with the image of the CI job and the Release tar.gz/AppImage and checksums steps.
-      tags: '@server@/mqtt-discover/ci:jdk25-1'
+      # Keep in sync with the image of the CI job and the Release tar.gz/AppImage/DEB/RPM and checksums steps.
+      tags: '@server@/mqtt-discover/ci:jdk25-2'
     registryLogins:
     - registryUrl: '@server_url@'
       userName: '@job_token@'

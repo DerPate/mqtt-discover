@@ -21,6 +21,20 @@ Planned (slice 5, optional): text diff of history entries and JSON Lines export.
 
 Version `0.1.0`, release candidate (slices 1–4). The Linux release gates have been measured. The Windows runs and manual platform checks are still open. See the status board in the [master plan](docs/superpowers/plans/2026-11-03-mqtt-discover-master.md).
 
+## Download
+
+The latest release is on the [downloads page](https://git.dominikbreu.dev/mqtt-discover/~site/) (file list with SHA-256 checksums; also attached to the Release build in OneDev):
+
+| File | For |
+| --- | --- |
+| `mqtt-discover-<version>-x86_64.AppImage` | Linux x86_64, portable single file with its own Java runtime |
+| `mqtt-discover-<version>-linux-x64.tar.gz` | Linux x86_64, portable app directory with its own Java runtime |
+| `mqtt-discover_<version>-1_amd64.deb` | Debian, Ubuntu; installs to `/opt/mqtt-discover` with its own Java runtime |
+| `mqtt-discover-<version>-1.x86_64.rpm` | Fedora, RHEL, openSUSE; installs to `/opt/mqtt-discover` with its own Java runtime |
+| `mqtt-discover-<version>.r<N>.g<hash>-1-x86_64.pkg.tar.zst` | Arch Linux; uses the system Java 25 (`jre25-openjdk` or `jdk25-openjdk`) |
+
+Windows builds (app directory zip, MSI) are not built by CI yet (no Windows runner); build them with `gradlew.bat appDirArchive` / `packageMsi` (see [BUILDING.md](BUILDING.md)).
+
 ## Quick start
 
 Requires JDK 25. Docker is only needed for the integration tests and load runs.
@@ -31,7 +45,7 @@ Requires JDK 25. Docker is only needed for the integration tests and load runs.
 ./gradlew integrationTest    # HiveMQ CE (TCP, TLS, mTLS, WebSocket) via Testcontainers
 ```
 
-Packaging (app directory, AppImage, Arch package, MSI) is covered in [BUILDING.md](BUILDING.md).
+Packaging (app directory, AppImage, DEB, RPM, Arch package, MSI) is covered in [BUILDING.md](BUILDING.md).
 
 ## Documentation
 

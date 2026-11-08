@@ -13,7 +13,7 @@ How to build, run, test and package the app on Linux and Windows. Background for
 | `mksquashfs` (squashfs-tools) | `appImage` | Linux only. |
 | `makepkg` | Arch package | Arch Linux only. |
 | — | `packageMsi` | Windows only. No WiX install needed: the Compose plugin downloads WiX 3.11 into the build (`downloadWix`, `unzipWix`) and hands it to jpackage. |
-| `dpkg-deb` / `rpmbuild` | `packageDeb` / `packageRpm` | Untested so far. |
+| `dpkg-deb`, `fakeroot` / `rpmbuild` | `linuxDeb` / `linuxRpm` / `linuxPackages` | Debian/Ubuntu: `dpkg-dev fakeroot`; for the RPM also `rpm` (Debian/Ubuntu) or `rpm-build` (Fedora). The CI image has all three. |
 
 Compose Desktop cannot cross-build: Windows artifacts are built on Windows, Linux artifacts on Linux.
 
@@ -60,12 +60,24 @@ All release artifacts land in `build/release/`.
 | App directory | Linux, Windows | `./gradlew createDistributable` | `build/compose/binaries/main/app/mqtt-discover/` — app jars, a bundled jlink'd JDK 25 (`lib/runtime`; Windows `runtime\`), launcher `bin/mqtt-discover` (Windows `mqtt-discover.exe` next to `app\` and `runtime\`). Run it with `./gradlew runDistributable`. |
 | App directory archive | Linux, Windows | `./gradlew appDirArchive` | `mqtt-discover-<version>-linux-x64.tar.gz` / `…-windows-x64.zip`, the app directory plus `mqtt-discover/LICENSE` |
 | AppImage | Linux x86_64 | `./gradlew appImage` | `mqtt-discover-<version>-x86_64.AppImage` |
+| DEB, RPM | Linux x86_64 | `./gradlew linuxPackages` | `mqtt-discover_<version>-1_amd64.deb`, `mqtt-discover-<version>-1.x86_64.rpm`: the app directory with its bundled runtime under `/opt/mqtt-discover`, menu entry, numeric version core |
 | Arch package | Arch Linux | `./package-arch.sh` (add `-si` to install) | `mqtt-discover-<version>.r<N>.g<hash>-1-x86_64.pkg.tar.zst` |
 | MSI | Windows | `gradlew.bat packageMsi` | `build\compose\binaries\main\msi\mqtt-discover-<version>.msi`, per-user install (D16) |
 
 ### App directory
 
 The base of the Linux and Windows artifacts. `createDistributable` copies the jars, unpacks Skiko's native library next to them, writes `lib/app/mqtt-discover.cfg` (Windows `app\mqtt-discover.cfg`) with `appJvmArgs`, and builds a minimal runtime with jlink from the modules listed in `nativeDistributions.modules(...)`. After adding a dependency that needs another JDK module, run `./gradlew suggestRuntimeModules` and update that list; a missing module shows up only at run time as `ClassNotFoundException`. The app directory needs no installed Java.
+
+### DEB and RPM
+
+`linuxDeb` and `linuxRpm` run jpackage on the `createDistributable` app directory, so both packages carry the bundled runtime and need no installed Java. They install to `/opt/mqtt-discover`, add a menu entry (`Development;Network;`) and `LICENSE` (DEB: `/opt/mqtt-discover/share/doc/copyright`; RPM: `/usr/share/licenses/mqtt-discover-<version>/`), and get the numeric version core plus release `1`. `linuxPackages` builds both and copies them to `build/release/`.
+
+They do not use Compose's `packageDeb`/`packageRpm`, because Compose passes its own `--resource-dir` after any extra arguments. jpackage takes its package templates from `packaging/linux/jpackage/` instead. Each is a copy of the JDK 25 jpackage template with one change, marked `CHANGED`:
+
+- `control`, `mqtt-discover.spec`: dependencies jpackage misses. jpackage asks the build host's package database which packages provide the libraries the app loads. The CI image is Ubuntu, so the DEB lacked the libraries AWT loads only at run time (`libxi6`, `libxrender1`, `libxtst6`, `libasound2t64`), and the RPM, whose database is empty there, required nothing but `xdg-utils`. On Fedora 43 Skiko then failed to load. The RPM now requires the sonames that `ldd` reported as missing on Fedora 43, so Fedora, RHEL and openSUSE resolve them. After adding a native dependency, install both packages in plain `debian:trixie` and `fedora:43` containers and check `ldd` on `/opt/mqtt-discover/**/*.so` for `not found`.
+- `postinst`, `prerm` (DEB): the menu entry may fail without failing the package. `xdg-desktop-menu` exits 3 when the system has no desktop menu (`/etc/xdg/menus`, `/usr/share/desktop-directories`), and the DEB scripts run with `set -e`, so dpkg left the package half-configured. The RPM scriptlets already ignore that failure.
+
+When the JDK is upgraded, compare the four files with the new JDK's templates (`jimage extract --include 'regex:.*jdk/jpackage/internal/resources/template\..*' $JAVA_HOME/lib/modules`).
 
 ### AppImage
 
@@ -115,12 +127,12 @@ The MSI installs per user without administrator rights into `%LOCALAPPDATA%\mqtt
 | Job | Trigger | Does |
 | --- | --- | --- |
 | CI | every branch update | compile, `test`, `detekt spotlessCheck`; publishes the JUnit report |
-| Release | tag `v*` | `test`, `appDirArchive appImage` (tar.gz, AppImage), the Arch package, `SHA256SUMS`; publishes them as artifacts and as the project site |
+| Release | tag `v*` | `test`, `appDirArchive appImage linuxPackages` (tar.gz, AppImage, DEB, RPM), the Arch package, `SHA256SUMS` and `index.html` (`packaging/ci/checksums.sh`); publishes them as artifacts and as the project site, the downloads page linked from the README (`https://git.dominikbreu.dev/mqtt-discover/~site/`) |
 | CI image | `main`, when `packaging/ci/*/Dockerfile` or the Gradle files change | builds and pushes the two images below to the OneDev registry |
 
 Images (`packaging/ci/`, build context is the repository root):
 
-- `@server@/mqtt-discover/ci:jdk25-1` (`jdk/Dockerfile`): Eclipse Temurin 25 with `git`, `squashfs-tools`, `procps` and the libraries Skiko needs for the UI tests (`libgl1`, `libx11-6`, `libfontconfig1`), the pinned AppImage runtime (`ORG_GRADLE_PROJECT_appImageRuntime`, checksum checked by the build as well) and a warm Gradle home (`GRADLE_USER_HOME=/opt/gradle-home`: Gradle, plugins, dependencies, Kotlin compiler, detekt, ktlint). Temurin rather than a distribution JDK because the tar.gz and the AppImage bundle this JDK, and Temurin's builds run on older glibc. Alpine (musl) and distroless (JRE only, no shell) cannot build the app.
+- `@server@/mqtt-discover/ci:jdk25-2` (`jdk/Dockerfile`): Eclipse Temurin 25 with `git`, `squashfs-tools`, `fakeroot` and `rpm` (jpackage's DEB and RPM; `dpkg-deb` is in the base image), `procps` and the libraries Skiko needs for the UI tests (`libgl1`, `libx11-6`, `libfontconfig1`), the pinned AppImage runtime (`ORG_GRADLE_PROJECT_appImageRuntime`, checksum checked by the build as well) and a warm Gradle home (`GRADLE_USER_HOME=/opt/gradle-home`: Gradle, plugins, dependencies, Kotlin compiler, detekt, ktlint). Temurin rather than a distribution JDK because the tar.gz, the AppImage, the DEB and the RPM bundle this JDK, and Temurin's builds run on older glibc. Alpine (musl) and distroless (JRE only, no shell) cannot build the app.
 - `@server@/mqtt-discover/ci:arch-1` (`arch/Dockerfile`): Arch Linux with `base-devel`, `git`, `jdk25-openjdk` and a warm Gradle home owned by `builder`; `packaging/ci/arch-package.sh` runs `makepkg` as `builder` on the checked-out commit.
 
 The jobs download nothing: the full CI sequence and the Arch package were checked with networking off (`docker run --network none`). After a dependency change the CI image job refreshes the warm Gradle home; until a job runs on the new image, Gradle downloads only what is missing. Bump an image tag in the build spec when its Dockerfile changes.

@@ -1,0 +1,42 @@
+#!/bin/sh
+# mqtt-discover: JDK 25 jpackage template (template.postinst) with one change, marked CHANGED (BUILDING.md, "DEB and RPM").
+# postinst script for APPLICATION_PACKAGE
+#
+# see: dh_installdeb(1)
+
+set -e
+
+# summary of how this script can be called:
+#        * <postinst> `configure' <most-recently-configured-version>
+#        * <old-postinst> `abort-upgrade' <new version>
+#        * <conflictor's-postinst> `abort-remove' `in-favour' <package>
+#          <new-version>
+#        * <postinst> `abort-remove'
+#        * <deconfigured's-postinst> `abort-deconfigure' `in-favour'
+#          <failed-install-package> <version> `removing'
+#          <conflicting-package> <version>
+# for details, see https://www.debian.org/doc/debian-policy/ or
+# the debian-policy package
+
+package_type=deb
+LAUNCHER_AS_SERVICE_SCRIPTS
+
+case "$1" in
+    configure)
+# CHANGED: without a desktop menu (/etc/xdg/menus) xdg-desktop-menu exits 3 and, under set -e, failed the whole package.
+(
+DESKTOP_COMMANDS_INSTALL
+) || echo "mqtt-discover: desktop menu entry not installed (no desktop menu found)" >&2
+LAUNCHER_AS_SERVICE_COMMANDS_INSTALL
+    ;;
+
+    abort-upgrade|abort-remove|abort-deconfigure)
+    ;;
+
+    *)
+        echo "postinst called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+exit 0
