@@ -22,6 +22,7 @@ import app.mqttdiscover.profiles.TrustConfig
 import app.mqttdiscover.testing.HiveMqTlsBroker
 import app.mqttdiscover.testing.TestPki
 import app.mqttdiscover.tls.TlsMaterialLoader
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -37,6 +38,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 @Tag("integration")
@@ -142,6 +144,36 @@ class PublishRoundTripIT {
         assertEquals("application/json", p.contentType)
         assertEquals("rt/reply", p.responseTopic)
         assertContentEquals(byteArrayOf(0x00, 0xFF.toByte(), 0x10), p.correlationData!!.copyBytes())
+    }
+
+    @Test
+    fun `property-only messages from a real broker stay within a small storage budget`() = runBlocking {
+        val inbox = Inbox()
+        val (sub, _) = open(inbox = inbox)
+        sub.subscribe(listOf(SubscriptionSpec("rt/props-only", Qos.AT_LEAST_ONCE)))
+        val big = PublishProperties(
+            correlationData = Payload.takeOwnership(ByteArray(16_000)),
+            userProperties = listOf(UserProperty("k", "v".repeat(16_000))),
+        )
+        val (pub, _) = open()
+        repeat(20) { pub.publish(req("rt/props-only", ByteArray(0), props = big)) }
+        pub.disconnect()
+        val received = withTimeout(30.seconds) { List(20) { inbox.records.receive() } }
+        sub.disconnect()
+        val limits = app.mqttdiscover.core.RuntimeLimits(payloadBudgetBytes = 200_000)
+        val ingress = app.mqttdiscover.runtime.IngressQueue(limits)
+        val owner = app.mqttdiscover.runtime.StateOwner(limits, ingress)
+        owner.start(this)
+        received.forEach {
+            assertTrue(app.mqttdiscover.runtime.RecordFootprint.propertiesBytes(it.properties) > 32_000)
+            ingress.offer(it)
+        }
+        withTimeout(10.seconds) { while (owner.processedCount < 20) kotlinx.coroutines.delay(10) }
+        owner.withState {
+            assertTrue(ledger.usedBytes in 1..200_000, "used ${ledger.usedBytes}")
+            assertTrue(history.evicted > 0)
+        }
+        coroutineContext.cancelChildren()
     }
 
     @Test
