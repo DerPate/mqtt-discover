@@ -129,6 +129,11 @@ class DraftFactoryTest {
     }
 
     @Test
+    fun `record whose properties were not retained cannot be copied`() {
+        assertFailsWith<IllegalArgumentException> { factory.copyFrom(record(props = null).copy(propertiesDropped = true), "prod") }
+    }
+
+    @Test
     fun `record without a kept payload cannot be copied`() {
         assertFailsWith<IllegalArgumentException> { factory.copyFrom(record(payload = null), "prod") }
     }

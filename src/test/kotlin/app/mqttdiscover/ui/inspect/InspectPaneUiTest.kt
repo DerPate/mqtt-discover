@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -171,6 +172,16 @@ class InspectPaneUiTest {
     fun `mqtt 3 shows properties unavailable`() = runComposeUiTest {
         pane(snapshot(shown = record.copy(properties = null)), version = MqttVersion.V3_1_1)
         onNodeWithText("Not available on an MQTT 3.1.1 connection").assertExists()
+    }
+
+    @Test
+    fun `dropped properties show the memory notice and block copy to publisher`() = runComposeUiTest {
+        val actions = Recorder()
+        pane(snapshot(shown = record.copy(properties = null, propertiesDropped = true)), actions = actions)
+        onNodeWithText("MQTT 5 properties were not retained because of the memory limit.", useUnmergedTree = true).assertExists()
+        onNodeWithText("Copy to publisher").assertIsNotEnabled()
+        onNodeWithText("Copy to publisher").performClick()
+        assertEquals(emptyList(), actions.calls)
     }
 
     @Test

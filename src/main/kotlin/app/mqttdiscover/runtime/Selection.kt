@@ -44,13 +44,13 @@ internal class Selection(private val history: HistoryStore, private val ledger: 
         unpin()
         pinned = record
         newerSincePinned = maxOf(i, 0)
-        record.payload?.let { ledger.retain(it, Holder.PINNED) }
+        ledger.retainRecord(record, Holder.PINNED)
         history.pin(record)
     }
 
     fun unpin() {
         val r = pinned ?: return
-        r.payload?.let { ledger.release(it, Holder.PINNED) }
+        ledger.releaseRecord(r, Holder.PINNED)
         history.unpin(r)
         pinned = null
         newerSincePinned = 0

@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.core.PayloadFormat
+import app.mqttdiscover.core.PropertyRetention
 import app.mqttdiscover.core.grouped
 import app.mqttdiscover.core.strictUtf8
 import app.mqttdiscover.ui.theme.Tokens
@@ -43,14 +44,14 @@ fun MetadataGrid(r: MessageRecord, version: MqttVersion, zone: ZoneId) {
         Cell("Size", plain("${r.payloadSize.grouped()} bytes"))
         Cell("QoS", plain(r.qos.code.toString()))
         Cell("Retain flag", plain(if (r.retain) "set (retained delivery)" else "not set"))
-        if (version == MqttVersion.V3_1_1) {
+        val unavailable = when {
+            version == MqttVersion.V3_1_1 -> "Not available on an MQTT 3.1.1 connection"
+            r.propertyRetention == PropertyRetention.NOT_RETAINED -> "MQTT 5 properties were not retained because of the memory limit."
+            else -> null
+        }
+        if (unavailable != null) {
             Wide("MQTT 5 properties") {
-                Text(
-                    "Not available on an MQTT 3.1.1 connection",
-                    color = Tokens.faint,
-                    fontFamily = Tokens.monoFont,
-                    fontSize = Tokens.monoSize,
-                )
+                Text(unavailable, color = Tokens.faint, fontFamily = Tokens.monoFont, fontSize = Tokens.monoSize)
             }
             return@FlowRow
         }

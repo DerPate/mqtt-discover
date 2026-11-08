@@ -34,6 +34,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.MqttVersion
+import app.mqttdiscover.core.PropertyRetention
 import app.mqttdiscover.core.grouped
 import app.mqttdiscover.payload.GutterMode
 import app.mqttdiscover.payload.NoticeKind
@@ -98,7 +99,11 @@ fun InspectPane(
             }
             if (shown != null) {
                 ToolButton("Copy topic", actions::copyTopic)
-                ToolButton("Copy to publisher", { actions.copyToPublisher(shown) }, enabled = shown.payload != null)
+                ToolButton(
+                    "Copy to publisher",
+                    { actions.copyToPublisher(shown) },
+                    enabled = shown.payload != null && shown.propertyRetention != PropertyRetention.NOT_RETAINED,
+                )
                 ToolButton("Clear retained message…", { actions.prepareRetainedClear(selection.path) })
             }
         }

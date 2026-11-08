@@ -34,3 +34,18 @@ object RecordFootprint {
 
     private fun string(s: String?): Long = if (s == null) 0 else STRING_BYTES + 2L * s.length
 }
+
+/** Payload and MQTT 5 properties of [r], each counted once by identity. */
+fun PayloadLedger.retainRecord(r: MessageRecord, h: Holder) {
+    r.payload?.let { retain(it, h) }
+    r.properties?.let { retainMetadata(it, RecordFootprint.propertiesBytes(it), h) }
+}
+
+fun PayloadLedger.releaseRecord(r: MessageRecord, h: Holder) {
+    r.payload?.let { release(it, h) }
+    r.properties?.let { releaseMetadata(it, h) }
+}
+
+/** True when evicting [r] from [h] would free bytes: its payload or properties have no other holder. */
+fun PayloadLedger.freesOnRelease(r: MessageRecord, h: Holder): Boolean =
+    r.payload?.let { isHeldOnlyBy(it, h) } == true || r.properties?.let { isHeldOnlyBy(it, h) } == true

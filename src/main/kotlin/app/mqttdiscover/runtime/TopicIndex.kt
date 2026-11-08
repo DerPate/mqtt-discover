@@ -21,7 +21,7 @@ class TopicIndex(private val limits: RuntimeLimits, private val ledger: PayloadL
     private var dirty = HashSet<TopicNode>()
     private var window: PendingWindow? = null
 
-    /** Exact topics whose latest record holds payload bytes, least recently active first. */
+    /** Exact topics whose latest record holds payload or property bytes, least recently active first. */
     private val payloadOrder = LinkedHashSet<TopicNode>()
 
     fun apply(record: MessageRecord): ApplyResult {
@@ -42,13 +42,11 @@ class TopicIndex(private val limits: RuntimeLimits, private val ledger: PayloadL
                 a = a.parent
             }
         }
-        node.latest?.payload?.let { ledger.release(it, Holder.LATEST) }
+        node.latest?.let { ledger.releaseRecord(it, Holder.LATEST) }
         node.latest = record
         payloadOrder -= node
-        record.payload?.let {
-            ledger.retain(it, Holder.LATEST)
-            if (it.size > 0) payloadOrder += node
-        }
+        ledger.retainRecord(record, Holder.LATEST)
+        if ((record.payload?.size ?: 0) > 0 || record.properties != null) payloadOrder += node
         val w = window
         if (w == null) {
             window = PendingWindow(record.receivedNanos, System.nanoTime())
@@ -73,13 +71,17 @@ class TopicIndex(private val limits: RuntimeLimits, private val ledger: PayloadL
     /** The one exact-topic admission rule for [apply] and [wouldTrack]: a structural ancestor is a new exact topic too. */
     private fun admits(known: TopicNode?): Boolean = known?.latest != null || exactTopicCount < limits.topologyMaxTopics
 
-    /** Replaces the least recently active latest payload with a not-retained marker; metadata and counters stay. */
+    /**
+     * Replaces the least recently active latest payload and properties with not-retained markers; topic metadata and
+     * counters stay.
+     */
     fun dropLeastRecentlyActiveLatest(): Boolean {
         val node = payloadOrder.firstOrNull() ?: return false
         payloadOrder -= node
         val latest = node.latest!!
-        ledger.release(latest.payload!!, Holder.LATEST)
-        node.latest = latest.copy(payload = null)
+        ledger.releaseRecord(latest, Holder.LATEST)
+        node.latest =
+            latest.copy(payload = null, properties = null, propertiesDropped = latest.propertiesDropped || latest.properties != null)
         dirty += node
         return true
     }

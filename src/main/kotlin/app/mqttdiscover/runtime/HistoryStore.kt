@@ -28,10 +28,8 @@ class HistoryStore(private val limits: RuntimeLimits, private val ledger: Payloa
     fun add(r: MessageRecord) {
         all.addLast(r)
         byTopic.getOrPut(r.topic) { ArrayDeque() }.addLast(r)
-        r.payload?.let {
-            ledger.retain(it, Holder.HISTORY)
-            bytes += it.size
-        }
+        ledger.retainRecord(r, Holder.HISTORY)
+        bytes += storedBytes(r)
         while (all.size > limits.historyMaxCount) remove(0)
     }
 
@@ -39,10 +37,10 @@ class HistoryStore(private val limits: RuntimeLimits, private val ledger: Payloa
 
     fun contains(r: MessageRecord): Boolean = byTopic[r.topic]?.any { it === r } == true
 
-    /** Evicts the oldest unpinned entry whose payload only history keeps, so the eviction actually frees bytes. */
+    /** Evicts the oldest unpinned entry whose payload or properties only history keeps, so the eviction frees bytes. */
     fun evictOldestFreeing(): Boolean {
         if (ledger.countHeldOnlyBy(Holder.HISTORY) == 0) return false
-        val i = all.indexOfFirst { r -> r !in pinned && r.payload?.let { ledger.isHeldOnlyBy(it, Holder.HISTORY) } == true }
+        val i = all.indexOfFirst { r -> r !in pinned && ledger.freesOnRelease(r, Holder.HISTORY) }
         if (i < 0) return false
         remove(i)
         return true
@@ -71,10 +69,10 @@ class HistoryStore(private val limits: RuntimeLimits, private val ledger: Payloa
         list.removeAt(list.indexOfFirst { it === r })
         if (list.isEmpty()) byTopic.remove(r.topic)
         pinned -= r
-        r.payload?.let {
-            ledger.release(it, Holder.HISTORY)
-            bytes -= it.size
-        }
+        ledger.releaseRecord(r, Holder.HISTORY)
+        bytes -= storedBytes(r)
         evicted++
     }
+
+    private fun storedBytes(r: MessageRecord): Long = (r.payload?.size ?: 0) + RecordFootprint.propertiesBytes(r.properties)
 }

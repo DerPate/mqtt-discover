@@ -3,6 +3,7 @@ package app.mqttdiscover.publisher
 import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.Payload
 import app.mqttdiscover.core.PayloadFormat
+import app.mqttdiscover.core.PropertyRetention
 import app.mqttdiscover.core.Qos
 import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.core.strictUtf8
@@ -33,6 +34,8 @@ class DraftFactory(private val limits: RuntimeLimits) {
      */
     fun copyFrom(r: MessageRecord, profileId: String, isActive: () -> Boolean = { true }): PublisherDraft {
         val payload = requireNotNull(r.payload) { "the payload of ${r.receiveId} was not kept" }
+        // An incomplete source must never become a complete-looking replay (D24).
+        require(r.propertyRetention != PropertyRetention.NOT_RETAINED) { "the MQTT 5 properties of ${r.receiveId} were not kept" }
         val draftPayload = if (payload.size > limits.editLimitBytes) {
             DraftPayload.Original(payload, OriginalReason.ABOVE_EDIT_LIMIT)
         } else {
