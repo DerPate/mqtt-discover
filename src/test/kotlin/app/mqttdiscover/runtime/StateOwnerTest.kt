@@ -61,6 +61,23 @@ class StateOwnerTest {
     }
 
     @Test
+    fun `untracked ancestor does not evict history or exceed payload budget`() = runTest {
+        val small = RuntimeLimits(topologyMaxTopics = 1, payloadBudgetBytes = 10)
+        val ingress = IngressQueue(small)
+        val o = StateOwner(small, ingress, StandardTestDispatcher(testScheduler)).also { it.start(backgroundScope) }
+        ingress.offer(rec("a/b", payload = ByteArray(10)))
+        ingress.offer(rec("a", payload = ByteArray(10)))
+        runCurrent()
+        o.withState {
+            assertEquals(1, history.count)
+            assertEquals(0, history.evicted)
+            assertTrue(ledger.usedBytes <= 10, "used ${ledger.usedBytes}")
+            assertEquals(1, index.exactTopicCount)
+            assertEquals(1, index.untrackedDeliveries)
+        }
+    }
+
+    @Test
     fun `records from an old generation are ignored`() = runTest {
         val ingress = IngressQueue(limits)
         val o = owner(ingress)

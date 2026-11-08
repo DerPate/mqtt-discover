@@ -27,7 +27,7 @@ class TopicIndex(private val limits: RuntimeLimits, private val ledger: PayloadL
     fun apply(record: MessageRecord): ApplyResult {
         val levels = TopicNames.levels(record.topic)
         val known = find(levels)
-        if (known == null && exactTopicCount >= limits.topologyMaxTopics) {
+        if (!admits(known)) {
             untrackedDeliveries++
             inventoryComplete = false
             return ApplyResult.UNTRACKED
@@ -68,7 +68,10 @@ class TopicIndex(private val limits: RuntimeLimits, private val ledger: PayloadL
     fun find(path: String): TopicNode? = find(TopicNames.levels(path))
 
     /** False when [apply] would count the record as untracked (topology full and the topic is new). */
-    fun wouldTrack(topic: String): Boolean = exactTopicCount < limits.topologyMaxTopics || find(TopicNames.levels(topic))?.latest != null
+    fun wouldTrack(topic: String): Boolean = admits(find(TopicNames.levels(topic)))
+
+    /** The one exact-topic admission rule for [apply] and [wouldTrack]: a structural ancestor is a new exact topic too. */
+    private fun admits(known: TopicNode?): Boolean = known?.latest != null || exactTopicCount < limits.topologyMaxTopics
 
     /** Replaces the least recently active latest payload with a not-retained marker; metadata and counters stay. */
     fun dropLeastRecentlyActiveLatest(): Boolean {

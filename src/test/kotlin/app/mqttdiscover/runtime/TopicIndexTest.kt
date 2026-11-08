@@ -78,6 +78,29 @@ class TopicIndexTest {
     }
 
     @Test
+    fun `structural ancestor cannot become exact at the topic cap`() {
+        val small = TopicIndex(RuntimeLimits(topologyMaxTopics = 1))
+        assertEquals(ApplyResult.NEW_TOPIC, small.apply(rec("a/b")))
+        assertFalse(small.wouldTrack("a"))
+        assertEquals(ApplyResult.UNTRACKED, small.apply(rec("a")))
+        assertNull(small.find("a")!!.latest)
+        assertEquals(1, small.exactTopicCount)
+        assertEquals(1, small.untrackedDeliveries)
+        assertTrue(small.wouldTrack("a/b"))
+        assertEquals(ApplyResult.UPDATED, small.apply(rec("a/b")))
+    }
+
+    @Test
+    fun `structural ancestor below the cap becomes exact`() {
+        val small = TopicIndex(RuntimeLimits(topologyMaxTopics = 2))
+        small.apply(rec("a/b"))
+        assertTrue(small.wouldTrack("a"))
+        assertEquals(ApplyResult.NEW_TOPIC, small.apply(rec("a")))
+        assertEquals(2, small.exactTopicCount)
+        assertEquals(0, small.untrackedDeliveries)
+    }
+
+    @Test
     fun `clear resets counters and inventory`() {
         val small = TopicIndex(RuntimeLimits(topologyMaxTopics = 1))
         small.apply(rec("a"))
