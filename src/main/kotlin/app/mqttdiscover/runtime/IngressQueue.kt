@@ -63,22 +63,32 @@ class IngressQueue(private val limits: RuntimeLimits, private val clock: () -> I
         } else {
             record
         }
+        val size = estimatedBytes(accepted)
         lock.withLock {
+            // One envelope above the whole bound (for example megabytes of User Properties) never enters the queue.
+            if (size > limits.ingressMaxBytes) {
+                countLoss(size)
+                return
+            }
             queue.addLast(accepted)
-            bytes += estimatedBytes(accepted)
-            while (queue.size > limits.ingressMaxCount || (bytes > limits.ingressMaxBytes && queue.size > 1)) {
+            bytes += size
+            while (queue.size > limits.ingressMaxCount || bytes > limits.ingressMaxBytes) {
                 val dropped = queue.removeFirst()
-                val size = estimatedBytes(dropped)
-                bytes -= size
+                val droppedSize = estimatedBytes(dropped)
+                bytes -= droppedSize
                 // A record of an earlier environment would be discarded on drain anyway; its loss is not the new workspace's.
                 if (dropped.generation != accepted.generation) continue
-                counters.droppedCount.incrementAndGet()
-                counters.droppedBytes.addAndGet(size)
-                if (counters.lossSince.get() == null) counters.lossSince.set(clock())
+                countLoss(droppedSize)
             }
             publishSize()
         }
         wakeUp.trySend(Unit)
+    }
+
+    private fun countLoss(size: Long) {
+        counters.droppedCount.incrementAndGet()
+        counters.droppedBytes.addAndGet(size)
+        if (counters.lossSince.get() == null) counters.lossSince.set(clock())
     }
 
     fun drainTo(out: MutableList<MessageRecord>, max: Int): Int = lock.withLock {
@@ -109,7 +119,7 @@ class IngressQueue(private val limits: RuntimeLimits, private val clock: () -> I
     }
 
     companion object {
-        /** Retained bytes only: a record whose payload was rejected costs its metadata, not its announced size. */
-        fun estimatedBytes(r: MessageRecord): Long = (r.payload?.size ?: 0) + 2L * r.topic.length + 128
+        /** Retained bytes only: a record whose payload was rejected costs its metadata and properties, not its announced size. */
+        fun estimatedBytes(r: MessageRecord): Long = RecordFootprint.retainedBytes(r)
     }
 }

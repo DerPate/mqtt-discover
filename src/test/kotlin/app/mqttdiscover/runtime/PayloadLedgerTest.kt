@@ -7,6 +7,7 @@ import app.mqttdiscover.runtime.Holder.LATEST
 import app.mqttdiscover.runtime.Holder.PINNED
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class PayloadLedgerTest {
     private val l = PayloadLedger(1_000)
@@ -84,5 +85,36 @@ class PayloadLedgerTest {
         l.release(a, Holder.PINNED)
         kotlin.test.assertEquals(0, l.countHeldOnlyBy(Holder.PINNED))
         kotlin.test.assertEquals(0, l.usedBytes)
+    }
+
+    @Test
+    fun `metadata shared by several holders counts once and is released by the last one`() {
+        val l = PayloadLedger(1_000)
+        val props = Any()
+        l.retainMetadata(props, 300, Holder.HISTORY)
+        l.retainMetadata(props, 300, Holder.LATEST)
+        l.retainMetadata(props, 300, Holder.PINNED)
+        assertEquals(300, l.usedBytes)
+        l.releaseMetadata(props, Holder.HISTORY)
+        l.releaseMetadata(props, Holder.LATEST)
+        assertEquals(300, l.usedBytes)
+        assertTrue(l.isHeldOnlyBy(props, Holder.PINNED))
+        l.releaseMetadata(props, Holder.PINNED)
+        assertEquals(0, l.usedBytes)
+    }
+
+    @Test
+    fun `independent metadata and payloads add up`() {
+        val l = PayloadLedger(1_000)
+        val p = Payload.takeOwnership(ByteArray(100))
+        val a = Any()
+        val b = Any()
+        l.retain(p, Holder.HISTORY)
+        l.retainMetadata(a, 50, Holder.HISTORY)
+        l.retainMetadata(b, 50, Holder.HISTORY)
+        assertEquals(200, l.usedBytes)
+        assertEquals(3, l.countHeldOnlyBy(Holder.HISTORY))
+        l.releaseAll(Holder.HISTORY)
+        assertEquals(0, l.usedBytes)
     }
 }

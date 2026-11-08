@@ -10,6 +10,7 @@ import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 class IngressQueueTest {
@@ -86,5 +87,28 @@ class IngressQueueTest {
         q.clear()
         assertEquals(0, q.drainAll().size)
         assertEquals(0, q.counters.snapshot().queuedBytes)
+    }
+
+    @Test
+    fun `properties count toward the ingress byte bound`() {
+        val q = IngressQueue(RuntimeLimits(ingressMaxBytes = 200_000))
+        q.offer(rec(id = 1, text = "", props = heavyProps(chars = 60_000)))
+        q.offer(rec(id = 2, text = "", props = heavyProps(chars = 60_000)))
+        val snap = q.counters.snapshot()
+        assertEquals(1, snap.droppedCount)
+        assertTrue(snap.queuedBytes <= 200_000, "queued ${snap.queuedBytes}")
+        assertEquals(listOf(2L), q.drainAll().map { it.receiveId })
+    }
+
+    @Test
+    fun `a single record above the byte bound is dropped as ingress loss`() {
+        val q = IngressQueue(RuntimeLimits(ingressMaxBytes = 100_000))
+        q.offer(rec(id = 1))
+        q.offer(rec(id = 2, text = "", props = heavyProps(bytes = 200_000)))
+        val snap = q.counters.snapshot()
+        assertEquals(1, snap.droppedCount)
+        assertTrue(snap.queuedBytes <= 100_000)
+        assertTrue(snap.lossSince != null)
+        assertEquals(listOf(1L), q.drainAll().map { it.receiveId })
     }
 }
