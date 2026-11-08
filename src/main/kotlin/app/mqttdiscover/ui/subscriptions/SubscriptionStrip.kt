@@ -50,7 +50,7 @@ fun SubscriptionStrip(subscriptions: List<SubscriptionState>, onAdd: (Subscripti
         Text("Subscriptions", color = Tokens.muted, fontWeight = FontWeight.Medium, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
         if (!open) {
             val active = subscriptions.count { it.status is SubscriptionStatus.Active }
-            val failed = subscriptions.count { it.status is SubscriptionStatus.Failed }
+            val failed = subscriptions.count { it.status is SubscriptionStatus.Failed || it.status is SubscriptionStatus.RemoveFailed }
             Text(
                 buildAnnotatedString {
                     append("${subscriptions.size} filters · $active active")
@@ -99,6 +99,7 @@ private fun Chip(s: SubscriptionState, onRemove: (String) -> Unit) {
         is SubscriptionStatus.Failed -> Tokens.err to "✕ ${st.reason}"
         SubscriptionStatus.NotSubscribed -> Tokens.faint to "not subscribed"
         SubscriptionStatus.Removing -> Tokens.warn to "… removing"
+        is SubscriptionStatus.RemoveFailed -> Tokens.err to "✕ still subscribed: ${st.reason}"
     }
     Row(
         Modifier.border(1.dp, Tokens.line, RoundedCornerShape(4.dp)).padding(start = 8.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),

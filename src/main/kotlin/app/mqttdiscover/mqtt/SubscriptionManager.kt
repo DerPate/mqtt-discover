@@ -1,5 +1,6 @@
 package app.mqttdiscover.mqtt
 
+import app.mqttdiscover.core.Qos
 import app.mqttdiscover.core.SubscriptionSpec
 import app.mqttdiscover.core.TopicNames
 import kotlinx.coroutines.CancellationException
@@ -47,47 +48,72 @@ class SubscriptionManager(private val connections: ConnectionManager, private va
         return null
     }
 
+    /**
+     * Unsubscribes the old filter first (D27). If the broker refuses or the call fails, the old filter stays in effect
+     * and visible with the reason, and the replacement is not subscribed.
+     */
     fun edit(oldFilter: String, new: SubscriptionSpec): String? {
         val old = _subscriptions.value.firstOrNull { it.spec.filter == oldFilter } ?: return add(new)
         problem(new.filter, ignore = oldFilter)?.let { return it }
         val c = connections.activeConnection
-        val wasSubscribed = old.status is SubscriptionStatus.Active || old.status is SubscriptionStatus.Pending
-        _subscriptions.update { list ->
-            list.map {
-                if (it.spec.filter ==
-                    oldFilter
-                ) {
-                    SubscriptionState(new, if (c != null) SubscriptionStatus.Pending else SubscriptionStatus.NotSubscribed)
-                } else {
-                    it
-                }
-            }
-        }
-        c?.let {
-            op {
-                if (wasSubscribed) unsubscribeQuietly(it, oldFilter)
-                subscribe(it, listOf(new))
-            }
+        if (c == null || !old.status.isEffective) {
+            replace(old, SubscriptionState(new, if (c != null) SubscriptionStatus.Pending else SubscriptionStatus.NotSubscribed))
+            c?.let { op { subscribe(it, listOf(new)) } }
+        } else {
+            replaceAfterUnsubscribe(c, old, new)
         }
         return null
+    }
+
+    private fun replaceAfterUnsubscribe(c: MqttConnection, old: SubscriptionState, new: SubscriptionSpec) {
+        val removing = old.copy(status = SubscriptionStatus.Removing)
+        replace(old, removing)
+        op {
+            val failure = unsubscribe(c, old.spec.filter)
+            if (connections.activeConnection !== c) return@op
+            if (failure != null) {
+                replace(removing, old.copy(status = SubscriptionStatus.RemoveFailed(grantedOf(old), failure)))
+            } else if (replace(removing, SubscriptionState(new, SubscriptionStatus.Pending))) {
+                subscribe(c, listOf(new))
+            }
+        }
     }
 
     fun remove(filter: String) {
         val entry = _subscriptions.value.firstOrNull { it.spec.filter == filter } ?: return
         val c = connections.activeConnection
-        if (c == null || (entry.status !is SubscriptionStatus.Active && entry.status !is SubscriptionStatus.Pending)) {
+        if (c == null || !entry.status.isEffective) {
             _subscriptions.update { list -> list.filterNot { it.spec.filter == filter } }
             return
         }
-        setStatus(filter, SubscriptionStatus.Removing)
+        val removing = entry.copy(status = SubscriptionStatus.Removing)
+        replace(entry, removing)
         op {
-            unsubscribeQuietly(c, filter)
-            _subscriptions.update { list -> list.filterNot { it.spec.filter == filter && it.status == SubscriptionStatus.Removing } }
+            val failure = unsubscribe(c, filter)
+            if (connections.activeConnection !== c) return@op
+            if (failure != null) {
+                replace(removing, entry.copy(status = SubscriptionStatus.RemoveFailed(grantedOf(entry), failure)))
+            } else {
+                _subscriptions.update { list -> list.filterNot { it === removing } }
+            }
         }
     }
 
-    fun matchesActive(topic: String): Boolean =
-        _subscriptions.value.any { it.status is SubscriptionStatus.Active && TopicNames.matches(it.spec.filter, topic) }
+    /** Traffic matches every filter the broker still applies, including one whose removal failed. */
+    fun matchesActive(topic: String): Boolean = _subscriptions.value.any {
+        (it.status is SubscriptionStatus.Active || it.status is SubscriptionStatus.RemoveFailed) &&
+            TopicNames.matches(it.spec.filter, topic)
+    }
+
+    /** Swaps [from] for [to] only if [from] is still the very entry in the list (the intent has not changed since). */
+    private fun replace(from: SubscriptionState, to: SubscriptionState): Boolean {
+        var replaced = false
+        _subscriptions.update { list ->
+            replaced = list.any { it === from }
+            if (replaced) list.map { if (it === from) to else it } else list
+        }
+        return replaced
+    }
 
     private fun problem(filter: String, ignore: String?): String? = TopicNames.validateFilter(filter)
         ?: "$filter is already in the list.".takeIf {
@@ -99,18 +125,10 @@ class SubscriptionManager(private val connections: ConnectionManager, private va
     }
 
     private suspend fun subscribeAll(c: MqttConnection) {
-        val specs = _subscriptions.value.filter { it.status != SubscriptionStatus.Removing }.map { it.spec }
+        val specs = _subscriptions.value.filter { !it.status.isLeaving }.map { it.spec }
         if (specs.isEmpty()) return
         _subscriptions.update { list ->
-            list.map {
-                if (it.status ==
-                    SubscriptionStatus.Removing
-                ) {
-                    it
-                } else {
-                    it.copy(status = SubscriptionStatus.Pending)
-                }
-            }
+            list.map { if (it.status.isLeaving) it else it.copy(status = SubscriptionStatus.Pending) }
         }
         subscribe(c, specs)
     }
@@ -144,7 +162,7 @@ class SubscriptionManager(private val connections: ConnectionManager, private va
             list.map { s ->
                 val o = byFilter[s.spec.filter]
                 when {
-                    o == null || s.status == SubscriptionStatus.Removing || s.spec !in specs -> s
+                    o == null || s.status.isLeaving || s.spec !in specs -> s
                     o is SubscribeOutcome.Granted -> s.copy(status = SubscriptionStatus.Active(o.qos))
                     o is SubscribeOutcome.Refused -> s.copy(status = SubscriptionStatus.Failed(o.reason))
                     else -> s
@@ -153,23 +171,39 @@ class SubscriptionManager(private val connections: ConnectionManager, private va
         }
     }
 
-    private suspend fun unsubscribeQuietly(c: MqttConnection, filter: String) {
-        try {
-            c.unsubscribe(listOf(filter))
-            LOG.infof("Unsubscribed %s", filter)
+    /** `null` when the broker removed [filter], otherwise the reason it is still in effect. */
+    private suspend fun unsubscribe(c: MqttConnection, filter: String): String? {
+        val outcome = try {
+            c.unsubscribe(listOf(filter)).firstOrNull { it.filter == filter }
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
-            // The broker drops the subscription with the connection anyway; nothing else to undo.
+        } catch (e: Exception) {
+            LOG.warnf("Unsubscribe %s failed: %s", filter, e.message)
+            return e.message ?: e.javaClass.simpleName
+        }
+        return when (outcome) {
+            is UnsubscribeOutcome.Refused -> outcome.reason.also { LOG.warnf("Unsubscribe %s refused: %s", filter, it) }
+            else -> null.also { LOG.infof("Unsubscribed %s", filter) }
         }
     }
 
-    private fun setStatus(filter: String, status: SubscriptionStatus) =
-        _subscriptions.update { list -> list.map { if (it.spec.filter == filter) it.copy(status = status) else it } }
+    private fun grantedOf(s: SubscriptionState): Qos = (s.status as? SubscriptionStatus.Active)?.granted
+        ?: (s.status as? SubscriptionStatus.RemoveFailed)?.granted
+        ?: s.spec.qos
 
+    /** A filter being removed, or whose removal failed, ends with its connection. */
     private fun resetAll() = _subscriptions.update { list ->
-        list.filter { it.status != SubscriptionStatus.Removing }.map { it.copy(status = SubscriptionStatus.NotSubscribed) }
+        list.filterNot { it.status.isLeaving }
+            .map { it.copy(status = SubscriptionStatus.NotSubscribed) }
     }
 }
+
+/** The broker applies this filter now (or is about to): removing it needs an UNSUBSCRIBE. */
+private val SubscriptionStatus.isEffective: Boolean
+    get() = this is SubscriptionStatus.Active || this == SubscriptionStatus.Pending || this is SubscriptionStatus.RemoveFailed
+
+/** Being removed or meant to be gone: never (re)subscribed. */
+private val SubscriptionStatus.isLeaving: Boolean
+    get() = this == SubscriptionStatus.Removing || this is SubscriptionStatus.RemoveFailed
 
 private val LOG: Logger = Logger.getLogger(SubscriptionManager::class.java)

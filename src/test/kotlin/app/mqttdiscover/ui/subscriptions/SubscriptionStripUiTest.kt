@@ -46,4 +46,18 @@ class SubscriptionStripUiTest {
         onNodeWithText("✓ active").assertExists()
         onNodeWithTag("new-filter").assertTextEquals("plant/#") // rejected input stays for correction
     }
+
+    @Test
+    fun `a filter whose removal failed reads as still subscribed with the reason`() = runComposeUiTest {
+        val list = listOf(
+            SubscriptionState(
+                SubscriptionSpec("plant/#", Qos.AT_LEAST_ONCE),
+                SubscriptionStatus.RemoveFailed(Qos.AT_LEAST_ONCE, "Not authorized (0x87)"),
+            ),
+        )
+        setContent { AppTheme { SubscriptionStrip(subscriptions = list, onAdd = { null }, onRemove = {}) } }
+        onNodeWithText("✕ still subscribed: Not authorized (0x87)").assertExists()
+        onNodeWithText("Hide").performClick()
+        onNodeWithText("1 filters · 0 active · 1 failed").assertExists()
+    }
 }

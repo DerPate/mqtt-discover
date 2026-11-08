@@ -32,6 +32,10 @@ class FakeBroker : MqttConnectionFactory {
     /** When set, subscribe() suspends until the gate completes. */
     var subscribeGate: CompletableDeferred<Unit>? = null
     var unsubscribeGate: CompletableDeferred<Unit>? = null
+    var unsubscribeResponder: (String) -> UnsubscribeOutcome = { UnsubscribeOutcome.Removed(it) }
+
+    /** When set, unsubscribe() throws it while connected (for example a timeout). */
+    var unsubscribeError: Exception? = null
     var subscribeResponder: (SubscriptionSpec) -> SubscribeOutcome = { SubscribeOutcome.Granted(it.filter, it.qos) }
     var receivedPassword: CharArray? = null
     var receivedTls: TlsMaterial? = null
@@ -102,7 +106,8 @@ class FakeMqttConnection(
     override suspend fun unsubscribe(filters: List<String>): List<UnsubscribeOutcome> {
         unsubscribeCalls += filters
         broker.unsubscribeGate?.await()
-        return filters.map(UnsubscribeOutcome::Removed)
+        broker.unsubscribeError?.let { throw it }
+        return filters.map(broker.unsubscribeResponder)
     }
 
     override suspend fun publish(request: PublishRequest): PublishOutcome {

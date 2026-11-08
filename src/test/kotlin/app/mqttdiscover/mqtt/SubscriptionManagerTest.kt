@@ -184,4 +184,100 @@ class SubscriptionManagerTest {
         settle()
         assertEquals(SubscriptionStatus.NotSubscribed, f.subs.status("plant/#"))
     }
+    private val denied = { f: String -> UnsubscribeOutcome.Refused(f, "Not authorized (0x87)") }
+
+    @Test
+    fun `a refused remove keeps the filter as still subscribed and matching`() = runTest {
+        val f = fixture()
+        f.subs.load(listOf(plant, fleet))
+        f.connections.connect(profile())
+        settle()
+        broker.unsubscribeResponder = denied
+        f.subs.remove("fleet/#")
+        settle()
+        assertEquals(SubscriptionStatus.RemoveFailed(Qos.AT_MOST_ONCE, "Not authorized (0x87)"), f.subs.status("fleet/#"))
+        assertTrue(f.subs.matchesActive("fleet/truck-1"))
+    }
+
+    @Test
+    fun `a remove that throws keeps the filter with the error`() = runTest {
+        val f = fixture()
+        f.subs.load(listOf(plant))
+        f.connections.connect(profile())
+        settle()
+        broker.unsubscribeError = RuntimeException("Timed out waiting for UNSUBACK")
+        f.subs.remove("plant/#")
+        settle()
+        assertEquals(SubscriptionStatus.RemoveFailed(Qos.AT_LEAST_ONCE, "Timed out waiting for UNSUBACK"), f.subs.status("plant/#"))
+        assertTrue(f.subs.matchesActive("plant/a"))
+    }
+
+    @Test
+    fun `a refused unsubscribe during edit keeps the old filter and never subscribes the replacement`() = runTest {
+        val f = fixture()
+        f.subs.load(listOf(plant))
+        f.connections.connect(profile())
+        settle()
+        broker.unsubscribeResponder = denied
+        val subscribesBefore = broker.last.subscribeCalls.size
+        assertNull(f.subs.edit("plant/#", SubscriptionSpec("plant/line1/#", Qos.EXACTLY_ONCE)))
+        settle()
+        assertEquals(subscribesBefore, broker.last.subscribeCalls.size)
+        assertEquals(
+            listOf(SubscriptionState(plant, SubscriptionStatus.RemoveFailed(Qos.AT_LEAST_ONCE, "Not authorized (0x87)"))),
+            f.subs.subscriptions.value,
+        )
+        assertTrue(f.subs.matchesActive("plant/x"))
+    }
+
+    @Test
+    fun `a delayed refusal from a closed connection changes nothing`() = runTest {
+        val f = fixture()
+        f.subs.load(listOf(plant, fleet))
+        f.connections.connect(profile())
+        settle()
+        val gate = CompletableDeferred<Unit>()
+        broker.unsubscribeGate = gate
+        broker.unsubscribeResponder = denied
+        f.subs.remove("fleet/#")
+        settle()
+        f.connections.disconnect()
+        settle()
+        gate.complete(Unit)
+        settle()
+        assertEquals(listOf(plant), f.subs.subscriptions.value.map { it.spec })
+        assertEquals(SubscriptionStatus.NotSubscribed, f.subs.status("plant/#"))
+    }
+
+    @Test
+    fun `a delayed refusal after the list was reloaded for another profile changes nothing`() = runTest {
+        val f = fixture()
+        f.subs.load(listOf(plant, fleet))
+        f.connections.connect(profile())
+        settle()
+        val gate = CompletableDeferred<Unit>()
+        broker.unsubscribeGate = gate
+        broker.unsubscribeResponder = denied
+        f.subs.remove("fleet/#")
+        settle()
+        f.subs.load(listOf(fleet))
+        gate.complete(Unit)
+        settle()
+        assertEquals(listOf(fleet), f.subs.subscriptions.value.map { it.spec })
+        assertTrue(f.subs.status("fleet/#") !is SubscriptionStatus.RemoveFailed)
+    }
+
+    @Test
+    fun `a still-subscribed filter ends with its connection`() = runTest {
+        val f = fixture()
+        f.subs.load(listOf(plant, fleet))
+        f.connections.connect(profile())
+        settle()
+        broker.unsubscribeResponder = denied
+        f.subs.remove("fleet/#")
+        settle()
+        f.connections.disconnect()
+        settle()
+        assertEquals(listOf(plant), f.subs.subscriptions.value.map { it.spec })
+    }
 }
