@@ -294,6 +294,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                                 target = publishTarget,
                                 original = p.original.collectAsState().value,
                                 editLimitBytes = graph.limits.editLimitBytes,
+                                editRejected = p.editRejected.collectAsState().value,
                             ),
                             publishActions,
                         )

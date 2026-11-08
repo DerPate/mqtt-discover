@@ -262,6 +262,56 @@ class PublisherControllerTest {
         assertEquals("1", r.c.draft.value.profileId)
     }
 
+    private fun PublisherController.setText(text: String) = edit { it.copy(payload = DraftPayload.Text(text, TextFormat.TEXT)) }
+
+    private fun PublisherController.text() = (draft.value.payload as DraftPayload.Text).text
+
+    @Test
+    fun `text at exactly the edit limit is accepted, one byte more is rejected`() = runTest {
+        val r = rig()
+        val atLimit = "a".repeat(1_000_000)
+        r.c.setText(atLimit)
+        assertEquals(atLimit, r.c.text())
+        assertEquals(false, r.c.editRejected.value)
+        val revision = r.c.draft.value.revision
+        r.c.setText(atLimit + "b")
+        assertEquals(atLimit, r.c.text())
+        assertEquals(revision, r.c.draft.value.revision)
+        assertEquals(true, r.c.editRejected.value)
+    }
+
+    @Test
+    fun `multibyte text is limited by encoded bytes, never truncated`() = runTest {
+        val r = rig()
+        val base = "a".repeat(999_998)
+        r.c.setText(base)
+        r.c.setText(base + "ä") // 2 bytes: exactly 1,000,000
+        assertEquals(base + "ä", r.c.text())
+        r.c.setText(base + "🚀") // 4 bytes: over, rejected as a whole
+        assertEquals(base + "ä", r.c.text())
+        assertEquals(true, r.c.editRejected.value)
+    }
+
+    @Test
+    fun `an oversized paste over a selection keeps the previous text, and a later edit clears the notice`() = runTest {
+        val r = rig()
+        r.c.setText("{\"a\":1}")
+        r.c.setText("{\"a\":" + "9".repeat(2_000_000) + "}")
+        assertEquals("{\"a\":1}", r.c.text())
+        assertEquals(true, r.c.editRejected.value)
+        r.c.setText("{\"a\":}")
+        assertEquals("{\"a\":}", r.c.text())
+        assertEquals(false, r.c.editRejected.value)
+    }
+
+    @Test
+    fun `edits of other fields are not affected by the payload limit`() = runTest {
+        val r = rig()
+        r.c.edit { it.copy(topic = "x") }
+        assertEquals("x", r.c.draft.value.topic)
+        assertEquals(false, r.c.editRejected.value)
+    }
+
     @Test
     fun `copied zero-byte and binary payloads keep their bytes`() = runTest {
         val r = rig()

@@ -34,6 +34,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.core.Qos
+import app.mqttdiscover.core.grouped
 import app.mqttdiscover.publisher.DraftField
 import app.mqttdiscover.publisher.DraftPayload
 import app.mqttdiscover.publisher.DraftValidator
@@ -53,6 +54,7 @@ data class PublishUiState(
     val target: PublishTarget?,
     val original: ReadOnlyPayload?,
     val editLimitBytes: Int,
+    val editRejected: Boolean = false,
 )
 
 interface PublishActions {
@@ -107,7 +109,11 @@ fun PublishPane(state: PublishUiState, actions: PublishActions) {
                 }
             }
             when (val payload = d.payload) {
-                is DraftPayload.Text -> PayloadEditor(payload.text) { v -> actions.edit { it.copy(payload = payload.copy(text = v)) } }
+                is DraftPayload.Text -> {
+                    PayloadEditor(payload.text) { v -> actions.edit { it.copy(payload = payload.copy(text = v)) } }
+                    if (state.editRejected) Error("Payload editing is limited to ${state.editLimitBytes.grouped()} UTF-8 bytes.")
+                }
+
                 is DraftPayload.Original -> ReadOnlyPayloadViewer(payload.payload, payload.reason, state.original, state.editLimitBytes)
             }
             Error(state.errors[DraftField.PAYLOAD])

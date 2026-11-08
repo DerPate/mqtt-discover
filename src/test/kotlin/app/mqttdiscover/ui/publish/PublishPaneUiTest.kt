@@ -60,7 +60,8 @@ class PublishPaneUiTest {
         canSend: Boolean = true,
         original: ReadOnlyPayload? = null,
         result: ResultLine? = null,
-    ) = PublishUiState(d, errors, "2 bytes · UTF-8 · QoS 1 → prod-eu", canSend, result, target, original, 1_000_000)
+        editRejected: Boolean = false,
+    ) = PublishUiState(d, errors, "2 bytes · UTF-8 · QoS 1 → prod-eu", canSend, result, target, original, 1_000_000, editRejected)
 
     private fun androidx.compose.ui.test.ComposeUiTest.pane(
         s: PublishUiState,
@@ -156,5 +157,17 @@ class PublishPaneUiTest {
         assertEquals(Qos.EXACTLY_ONCE, actions.drafts.last().qos, "${actions.drafts}")
         onNodeWithText("Retain", substring = true).performClick()
         assertEquals(true, actions.drafts.last().retain)
+    }
+
+    @Test
+    fun `a rejected edit shows the editor limit message`() = runComposeUiTest {
+        pane(state(editRejected = true))
+        onNodeWithText("Payload editing is limited to 1,000,000 UTF-8 bytes.").assertExists()
+    }
+
+    @Test
+    fun `no limit message without a rejected edit`() = runComposeUiTest {
+        pane(state())
+        onNodeWithText("Payload editing is limited to 1,000,000 UTF-8 bytes.").assertDoesNotExist()
     }
 }

@@ -5,6 +5,7 @@ import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.core.grouped
+import app.mqttdiscover.core.utf8LengthExceeds
 import app.mqttdiscover.mqtt.BrokerCapabilities
 import app.mqttdiscover.payload.GutterMode
 import app.mqttdiscover.payload.RowIndex
@@ -71,6 +72,8 @@ class PublisherController(
     private val _canSend = MutableStateFlow(false)
     val canSend: StateFlow<Boolean> = _canSend.asStateFlow()
     private val _original = MutableStateFlow<ReadOnlyPayload?>(null)
+    private val _editRejected = MutableStateFlow(false)
+    val editRejected: StateFlow<Boolean> = _editRejected.asStateFlow()
 
     /** Read-only view of an Original payload, or `null` for text drafts. */
     val original: StateFlow<ReadOnlyPayload?> = _original.asStateFlow()
@@ -155,8 +158,20 @@ class PublisherController(
         }
     }
 
+    /**
+     * Applies a user edit. An edit that would make a Text payload exceed the edit limit is rejected as a whole (D26):
+     * draft and revision stay, nothing is truncated, and [editRejected] turns on until the next accepted change.
+     */
     fun edit(transform: (PublisherDraft) -> PublisherDraft) {
-        replace { d -> transform(d).copy(revision = d.revision + 1) }
+        var rejected = false
+        synchronized(lock) {
+            val d = _draft.value
+            val next = transform(d)
+            val text = (next.payload as? DraftPayload.Text)?.text
+            rejected = text != null && text != (d.payload as? DraftPayload.Text)?.text && utf8LengthExceeds(text, limits.editLimitBytes)
+            if (!rejected) replace { next.copy(revision = d.revision + 1) }
+        }
+        _editRejected.value = rejected
     }
 
     /**
@@ -172,7 +187,12 @@ class PublisherController(
             val job = coroutineContext[Job]
             val d = factory.copyFrom(r, profileId) { job?.isActive != false }
             val applied = synchronized(lock) {
-                (intent == asked).also { if (it) _draft.value = d }
+                (intent == asked).also {
+                    if (it) {
+                        _draft.value = d
+                        _editRejected.value = false
+                    }
+                }
             }
             if (applied) clearResult()
         }
@@ -196,7 +216,10 @@ class PublisherController(
             intent++
             copyJob?.cancel()
             copyJob = null
-            next(_draft.value)?.let { _draft.value = it }
+            next(_draft.value)?.let {
+                _draft.value = it
+                _editRejected.value = false
+            }
         }
     }
 
