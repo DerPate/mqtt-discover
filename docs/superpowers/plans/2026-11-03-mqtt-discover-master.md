@@ -194,7 +194,7 @@ Copied from the spec or decided here; `RuntimeLimits` holds the configurable one
 
 ## 8. Backlog
 
-- **2026-11-07 code review remediation — gates A–D approved 2026-11-08 (D24–D27), in progress on `fix/review-remediation`.** Nine grounded findings and one repeatable PFX integration failure are preserved in [review evidence](../../evidence/code-review-2026-11-07.md). Proposed retention/topology/UI decisions are in [remediation design](../specs/2026-11-07-review-remediation-design.md); task order, regressions and release gates are in [remediation plan](2026-11-07-review-remediation.md). Existing O1/O2/O3 and D14 remain open.
+- **2026-11-07 code review remediation — implemented on `fix/review-remediation` 2026-11-08 (gates A–D: D24–D27), not merged.** All nine findings fixed with regressions; unit 433/433, integration 33/33, cardinality and burst load runs pass ([evidence](../../evidence/review-remediation.md)). PFX `AppGraphIT` passes from a Linux-filesystem checkout and is intermittent from `/mnt/c`; that gate stays open. Nine grounded findings and one repeatable PFX integration failure are preserved in [review evidence](../../evidence/code-review-2026-11-07.md). Proposed retention/topology/UI decisions are in [remediation design](../specs/2026-11-07-review-remediation-design.md); task order, regressions and release gates are in [remediation plan](2026-11-07-review-remediation.md). Existing O1/O2/O3 and D14 remain open.
 
 Work found during execution that belongs to no current task goes here with the slice it should land in.
 
