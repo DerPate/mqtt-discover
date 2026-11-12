@@ -3,6 +3,8 @@ package app.mqttdiscover.ui.status
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -10,15 +12,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.grouped
+import app.mqttdiscover.publisher.ClearBatch
+import app.mqttdiscover.publisher.text
 import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.runtime.StatusCounters
 import app.mqttdiscover.ui.theme.Tokens
@@ -61,8 +68,17 @@ object StatusSegments {
     }
 }
 
+/** A bulk retained clear in the status strip (D28). [onRetry] is null when Retry the rest is not possible now. */
+class BatchSegment(val batch: ClearBatch, val onStop: () -> Unit, val onRetry: (() -> Unit)?, val onDismiss: () -> Unit)
+
 @Composable
-fun StatusStrip(status: StatusCounters, flushIntervalMs: Long, flushed: Boolean, warnings: List<String> = emptyList()) {
+fun StatusStrip(
+    status: StatusCounters,
+    flushIntervalMs: Long,
+    flushed: Boolean,
+    warnings: List<String> = emptyList(),
+    batch: BatchSegment? = null,
+) {
     val segments = StatusSegments.of(status, flushIntervalMs, warnings = warnings)
     val dotAlpha by animateFloatAsState(if (flushed) 1f else 0.25f, tween(if (flushed) 0 else flushIntervalMs.toInt()))
     Row(
@@ -70,6 +86,7 @@ fun StatusStrip(status: StatusCounters, flushIntervalMs: Long, flushed: Boolean,
         horizontalArrangement = Arrangement.spacedBy(18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        batch?.let { BatchLine(it) }
         for ((i, seg) in segments.withIndex()) {
             // Notices come first and take the width the counters leave, so a long path never pushes counters off the strip.
             val notice = i < warnings.size
@@ -95,4 +112,42 @@ fun StatusStrip(status: StatusCounters, flushIntervalMs: Long, flushed: Boolean,
             }
         }
     }
+}
+
+// Comes first and keeps its width: the result of a destructive action must not be squeezed by the counters (mockup).
+@Composable
+private fun BatchLine(b: BatchSegment) {
+    val leftovers = (b.batch as? ClearBatch.Finished)?.leftovers.orEmpty()
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            b.batch.text(),
+            color = if (leftovers.isEmpty()) Tokens.text else Tokens.warn,
+            fontFamily = Tokens.monoFont,
+            fontSize = Tokens.hintSize,
+            maxLines = 1,
+            softWrap = false,
+        )
+        when (b.batch) {
+            is ClearBatch.Running -> SmallButton("Stop", "batch:stop", true, b.onStop)
+
+            is ClearBatch.Finished -> {
+                if (leftovers.isNotEmpty()) SmallButton("Retry the rest", "batch:retry", b.onRetry != null) { b.onRetry?.invoke() }
+                SmallButton("×", "batch:dismiss", true, b.onDismiss)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmallButton(text: String, tag: String, enabled: Boolean, onClick: () -> Unit) {
+    Text(
+        text,
+        color = if (enabled) Tokens.text else Tokens.faint,
+        fontFamily = Tokens.uiFont,
+        fontSize = Tokens.hintSize,
+        modifier = Modifier.border(1.dp, Tokens.line, RoundedCornerShape(4.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .testTag(tag)
+            .padding(horizontal = 8.dp, vertical = 1.dp),
+    )
 }

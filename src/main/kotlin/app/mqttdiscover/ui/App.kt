@@ -33,6 +33,7 @@ import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.ProfileLoadResult
 import app.mqttdiscover.profiles.ProfilesDocument
+import app.mqttdiscover.publisher.ClearBatch
 import app.mqttdiscover.publisher.PublisherDraft
 import app.mqttdiscover.ui.about.AboutDialogContent
 import app.mqttdiscover.ui.about.AboutInfo
@@ -51,9 +52,13 @@ import app.mqttdiscover.ui.profiles.ProfilesDialogState
 import app.mqttdiscover.ui.publish.PublishActions
 import app.mqttdiscover.ui.publish.PublishPane
 import app.mqttdiscover.ui.publish.PublishUiState
+import app.mqttdiscover.ui.status.BatchSegment
 import app.mqttdiscover.ui.status.StatusStrip
 import app.mqttdiscover.ui.subscriptions.SubscriptionStrip
 import app.mqttdiscover.ui.theme.Tokens
+import app.mqttdiscover.ui.tree.ClearRetainedDialogContent
+import app.mqttdiscover.ui.tree.TreeActions
+import app.mqttdiscover.ui.tree.TreeMenu
 import app.mqttdiscover.ui.tree.TreePane
 import app.mqttdiscover.ui.tree.TreeSelection
 import kotlinx.coroutines.Dispatchers
@@ -108,6 +113,8 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     var viewMode by remember { mutableStateOf(ViewMode.FORMATTED) }
     var rightTab by remember { mutableStateOf(RightTab.INSPECT) }
     val uiScope = rememberCoroutineScope()
+    val treeActions = remember(graph) { TreeActions(graph.stateOwner, graph.retainedClear, uiScope) { notice = it } }
+    val clearBatch by graph.retainedClear.batch.collectAsState()
     LaunchedEffect(revision.generation) { selection.clear() }
     LaunchedEffect(inspected?.path) {
         viewMode = ViewMode.FORMATTED
@@ -252,7 +259,6 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                         graph.uiBridge.refresh()
                     },
                     onSelect = {
-                        selection.click(it, ctrl = false, shift = false, visible = emptyList())
                         graph.stateOwner.select(it)
                         graph.uiBridge.refresh()
                     },
@@ -266,6 +272,14 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                         graph.uiBridge.refresh()
                         notice = "Workspace cleared. Counters and history start from zero."
                     },
+                    menu = TreeMenu(
+                        selection = selection,
+                        canClear = state is ConnectionState.Connected && clearBatch !is ClearBatch.Running,
+                        onClearRetained = { treeActions.clearRetained(selection.selected) },
+                        onCopyLatest = { treeActions.copyLatest(selection.selected) },
+                        hint = treeActions.hint,
+                        onOpen = { treeActions.openMenu(selection.selected) },
+                    ),
                 )
             },
             right = {
@@ -302,7 +316,25 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                 )
             },
             status = {
-                StatusStrip(revision.status, graph.limits.flushIntervalMs, flushed, listOfNotNull(graph.loggingWarning))
+                StatusStrip(
+                    revision.status,
+                    graph.limits.flushIntervalMs,
+                    flushed,
+                    listOfNotNull(graph.loggingWarning),
+                    clearBatch?.let { b ->
+                        val retry = (b as? ClearBatch.Finished)?.takeIf {
+                            (state as? ConnectionState.Connected)?.profileId == it.target.profileId
+                        }
+                        BatchSegment(
+                            b,
+                            graph.retainedClear::stop,
+                            retry?.let { f ->
+                                { treeActions.retry(f) }
+                            },
+                            graph.retainedClear::dismiss,
+                        )
+                    },
+                )
                 notice?.let {
                     Text(
                         it,
@@ -365,6 +397,18 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                     aboutNote = null
                 },
             )
+        }
+    }
+
+    treeActions.dialog?.let { d ->
+        DialogWindow(
+            onCloseRequest = treeActions::cancel,
+            title = "Clear retained messages",
+            state = rememberDialogState(size = DpSize(560.dp, 480.dp)),
+        ) {
+            // Reads `state`, so the dialog re-evaluates when the connection changes while it is open.
+            val current = state is ConnectionState.Connected && graph.retainedClear.isCurrent(d.target)
+            ClearRetainedDialogContent(d.topics, d.belowSelected, d.target.profileName, current, treeActions::confirm, treeActions::cancel)
         }
     }
 
