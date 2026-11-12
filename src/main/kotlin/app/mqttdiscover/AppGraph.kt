@@ -14,6 +14,7 @@ import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.ProfileStore
 import app.mqttdiscover.publisher.DraftFactory
 import app.mqttdiscover.publisher.PublishService
+import app.mqttdiscover.publisher.RetainedClearService
 import app.mqttdiscover.runtime.IngressQueue
 import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.runtime.UiBridge
@@ -60,6 +61,7 @@ class AppGraph(
     @Volatile var profileNames: Map<String, String> = emptyMap()
     val publishService = PublishService(connections, appScope, profileName = { profileNames[it] })
     val publisher = PublisherController(DraftFactory(limits), publishService, stateOwner, appScope, limits)
+    val retainedClear = RetainedClearService(connections, appScope, DraftFactory(limits), { profileNames[it] })
 
     init {
         stateOwner.start(appScope)
