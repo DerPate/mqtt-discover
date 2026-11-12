@@ -198,7 +198,7 @@ Copied from the spec or decided here; `RuntimeLimits` holds the configurable one
 
 - **2026-11-07 code review remediation — implemented on `fix/review-remediation` 2026-11-08 (gates A–D: D24–D27), not merged.** All nine findings fixed with regressions; unit 433/433, integration 33/33, cardinality and burst load runs pass ([evidence](../../evidence/review-remediation.md)). PFX `AppGraphIT` passes from a Linux-filesystem checkout and is intermittent from `/mnt/c`; that gate stays open. Nine grounded findings and one repeatable PFX integration failure are preserved in [review evidence](../../evidence/code-review-2026-11-07.md). Proposed retention/topology/UI decisions are in [remediation design](../specs/2026-11-07-review-remediation-design.md); task order, regressions and release gates are in [remediation plan](2026-11-07-review-remediation.md). Existing O1/O2/O3 and D14 remain open.
 
-- **Tree multi-select actions (D28), requested by the user 2026-11-12.** Bulk clear retained and copy latest from a tree context menu. Plan [2026-11-12-tree-multi-select-actions](2026-11-12-tree-multi-select-actions.md), branch `feat/tree-multi-select-actions`. In progress.
+- **Tree multi-select actions (D28), requested by the user 2026-11-12.** Bulk clear retained and copy latest from a tree context menu. Plan [2026-11-12-tree-multi-select-actions](2026-11-12-tree-multi-select-actions.md), branch `feat/tree-multi-select-actions`. Implemented 2026-11-12 (`./gradlew check` green, unit/UI 485/485); not merged. Open: `RetainedClearIT` and the full `integrationTest` suite (could not run in the agent sandbox), the user's GUI check, the Windows run.
 
 Work found during execution that belongs to no current task goes here with the slice it should land in.
 
