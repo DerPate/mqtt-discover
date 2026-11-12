@@ -115,6 +115,8 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     val uiScope = rememberCoroutineScope()
     val treeActions = remember(graph) { TreeActions(graph.stateOwner, graph.retainedClear, uiScope) { notice = it } }
     val clearBatch by graph.retainedClear.batch.collectAsState()
+    // Unknown while the menu's scope is still being computed; both entries stay disabled until it is known.
+    val hasTopics = (treeActions.menuTopics ?: 0) > 0
     LaunchedEffect(revision.generation) { selection.clear() }
     LaunchedEffect(inspected?.path) {
         viewMode = ViewMode.FORMATTED
@@ -274,11 +276,12 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                     },
                     menu = TreeMenu(
                         selection = selection,
-                        canClear = state is ConnectionState.Connected && clearBatch !is ClearBatch.Running,
+                        canClear = state is ConnectionState.Connected && clearBatch !is ClearBatch.Running && hasTopics,
                         onClearRetained = { treeActions.clearRetained(selection.selected) },
                         onCopyLatest = { treeActions.copyLatest(selection.selected) },
                         hint = treeActions.hint,
                         onOpen = { treeActions.openMenu(selection.selected) },
+                        canCopy = hasTopics,
                     ),
                 )
             },

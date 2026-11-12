@@ -125,6 +125,21 @@ class TreeMenuUiTest {
     }
 
     @Test
+    fun `both entries are disabled for an empty scope`() = runComposeUiTest {
+        val sel = TreeSelection()
+        setContent {
+            AppTheme {
+                Box(Modifier.size(900.dp, 400.dp)) {
+                    TreePane(revision, sel.anchor, 0, { _, _ -> }, {}, {}, {}, TreeMenu(sel, false, {}, {}, canCopy = false))
+                }
+            }
+        }
+        onNodeWithTag("row:a").performMouseInput { rightClick() }
+        onNodeWithTag("menu:clear").assertIsNotEnabled()
+        onNodeWithTag("menu:copy").assertIsNotEnabled()
+    }
+
+    @Test
     fun `escape reduces the selection to the anchor`() = runComposeUiTest {
         var sel by mutableStateOf(TreeSelection())
         tree(sel)

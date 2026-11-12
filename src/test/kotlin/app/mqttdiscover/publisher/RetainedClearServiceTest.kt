@@ -16,7 +16,10 @@ import app.mqttdiscover.testing.KeyFormat
 import app.mqttdiscover.testing.TestPki
 import app.mqttdiscover.tls.TlsMaterialLoader
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -227,6 +230,23 @@ class RetainedClearServiceTest {
         assertEquals(listOf("t/1", "t/3"), r.finished().leftovers)
         r.service.dismiss()
         assertNull(r.service.batch.value)
+    }
+
+    @Test
+    fun `an unexpected throw still finishes the batch`() = runTest {
+        val d = StandardTestDispatcher(testScheduler)
+        val m = ConnectionManager(broker, TlsMaterialLoader(), SessionSecrets(), this, BackoffPolicy(), ioDispatcher = d)
+        val errors = mutableListOf<Throwable>()
+        val isolated = CoroutineScope(coroutineContext + SupervisorJob() + CoroutineExceptionHandler { _, e -> errors += e })
+        val s = RetainedClearService(m, isolated, factory, { names[it] }, dispatcher = d)
+        m.connect(profile("1"))
+        advanceUntilIdle()
+        broker.publishResponder = { if (it.topic == "t/2") error("boom") else PublishOutcome.Acknowledged("PUBACK Success (0x00)") }
+        s.start(s.captureTarget()!!, topics(5))
+        advanceUntilIdle()
+        val f = assertIs<ClearBatch.Finished>(s.batch.value)
+        assertEquals(5, f.sent + f.refused.size + f.unknown.size + f.notSent.size)
+        assertEquals(listOf("boom"), errors.map { it.message })
     }
 
     @Test

@@ -72,6 +72,7 @@ class TreeMenu(
     val onCopyLatest: () -> Unit,
     val hint: String? = null,
     val onOpen: () -> Unit = {},
+    val canCopy: Boolean = true,
 )
 
 @Composable
@@ -225,7 +226,7 @@ private fun ContextMenu(menu: TreeMenu, close: () -> Unit) {
             close()
             menu.onClearRetained()
         }
-        MenuEntry("Copy latest message", "menu:copy", true) {
+        MenuEntry("Copy latest message", "menu:copy", menu.canCopy) {
             close()
             menu.onCopyLatest()
         }

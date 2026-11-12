@@ -30,9 +30,18 @@ class TreeActions(
     var hint by mutableStateOf<String?>(null)
         private set
 
+    /** Topics in scope for the open menu; null while it is being computed. */
+    var menuTopics by mutableStateOf<Int?>(null)
+        private set
+
     fun openMenu(selected: Set<String>) {
         hint = null
-        scope.launch { hint = hint(collect(selected).entries.size) }
+        menuTopics = null
+        scope.launch {
+            val n = collect(selected).entries.size
+            menuTopics = n
+            hint = hint(n)
+        }
     }
 
     fun clearRetained(selected: Set<String>) {
@@ -51,7 +60,7 @@ class TreeActions(
     fun confirm() {
         val d = dialog ?: return
         dialog = null
-        clear.start(d.target, d.topics)
+        if (!clear.start(d.target, d.topics)) notice("The connection changed. Nothing was sent.")
     }
 
     fun cancel() {
@@ -61,6 +70,10 @@ class TreeActions(
     fun copyLatest(selected: Set<String>) {
         scope.launch {
             val s = collect(selected)
+            if (s.entries.isEmpty()) {
+                notice("No topics with messages to copy.")
+                return@launch
+            }
             val r = withContext(Dispatchers.Default) { LatestCopy.format(s.entries) }
             withContext(Dispatchers.IO) { Clipboard.setText(r.text) }
             notice(LatestCopy.notice(r))

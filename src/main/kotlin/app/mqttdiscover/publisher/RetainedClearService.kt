@@ -105,26 +105,30 @@ class RetainedClearService(
         val outcomes = arrayOfNulls<Outcome>(topics.size)
         val done = AtomicInteger()
         val permits = Semaphore(window)
-        coroutineScope {
-            for ((i, topic) in topics.withIndex()) {
-                permits.acquire()
-                if (stopRequested || !isCurrent(target)) {
-                    outcomes[i] = Outcome.NotSent
-                    permits.release()
-                    continue
-                }
-                launch {
-                    try {
-                        outcomes[i] = publish(target, topic)
-                    } finally {
+        // finally: an unexpected throw still ends the batch, so it never stays Running and blocks the next clear.
+        try {
+            coroutineScope {
+                for ((i, topic) in topics.withIndex()) {
+                    permits.acquire()
+                    if (stopRequested || !isCurrent(target)) {
+                        outcomes[i] = Outcome.NotSent
                         permits.release()
-                        val n = done.incrementAndGet()
-                        _batch.update { if (it is ClearBatch.Running && it.done < n) it.copy(done = n) else it }
+                        continue
+                    }
+                    launch {
+                        try {
+                            outcomes[i] = publish(target, topic)
+                        } finally {
+                            permits.release()
+                            val n = done.incrementAndGet()
+                            _batch.update { if (it is ClearBatch.Running && it.done < n) it.copy(done = n) else it }
+                        }
                     }
                 }
             }
+        } finally {
+            _batch.value = finish(target, topics, outcomes)
         }
-        _batch.value = finish(target, topics, outcomes)
     }
 
     // The connections map every publish failure to a PublishOutcome; nothing is caught here.
