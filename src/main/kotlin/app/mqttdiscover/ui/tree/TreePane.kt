@@ -2,6 +2,8 @@ package app.mqttdiscover.ui.tree
 
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,29 +30,49 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import app.mqttdiscover.core.grouped
+import app.mqttdiscover.runtime.RowSummary
 import app.mqttdiscover.runtime.UiRevision
 import app.mqttdiscover.ui.ToolButton
 import app.mqttdiscover.ui.theme.Tokens
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
-/** Selected topic shared with the Inspect tab (slice 3). */
-class SelectionState {
-    var selectedPath by mutableStateOf<String?>(null)
-}
+/**
+ * Multi-select and context menu (D28). [hint] is the line under the entries, filled in by the caller after [onOpen];
+ * [canClear] is false while disconnected or while a clear runs.
+ */
+class TreeMenu(
+    val selection: TreeSelection,
+    val canClear: Boolean,
+    val onClearRetained: () -> Unit,
+    val onCopyLatest: () -> Unit,
+    val hint: String? = null,
+    val onOpen: () -> Unit = {},
+)
 
 @Composable
 fun TreePane(
@@ -60,13 +83,17 @@ fun TreePane(
     onSelect: (String) -> Unit,
     onCollapseAll: () -> Unit,
     onClear: () -> Unit,
+    menu: TreeMenu? = null,
 ) {
     val listState = rememberLazyListState()
+    var menuAt by remember { mutableStateOf<IntOffset?>(null) }
+    var pointer by remember { mutableStateOf(Offset.Zero) }
     val focus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     val rows = revision.rows
 
     fun select(path: String) {
+        menu?.selection?.click(path, ctrl = false, shift = false, visible = emptyList())
         onSelect(path)
         val i = rows.indexOfFirst { it.path == path }
         val visible = listState.layoutInfo.visibleItemsInfo
@@ -108,7 +135,10 @@ fun TreePane(
         HorizontalDivider(color = Tokens.line)
         ColumnHeader()
         HorizontalDivider(color = Tokens.line)
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(
+            Modifier.weight(1f).fillMaxWidth()
+                .onReleaseFirst { pointer = it },
+        ) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize()
@@ -117,6 +147,7 @@ fun TreePane(
                     .focusable()
                     .onPreviewKeyEvent { e ->
                         if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        if (menu?.onEscape(e.key) == true) return@onPreviewKeyEvent true
                         when (val a = TreeKeyboard.action(e.key, rows, selectedPath)) {
                             is TreeAction.Select -> select(a.path)
                             is TreeAction.Toggle -> onToggle(a.path, a.expand)
@@ -126,13 +157,27 @@ fun TreePane(
                     },
             ) {
                 items(rows, key = { it.path }) { row ->
-                    TreeRow(row, row.path == selectedPath, nowNanos, onToggle) { path ->
+                    val selected = menu?.selection?.selected?.contains(row.path) ?: (row.path == selectedPath)
+                    TreeRow(row, selected, nowNanos, onToggle) { c ->
                         focus.requestFocus()
-                        onSelect(path)
+                        val anchor = if (menu ==
+                            null
+                        ) {
+                            c.path.takeUnless { c.secondary }
+                        } else {
+                            menu.apply(c, rows) { menuAt = pointer.rounded() }
+                        }
+                        anchor?.let(onSelect)
                     }
                 }
             }
             VerticalScrollbar(rememberScrollbarAdapter(listState), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+            val at = menuAt
+            if (menu != null && at != null) {
+                Popup(offset = at, onDismissRequest = { menuAt = null }, properties = PopupProperties(focusable = true)) {
+                    ContextMenu(menu) { menuAt = null }
+                }
+            }
         }
         HorizontalDivider(color = Tokens.line)
         Text(
@@ -143,6 +188,70 @@ fun TreePane(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }
+}
+
+/** Applies a row click to the selection; returns the anchor Inspect should show. Opens the menu on a right click. */
+private fun TreeMenu.apply(c: RowClick, rows: List<RowSummary>, openMenu: () -> Unit): String? {
+    if (c.secondary) {
+        selection.rightClick(c.path)
+        openMenu()
+        onOpen()
+    } else {
+        selection.click(c.path, c.ctrl, c.shift, rows.map { it.path })
+    }
+    return selection.anchor
+}
+
+private fun TreeMenu.onEscape(key: Key): Boolean {
+    if (key != Key.Escape) return false
+    selection.reduceToAnchor()
+    return true
+}
+
+private fun Offset.rounded() = IntOffset(x.roundToInt(), y.roundToInt())
+
+/** Initial pass: the list box sees the pointer position before a row handles the release. */
+@OptIn(ExperimentalComposeUiApi::class)
+private fun Modifier.onReleaseFirst(block: (Offset) -> Unit) =
+    onPointerEvent(PointerEventType.Release, PointerEventPass.Initial) { block(it.changes.first().position) }
+
+@Composable
+private fun ContextMenu(menu: TreeMenu, close: () -> Unit) {
+    Column(
+        Modifier.width(220.dp).background(Tokens.panel, RoundedCornerShape(5.dp))
+            .border(1.dp, Tokens.line, RoundedCornerShape(5.dp)).padding(vertical = 4.dp),
+    ) {
+        MenuEntry("Clear retained…", "menu:clear", menu.canClear) {
+            close()
+            menu.onClearRetained()
+        }
+        MenuEntry("Copy latest message", "menu:copy", true) {
+            close()
+            menu.onCopyLatest()
+        }
+        menu.hint?.let {
+            HorizontalDivider(color = Tokens.line, modifier = Modifier.padding(top = 4.dp))
+            Text(
+                it,
+                color = Tokens.faint,
+                fontSize = Tokens.hintSize,
+                fontFamily = Tokens.uiFont,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MenuEntry(text: String, tag: String, enabled: Boolean, onClick: () -> Unit) {
+    Text(
+        text,
+        color = if (enabled) Tokens.text else Tokens.faint,
+        fontSize = Tokens.uiSize,
+        fontFamily = Tokens.uiFont,
+        modifier = Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .testTag(tag).padding(horizontal = 14.dp, vertical = 4.dp),
+    )
 }
 
 @Composable

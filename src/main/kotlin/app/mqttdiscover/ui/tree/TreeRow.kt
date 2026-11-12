@@ -24,14 +24,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isMetaPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -61,12 +71,25 @@ internal val monoStyle get() = TextStyle(
     fontFeatureSettings = "tnum",
 )
 
+/** A row click: [ctrl] (or Cmd) and [shift] as held at release; [secondary] is a right click. */
+internal data class RowClick(val path: String, val ctrl: Boolean, val shift: Boolean, val secondary: Boolean)
+
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun TreeRow(row: RowSummary, selected: Boolean, nowNanos: Long, onToggle: (String, Boolean) -> Unit, onSelect: (String) -> Unit) {
+internal fun TreeRow(row: RowSummary, selected: Boolean, nowNanos: Long, onToggle: (String, Boolean) -> Unit, onClick: (RowClick) -> Unit) {
     Row(
         Modifier.fillMaxWidth().height(22.dp)
             .background(if (selected) Tokens.accentSoft else Color.Transparent)
-            .clickable(role = Role.Button) { onSelect(row.path) }
+            // Release, not press: the twisty's clickable consumes its release, so expanding never selects.
+            .onPointerEvent(PointerEventType.Release) { e ->
+                if (e.changes.any { it.isConsumed }) return@onPointerEvent
+                val m = e.keyboardModifiers
+                onClick(RowClick(row.path, m.isCtrlPressed || m.isMetaPressed, m.isShiftPressed, e.button == PointerButton.Secondary))
+            }
+            .semantics {
+                role = Role.Button
+                this.selected = selected
+            }
             .testTag("row:${row.path}")
             .padding(horizontal = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(TreeColumns.gap),

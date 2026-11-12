@@ -54,8 +54,8 @@ import app.mqttdiscover.ui.publish.PublishUiState
 import app.mqttdiscover.ui.status.StatusStrip
 import app.mqttdiscover.ui.subscriptions.SubscriptionStrip
 import app.mqttdiscover.ui.theme.Tokens
-import app.mqttdiscover.ui.tree.SelectionState
 import app.mqttdiscover.ui.tree.TreePane
+import app.mqttdiscover.ui.tree.TreeSelection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -83,7 +83,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     val state by graph.connections.state.collectAsState()
     val subs by graph.subscriptions.subscriptions.collectAsState()
     val revision by graph.uiBridge.revisions.collectAsState()
-    val selection = remember { SelectionState() }
+    val selection = remember { TreeSelection() }
     val nowNanos by produceState(System.nanoTime()) {
         while (true) {
             delay(100)
@@ -108,7 +108,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     var viewMode by remember { mutableStateOf(ViewMode.FORMATTED) }
     var rightTab by remember { mutableStateOf(RightTab.INSPECT) }
     val uiScope = rememberCoroutineScope()
-    LaunchedEffect(revision.generation) { selection.selectedPath = null }
+    LaunchedEffect(revision.generation) { selection.clear() }
     LaunchedEffect(inspected?.path) {
         viewMode = ViewMode.FORMATTED
         graph.payloadJobs.find("")
@@ -245,14 +245,14 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
             left = {
                 TreePane(
                     revision = revision,
-                    selectedPath = selection.selectedPath,
+                    selectedPath = selection.anchor,
                     nowNanos = nowNanos,
                     onToggle = { path, expand ->
                         graph.stateOwner.setExpanded(path, expand)
                         graph.uiBridge.refresh()
                     },
                     onSelect = {
-                        selection.selectedPath = it
+                        selection.click(it, ctrl = false, shift = false, visible = emptyList())
                         graph.stateOwner.select(it)
                         graph.uiBridge.refresh()
                     },
@@ -262,7 +262,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                     },
                     onClear = {
                         graph.stateOwner.clearWorkspace()
-                        selection.selectedPath = null
+                        selection.clear()
                         graph.uiBridge.refresh()
                         notice = "Workspace cleared. Counters and history start from zero."
                     },
