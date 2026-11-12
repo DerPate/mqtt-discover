@@ -80,6 +80,8 @@ Counts and activity update while collapsed. History eviction does not decrease c
 
 Only visible expanded rows are rendered. Do not eagerly compose the complete tree. Preview text is length-bounded and prepared in background processing. Selection opens full message details independently of tree refreshes.
 
+**Multi-select and context menu (D28).** Ctrl-click adds or removes a row, Shift-click selects the visible range from the anchor, and Escape reduces the selection to the anchor; Inspect always shows the anchor, the most recently clicked row. Right-click on an unselected row selects it alone first, then opens a menu with **Clear retained…** and **Copy latest message**. Both act on a scope: the selected exact topics plus every topic below a selected node that has a message in the local index, without duplicates, in tree order. Structural nodes contribute only their descendants. The scope is computed once on the state-owner thread when the action is chosen and does not change afterwards. **Copy latest message** puts `## <topic>` and the latest payload (decoded as UTF-8, at any size) on the clipboard for each topic in scope; a payload not kept for memory reads `<payload not retained (memory limit)>`, a non-UTF-8 payload `<binary payload, N bytes, not copied>`, and the text is capped at 64 MB with "Copied N of M topics; the clipboard limit is 64 MB.".
+
 ### Message details and history
 
 Show exact topic, local reception timestamp, payload size, QoS, the received retain flag, and available MQTT 5 PUBLISH properties. Preserve supported application properties in runtime records for copy-to-publisher; include their memory in resource accounting. Treat that flag as protocol metadata rather than inferring device health or absolute message age.
@@ -125,9 +127,10 @@ An empty payload is valid and encodes to exactly zero bytes: no whitespace, newl
 
 - Empty payload with retain off publishes an ordinary empty message and does not clear an existing retained value.
 - Empty payload with retain on clears the broker's retained message for the exact destination topic. It does not delete a topic namespace, descendants, or local history, and it may be delivered to current matching subscribers.
-- Wildcards are not permitted in publish destinations. Recursive/bulk retained clearing is outside the initial scope.
+- Wildcards are not permitted in publish destinations.
+- Bulk clearing (D28): **Clear retained…** in the tree context menu sends one zero-byte, retained, QoS 1 publish without properties to every topic in the scope above, after one modal confirmation that names the environment and the topic count, warns "Includes M topics below the selected nodes.", lists the first 10 topics and notes that only topics shown in the tree are cleared. Scope, environment, connection generation and connection instance are captured together; if any changes before or during the batch, nothing more is sent and the rest counts as "not sent". The batch keeps at most 8 publishes outstanding, separate from the publisher, runs one at a time, and is enabled only while connected. The status strip shows "Clearing retained: X of N…" with **Stop**, then a result such as "Sent empty retained messages to 398 topics on <environment>; 2 refused (Not authorized)" that stays until dismissed and offers **Retry the rest** (refused, outcome unknown and not sent topics, through the same confirmation, same environment only). Retained messages on topics this client never received are not affected.
 
-Proposed convenience action: **Clear retained message** on an exact topic prepares a draft with that topic, zero-byte payload, retain on, QoS 1 by default, and no optional properties. It bypasses ordinary non-empty JSON requirements and any copied expiry value. The user reviews the environment/topic summary and explicitly sends; preparing the draft sends nothing. Manual zero-byte publishing remains available through the normal form. No extra modal confirmation is required by this design.
+Proposed convenience action: **Clear retained message** on an exact topic prepares a draft with that topic, zero-byte payload, retain on, QoS 1 by default, and no optional properties. It bypasses ordinary non-empty JSON requirements and any copied expiry value. The user reviews the environment/topic summary and explicitly sends; preparing the draft sends nothing. Manual zero-byte publishing remains available through the normal form. No extra modal confirmation is required for this single-topic draft; the bulk clear above has one.
 
 #### Dispatch and feedback
 
@@ -306,6 +309,7 @@ flowchart TD
 | UC-06 | Clear retained value; exact topic selected | Prepare zero-byte retained draft, review, Send | Single-topic retained clear; descendants and runtime history remain intact |
 | UC-07 | Compare; two records available | Pin both records, choose comparison, run worker | Optional bounded diff; cancellation and resource-limit explanation |
 | UC-08 | Export; records available | Choose bounded snapshot and destination, run worker | Optional explicit file; completion/failure shown without automatic recording |
+| UC-09 | Bulk clear retained / copy latest; topics selected in the tree | Select, open context menu, confirm (clear) | Zero-byte retained publishes to the frozen scope with per-outcome counts and Retry the rest; or `## topic` / payload text on the clipboard |
 
 ## 13. Requirement catalog and traceability
 
@@ -325,6 +329,7 @@ The catalog supplements the behavioral detail above; it does not replace it. “
 | FR-10 | Zero-byte publish and exact-topic retained clear | Core | UC-06 | Fresh-subscription retained-state checks |
 | FR-11 | Compare two runtime records | Optional | UC-07 | Cancellation, output budgets and unavailable records |
 | FR-12 | Explicit export | Optional | UC-08 | Snapshot consistency and write-failure checks |
+| FR-13 | Multi-select tree actions: bulk retained clear and copy latest (D28) | Core | UC-09 | Scope, batch-outcome and connection-change tests; fresh-subscriber check against HiveMQ CE |
 | NFR-01 | All message processing outside UI execution | Core | All | Execution instrumentation and interaction tests |
 | NFR-02 | Display updates within 1 s under validation loads | Core | UC-03 | Callback-to-display timing |
 | NFR-03 | 500 messages/s normal, 2,000 messages/s burst; zero ingress drops in envelope | Core | UC-03 | Reproducible workload report |
@@ -367,6 +372,7 @@ The clickable mockup `mockup/layout-mockup.html` is the agreed reference for lay
 - Subscription removal (D27, 2026-11-08): an edit unsubscribes the old filter first. When the broker refuses or the unsubscribe fails, the old filter stays in the strip as still effective with the failure reason (failed-row style) and the replacement is not subscribed; a refused remove keeps its row the same way.
 - About (2026-11-05): an info button (ⓘ) at the right end of the connection bar opens a modal **About MQTT Discover** dialog: app name and a one-line description; Build (version, short commit with `-dirty` when built from uncommitted changes, and the commit date — not a build time, so builds stay reproducible); Runtime (Java version and vendor, operating system and architecture, HiveMQ MQTT Client version); Folders (configuration and log directory, each with **Open folder**); Third-party software (a short list of the main libraries and fonts with their licenses) and **All third-party licenses…**. Footer: **Copy** puts build, runtime and folders on the clipboard as plain text for bug reports (no profiles, passwords or keys), and **Close**.
 - Third-party licenses: a second window opened from the About dialog lists every runtime dependency (`group:artifact`, version, license) read from the dependencies' Maven metadata at build time — the SPDX identifier, otherwise the license name as published, otherwise "Unknown" — plus the bundled fonts, with a filter by name or license and a count of shown entries.
+- Tree multi-select (D28, 2026-11-12): selected rows share the selection highlight; a right-click menu at the pointer offers **Clear retained…** and **Copy latest message** with a hint line ("147 topics including those below"); the confirmation dialog has a destructive **Clear retained** button and a default **Cancel**, and disables the button with "The connection changed. Close and select again." when the connection changes while it is open. The status strip gets a batch segment at its left end, before the counters, with **Stop** while running and **Retry the rest** and × when finished.
 - Status strip: receive rate, processed count, ingress queue, history count/bytes/oldest, evictions, ingress loss, process memory against the 4 GB ceiling, display lag, and the update interval.
 
 The acceptance criterion remains that tree monitoring, stable inspection, and publishing remain usable during traffic bursts.

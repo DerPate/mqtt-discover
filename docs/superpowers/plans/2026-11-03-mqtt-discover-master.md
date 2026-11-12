@@ -166,6 +166,7 @@ Copied from the spec or decided here; `RuntimeLimits` holds the configurable one
 | D25 | Structural topic budget `topologyBudgetBytes` = 67,108,864 (64 MiB) next to the 100,000 exact-topic cap. New topic paths are preflighted with a conservative byte estimate; a topic that does not fit is untracked with no partial nodes. Tree marker: "Topic capacity reached: N deliveries to new topics are not shown." No pruning; O3 stays open. Gate B | Decided 2026-11-08 (user) | — |
 | D26 | A Text draft edit or paste that would exceed 1,000,000 UTF-8 bytes is rejected without truncation; the previous draft and revision stay, and the field says "Payload editing is limited to 1,000,000 UTF-8 bytes." Gate C | Decided 2026-11-08 (user) | — |
 | D27 | Subscription edit unsubscribes first. A refused or failed unsubscribe keeps the old filter effective and visible with the failure reason (existing failed-row style) and the replacement is not subscribed; a refused remove keeps the row. Successful unsubscribe then failed subscribe shows the replacement as failed. Gate D | Decided 2026-11-08 (user) | — |
+| D28 | Tree multi-select with context menu **Clear retained…** / **Copy latest message**; cascade to locally known descendant topics; frozen scope with environment, generation and connection instance captured together; one confirmation; own window of 8 outstanding, one batch at a time; Stop; Retry the rest; result wording describes the publish, not broker state; copy format `## topic` + payload with placeholders and a 64 MB cap. Design: `docs/superpowers/specs/2026-11-12-tree-multi-select-actions-design.md`, plan: `2026-11-12-tree-multi-select-actions.md` | Decided 2026-11-12 (user; mockup approved) | — |
 | O1 | Typical payload distribution and retained-burst duration/cardinality (spec §10) | Open — user input | Slice 4 exit gate |
 | O2 | Benchmark machines, supported Linux distributions and Windows versions | Open — user input | Slice 4 exit gate |
 | O3 | Final memory split and topology pruning behavior, from measurements | Topology: **provisional** (slice 4 task 3, user confirmation open) — keep the slice 2 policy: at the topology limit new topics are not added, their deliveries count as untracked, and the tree header says "Topic limit reached: N deliveries to new topics are not shown." No pruning. Evidence: cardinality run 2026-11-04 (130,000 deliveries, 100,000 topics, 29,997 untracked, no ingress loss, peak RSS 730 MB). Ingress-loss marker copy in the tree header: "Counts incomplete since HH:MM:SS: N messages were dropped before processing.", reset by Clear workspace and environment switch. Memory split: **decided** (D15, measured in docs/evidence/memory.md) — heap `-Xmx2g` with a 1 GB soft target (payload budget 512 MiB, ingress 128 MiB), direct 512 MiB, native the rest; peak RSS 1.29 GB in the 30-min soak, 2.6 GB while hand-scrolling a 25 MB JSON payload | Slice 4 exit gate |
@@ -186,6 +187,7 @@ Copied from the spec or decided here; `RuntimeLimits` holds the configurable one
 | FR-10 zero-byte publish, retained clear | 3 / 9, 10, 11 |
 | FR-11 compare | 5 / 1, 2 |
 | FR-12 export | 5 / 3, 4 |
+| FR-13 tree multi-select actions (D28) | plan 2026-11-12-tree-multi-select-actions / 3–8 |
 | NFR-01 message processing off the UI thread | 2 / 3, 4; 4 / 1 |
 | NFR-02 display update ≤ 1 s | 2 / 4; 4 / 1, 2 |
 | NFR-03 500/2,000 msg/s, zero ingress drops in envelope | 4 / 2, 3 |
@@ -195,6 +197,8 @@ Copied from the spec or decided here; `RuntimeLimits` holds the configurable one
 ## 8. Backlog
 
 - **2026-11-07 code review remediation — implemented on `fix/review-remediation` 2026-11-08 (gates A–D: D24–D27), not merged.** All nine findings fixed with regressions; unit 433/433, integration 33/33, cardinality and burst load runs pass ([evidence](../../evidence/review-remediation.md)). PFX `AppGraphIT` passes from a Linux-filesystem checkout and is intermittent from `/mnt/c`; that gate stays open. Nine grounded findings and one repeatable PFX integration failure are preserved in [review evidence](../../evidence/code-review-2026-11-07.md). Proposed retention/topology/UI decisions are in [remediation design](../specs/2026-11-07-review-remediation-design.md); task order, regressions and release gates are in [remediation plan](2026-11-07-review-remediation.md). Existing O1/O2/O3 and D14 remain open.
+
+- **Tree multi-select actions (D28), requested by the user 2026-11-12.** Bulk clear retained and copy latest from a tree context menu. Plan [2026-11-12-tree-multi-select-actions](2026-11-12-tree-multi-select-actions.md), branch `feat/tree-multi-select-actions`. In progress.
 
 Work found during execution that belongs to no current task goes here with the slice it should land in.
 
