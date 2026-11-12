@@ -70,7 +70,7 @@ class RetainedClearIT {
         override fun onMessage(record: MessageRecord) {
             records.trySend(record)
         }
-        override fun onConnectionLost(cause: Throwable?) {}
+        override fun onConnectionLost(cause: Throwable?) = Unit
     }
 
     /** Topics a new subscriber to [filter] receives as non-empty retained messages. */
