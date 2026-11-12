@@ -183,7 +183,7 @@ git commit -m "docs: spec and D28 for tree multi-select clear retained and copy 
 **Interfaces:**
 - Consumes: Tasks 3–6.
 - Produces:
-  - `@Composable fun ClearRetainedDialog(scope: TopicScope, envName: String, current: Boolean, onConfirm: () -> Unit, onCancel: () -> Unit)`
+  - `@Composable fun ClearRetainedDialog(topics: List<String>, belowSelected: Int, envName: String, current: Boolean, onConfirm: () -> Unit, onCancel: () -> Unit)`
   - A `StatusStrip` parameter `batch: ClearBatch?` with callbacks `onStop`, `onRetry`, `onDismiss`, rendered as its own segment before the counters.
 
 - [ ] **Step 1: Write failing dialog UI tests** using the spec's copy verbatim: the count and environment line; the amber "Includes 2 topics below the selected nodes." only when `belowSelected > 0`; 12 topics → 10 listed + "… and 2 more"; `current = false` → the confirm button is disabled and "The connection changed. Close and select again." is shown (Review Focus 1); Escape calls `onCancel`.
@@ -192,7 +192,7 @@ git commit -m "docs: spec and D28 for tree multi-select clear retained and copy 
 - [ ] **Step 4: Wire `App.kt`.**
   - Clear: `val target = graph.retainedClear.captureTarget()`, then `stateOwner.withState { TopicScope.collect(index, selection.selected) }`, captured together. Show the dialog with `current = graph.retainedClear.isCurrent(target)`, re-evaluated from `connections.state`. Confirm → `start(target, scope.topics)`.
   - `canClear` = the state is `Connected` and `batch.value !is ClearBatch.Running`.
-  - Retry the rest: capture a new target. Disabled when `target.profileId != finished.target.profileId`. Then the same dialog with `TopicScope` built from the leftovers (`belowSelected = 0`).
+  - Retry the rest: capture a new target. Disabled when `target.profileId != finished.target.profileId`. Then the same dialog with `topics = finished.leftovers` and `belowSelected = 0`.
   - Copy: scope collection, then `LatestCopy.format` on `Dispatchers.Default`, `Clipboard.setText`, and `notice = LatestCopy.notice(r)`.
   - Clear `selection` on `revision.generation` change and on Clear workspace (existing places).
 - [ ] **Step 5: Run** `./gradlew test`. Expected: all pass. Rerun the timing-sensitive `UiBridgeTest` case before treating it as a failure.
