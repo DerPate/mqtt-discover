@@ -96,6 +96,22 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .row .pv { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 .row .pv .size { color: var(--faint); }
 .row .pv em { font-style: normal; color: var(--faint); }
+.ctxmenu { position: fixed; z-index: 90; min-width: 190px; background: var(--panel); border: 1px solid #4E5157; border-radius: 5px; box-shadow: 0 8px 24px rgba(0,0,0,.45); padding: 4px 0; }
+.ctxmenu button { display: block; width: 100%; text-align: left; border: none; border-radius: 0; background: none; padding: 4px 14px; }
+.ctxmenu button:hover:not(:disabled) { background: var(--hover); }
+.ctxmenu .hint { padding: 3px 14px 4px; color: var(--faint); font-size: 11.5px; border-top: 1px solid var(--line); margin-top: 4px; }
+button.danger { background: var(--err); border-color: var(--err); color: #fff; font-weight: 500; }
+.clr { width: min(560px, calc(100vw - 32px)); }
+.clr-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.clr-body .warnline { color: var(--warn); }
+.clr-body ul { margin: 0; padding: 6px 10px; list-style: none; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; font-family: var(--mono); font-size: 12px; max-height: 210px; overflow: auto; }
+.clr-body .more { color: var(--faint); }
+.clr-body .note { color: var(--faint); font-size: 11.5px; }
+.clr-body .stale { color: var(--err); }
+.status .batch { display: inline-flex; align-items: center; gap: 8px; color: var(--text); flex: none; max-width: 70%; overflow: hidden; }
+.status .batch.warn { color: var(--warn); }
+.status .batch button { font-family: var(--ui); font-size: 11.5px; padding: 0 8px; line-height: 18px; }
+.status .batch button.x { border: none; background: none; color: var(--faint); padding: 0 4px; }
 .tree-foot { padding: 4px 10px; border-top: 1px solid var(--line); color: var(--faint); font-size: 11.5px; flex: none; }
 
 /* tabs */
@@ -306,6 +322,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 <dialog id="pwdlg" aria-labelledby="pwdlg-title"></dialog>
 <dialog id="aboutdlg" aria-labelledby="aboutdlg-title"></dialog>
 <dialog id="licdlg" aria-labelledby="licdlg-title"></dialog>
+<dialog id="clrdlg" class="clr" aria-labelledby="clrdlg-title"></dialog>
 
 <script>
 const $ = (s, r = document) => r.querySelector(s);
@@ -384,7 +401,7 @@ const S = {
 };
 let recId = 0;
 function mkNode(name, path, parent) { return { name, path, parent, kids: new Map(), direct: null, hist: [], msgs: 0, topics: 0, last: 0 }; }
-function resetWorkspace() { S.root = mkNode('', '', null); S.sel = null; S.pinned = null; S.processed = 0; S.lastProcessed = 0; S.evicted = 0; S.histCount = 0; S.histBytes = 0; S.shownRec = null; }
+function resetWorkspace() { S.root = mkNode('', '', null); S.sel = null; S.multi = new Set(); S.pinned = null; S.processed = 0; S.lastProcessed = 0; S.evicted = 0; S.histCount = 0; S.histBytes = 0; S.shownRec = null; }
 function find(path) { let n = S.root; for (const seg of path.split('/')) { n = n.kids.get(seg); if (!n) return null; } return n; }
 function ensure(topic) { let n = S.root, p = ''; topic.split('/').forEach((seg, i) => { p = i ? p + '/' + seg : seg; if (!n.kids.has(seg)) n.kids.set(seg, mkNode(seg, p, n)); n = n.kids.get(seg); }); return n; }
 function matches(f, t) { const fp = f.split('/'), tp = t.split('/'); for (let i = 0; i < fp.length; i++) { if (fp[i] === '#') return true; if (i >= tp.length) return false; if (fp[i] !== '+' && fp[i] !== tp[i]) return false; } return fp.length === tp.length; }
@@ -416,7 +433,7 @@ function makeRec(topic, retain) {
 
 // ---------- connection lifecycle ----------
 let liveTimer = null;
-function setConn(c) { S.conn = c; renderTop(); renderPublishSummary(); }
+function setConn(c) { S.conn = c; renderTop(); renderPublishSummary(); if ($('#clrdlg').open) renderClearDialog(); }
 function connect() {
   const c = CFG[S.profile];
   if (c.sec === 'mtls' && c.idType === 'pfx' && !SESSION_PW[S.profile]) return askPassword(S.profile, () => connect());
@@ -543,7 +560,7 @@ function renderTree() {
   $('#rows').innerHTML = flat.map(([n, d], i) => {
     const age = now - n.last;
     const tw = n.kids.size ? `<span class="twisty" data-tw="${esc(n.path)}">${S.expanded.has(n.path) ? '▼' : '▶'}</span>` : '<span class="twisty"></span>';
-    return `<div class="row cols${S.sel === n.path ? ' sel' : ''}" role="treeitem" id="r${i}" aria-level="${d + 1}"${n.kids.size ? ` aria-expanded="${S.expanded.has(n.path)}"` : ''} aria-selected="${S.sel === n.path}" data-p="${esc(n.path)}" title="${esc(n.path)}">
+    return `<div class="row cols${S.multi.has(n.path) ? ' sel' : ''}" role="treeitem" id="r${i}" aria-level="${d + 1}"${n.kids.size ? ` aria-expanded="${S.expanded.has(n.path)}"` : ''} aria-selected="${S.multi.has(n.path)}" data-p="${esc(n.path)}" title="${esc(n.path)}">
       <span class="seg" style="padding-left:${d * 14}px">${tw}${esc(n.name)}</span>
       <span class="num r${n.topics ? '' : ' zero'}">${n.topics ? fmtInt(n.topics) : '–'}</span>
       <span class="num r">${fmtInt(n.msgs)}</span>
@@ -554,19 +571,35 @@ function renderTree() {
   $('#rows').setAttribute('aria-activedescendant', si >= 0 ? 'r' + si : '');
   $('#treesum').textContent = `${fmtInt(S.root.topics)} topics · ${fmtInt(S.root.msgs)} messages`;
 }
-function select(path) { if (S.sel !== path) { S.sel = path; S.pinned = null; S.search = ''; S.view = 'formatted'; } renderTree(); renderInspect(true); }
+function select(path, keepMulti) { if (!keepMulti) S.multi = new Set([path]); if (S.sel !== path) { S.sel = path; S.pinned = null; S.search = ''; S.view = 'formatted'; } renderTree(); renderInspect(true); }
 function toggle(path) { S.expanded.has(path) ? S.expanded.delete(path) : S.expanded.add(path); renderTree(); }
 $('#rows').addEventListener('click', e => {
   const tw = e.target.closest('[data-tw]');
   if (tw) return toggle(tw.dataset.tw);
   const row = e.target.closest('.row');
-  if (row) select(row.dataset.p);
+  if (!row) return;
+  const p = row.dataset.p;
+  // Ctrl toggles a row, Shift selects the visible range from the anchor; Inspect always follows the clicked row.
+  if (e.ctrlKey || e.metaKey) { S.multi.has(p) ? S.multi.delete(p) : S.multi.add(p); select(p, true); }
+  else if (e.shiftKey && S.sel) {
+    const a = flat.findIndex(([n]) => n.path === S.sel), b = flat.findIndex(([n]) => n.path === p);
+    S.multi = new Set(flat.slice(Math.min(a, b), Math.max(a, b) + 1).map(([n]) => n.path));
+    renderTree();
+  } else select(p);
+});
+$('#rows').addEventListener('contextmenu', e => {
+  const row = e.target.closest('.row');
+  if (!row) return;
+  e.preventDefault();
+  if (!S.multi.has(row.dataset.p)) select(row.dataset.p);
+  openMenu(e.clientX, e.clientY);
 });
 $('#rows').addEventListener('keydown', e => {
   let i = flat.findIndex(([n]) => n.path === S.sel);
   const n = flat[i]?.[0];
   if (e.key === 'ArrowDown') i = Math.min(flat.length - 1, i + 1);
   else if (e.key === 'ArrowUp') i = Math.max(0, i - 1);
+  else if (e.key === 'Escape') { if (S.sel) { S.multi = new Set([S.sel]); renderTree(); } return; }
   else if (e.key === 'ArrowRight' && n?.kids.size) { if (!S.expanded.has(n.path)) toggle(n.path); else i++; }
   else if (e.key === 'ArrowLeft' && n) { if (S.expanded.has(n.path)) return toggle(n.path); if (n.parent?.path) return select(n.parent.path); }
   else return;
@@ -574,7 +607,111 @@ $('#rows').addEventListener('keydown', e => {
   if (flat[i]) { select(flat[i][0].path); $('#r' + i)?.scrollIntoView({ block: 'nearest' }); }
 });
 $('#collapse').onclick = () => { S.expanded.clear(); renderTree(); };
-$('#clear').onclick = () => { const keep = S.sel; resetWorkspace(); S.sel = keep; renderAll(); toast('Workspace cleared. Counters and history start from zero.'); };
+$('#clear').onclick = () => { const keep = S.sel; resetWorkspace(); S.sel = keep; if (keep) S.multi.add(keep); renderAll(); toast('Workspace cleared. Counters and history start from zero.'); };
+
+// ---------- multi-select actions (D28) ----------
+// Selected exact topics plus every topic below a selected node, without duplicates, in tree order.
+function scopeOf(sel) {
+  const out = [];
+  (function walk(n, inSel) { for (const k of [...n.kids.keys()].sort(cmp)) { const c = n.kids.get(k); const s = inSel || sel.has(c.path); if (s && c.direct) out.push(c.path); walk(c, s); } })(S.root, false);
+  return { topics: out, below: out.filter(t => !sel.has(t)).length };
+}
+function closeMenu() { document.querySelector('.ctxmenu')?.remove(); }
+function openMenu(x, y) {
+  closeMenu();
+  const sc = scopeOf(S.multi);
+  const running = S.batch?.state === 'running';
+  const canClear = S.conn === 'Connected' && !running && sc.topics.length > 0;
+  const m = document.createElement('div');
+  m.className = 'ctxmenu'; m.setAttribute('role', 'menu');
+  m.innerHTML = `<button role="menuitem" data-m="clear"${canClear ? '' : ' disabled'}>Clear retained…</button>
+    <button role="menuitem" data-m="copy"${sc.topics.length ? '' : ' disabled'}>Copy latest message</button>
+    <div class="hint">${fmtInt(sc.topics.length)} ${sc.topics.length === 1 ? 'topic' : 'topics'} including those below${S.conn !== 'Connected' ? ' · not connected' : running ? ' · a clear is running' : ''}</div>`;
+  document.body.appendChild(m);
+  m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + 'px';
+  m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + 'px';
+  m.onclick = e => {
+    const b = e.target.closest('[data-m]'); if (!b || b.disabled) return;
+    closeMenu();
+    if (b.dataset.m === 'clear') openClearDialog(sc.topics, sc.below);
+    else copyLatest(sc.topics);
+  };
+}
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.ctxmenu')) closeMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+
+function copyLatest(topics) {
+  const text = topics.map(t => { const r = find(t).direct; return `## ${t}\n${r.large ? largeRow(0) + '…' : r.payload}\n`; }).join('');
+  navigator.clipboard?.writeText(text);
+  toast(`Copied latest messages of ${fmtInt(topics.length)} ${topics.length === 1 ? 'topic' : 'topics'}.`);
+}
+
+let clr = null;
+function openClearDialog(topics, below) {
+  // Scope, environment and connection are captured together; the dialog never retargets.
+  clr = { topics, below, profile: S.profile, gen: S.gen };
+  renderClearDialog();
+  $('#clrdlg').showModal();
+  $('#clrdlg [data-c=cancel]').focus();
+}
+function renderClearDialog() {
+  const d = $('#clrdlg'), n = clr.topics.length;
+  const current = S.conn === 'Connected' && S.gen === clr.gen && S.profile === clr.profile;
+  const shown = clr.topics.slice(0, 10);
+  d.innerHTML = `<div class="dlg-head" id="clrdlg-title">Clear retained messages</div>
+    <div class="clr-body">
+      <div>Send an empty retained message to <b>${fmtInt(n)} ${n === 1 ? 'topic' : 'topics'}</b> on <b>${esc(clr.profile)}</b>.</div>
+      ${clr.below ? `<div class="warnline">⚠ Includes ${fmtInt(clr.below)} ${clr.below === 1 ? 'topic' : 'topics'} below the selected nodes.</div>` : ''}
+      <ul>${shown.map(t => `<li>${esc(t)}</li>`).join('')}${n > 10 ? `<li class="more">… and ${fmtInt(n - 10)} more</li>` : ''}</ul>
+      <div class="note">Only topics shown in the tree are cleared. Retained messages on topics this client has not received stay on the broker.</div>
+      ${current ? '' : '<div class="stale">The connection changed. Close and select again.</div>'}
+    </div>
+    <div class="dlg-foot"><span class="note"></span>
+      <button type="button" data-c="cancel">Cancel</button>
+      <button type="button" class="danger" data-c="ok"${current ? '' : ' disabled'}>Clear retained</button></div>`;
+  d.querySelector('[data-c=cancel]').onclick = () => d.close();
+  d.querySelector('[data-c=ok]').onclick = () => { d.close(); startBatch(clr.topics, clr.profile, clr.gen); };
+}
+
+// Simulated batch: 8 in flight, one topic in 25 refused, a reconnect or switch ends it with the rest not sent.
+function startBatch(topics, profile, gen) {
+  S.batch = { state: 'running', topics, profile, gen, done: 0, sent: 0, refused: [], unknown: [], notSent: [], stopped: false };
+  const b = S.batch;
+  const tick = setInterval(() => {
+    if (b !== S.batch) return clearInterval(tick);
+    const lost = S.gen !== b.gen || S.conn !== 'Connected';
+    for (let k = 0; k < 8 && b.done < topics.length; k++, b.done++) {
+      const t = topics[b.done];
+      if (lost || b.stopped) b.notSent.push(t);
+      else if (b.done % 25 === 7) b.refused.push([t, 'Not authorized (0x87)']);
+      else { b.sent++; if (activeSub(t)) deliver(t, Object.assign(makeRec(t, true), { payload: '', size: 0, large: false, props: null })); }
+    }
+    if (b.done >= topics.length) { b.state = 'finished'; clearInterval(tick); }
+    renderStatus();
+  }, 120);
+  renderStatus();
+}
+function batchHtml() {
+  const b = S.batch; if (!b) return '';
+  const tn = n => `${fmtInt(n)} ${n === 1 ? 'topic' : 'topics'}`;
+  if (b.state === 'running') return `<span class="batch">Clearing retained: ${fmtInt(b.done)} of ${fmtInt(b.topics.length)}… <button data-b="stop">Stop</button></span>`;
+  const left = b.refused.length + b.unknown.length + b.notSent.length;
+  let t = `Sent empty retained messages to ${tn(b.sent)} on ${esc(b.profile)}`;
+  if (b.refused.length) t += `; ${fmtInt(b.refused.length)} refused (${b.refused[0][1]})`;
+  if (b.unknown.length) t += `; ${fmtInt(b.unknown.length)} outcome unknown`;
+  if (b.notSent.length) t += `; ${fmtInt(b.notSent.length)} not sent`;
+  if (b.stopped) t += ' (stopped)';
+  const retry = left ? `<button data-b="retry"${S.conn === 'Connected' && S.profile === b.profile ? '' : ' disabled'}>Retry the rest</button>` : '';
+  return `<span class="batch${left ? ' warn' : ''}">${t} ${retry}<button class="x" data-b="x" aria-label="Dismiss">×</button></span>`;
+}
+$('#status').addEventListener('click', e => {
+  const a = e.target.closest('[data-b]')?.dataset.b; if (!a) return;
+  const b = S.batch;
+  if (a === 'stop') b.stopped = true;
+  else if (a === 'x') S.batch = null;
+  else if (a === 'retry') openClearDialog([...b.refused.map(r => r[0]), ...b.unknown, ...b.notSent], 0);
+  renderStatus();
+});
 
 // ---------- inspect ----------
 function hl(s) {
@@ -853,7 +990,7 @@ function renderStatus() {
   let oldest = Infinity;
   (function walk(n) { for (const c of n.kids.values()) { const o = c.hist[c.hist.length - 1]; if (o && o.ts < oldest) oldest = o.ts; walk(c); } })(S.root);
   const mem = 0.62e9 + S.histBytes * 1.7;
-  $('#status').innerHTML = `
+  $('#status').innerHTML = `${batchHtml()}
     <span>${fmtInt(Math.round(S.rate))} msg/s</span>
     <span>Processed ${fmtInt(S.processed)}</span>
     <span>Ingress queue 0 · 0 B</span>
