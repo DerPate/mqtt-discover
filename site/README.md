@@ -123,7 +123,32 @@ The website links to the matching checksum file instead of embedding checksum va
 - The favicon reuses the app's existing icon. `public/images/workspace.png` is an actual
   headless Compose rendering with synthetic factory data and a temporary profile; no real
   user configuration, broker, passwords or logs were used. Its disconnected state is intentional.
-- Tracking, cookie scripts and contact-form code from the reference sites are not included.
+- Cookie consent and the Google tag follow the reference sites as described below;
+  their unrelated contact-form code is not included.
+
+## Cookie consent and analytics
+
+All pages, including Starlight guides and the error page, initialize `vanilla-cookieconsent`
+through the shared footer. The configuration is in `src/cookieconsent-config.js`, with
+styling in `src/styles/consent.css`. It uses the same GA4 Google tag ID as ArchLens and
+dominikbreu.dev: **`G-N4J5QGY48M`**. This is a Google Analytics measurement ID, not a `GTM-`
+container; the integration matches the supplied reference code.
+
+The banner offers Accept all, Reject all and Manage preferences. Necessary consent is
+read-only and analytics starts disabled. Visitors can reopen the dialog through
+**Cookie preferences** in the footer. Stored choices are honored across navigation using
+the site-specific `mqtt_discover_consent` cookie, independently of the main site's consent.
+
+No Google script is loaded before analytics acceptance. Acceptance loads `gtag.js` once
+per document; advertising consent remains denied. Withdrawal updates Google's consent
+state, enables its measurement-ID disable flag and clears `_ga*`/`_gid` cookies on this
+host and, on the production subdomain, the known parent `dominikbreu.dev`.
+The privacy and imprint links point to the author's existing legal pages.
+
+Browser tests use fresh contexts and intercept Google requests, including when testing the
+local build under a simulated production hostname. No test traffic is sent to the property.
+The tests verify consent, script loading and queued configuration; reporting in the real
+Analytics account is outside those isolated checks.
 
 ## Host on the subdomain
 

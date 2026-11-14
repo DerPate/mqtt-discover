@@ -1,0 +1,35 @@
+#cc-main {
+  color-scheme: dark;
+  --cc-font-family: var(--site-font);
+  --cc-bg: var(--site-panel);
+  --cc-primary-color: var(--site-text);
+  --cc-secondary-color: var(--site-muted);
+  --cc-btn-primary-bg: var(--site-blue);
+  --cc-btn-primary-color: var(--site-bg);
+  --cc-btn-primary-border-color: var(--site-blue);
+  --cc-btn-primary-hover-bg: color-mix(in srgb, var(--site-blue) 80%, white);
+  --cc-btn-primary-hover-color: var(--site-bg);
+  --cc-btn-primary-hover-border-color: var(--site-blue);
+  --cc-btn-secondary-bg: var(--site-border);
+  --cc-btn-secondary-color: var(--site-text);
+  --cc-btn-secondary-border-color: var(--site-border);
+  --cc-btn-secondary-hover-bg: color-mix(in srgb, var(--site-border) 80%, var(--site-muted));
+  --cc-btn-secondary-hover-color: var(--site-text);
+  --cc-btn-secondary-hover-border-color: var(--site-muted);
+  --cc-toggle-on-bg: var(--site-blue);
+  --cc-toggle-on-knob-bg: var(--site-bg);
+  --cc-toggle-off-bg: var(--site-border);
+  --cc-toggle-off-knob-bg: var(--site-muted);
+  --cc-toggle-readonly-bg: var(--site-border);
+  --cc-toggle-readonly-knob-bg: var(--site-muted);
+  --cc-cookie-category-block-bg: var(--site-bg);
+  --cc-cookie-category-block-hover-bg: var(--site-border);
+  --cc-cookie-category-block-border: var(--site-border);
+  --cc-separator-border-color: var(--site-border);
+  --cc-footer-bg: var(--site-bg);
+  --cc-footer-color: var(--site-muted);
+  --cc-footer-border-color: var(--site-border);
+  --cc-modal-border-radius: var(--site-radius);
+  --cc-btn-border-radius: var(--site-radius);
+}
+#cc-main .cm, #cc-main .pm { border: 1px solid var(--site-border); }

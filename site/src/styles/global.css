@@ -106,6 +106,8 @@ body.presentation {
 .site-footer p { margin: 0; }
 .site-footer a { color: var(--site-muted); text-decoration: none; }
 .site-footer a:hover { color: var(--site-blue); }
+.site-footer button { color: var(--site-muted); font: inherit; background: none; border: none; padding: 0; cursor: pointer; }
+.site-footer button:hover { color: var(--site-blue); }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: 20px; }
 .site-footer p span { margin-inline: 8px; }
 @media (max-width: 800px) {

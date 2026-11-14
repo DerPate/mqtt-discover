@@ -40,9 +40,11 @@ custom Astro pages: <https://starlight.astro.build/manual-setup/>.
 - Markdown guides and release notes with metadata validated at build time.
 - Responsive layouts, semantic HTML, visible keyboard focus, reduced-motion support.
 - Self-hosted Inter and JetBrains Mono, retaining their license files.
+- Consent-gated Google Analytics using the reference sites' Google tag ID `G-N4J5QGY48M`
+  and `vanilla-cookieconsent` (user follow-up, 2026-11-14).
 - Static deployment files and instructions for the user's web host; no publication or DNS changes.
 
-No account system, CMS, analytics, contact form, live broker connection, or download proxy.
+No account system, CMS, contact form, live broker connection, or download proxy.
 No change to the desktop app, packaging formats, release-tag policy, or existing artifact host.
 No invented performance claims, release dates, historical release notes, or download availability.
 
@@ -93,8 +95,31 @@ is suitable. The concept preview explicitly labels its screenshot placeholder.
 
 Header: wordmark, Downloads, Guides, Release notes, Source. Home is the wordmark link.
 Footer: author homepage, source, BSD-3-Clause license, and links to the author's existing
-legal pages. Verify those destinations before implementation; do not copy legal claims
-or analytics/cookie scripts from the reference sites.
+legal pages, plus Cookie preferences to reopen the consent dialog. Verify those destinations
+before implementation; reuse the requested consent integration without copying unrelated
+contact-form code or making new legal claims.
+
+## Cookie consent and Google tag
+
+The user requested the same consent setup and tracking ID as ArchLens and dominikbreu.dev.
+Both references load the GA4 Google tag `G-N4J5QGY48M` through `gtag.js`; neither supplied
+configuration contains a `GTM-` container ID. Reuse that existing integration.
+
+- Use the same English consent text, bottom-left box, equal-width action buttons and
+  preferences dialog, with the site's dark blue theme.
+- Necessary consent is read-only; analytics is off until accepted. Provide Accept all,
+  Reject all and Manage preferences, plus a shared footer control on main pages and guides.
+- Load the Google script only after analytics acceptance. Honor stored choices on subsequent
+  pages and initialize the tag once per document, including Starlight routes.
+- Keep advertising storage, advertising user data and personalization denied. On withdrawal,
+  deny analytics storage and set Google's documented measurement-ID disable flag.
+- Clear `_ga*` and `_gid` cookies on withdrawal, including their parent-domain variants on
+  `dominikbreu.dev`, where the shared Google tag may have placed them.
+- Use CookieConsent's persistence with the site-specific `mqtt_discover_consent` cookie
+  so an inherited main-site consent cookie cannot override this site's choices. Do not provision or alter
+  the Google Analytics account or deploy the site as part of preparing this integration.
+- Browser tests intercept Google requests; they verify gating and configuration without
+  sending test page views to the real property.
 
 Homepage order:
 
@@ -142,8 +167,8 @@ added to the existing open D17 release decisions.
 
 ## Implementation boundaries and hosting
 
-Use reference sites for patterns and selected reusable assets, not a wholesale copy of
-tracking, contact, deployment or product-specific code. Dependencies must be selected and
+Use reference sites for patterns, selected reusable assets and the explicitly requested
+consent integration, not a wholesale copy of unrelated contact or product-specific code. Dependencies must be selected and
 verified when implementation starts; the reference package versions are not assumed current.
 
 Astro emits a static `site/dist/` with directory-style routes. Set the canonical origin to

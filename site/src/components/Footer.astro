@@ -6,6 +6,11 @@
       <a href="https://dominikbreu.dev">By Dominik Breu <span aria-hidden="true">↗</span></a>
       <a href="https://dominikbreu.dev/impressum.html">Impressum</a>
       <a href="https://dominikbreu.dev/datenschutz.html">Privacy</a>
+      <button type="button" data-cc="show-preferencesModal">Cookie preferences</button>
     </nav>
   </div>
 </footer>
+<script>
+  import { initCookieConsent } from '../cookieconsent-config.js';
+  initCookieConsent();
+</script>

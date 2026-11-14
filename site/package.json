@@ -2,7 +2,9 @@
   "name": "mqtt-discover-website",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.23.4" },
+  "engines": {
+    "node": ">=22.23.4"
+  },
   "scripts": {
     "dev": "astro dev --host 127.0.0.1",
     "build": "astro build",
@@ -12,7 +14,8 @@
   },
   "dependencies": {
     "@astrojs/starlight": "0.43.1",
-    "astro": "7.4.12"
+    "astro": "7.4.12",
+    "vanilla-cookieconsent": "3.3.0"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1"

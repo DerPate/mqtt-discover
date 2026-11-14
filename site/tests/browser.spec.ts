@@ -1,4 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+  const banner = page.getByRole('region', { name: 'We use cookies', exact: true });
+  await banner.getByRole('button', { name: 'Reject all', exact: true }).click();
+  await expect(banner).not.toBeVisible();
+});
 
 test('homepage actions lead to downloads and guides, with a loaded app image', async ({ page }) => {
   await page.goto('/');
