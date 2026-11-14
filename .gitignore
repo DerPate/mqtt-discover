@@ -5,3 +5,8 @@ build/
 out/
 .kotlin/
 .superpowers/
+site/node_modules/
+site/.astro/
+site/dist/
+site/test-results/
+site/playwright-report/

@@ -1,0 +1,140 @@
+# MQTT Discover website
+
+Static website for `https://mqtt-discover.dominikbreu.dev`. Custom Astro pages provide
+the homepage, downloads and release notes; [Starlight](https://starlight.astro.build/)
+provides Markdown guides, navigation, code blocks, table of contents and local Pagefind search.
+No Node server, broker connection, account or remote search service is needed in production.
+
+## Develop and preview
+
+Requires Node.js **22.23.4 or newer** and npm. From this directory:
+
+```sh
+npm ci
+npm run dev
+```
+
+For a production preview, including the generated search index:
+
+```sh
+npm run build
+npm run preview
+```
+
+Open the local address printed by Astro. Full-text search is generated at build time;
+use the production preview to check it. The site builds independently of Gradle.
+
+## Check
+
+```sh
+npm run build
+npm test
+npx playwright install chromium  # once per matching Playwright version
+npm run test:browser
+```
+
+The output tests check public routes, canonicals, internal links/assets/fragments, download
+boundaries, the empty release index, sitemap and local search files. Browser checks use
+headless Chromium at desktop and mobile sizes; they check navigation, working search,
+image loading, overflow and HTTP 404 responses. No OS input injection is used.
+
+Repository checks still apply before a commit: `./gradlew test` / `./gradlew check` from
+the repository root. Broker integration tests are unnecessary for website-only changes.
+
+## Write a guide
+
+Add a Markdown file under `src/content/docs/guides/`, for example:
+
+```md
+---
+title: My guide
+description: What the reader will learn.
+---
+
+## First step
+
+Write the guide here.
+```
+
+Starlight renders the page, heading links, contents and code blocks. Keep one page title in
+frontmatter and start the body at `##`. Add the guide to `sidebar` in `astro.config.mjs`.
+Use root-relative links, such as `/guides/connections/`, so nested routes work on the static host.
+Do not copy generated OpenWiki pages into public documentation; check product claims against
+source and tests. Update the download checks if Windows binaries become publicly available.
+
+## Publish release notes
+
+The initial release collection is intentionally empty. Available artifacts are not enough
+to establish release dates or release-note history.
+
+Once a release is verified, create `src/content/releases/<version>.md` with:
+
+```md
+---
+title: MQTT Discover <version>
+description: A short description of this release.
+version: <version>
+date: YYYY-MM-DD
+---
+
+## Changes
+
+Document verified changes.
+
+## Known issues
+
+Document applicable limitations.
+```
+
+Replace placeholders with real metadata. Astro validates the fields and creates
+`/releases/<version>/`; the index sorts entries by date. Do not add an `#` title inside
+the Markdown body. Historical notes must not imply the latest-run download directory
+still hosts that version. The app's version continues to come only from `gradle.properties`;
+there is no website-wide latest-version setting.
+
+## Maintain downloads
+
+`src/data/downloads.ts` contains an explicit snapshot of real filenames from the public
+OneDev `SHA256SUMS`, checked on 2026-11-14. This is a set of artifact references, not a
+second app version source. The public download and checksum URLs, all five Linux files,
+source project, license and external legal links must be checked when preparing deployment.
+
+OneDev's project site is mutable: a new Release run replaces its contents. Before deploying
+the website, compare the package snapshot with that run's `SHA256SUMS`, verify each file
+responds successfully, update `downloads.ts` and the checked-on date in `downloads.astro`
+as needed, then rebuild and rerun tests. Do not invent Windows links before files exist.
+The all-files link remains the fallback if a newer run changes filenames. Automatic updates
+and immutable release hosting require a separate agreed release-pipeline change.
+
+The website links to the matching checksum file instead of embedding checksum values or sizes.
+
+## Branding and assets
+
+- Shared styling: `src/styles/global.css`; Starlight theme: `src/styles/docs.css`.
+- Wordmark and navigation: `src/components/`.
+- Self-hosted Inter and JetBrains Mono assets were reused from the author's ArchLens site.
+  Their license notices are retained under `public/fonts/`.
+- The favicon reuses the app's existing icon. `public/images/workspace.png` is an actual
+  headless Compose rendering with synthetic factory data and a temporary profile; no real
+  user configuration, broker, passwords or logs were used. Its disconnected state is intentional.
+- Tracking, cookie scripts and contact-form code from the reference sites are not included.
+
+## Host on the subdomain
+
+The build output is `site/dist/`. Serve its **contents** as static files at the domain root;
+do not deploy `node_modules/`, source files or a development server.
+
+1. Run the checks above and review the production preview.
+2. Copy `dist/` to a dedicated server document root using your usual deployment process.
+3. Configure DNS for `mqtt-discover.dominikbreu.dev` and arrange its TLS certificate.
+4. Adapt `hosting/apache.conf.example` to the server's document root and certificate paths.
+5. Run the server's configuration check before enabling/reloading the virtual host.
+6. Verify `/`, `/downloads/`, a nested guide, `/releases/`, and a nonexistent URL.
+   The last must return HTTP 404 with the site's useful error page. Test guide search too.
+
+The Apache example uses directory indexes and `ErrorDocument`; it does not rewrite missing
+URLs to the homepage. Preserve `pagefind/`, `_astro/`, `fonts/`, and the sitemap files.
+Use revalidation for HTML and stable asset URLs. Do not make the mutable app screenshot,
+favicon or fonts immutable without changing their filenames when replacing them.
+
+No DNS, server configuration, upload or deployment is performed by the website build.

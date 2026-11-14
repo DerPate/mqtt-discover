@@ -1,0 +1,12 @@
+---
+import { getCollection } from 'astro:content';
+import Page from '../layouts/Page.astro';
+const releases = (await getCollection('releases')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+---
+<Page title="Release notes" description="Changes, fixes, and known issues for published MQTT Discover releases.">
+  <section class="page-intro container"><p class="eyebrow">Project updates</p><h1>What changed.</h1><p class="lead">Improvements, fixes, and known issues for each documented release.</p></section>
+  <section class="content-section container">
+    {releases.length ? <ul class="release-list">{releases.map(({ data }) => <li><time datetime={data.date.toISOString()}>{data.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</time><h2><a href={`/releases/${data.version}/`}>{data.title}</a></h2><p>{data.description}</p></li>)}</ul> : <div class="empty-state"><h2>No release notes published yet.</h2><p>Downloads are available now. This page will collect release notes as they are published.</p></div>}
+    <div class="actions"><a class="button button-primary" href="/downloads/">Available downloads <span aria-hidden="true">→</span></a><a class="button" href="/guides/">Read the guides</a></div>
+  </section>
+</Page>

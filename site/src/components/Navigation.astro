@@ -1,0 +1,15 @@
+---
+const { compact = false } = Astro.props;
+const links = [
+  ['Downloads', '/downloads/'],
+  ['Guides', '/guides/'],
+  ['Release notes', '/releases/'],
+];
+const current = Astro.url.pathname;
+---
+<nav class:list={['site-navigation', { 'site-navigation-compact': compact }]} aria-label="Main navigation">
+  {links.map(([label, href]) => (
+    <a href={href} aria-current={current.startsWith(href) ? 'page' : undefined}>{label}</a>
+  ))}
+  <a href="https://git.dominikbreu.dev/mqtt-discover" class="source-link">Source <span aria-hidden="true">↗</span></a>
+</nav>

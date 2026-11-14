@@ -1,0 +1,31 @@
+---
+import '../styles/global.css';
+import Navigation from '../components/Navigation.astro';
+import Wordmark from '../components/Wordmark.astro';
+import Footer from '../components/Footer.astro';
+interface Props { title: string; description: string; noindex?: boolean; }
+const { title, description, noindex = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} | MQTT Discover</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:title" content={`${title} | MQTT Discover`} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    {!noindex && <meta property="og:url" content={canonical} />}
+    <meta name="theme-color" content="#0b1018" />
+  </head>
+  <body class="presentation">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header"><div class="container header-inner"><Wordmark /><Navigation /></div></header>
+    <main id="main"><slot /></main>
+    <Footer />
+  </body>
+</html>

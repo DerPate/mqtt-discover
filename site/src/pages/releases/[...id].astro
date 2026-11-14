@@ -1,0 +1,15 @@
+---
+import { getCollection, render } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
+import Page from '../../layouts/Page.astro';
+export async function getStaticPaths() {
+  return (await getCollection('releases')).map((release) => ({ params: { id: release.data.version }, props: { release } }));
+}
+interface Props { release: CollectionEntry<'releases'>; }
+const { release } = Astro.props;
+const { Content } = await render(release);
+---
+<Page title={release.data.title} description={release.data.description}>
+  <section class="page-intro container"><p class="eyebrow">Release notes / {release.data.version}</p><h1>{release.data.title}</h1><p class="technical"><time datetime={release.data.date.toISOString()}>{release.data.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</time></p></section>
+  <section class="content-section container"><article class="reading"><Content /></article><div class="actions"><a class="button" href="/releases/">All release notes</a><a class="button" href="/downloads/">Current downloads</a></div></section>
+</Page>

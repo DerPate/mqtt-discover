@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mqtt-discover.dominikbreu.dev/sitemap-index.xml

@@ -1,0 +1,41 @@
+---
+import Page from '../layouts/Page.astro';
+const guides = [
+  { title: 'Your first connection', text: 'Install the app, add a broker, and inspect your first message.', href: '/guides/getting-started/' },
+  { title: 'Connections & security', text: 'Choose TCP or WebSocket and set up TLS or client certificates.', href: '/guides/connections/' },
+  { title: 'Topics & messages', text: 'Navigate topics, follow message history, and inspect payloads.', href: '/guides/topics-and-messages/' },
+  { title: 'Publishing messages', text: 'Compose a message, reuse a payload, or clear a retained value.', href: '/guides/publishing/' },
+];
+---
+<Page title="Make sense of your MQTT traffic" description="Explore topics, inspect JSON and text payloads, and publish MQTT messages from one desktop workspace for Linux and Windows.">
+  <section class="hero">
+    <div class="container">
+      <p class="eyebrow">Desktop MQTT client / Linux &amp; Windows</p>
+      <h1>Make sense of your<br />MQTT traffic.</h1>
+      <p class="lead">Explore topics, inspect payloads, and publish messages from one desktop workspace.</p>
+      <div class="actions"><a class="button button-primary" href="/downloads/">Downloads <span aria-hidden="true">↓</span></a><a class="button" href="/guides/getting-started/">Getting started <span aria-hidden="true">→</span></a></div>
+      <p class="technical">MQTT 5 / 3.1.1 &nbsp;·&nbsp; TCP / WebSocket &nbsp;·&nbsp; TLS / mTLS</p>
+      <figure class="app-preview">
+        <img src="/images/workspace.png" alt="MQTT Discover showing a sample factory topic tree, message history, and a formatted JSON temperature payload." width="1440" height="900" fetchpriority="high" />
+        <figcaption>The MQTT Discover workspace, rendered from the app with sample data.</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="section">
+    <div class="container">
+      <div class="section-heading"><p class="eyebrow">One workspace</p><h2>From a topic to the message behind it.</h2></div>
+      <div class="columns">
+        <article class="feature"><div class="feature-index">01 / Explore</div><h3>Follow your topics</h3><p>Browse the topic tree, see recent activity, and look back through a topic’s bounded message history.</p></article>
+        <article class="feature"><div class="feature-index">02 / Inspect</div><h3>Look inside messages</h3><p>Read JSON and text with formatting and search. Large payloads stay view-only, with a virtualized viewer.</p></article>
+        <article class="feature"><div class="feature-index">03 / Publish</div><h3>Publish with context</h3><p>Start from a received message or compose your own. Set QoS, retain, and MQTT 5 properties before sending.</p></article>
+      </div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="container">
+      <div class="section-heading"><p class="eyebrow">Practical guides</p><h2>Get connected. Then go deeper.</h2><p>Step-by-step help for your first connection and the details you need later.</p></div>
+      <div class="guide-grid">{guides.map((guide) => <a class="guide-link" href={guide.href}><span class="arrow" aria-hidden="true">↗</span><strong>{guide.title}</strong><p>{guide.text}</p></a>)}</div>
+      <div class="actions"><a class="button" href="/guides/">All guides <span aria-hidden="true">→</span></a><a class="button" href="/releases/">Release notes <span aria-hidden="true">→</span></a></div>
+    </div>
+  </section>
+</Page>

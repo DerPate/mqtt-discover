@@ -49,6 +49,10 @@ Packaging (app directory, AppImage, DEB, RPM, Arch package, MSI) is covered in [
 
 ## Documentation
 
+The public website source is in [`site/`](site/README.md): an Astro homepage, downloads,
+release notes and Starlight Markdown guides. Build and preview it separately from the
+desktop app; the intended address is `mqtt-discover.dominikbreu.dev`.
+
 | Document | Contents |
 | --- | --- |
 | [mqtt-discover-design-spec.md](mqtt-discover-design-spec.md) | Functional, design and technical specification |

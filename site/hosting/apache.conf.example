@@ -1,0 +1,32 @@
+# Example only: replace the document root and certificate paths for your host.
+# Requires mod_ssl, mod_alias, mod_dir and mod_headers. Run apachectl configtest
+# after adapting this file, before enabling/reloading the virtual host.
+<VirtualHost *:80>
+    ServerName mqtt-discover.dominikbreu.dev
+    Redirect permanent / https://mqtt-discover.dominikbreu.dev/
+</VirtualHost>
+
+<VirtualHost *:443>
+    ServerName mqtt-discover.dominikbreu.dev
+    DocumentRoot /var/www/mqtt-discover
+
+    SSLEngine on
+    SSLCertificateFile /etc/letsencrypt/live/mqtt-discover.dominikbreu.dev/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/mqtt-discover.dominikbreu.dev/privkey.pem
+
+    <Directory /var/www/mqtt-discover>
+        Options -Indexes -MultiViews +FollowSymLinks
+        AllowOverride None
+        Require all granted
+        DirectoryIndex index.html
+    </Directory>
+
+    ErrorDocument 404 /404.html
+    Header always set X-Content-Type-Options "nosniff"
+    Header set Cache-Control "no-cache"
+
+    # Astro names bundled assets by content hash. Stable public assets keep revalidation.
+    <Location /_astro/>
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </Location>
+</VirtualHost>

@@ -1,0 +1,36 @@
+:root, :root[data-theme='light'] {
+  color-scheme: dark;
+  --sl-font: var(--site-font);
+  --sl-font-mono: var(--site-mono);
+  --sl-color-white: #e2e8f0;
+  --sl-color-gray-1: #d1dbe8;
+  --sl-color-gray-2: #a8b5c8;
+  --sl-color-gray-3: #8795aa;
+  --sl-color-gray-4: #596a80;
+  --sl-color-gray-5: #293649;
+  --sl-color-gray-6: #121b27;
+  --sl-color-black: #0b1018;
+  --sl-color-accent-low: #172b44;
+  --sl-color-accent: #89b4fa;
+  --sl-color-accent-high: #b8d3ff;
+  --sl-color-bg-nav: #0b1018;
+  --sl-color-bg-sidebar: #0b1018;
+  --sl-content-width: 48rem;
+  --sl-nav-height: 6.5rem;
+}
+.docs-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; min-width: 0; height: 100%; padding-right: 0; }
+.docs-header .wordmark { margin-right: auto; }
+.docs-header .site-navigation { gap: 18px; }
+.docs-header site-search { flex: 0 0 auto; }
+.docs-header site-search button { font-family: var(--site-font); }
+body .site-footer .container { width: 100%; }
+body .site-footer { margin-top: 30px; }
+.sl-markdown-content { line-height: 1.8; }
+.sl-markdown-content code { overflow-wrap: anywhere; }
+@media (max-width: 800px) {
+  .docs-header { gap: 8px 16px; padding-right: 36px; }
+  .docs-header .site-navigation { order: 3; width: 100%; gap: 8px 18px; font-size: 12px; }
+  .docs-header .site-navigation a { padding-block: 4px; }
+  /* The same source link remains in the footer; keep the guide header to two rows. */
+  .docs-header .site-navigation .source-link { display: none; }
+}
