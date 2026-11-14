@@ -10,6 +10,7 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { viewport: { width: 1280, height: 900 } } },
     { name: 'mobile', use: { viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true } },
+    { name: 'small-mobile', use: { viewport: { width: 320, height: 800 }, isMobile: true, hasTouch: true } },
   ],
   webServer: {
     command: 'npm run preview -- --port 4322 --ignore-lock',

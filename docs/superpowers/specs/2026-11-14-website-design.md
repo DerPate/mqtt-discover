@@ -57,7 +57,13 @@ secondary text `#a8b5c8`, blue `#89b4fa`, teal `#94e2d5`, border `#293649`.
 JetBrains Mono is for topics, payload examples, commands and version metadata.
 Use Inter for prose, headings and navigation; readable article width about 72 characters.
 
-Use a text wordmark until a real app icon is agreed. A homepage screenshot must come from
+The shared header wordmark pairs the existing app signal icon with `mqttdiscover` text
+(user request, 2026-11-14). Keep them aligned as one home link, with a decorative 32px icon
+and the existing blue `discover` accent. Reuse the current SVG; this does not settle the
+open design of a replacement app icon. The combined mark must fit the mobile documentation
+header alongside search, down to 320px viewport width.
+
+A homepage screenshot must come from
 the actual app with synthetic, non-sensitive data. Do not run desktop automation or use
 the user's real profiles or logs to capture it. Headless rendering or a user-supplied image
 is suitable. The concept preview explicitly labels its screenshot placeholder.

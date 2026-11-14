@@ -37,8 +37,9 @@ body.presentation {
 .container { width: min(1180px, calc(100% - 64px)); margin-inline: auto; }
 .site-header { border-bottom: 1px solid var(--site-border); background: var(--site-bg); }
 .header-inner { display: flex; min-height: 84px; align-items: center; justify-content: space-between; gap: 24px; }
-.wordmark { display: inline-block; color: var(--site-text) !important; font: 650 23px/1.2 var(--site-font); letter-spacing: -.06em; text-decoration: none; white-space: nowrap; }
-.wordmark span { color: var(--site-blue); }
+.wordmark { display: inline-flex; align-items: center; gap: 10px; color: var(--site-text) !important; font: 650 23px/1.2 var(--site-font); letter-spacing: -.06em; text-decoration: none; white-space: nowrap; }
+.wordmark img { display: block; flex: none; width: 32px; height: 32px; }
+.wordmark .wordmark-accent { color: var(--site-blue); }
 .site-navigation { display: flex; align-items: center; flex-wrap: wrap; gap: 24px; font: 500 14px/1.5 var(--site-font); }
 .site-navigation a { color: var(--site-muted); text-decoration: none; padding-block: 10px; }
 .site-navigation a:hover, .site-navigation a[aria-current] { color: var(--site-blue); }

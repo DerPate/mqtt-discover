@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test';
 
 test('homepage actions lead to downloads and guides, with a loaded app image', async ({ page }) => {
   await page.goto('/');
+  const brand = page.getByRole('link', { name: 'MQTT Discover home', exact: true });
+  const logo = brand.locator('img');
+  await expect(logo).toBeVisible();
+  await expect.poll(() => logo.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
   const image = page.getByRole('img', { name: /sample factory topic tree/ });
   await expect(image).toBeVisible();
   await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(1440);
@@ -9,6 +13,9 @@ test('homepage actions lead to downloads and guides, with a loaded app image', a
   await expect(page).toHaveURL(/\/downloads\/$/);
   await page.getByRole('navigation', { name: 'Main navigation', exact: true }).getByRole('link', { name: 'Guides', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Guides');
+  await expect(page.getByRole('link', { name: 'MQTT Discover home', exact: true }).locator('img')).toBeVisible();
+  await page.getByRole('link', { name: 'MQTT Discover home', exact: true }).click();
+  await expect(page).toHaveURL((url) => url.pathname === '/');
 });
 
 test('documentation search finds and opens connection guidance using local build assets', async ({ page }) => {
@@ -36,7 +43,7 @@ test('documentation keeps the approved dark appearance on systems that prefer li
 
 test('documentation navigation remains usable on mobile and desktop', async ({ page }, testInfo) => {
   await page.goto('/guides/');
-  if (testInfo.project.name === 'mobile') {
+  if (testInfo.project.name !== 'desktop') {
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
   }
   await page.locator('#starlight__sidebar').getByRole('link', { name: 'Publishing', exact: true }).click();
