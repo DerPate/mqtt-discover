@@ -1,7 +1,6 @@
 ---
 import '../styles/global.css';
-import Navigation from '../components/Navigation.astro';
-import Wordmark from '../components/Wordmark.astro';
+import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 interface Props { title: string; description: string; noindex?: boolean; }
 const { title, description, noindex = false } = Astro.props;
@@ -24,7 +23,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   </head>
   <body class="presentation">
     <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header"><div class="container header-inner"><Wordmark /><Navigation /></div></header>
+    <header class="site-header"><Header /></header>
     <main id="main"><slot /></main>
     <Footer />
   </body>

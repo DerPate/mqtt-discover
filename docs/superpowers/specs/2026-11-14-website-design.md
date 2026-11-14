@@ -63,6 +63,13 @@ and the existing blue `discover` accent. Reuse the current SVG; this does not se
 open design of a replacement app icon. The combined mark must fit the mobile documentation
 header alongside search, down to 320px viewport width.
 
+Main pages and guides use the same persistent header and shared alignment (navigation-jump
+fix requested 2026-11-14). Its total height is 85px on desktop and 123px below 800px.
+Keep the wordmark and primary links in the same positions when navigating between layouts.
+Reserve space for Starlight's compact, accessibly named search control and mobile menu;
+show the duplicate Source link in the footer on mobile. The documentation sidebar and
+contents still use Starlight's components and the shared header-height token.
+
 A homepage screenshot must come from
 the actual app with synthetic, non-sensitive data. Do not run desktop automation or use
 the user's real profiles or logs to capture it. Headless rendering or a user-supplied image

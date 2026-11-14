@@ -1,10 +1,5 @@
 ---
 import Search from '@astrojs/starlight/components/Search.astro';
-import Navigation from './Navigation.astro';
-import Wordmark from './Wordmark.astro';
+import Header from './Header.astro';
 ---
-<div class="docs-header">
-  <Wordmark />
-  <Navigation compact />
-  <Search />
-</div>
+<Header><Search /></Header>

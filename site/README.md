@@ -116,6 +116,8 @@ The website links to the matching checksum file instead of embedding checksum va
 
 - Shared styling: `src/styles/global.css`; Starlight theme: `src/styles/docs.css`.
 - Wordmark and navigation: `src/components/`.
+- Main pages and Starlight guides share `src/components/Header.astro` and the
+  `--site-header-height` token, so branding and links stay aligned across navigation.
 - Self-hosted Inter and JetBrains Mono assets were reused from the author's ArchLens site.
   Their license notices are retained under `public/fonts/`.
 - The favicon reuses the app's existing icon. `public/images/workspace.png` is an actual

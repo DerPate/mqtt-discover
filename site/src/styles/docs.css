@@ -16,21 +16,17 @@
   --sl-color-bg-nav: #0b1018;
   --sl-color-bg-sidebar: #0b1018;
   --sl-content-width: 48rem;
-  --sl-nav-height: 6.5rem;
+  --sl-nav-height: var(--site-header-height);
 }
-.docs-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; min-width: 0; height: 100%; padding-right: 0; }
-.docs-header .wordmark { margin-right: auto; }
-.docs-header .site-navigation { gap: 18px; }
-.docs-header site-search { flex: 0 0 auto; }
-.docs-header site-search button { font-family: var(--site-font); }
+/* Starlight retains its sidebar, contents and search behavior inside the shared site shell. */
+.page > .header { padding: 0; border-bottom-color: var(--site-border); }
+.header-tools [data-open-modal] { width: 40px; max-width: 40px; height: 40px; padding: 0; justify-content: center; gap: 0; border-color: transparent; background: transparent; }
+.header-tools [data-open-modal] > span,
+.header-tools [data-open-modal] > kbd { display: none; }
 body .site-footer .container { width: 100%; }
 body .site-footer { margin-top: 30px; }
 .sl-markdown-content { line-height: 1.8; }
 .sl-markdown-content code { overflow-wrap: anywhere; }
-@media (max-width: 800px) {
-  .docs-header { gap: 8px 16px; }
-  .docs-header .site-navigation { order: 3; width: 100%; gap: 8px 18px; font-size: 12px; }
-  .docs-header .site-navigation a { padding-block: 4px; }
-  /* The same source link remains in the footer; keep the guide header to two rows. */
-  .docs-header .site-navigation .source-link { display: none; }
+@media (max-width: 799px) {
+  .sl-menu-button { top: 20px; inset-inline-end: 20px; }
 }
