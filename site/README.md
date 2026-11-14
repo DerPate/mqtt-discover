@@ -33,6 +33,10 @@ npx playwright install chromium  # once per matching Playwright version
 npm run test:browser
 ```
 
+The deployment-script tests require Bash (Linux/WSL or an available Bash installation).
+They replace npm and rsync with temporary local command fixtures, so they never upload files.
+They check the default destination, overrides, dry runs, and stopping on failed builds/checks.
+
 The output tests check public routes, canonicals, internal links/assets/fragments, download
 boundaries, the empty release index, sitemap and local search files. Browser checks use
 headless Chromium at desktop and mobile sizes; they check navigation, working search,
@@ -125,7 +129,8 @@ The build output is `site/dist/`. Serve its **contents** as static files at the 
 do not deploy `node_modules/`, source files or a development server.
 
 1. Run the checks above and review the production preview.
-2. Copy `dist/` to a dedicated server document root using your usual deployment process.
+2. Copy `dist/` to the dedicated `/var/www/mqttdiscover` document root, using the script below
+   or your usual deployment process.
 3. Configure DNS for `mqtt-discover.dominikbreu.dev` and arrange its TLS certificate.
 4. Adapt `hosting/apache.conf.example` to the server's document root and certificate paths.
 5. Run the server's configuration check before enabling/reloading the virtual host.
@@ -138,3 +143,28 @@ Use revalidation for HTML and stable asset URLs. Do not make the mutable app scr
 favicon or fonts immutable without changing their filenames when replacing them.
 
 No DNS, server configuration, upload or deployment is performed by the website build.
+
+### Deployment script
+
+`deploy.sh` follows the author's existing website scripts: build locally, check the generated
+site, then mirror `dist/` over SSH with rsync. It defaults to `root@dominikbreu.de` and
+`/var/www/mqttdiscover`. Bash, npm, rsync and working SSH access are required on the machine
+running it, and rsync must be available on the server.
+
+From the repository root:
+
+```sh
+# Build/check and preview the remote changes without changing remote files:
+./site/deploy.sh --dry-run
+
+# Build/check and deploy:
+./site/deploy.sh
+
+# Override the account/host and the parent location of the dedicated folder:
+./site/deploy.sh deploy@example.com /srv/www/mqttdiscover
+```
+
+The script works from any current directory. `--delete` removes obsolete files **inside the
+destination folder**, which must be an absolute path ending in `/mqttdiscover` without `.`
+or `..` segments. It does not alter Apache, DNS or certificates. `robots.txt`, Pagefind and
+other public assets are already in `dist/`, so they need no second upload.

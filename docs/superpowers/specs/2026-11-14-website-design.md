@@ -147,7 +147,12 @@ Prepare deployment instructions and an example Apache virtual host for static fi
 on the author's supplied Apache reference. It must support directory indexes and a real
 404, without a catch-all rewrite to the homepage. TLS certificate paths and the final server
 document root remain placeholders for the user's setup. Build output can be copied to that
-document root. No automatic remote sync, `rsync --delete`, server changes, push or deployment.
+document root. Following the user's deployment-script request (2026-11-14), provide a manual
+`site/deploy.sh` adapted from the author's existing scripts. It defaults to
+`root@dominikbreu.de:/var/www/mqttdiscover`, builds and checks before syncing only `dist/`,
+and accepts a host/path override plus `--dry-run`. Mirror deletions are limited to a dedicated
+absolute `mqttdiscover` directory. The Apache example uses that same folder. Preparing and
+testing the script does not authorize running an upload or changing the server, DNS or TLS.
 
 ## Verification and acceptance
 

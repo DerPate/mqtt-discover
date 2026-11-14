@@ -8,13 +8,13 @@
 
 <VirtualHost *:443>
     ServerName mqtt-discover.dominikbreu.dev
-    DocumentRoot /var/www/mqtt-discover
+    DocumentRoot /var/www/mqttdiscover
 
     SSLEngine on
     SSLCertificateFile /etc/letsencrypt/live/mqtt-discover.dominikbreu.dev/fullchain.pem
     SSLCertificateKeyFile /etc/letsencrypt/live/mqtt-discover.dominikbreu.dev/privkey.pem
 
-    <Directory /var/www/mqtt-discover>
+    <Directory /var/www/mqttdiscover>
         Options -Indexes -MultiViews +FollowSymLinks
         AllowOverride None
         Require all granted
