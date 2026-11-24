@@ -23,17 +23,23 @@ Version `0.1.0`, release candidate (slices 1–4). The Linux release gates have 
 
 ## Download
 
-The latest release is on the [downloads page](https://git.dominikbreu.dev/mqtt-discover/~sites/public/) (file list with SHA-256 checksums; also attached to the Release build in OneDev):
+Releases are on [GitHub Releases](https://github.com/DerPate/mqtt-discover/releases) (Linux and Windows, with `SHA256SUMS` and `SHA256SUMS-windows`). The Linux files are also on the OneDev [downloads page](https://git.dominikbreu.dev/mqtt-discover/~sites/public/).
 
 | File | For |
 | --- | --- |
+| `mqtt-discover-<version>.msi` | Windows x64 installer, per user, no administrator rights; with its own Java runtime |
+| `mqtt-discover-<version>-windows-x64.zip` | Windows x64, portable app directory with its own Java runtime |
 | `mqtt-discover-<version>-x86_64.AppImage` | Linux x86_64, portable single file with its own Java runtime |
 | `mqtt-discover-<version>-linux-x64.tar.gz` | Linux x86_64, portable app directory with its own Java runtime |
 | `mqtt-discover_<version>-1_amd64.deb` | Debian, Ubuntu; installs to `/opt/mqtt-discover` with its own Java runtime |
 | `mqtt-discover-<version>-1.x86_64.rpm` | Fedora, RHEL, openSUSE; installs to `/opt/mqtt-discover` with its own Java runtime |
 | `mqtt-discover-<version>.r<N>.g<hash>-1-x86_64.pkg.tar.zst` | Arch Linux; uses the system Java 25 (`jre25-openjdk` or `jdk25-openjdk`) |
 
-Windows builds (app directory zip, MSI) are not built by CI yet (no Windows runner); build them with `gradlew.bat appDirArchive` / `packageMsi` (see [BUILDING.md](BUILDING.md)).
+The Windows files are not code-signed yet, so SmartScreen warns on first start.
+
+## Repository
+
+Development happens on OneDev (`git.dominikbreu.dev/mqtt-discover`). The [GitHub repository](https://github.com/DerPate/mqtt-discover) is a read-only mirror of `main` and the release tags: please don't open pull requests there.
 
 ## Quick start
 
