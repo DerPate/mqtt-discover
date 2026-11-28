@@ -7,7 +7,7 @@ No Node server, broker connection, account or remote search service is needed in
 
 ## Develop and preview
 
-Requires Node.js **22.23.4 or newer** and npm. From this directory:
+Requires Node.js **26.12.1 or newer** (the version the CI image runs) and npm. From this directory:
 
 ```sh
 npm ci
@@ -234,7 +234,7 @@ For each `v*` tag the OneDev Release job deploys the website after the release (
 2. **deploy website**: writes the deploy key to a temporary file and runs only
    `site/deploy.sh --no-build`, so only rsync and ssh see the key.
 
-Both steps use the `ci:site-1` image (`packaging/ci/site/Dockerfile`). GitHub has no access to
+Both steps use the `ci:site-2` image (`packaging/ci/site/Dockerfile`). GitHub has no access to
 the server; Windows files are linked from the GitHub release, never synced back.
 
 Steps in one job share the workspace, so code from step 1 could change what step 2 runs. The

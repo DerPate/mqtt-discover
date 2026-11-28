@@ -181,7 +181,7 @@ jobs:
   - type: CommandStep
     name: website
     runInContainer: true
-    image: '@server@/mqtt-discover/ci:site-1'
+    image: '@server@/mqtt-discover/ci:site-2'
     interpreter:
       type: PosixInterpreter
       shell: sh
@@ -206,7 +206,7 @@ jobs:
   - type: CommandStep
     name: deploy website
     runInContainer: true
-    image: '@server@/mqtt-discover/ci:site-1'
+    image: '@server@/mqtt-discover/ci:site-2'
     interpreter:
       type: PosixInterpreter
       shell: sh
@@ -287,7 +287,7 @@ jobs:
     output:
       type: RegistryOutput
       # Keep in sync with the image of the Release website and deploy website steps.
-      tags: '@server@/mqtt-discover/ci:site-1'
+      tags: '@server@/mqtt-discover/ci:site-2'
     registryLogins:
     - registryUrl: '@server_url@'
       userName: '@job_token@'
