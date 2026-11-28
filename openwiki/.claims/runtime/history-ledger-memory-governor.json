@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e0adf94dff7784df89359171de881c2298a7ff23114b09e8fa59368a4bd94c00",
+  "pageVersion": "sha256:343f6bd6ea1d186aff987f4ace4f5fce5ee07c440be5068f6ab0fe438f79ed1f",
   "claims": [
     {
       "id": "claim_05043e99a1b24697afa02d8363368146",
-      "statement": "PayloadLedger counts each payload object once by identity, tracks holds per holder (history, latest, pinned, draft, formatted), and frees its bytes only when the last hold is released.",
+      "statement": "PayloadLedger counts each payload or property object once by identity, tracks holds per holder (history, latest, pinned, draft, formatted, compare, export), and frees its bytes only when the last hold is released.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/PayloadLedger.kt#L6-L46",
-          "version": "repo-lines-v1:sha256:4a1435dd2eb571ba6347147e208e64b5093c7f8959d8c13c5c360c9c4a3d12ab:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkMzk1MzA0YTFjYmM1ZmY1ZDA1YjYwMTcyM2QwZWI1ODgxZWVlYWZjMTQyZDYzNjEwOTljOTBlYmZkNTYxNGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1Mzg5Y2YzZjRjMDZmYzY4Njk4ZTc2YjI4N2E3NTFkZjAzYjEzMTY2YzQxZTI1YmJiNzg3NzdlZDNhNzY0Y2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiNjg1ZWM3N2I0MGE4YTM1NWQ3ZGVlYWFjMzliY2FlZTRkNjg3ZWZjZTI5YTY2MWQyMzgyZmIxYzY0MDcwMDYifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/PayloadLedger.kt#L6-L45",
+          "version": "repo-lines-v1:sha256:09e159cfbd786741b4b801098629d609155c525f9c7324e074a7da12f7ddc33d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhYjE0NGIzZDM3MDA0NTEwNzBhODlmZDZmMjFkMTdkNThiODE1NmVmNDMwZDRhYzMwNzI1NTdmMDliNDgyN2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhZThjNjlkNTc3YmY0YmVhYWM2ZTg0Y2EyZDI3OWMxNThlZjQyOGJlNDVhNjZlNDJmZDkzYmVjZDJlZDlkNzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhZmVmZjRmNGYxM2Y3MmI3Mzg5YzMyMDkzNzQwNjk2MmVjZWNjNDIzZmExNzQ4MWQ0OGI4NmRjZGZlOTBkYTYifQ"
         }
       ]
     },
@@ -17,16 +17,16 @@
       "statement": "MemoryGovernor admits a payload by first evicting the oldest history entries whose payload only history holds, then dropping the least recently active latest payload, and otherwise declines the payload by storing the record without it; a payload larger than the whole budget is declined at once.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/HistoryStore.kt#L39-L46",
-          "version": "repo-lines-v1:sha256:edfd1a48720bfaa02dbde45679fb8b152747c921f670c7d63dd0ac4ff1f6a967:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjY4YmRjODVlMGYxMGMzMTE2MTQ1OTQ4MDE1YWRjNTQzNzcyYzc5YTI5N2NmYzY1ZjAyMGE2Mzk5N2M4ZTEzNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmRiZjUzOGJiMTYwMzk5MTJjNGRkOTg4N2NlMGQ1MWRiNGMyYTgwMzA4NTFkYmM1NGY5NGY0ZTQ3YTdjZWI0ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDU0OTI3NmFlZDA4ODVmYjExMTViNjJkNDExOGNjNTVlYTA2MGE2NWNjNTYwZWIwYWM2YzI1MmRkMGMxMjc5NSJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/HistoryStore.kt#L46-L53",
+          "version": "repo-lines-v1:sha256:4315f8dcacd2b115c7405afd58ff3e3210bfc57355cd2a96b93419ab4e4305e9:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmE3YjFhZDJiMTI5Y2Y1MDUzNGMwM2IwZDYzMzYzYzAwZjA4OWEyNDFmZjEzNWUzNDZjNjlhMGRkNDUzNGI3NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmRiZjUzOGJiMTYwMzk5MTJjNGRkOTg4N2NlMGQ1MWRiNGMyYTgwMzA4NTFkYmM1NGY5NGY0ZTQ3YTdjZWI0ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDU0OTI3NmFlZDA4ODVmYjExMTViNjJkNDExOGNjNTVlYTA2MGE2NWNjNTYwZWIwYWM2YzI1MmRkMGMxMjc5NSJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/MemoryGovernor.kt",
-          "version": "repo-file-v1:sha256:0216c1e5c0fd249cd8147d527505aabfac99fed51f3b9d3f5755a952fd947012"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/MemoryGovernor.kt#L22-L49",
+          "version": "repo-lines-v1:sha256:724ecf210cc6771cd58cfa55b85afae1c41942dbc47a45bafeec31174d311133:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5MDUwZmJjZTQ2MWJlODA4NThlODIzYTgxMmFmOGUxYmU2MmYxNWFjZjIyM2M4YTM4NDljZjMzY2Y4MzkyNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFmNDZlOTA4NTUzZWIxYzYzODJlNWFmZjY1YjgyOGU4MDkzNDljNzU0MzdjYzNmNGZmN2U4Njc4YWNhY2E2NzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1NjdmZjkyMzk0ZGRkNjRmM2I2YmViNDBlMTY3N2IzMDE5YmZiOTQwNjAxYzk2NjIwYTdiMGZjNGYzNWRlZDYifQ"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/TopicIndex.kt#L74-L82",
-          "version": "repo-lines-v1:sha256:99bf2dc69a9829c385c49c7200a2526eb953b59a03616bf496ce3eb10fbede8d:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzEzY2ViYjY4NjhhZjM0NDc0MWY2MWM3Nzk5NDcxMThhODVmMzdiYmZmNzc0NjMyZjMzZmVjM2FjMGZlNjMzYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2E4MDZmYzU4NDY5N2UzYzMzODQ0NjIxNWUzYTE5Mjc1Y2FiNTJmODhlYWU3ZTQyNDAzZmI5NTFmZDA2MWQ4MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjNiMzQwNjlkNjg5N2U3NGZkZmE3ZTJhN2NhODBkYjdjMWY2NzVkNzMwMzdjYTFhNzIyODNiNzIzZGZhZjgwOCJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/TopicIndex.kt#L117-L130",
+          "version": "repo-lines-v1:sha256:0fff5adc2c920a7197166356e3201a11fb66f1b5dc70ccda639444358aafc42e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlOGRlOTcxY2Q5YWNiYTcxMWIzYTc3N2JmM2VjODlhMjhkZGZmOWRjMzg5OTY1NDA0NzBkY2FiYjc1MjY0YTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzYjM0MDY5ZDY4OTdlNzRmZGZhN2UyYTdjYTgwZGI3YzFmNjc1ZDczMDM3Y2ExYTcyMjgzYjcyM2RmYWY4MDgifQ"
         }
       ]
     },
@@ -35,8 +35,8 @@
       "statement": "The state owner skips memory admission for deliveries to topics the topology limit would not track.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/StateOwner.kt#L126-L134",
-          "version": "repo-lines-v1:sha256:fd5dcbc63cb9c712c51e99b519e32854056030cb9cd3cb9b2ff29fc80e491d95:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmYxYjAyYmE1NThlY2Q5NDA3NjI0Yjg2OTU2ZjM4NWJiOTgxYzVkYzgyZWIxN2EzYmY2YmVjNzc2NGQwNjI5NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTlkZmNlNTE3MjZhN2MxZmQ2ZTJjMTY1N2VjMzNjNTcwNjAxYWExYjY0ZjQ2OTRmZDAwMTUwNGM5NzVlZDgzYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2YxZWJiYmRlNDc1ODkwNTRjMDI0Mjc5MTdjOWUwZjUyMTkyZjk0YTQzOWQ1ZmFmN2E0MGQ5ZjAwMmE1YWFkNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDJlMDcxMTVlZmJhYTkwOGI5ZDc1NzE0MzIxMjUxYjc5M2NkOTUxN2VhODVlNTEwZGNmYzQ1NWM4MTA5ZTM3ZiJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/StateOwner.kt#L130-L142",
+          "version": "repo-lines-v1:sha256:ac55b64229e69cfe35a24208982508e3e940a022f8a5de469bec7407ba3431de:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlMDI5NGU5MDkwYmE3MDI2ODVhZmZmMzkzNmI1MjI5MGI3MjM0MjNlYzEzMmQ0ODM2Yjc1ZmY3OTg4MDk3ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmMWViYmJkZTQ3NTg5MDU0YzAyNDI3OTE3YzllMGY1MjE5MmY5NGE0MzlkNWZhZjdhNDBkOWYwMDJhNWFhZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1NDk4NjYzY2Q1ZmJlMTQ2NzYwOGMxNWVmODgzMmIwNGU1ZTZmNjkyNWIxNzk2ZjgxNzYxMzdkNjdiMmU3YjQifQ"
         }
       ]
     },
@@ -45,12 +45,12 @@
       "statement": "HistoryStore is capped by a global record count, removes the oldest entry when the cap is exceeded, and counts every removal as an eviction without touching message counters.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/HistoryStore.kt#L24-L33",
-          "version": "repo-lines-v1:sha256:81256bf5d7bea6015363ae70f0b6ffe7962cb6f7513baf8071f3298f5afe463b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhZDM3NjY0ODNlNTVjNmM3MTk2ZTc4NjRkYWI1ZjkzMzY2NGJmZmJmNzY2NTNjMTRjMWE3MDA4YTI0NzcwYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkNDU1ZTQ4NzFkOGI0OGZkZGZlMzRiZDNhYThmZDRhZDUzZGQ4ZDAwNzI1MTAzNTQ3MTc5NmFhZGYyZmI5ZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0YWYyYTNkMDYxM2MyMWVlMjJlOTdiNjQyODExOTlhNmI2OWVkNWYxMjBkYTE1YThhNGViZmQ1NDE0OGRmMjkifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/HistoryStore.kt#L24-L34",
+          "version": "repo-lines-v1:sha256:64163f0f34dc3f91d9eb80178adeb7acca35dd2b430cf2d55d7dee4255f03eac:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhZDM3NjY0ODNlNTVjNmM3MTk2ZTc4NjRkYWI1ZjkzMzY2NGJmZmJmNzY2NTNjMTRjMWE3MDA4YTI0NzcwYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkNDU1ZTQ4NzFkOGI0OGZkZGZlMzRiZDNhYThmZDRhZDUzZGQ4ZDAwNzI1MTAzNTQ3MTc5NmFhZGYyZmI5ZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0YWYyYTNkMDYxM2MyMWVlMjJlOTdiNjQyODExOTlhNmI2OWVkNWYxMjBkYTE1YThhNGViZmQ1NDE0OGRmMjkifQ"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/HistoryStore.kt#L65-L73",
-          "version": "repo-lines-v1:sha256:cc3cc745a75e298a84f75384a1b1418ed73a222dfbd6f2d1578dabd0750c6314:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmJjZWZkMWMxODlmMTlhZDBiMzA5ZjJiYTY4YWRlOWQ2MjlkYWI2OTc2NTAwYjRjZmFlNGU5YzhlMWE5OGFiMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmU0MzE0MWUwMWY5NmJlY2NjMzgwMDk3OGVjNDNiYzM3OTcxZjVjN2VmZWI3YzRhMWJmZGZkOWRjMjI4NzViMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/HistoryStore.kt#L72-L81",
+          "version": "repo-lines-v1:sha256:b95749cbb5176cd663c9817486a627620c4489fcb39dace5ec1d2ce849e441ce:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiY2VmZDFjMTg5ZjE5YWQwYjMwOWYyYmE2OGFkZTlkNjI5ZGFiNjk3NjUwMGI0Y2ZhZTRlOWM4ZTFhOThhYjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlNDMxNDFlMDFmOTZiZWNjYzM4MDA5NzhlYzQzYmMzNzk3MWY1YzdlZmViN2M0YTFiZmRmZDlkYzIyODc1YjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0N2I2ODQ4NjQ2NTYyZmE4ZjlhYTUxNzYwNjNiY2NhN2MyMWVlMzEwNWU4ZGJkMzM3MDg1YjkwNjI1MzczMzAifQ"
         }
       ]
     },
@@ -59,12 +59,12 @@
       "statement": "Pinning a history entry takes a PINNED ledger hold and marks the entry pinned so memory-pressure eviction skips it until it is unpinned.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/HistoryStore.kt#L39-L54",
-          "version": "repo-lines-v1:sha256:4f129dc346fc4eea680f68fff5064bcdbdde63a6cfd32ca9603b6a0f98ead699:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2OGJkYzg1ZTBmMTBjMzExNjE0NTk0ODAxNWFkYzU0Mzc3MmM3OWEyOTdjZmM2NWYwMjBhNjM5OTdjOGUxMzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkYmY1MzhiYjE2MDM5OTEyYzRkZDk4ODdjZTBkNTFkYjRjMmE4MDMwODUxZGJjNTRmOTRmNGU0N2E3Y2ViNGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUwZjdkZGYyNmVkMWQ4MzE2ZDcyMzZkM2NjNmQzNjU1NGE0ZTYxNjI4M2EyYTc5ZTcwZGQ5N2JmM2QyMDIwYzYifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/HistoryStore.kt#L46-L61",
+          "version": "repo-lines-v1:sha256:ffe5c79dfb71499232415d2202eda50209068341e1f0fe47674cee9f6f13cb6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhN2IxYWQyYjEyOWNmNTA1MzRjMDNiMGQ2MzM2M2MwMGYwODlhMjQxZmYxMzVlMzQ2YzY5YTBkZDQ1MzRiNzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkYmY1MzhiYjE2MDM5OTEyYzRkZDk4ODdjZTBkNTFkYjRjMmE4MDMwODUxZGJjNTRmOTRmNGU0N2E3Y2ViNGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUwZjdkZGYyNmVkMWQ4MzE2ZDcyMzZkM2NjNmQzNjU1NGE0ZTYxNjI4M2EyYTc5ZTcwZGQ5N2JmM2QyMDIwYzYifQ"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/runtime/Selection.kt#L25-L57",
-          "version": "repo-lines-v1:sha256:7f043f85dcd884742546a9175357ce7dc00e640b123b0ec63d001664cb171763:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczYTU3NzE0NDQ1MzFiYzY0OGNhZjYyYzM1MTgxNWEwNzVkYzg1MmI2Y2YxZDFiZWUzOTFjZWJjYTdmYTMzZDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNmMzM0NWM5NDZiYTQ3YzNkOWExZDFiNWQ0Njg5OTkxN2U3Y2U5ZTM0NzM5YmYzOTBjOTkyMzQ3OTVhNWZhNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzNTA1OTJiM2YxYWI3NWU1MzZjNzIwMjVmODc1YjI2MTk0Y2E4NjZkYTA1YTc2YzI3NGZkMTdlMDQwNmExMTgifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/Selection.kt#L49-L74",
+          "version": "repo-lines-v1:sha256:1ce8078cea208fbabf6818d0cec291646c6bf81b94c9b54b907cbc93163c0368:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwODY2NGE4OTBiNjNjY2Y0ZjhlMDlmYjg2MzAzYjJkNWNlMjEyMzMxMmU1OTczOWRiOGFlZWY3NDY0NDcxMWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhmODBlYTNmYTEzNDMxNTgwOTJmNGNiOGQxMzM2MDIzMjI4YWJhNGM3OTE3ZjJjZTNjOGFjYjhjNGI1MjRlNGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzNGIyNjk0N2U0ODA0OGNjNTk4NDkwNjFkZDM4NmVmZDlhMTZlNjY1NzYyNjM1MTQyYWJjMGZlYzA3MmQ0YjUifQ"
         }
       ]
     },
@@ -73,18 +73,18 @@
       "statement": "Payload never exposes its backing array; callers get copies or single bytes, and takeOwnership wraps the adapter's array without copying.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/core/Payload.kt",
-          "version": "repo-file-v1:sha256:cc127f671b706d317cee012a0e71655ea361a50d4663a19386805f45f8c40162"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/core/Payload.kt",
+          "version": "repo-file-v1:sha256:660d1507569d99a7c2fa06efe7877f16b21d55b09d3d74f8825912eddaa9bc36"
         }
       ]
     },
     {
       "id": "claim_849d2c4535be4ef99ae180131fa2993d",
-      "statement": "The app JVM runs generational ZGC with a 2 GiB maximum heap, a 1 GiB soft maximum heap, a 5-second native heap trim interval, 512 MiB of direct memory and exit on OutOfMemoryError.",
+      "statement": "The app JVM runs generational ZGC with a 2 GiB maximum heap, a 1 GiB soft maximum heap, 512 MiB of direct memory and exit on OutOfMemoryError, plus a 5-second native heap trim interval except when built on Windows.",
       "evidence": [
         {
-          "resource": "repo://build.gradle.kts#L63-L67",
-          "version": "repo-lines-v1:sha256:dd1e7274ef036c4ee2869a98e0d71bd88ebf9132c6c82bff2bb4dce0659784df:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUzNDFiMWE2ZmQ1ZTBlODZmYjk2NzQ1YzNkNmYyOGU5YmM0MzUyNWQyZTM4MjcyNTIyNGQ2NzhkYzUzYzMyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzYwM2VhOTdkYjgzNjllODI5NDkyMjQxNmYzMWJlMTBhZWJlZDc0MWYzYjEwZGRhMTU3NDk0MWU5MTI4Nzc4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGNlNDg0MWY5MzdjNzcwNDdhOThhOGI0MjM5OTUzN2JkZjQ3ZDU3ZjlhZGU1NDQ1NzdiYzZmMDc5ZjU3ZGRmZiJ9"
+          "resource": "repo://build.gradle.kts#L164-L176",
+          "version": "repo-lines-v1:sha256:138be2fe76d080246e9523a37b4895a4c290413b49139483a25239852deeb01c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwNGI0ZGY5N2NhYTJmNThlMTJhN2Y1MzdhZGEyYmUyOGQzZWJjNDU5MTVkZTE4Y2VmYWVlZmI5YTBlYmE1MDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4YTllOWUxYmE2NWRlYWZkYTEwOGRkMzM2YzJjMWM1NDc2M2VlODhiYmVlYTZkNzFmZDcxM2JiNDU4YmNlMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2MDNlYTk3ZGI4MzY5ZTgyOTQ5MjI0MTZmMzFiZTEwYWViZWQ3NDFmM2IxMGRkYTE1NzQ5NDFlOTEyODc3OGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2N2Q0ZTg3M2U1ZTI2Zjg1NTUwNmE3MzAyZDI2MDY3N2U3YzJhN2ZjNzc4ZTJhZDQxOWIwMzk4ZjlhMWQzNmMifQ"
         }
       ]
     },
@@ -94,13 +94,53 @@
       "evidence": [
         {
           "resource": "repo://docs/evidence/memory.md",
-          "version": "repo-file-v1:sha256:8f551158851877fbd5e4ce1a9e4f1381160409fc492975ef126c8eff48415db4"
+          "version": "repo-file-v1:sha256:f5cc4dca4fb90112aabd9f7b6693181ed1803cbafbc2c6f1b02a24ece1c8a4c5"
+        }
+      ]
+    },
+    {
+      "id": "claim_d2043629182f477abf83319e5be5d12e",
+      "statement": "When the memory governor declines a payload it keeps the record's MQTT 5 properties if they alone fit, otherwise marks them not retained; values are never truncated.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/MemoryGovernor.kt#L18-L36",
+          "version": "repo-lines-v1:sha256:8e5a73611fa5f6df31d461bb6a56b87168d78c409e90f484f73b60a76a992d6e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhmNzBkYTJhNDMyYmFiOWU0YTMwYTQ0Y2Q5Mzg5MzNmOWViMWYxNzkzMDQ2ZGJhNzQ0MDBiNTUyYjE3NDc0N2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzMmIxMDMwYmViZTNiYzU0YTA1MmZhNmJiMTM1NGU0OGZhZWI5ODlhMDNmZjQ1YzUzZTc2MGY2OGViYWJiZjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b8f841a361694e90a7105ebeac9356bd",
+      "statement": "The comparison base takes a COMPARE ledger hold and a history pin, and releasing a pin or a base does not unpin a record the other still holds.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/Selection.kt#L68-L92",
+          "version": "repo-lines-v1:sha256:b8633a263dcdf8c2a8483f3f8a3b0ea770624947b5687bc28c2bcd6c05ecfde5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0ZWE1OTcwMjQyM2Q1MDQ2MGFhMWJhZWMzYzJjMWJhNzQzZjNhMzliNGEzYjA0MTIwNWJmNzJjZDM1OGU4NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlYzg1YWVjZDMwZjhiYzFkNGZkOWUzN2Q5NDhmZjcyMzJiNjA1MmZlYmMwOTE1ZDVlYmFhMjVhYTI3MTlmNjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzNTA1OTJiM2YxYWI3NWU1MzZjNzIwMjVmODc1YjI2MTk0Y2E4NjZkYTA1YTc2YzI3NGZkMTdlMDQwNmExMTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_950fde893fc3468a8e20f3ad809d5b51",
+      "statement": "HistoryStore.recordsUnder returns a topic's history and every topic below it, oldest first, matching path or path/ prefixes only.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/HistoryStore.kt#L38-L42",
+          "version": "repo-lines-v1:sha256:a0753f029b79c3bc1138804fcad023cfd2c1766c38b66dc44a10bd186860271a:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmIxMDhhNDhkZjk3YzY4NGQ0NDNkNjVmYjgwYzBjZTA5ZTAzMTMxMWI3MmI4OTZjNmVmZDVlYTMzODdjYjUyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDRhZjJhM2QwNjEzYzIxZWUyMmU5N2I2NDI4MTE5OWE2YjY5ZWQ1ZjEyMGRhMTVhOGE0ZWJmZDU0MTQ4ZGYyOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmRiZjUzOGJiMTYwMzk5MTJjNGRkOTg4N2NlMGQ1MWRiNGMyYTgwMzA4NTFkYmM1NGY5NGY0ZTQ3YTdjZWI0ZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_926b78b573ee4f0d9c258854ed93fadb",
+      "statement": "After payload rows moved to PaintedRowText, the off-screen scroll probe over a 25 MB minified JSON peaked at about 1,247 MB resident memory instead of 7,380 MB.",
+      "evidence": [
+        {
+          "resource": "repo://docs/evidence/memory.md#L88-L94",
+          "version": "repo-lines-v1:sha256:939377c348adcbb8e8b7ffdb54d68ab13ffc9acc700183126f91976aec6d3119:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ3M2E5MDhhNjdkOWNlMWVhZDE5MDZlZTU2MmM3YzQwNzllZTZmYjNkMDNmMTFlYTU3MGNkNGQyZGVmMGJkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTA2ZWVhY2ZhZmMxYmM1NDM5OWVkYzQzNjgyYzJkMWJmYWI1OGVlNmMzMDI1Yzg3NDE2NTFhZjA0NzNlOGExYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDJkMjA5YzYxOGE0NGY5ZWQ1MmQyNzNhZGUzYTkxYWMwNDM0NjYwZTZmMGQxN2JlMTRhMDdmZjcwNGQ1MjMxNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTA3ZjJiZTgwNGIwYzI0NTEwNDBiNjY2ZjE5OTY2Y2E1OWY5YjEwZGRiYjBjZWNjNDY3NDBkMmExNzQ0OWY4ZSJ9"
         }
       ]
     }
   ],
   "verification": {
-    "by": "openwiki/0.7.2",
-    "at": "2026-11-04T10:37:29.057Z"
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-28T16:50:52.096Z"
   }
 }
