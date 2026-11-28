@@ -1,5 +1,6 @@
 package app.mqttdiscover
 
+import app.mqttdiscover.compare.CompareJobs
 import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.diag.CallbackRateRecorder
 import app.mqttdiscover.diag.DiagnosticsReport
@@ -53,6 +54,7 @@ class AppGraph(
     val stateOwner = StateOwner(limits, ingress, stateThread, latency)
     val uiBridge = UiBridge(stateOwner, limits, latency)
     val payloadJobs = PayloadJobs(stateOwner, limits)
+    val compareJobs = CompareJobs(stateOwner, limits)
     val callbackRate = CallbackRateRecorder()
     val frames = FrameStallRecorder()
     val diagnostics = DiagnosticsReport(latency, frames, callbackRate, { uiBridge.revisions.value.status })
