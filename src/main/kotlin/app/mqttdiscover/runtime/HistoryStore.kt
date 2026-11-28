@@ -35,6 +35,12 @@ class HistoryStore(private val limits: RuntimeLimits, private val ledger: Payloa
 
     fun forTopic(topic: String): List<MessageRecord> = byTopic[topic]?.asReversed()?.toList() ?: emptyList()
 
+    /** History of [path] and every topic below it, oldest first; `a/b` covers `a/b/c` but not `a/bc`. */
+    fun recordsUnder(path: String): List<MessageRecord> {
+        val prefix = "$path/"
+        return all.filter { it.topic == path || it.topic.startsWith(prefix) }
+    }
+
     fun contains(r: MessageRecord): Boolean = byTopic[r.topic]?.any { it === r } == true
 
     /** Evicts the oldest unpinned entry whose payload or properties only history keeps, so the eviction frees bytes. */
