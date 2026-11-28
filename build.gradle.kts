@@ -108,6 +108,7 @@ dependencies {
     implementation(libs.bcpkix)
     implementation(libs.jackson.kotlin)
     implementation(libs.jackson.core)
+    implementation(libs.java.diff.utils)
     implementation(libs.oshi.core)
     // Windows dark title bar (DwmSetWindowAttribute).
     implementation(libs.jna.platform)
