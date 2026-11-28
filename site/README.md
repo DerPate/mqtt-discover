@@ -35,7 +35,9 @@ npm run test:browser
 
 The deployment-script tests require Bash (Linux/WSL or an available Bash installation).
 They replace npm and rsync with temporary local command fixtures, so they never upload files.
-They check the default destination, overrides, dry runs, and stopping on failed builds/checks.
+Each test runs a copy of the script in a temporary directory, so your own `deploy.env` is never
+read. They check the configuration sources and their precedence, the root and directory guards,
+dry runs, and stopping on failed builds/checks.
 
 The output tests check public routes, canonicals, internal links/assets/fragments, download
 boundaries, the empty release index, sitemap and local search files. Browser checks use
@@ -173,22 +175,36 @@ No DNS, server configuration, upload or deployment is performed by the website b
 
 ### Deployment script
 
-`deploy.sh` follows the author's existing website scripts: build locally, check the generated
-site, then mirror `dist/` over SSH with rsync. It defaults to `root@dominikbreu.de` and
-`/var/www/mqttdiscover`. Bash, npm, rsync and working SSH access are required on the machine
-running it, and rsync must be available on the server.
+`deploy.sh` builds locally, checks the generated site, then mirrors `dist/` over SSH with
+rsync. Bash, npm, rsync and working SSH access are required on the machine running it, and
+rsync must be available on the server.
+
+The script has no built-in server. Each setting comes from the option, else the environment,
+else `site/deploy.env` (git-ignored; copy `deploy.env.example`):
+
+| Setting | Option | Environment / `deploy.env` | Default |
+|---|---|---|---|
+| SSH destination (`user@host` or an `~/.ssh/config` alias) | `--host` | `DEPLOY_HOST` | none: required |
+| Remote directory, ending in `/mqttdiscover` | `--dir` | `DEPLOY_DIR` | `/var/www/mqttdiscover` |
+
+`deploy.env` holds only those two `KEY=value` lines (comments and quotes allowed); it is parsed,
+not run as a shell script. A `root@` destination is refused unless `--allow-root` is given: use
+a deploy user that can write only the site directory. An `~/.ssh/config` alias that logs in as
+root cannot be detected.
 
 From the repository root:
 
 ```sh
+cp site/deploy.env.example site/deploy.env   # once, then edit it
+
 # Build/check and preview the remote changes without changing remote files:
 ./site/deploy.sh --dry-run
 
 # Build/check and deploy:
 ./site/deploy.sh
 
-# Override the account/host and the parent location of the dedicated folder:
-./site/deploy.sh deploy@example.com /srv/www/mqttdiscover
+# One-off destination, overriding deploy.env:
+./site/deploy.sh --host deploy@example.com --dir /srv/www/mqttdiscover
 ```
 
 The script works from any current directory. `--delete` removes obsolete files **inside the

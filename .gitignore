@@ -8,5 +8,6 @@ out/
 site/node_modules/
 site/.astro/
 site/dist/
+site/deploy.env
 site/test-results/
 site/playwright-report/
