@@ -161,6 +161,10 @@ For the initial site:
 - Author release notes from verified release records and source changes. Existing docs
   contain stale status statements; do not copy them as current release facts.
 
+Update 2026-11-28: automatic website updates were agreed as D32 in the master plan
+(`site/README.md`, "Maintain downloads" and "Automatic deployment"); the rest of this
+paragraph still applies to a release catalog and immutable historical downloads.
+
 A machine-readable release catalog, immutable historical downloads and automatic website
 updates are follow-up work requiring an agreed publication contract. They are not silently
 added to the existing open D17 release decisions.

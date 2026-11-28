@@ -1,13 +1,21 @@
 ---
 import Page from '../layouts/Page.astro';
-import { downloadDirectory, packages } from '../data/downloads';
+import { checksums, downloadDirectory, packages, version, windows } from '../data/downloads';
 ---
-<Page title="Downloads" description="Download MQTT Discover for Linux: AppImage, DEB, RPM, Arch package, or portable archive. Installation instructions, checksums, and Windows build guidance.">
-  <section class="page-intro container"><p class="eyebrow">Install MQTT Discover</p><h1>Your platform.<br />Your package.</h1><p class="lead">Choose a Linux package below, or follow the Windows build guide.</p><div class="actions"><a class="button" href={`${downloadDirectory}SHA256SUMS`}>SHA-256 checksums</a><a class="button" href={downloadDirectory}>All available files <span aria-hidden="true">↗</span></a></div></section>
+<Page title="Downloads" description="Download MQTT Discover for Linux and Windows: AppImage, DEB, RPM, Arch package, portable archive, MSI or ZIP. Installation instructions and checksums.">
+  <section class="page-intro container"><p class="eyebrow">Install MQTT Discover {version}</p><h1>Your platform.<br />Your package.</h1><p class="lead">{windows ? 'Choose a Linux or Windows package below.' : 'Choose a Linux package below, or follow the Windows build guide.'}</p><div class="actions"><a class="button" href={checksums}>SHA-256 checksums</a><a class="button" href={downloadDirectory}>All available files <span aria-hidden="true">↗</span></a></div></section>
   <section class="content-section container" aria-label="Linux packages">
-    <div class="package-grid">{packages.map((pkg) => <article class="package"><div class="package-format">{pkg.format} / x86_64</div><h2>{pkg.platform}</h2><p>{pkg.description}</p><code class="package-file">{pkg.file}</code><a class="button button-primary" href={`${downloadDirectory}${pkg.file}`}>{pkg.label} <span aria-hidden="true">↓</span></a></article>)}</div>
-    <div class="notice"><p>These links point to files in the latest OneDev Release run, checked on 14 November 2026. Files can change when a new run is published. If a link has moved, use <a href={downloadDirectory}>all available files</a> and its matching <a href={`${downloadDirectory}SHA256SUMS`}>checksum file</a>.</p></div>
+    <div class="package-grid">{packages.map((pkg) => <article class="package"><div class="package-format">{pkg.format} / x86_64</div><h2>{pkg.platform}</h2><p>{pkg.description}</p><code class="package-file">{pkg.file}</code><a class="button button-primary" href={pkg.href}>{pkg.label} <span aria-hidden="true">↓</span></a></article>)}</div>
+    <div class="notice"><p>These links point to the files of release {version}, published by the OneDev Release job. If a link has moved, use <a href={downloadDirectory}>all available files</a> and its matching <a href={checksums}>checksum file</a>.</p></div>
     <div class="actions"><a class="button" href="/guides/getting-started/#install-on-linux">Linux installation steps <span aria-hidden="true">→</span></a></div>
   </section>
-  <section class="section"><div class="container reading"><p class="eyebrow">Windows / x64</p><h2>Build it on Windows.</h2><p>No Windows binary is currently listed in the public downloads. The app supports Windows, and its portable ZIP and per-user MSI can be built on a Windows machine with JDK 25.</p><div class="actions"><a class="button" href="/guides/getting-started/#build-on-windows">Windows build instructions <span aria-hidden="true">→</span></a></div></div></section>
+  {windows ? (
+    <section class="content-section container" aria-label="Windows packages">
+      <div class="package-grid">{windows.packages.map((pkg) => <article class="package"><div class="package-format">{pkg.format} / x64</div><h2>{pkg.platform}</h2><p>{pkg.description}</p><code class="package-file">{pkg.file}</code><a class="button button-primary" href={pkg.href}>{pkg.label} <span aria-hidden="true">↓</span></a></article>)}</div>
+      <div class="notice"><p>Windows files are built on GitHub and hosted on the <a href={windows.release}>GitHub release {version}</a>, with their own <a href={windows.checksums}>checksum file</a>. They are not code-signed yet, so Windows may warn before the first start.</p></div>
+      <div class="actions"><a class="button" href="/guides/getting-started/#build-on-windows">Build it on Windows yourself <span aria-hidden="true">→</span></a></div>
+    </section>
+  ) : (
+    <section class="section"><div class="container reading"><p class="eyebrow">Windows / x64</p><h2>Build it on Windows.</h2><p>No Windows binary is listed for this release yet. The app supports Windows, and its portable ZIP and per-user MSI can be built on a Windows machine with JDK 25.</p><div class="actions"><a class="button" href="/guides/getting-started/#build-on-windows">Windows build instructions <span aria-hidden="true">→</span></a></div></div></section>
+  )}
 </Page>

@@ -13,7 +13,7 @@ Proposed process (D17 in the master plan); artifacts are built in CI (D31). No r
 
 1. Set `version=` in `gradle.properties`; commit (`build: release X.Y.Z`).
 2. Run the gates on that commit: `./gradlew test integrationTest`, the load runs in `docs/evidence/README.md` (at least `loadBurst -PappDir`), the platform smoke checklist (`platform-smoke.md`) on each OS. Record results in `docs/evidence/release-gates.md` with the version and commit.
-3. Tag the commit: `git tag -a vX.Y.Z -m "mqtt-discover X.Y.Z"` and push the tag to OneDev. The rest runs in CI (D31, BUILDING.md "CI"): OneDev's Release job builds and publishes the Linux artifacts, pushes the tag to the GitHub mirror and attaches them to the GitHub release; the tag starts `.github/workflows/release-windows.yml` there, which attaches the Windows zip, MSI and `SHA256SUMS-windows` to the same release. A tag with a pre-release suffix (`-rc.1`) becomes a GitHub pre-release.
+3. Tag the commit: `git tag -a vX.Y.Z -m "mqtt-discover X.Y.Z"` and push the tag to OneDev. The rest runs in CI (D31, BUILDING.md "CI"): OneDev's Release job builds and publishes the Linux artifacts, pushes the tag to the GitHub mirror and attaches them to the GitHub release; the tag starts `.github/workflows/release-windows.yml` there, which attaches the Windows zip, MSI and `SHA256SUMS-windows` to the same release. A tag with a pre-release suffix (`-rc.1`) becomes a GitHub pre-release. The Release job then redeploys the website with links to this release's files (D32, `site/README.md` "Automatic deployment"); Windows links appear once the Windows files are attached. Started by hand without a tag, the Release job stops at its first step.
 4. By hand, only when CI is unavailable, build the artifacts from the tag on each OS (Compose cannot cross-build):
    - Linux: `./gradlew appImage` → `build/release/mqtt-discover-X.Y.Z-x86_64.AppImage` (single file; needs `mksquashfs` on the build host); `./gradlew appDirArchive` → `build/release/mqtt-discover-X.Y.Z-linux-x64.tar.gz` as the plain-directory alternative
    - Windows: `gradlew.bat appDirArchive` → `build\release\mqtt-discover-X.Y.Z-windows-x64.zip`; `gradlew.bat packageMsi` → `build\compose\binaries\main\msi\mqtt-discover-X.Y.Z.msi`
@@ -23,6 +23,6 @@ Proposed process (D17 in the master plan); artifacts are built in CI (D31). No r
 
 ## Open
 
-- The Windows artifacts are only on GitHub Releases, not on the OneDev downloads page.
+- The Windows artifacts are only on GitHub Releases, not on the OneDev downloads page; the website links them there (D32).
 - Code signing on Windows (candidate: Azure Artifact Signing from the Windows workflow). (MSI per-user install and fixed `upgradeUuid`: decided 2026-11-07, D16.)
 - The About dialog that shows the version to users (agreed 2026-11-05; mockup first, see the master plan backlog).

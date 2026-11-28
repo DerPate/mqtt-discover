@@ -5,11 +5,13 @@ set -euo pipefail
 
 usage() {
     cat <<EOF
-Usage: $0 [--host user@host] [--dir /path/to/mqttdiscover] [--dry-run] [--allow-root]
+Usage: $0 [--host user@host] [--dir /path/to/mqttdiscover] [--dry-run] [--no-build] [--allow-root]
 
   --host user@host  SSH destination; an alias from ~/.ssh/config works too.
   --dir PATH        Absolute remote directory ending in /mqttdiscover (default: $default_directory).
   --dry-run         Build and check, then show what rsync would change without changing anything.
+  --no-build        Mirror the existing dist/ without building or checking it. CI builds in an
+                    earlier step that holds no deploy key.
   --allow-root      Permit a root@ destination; a dedicated deploy user is recommended.
   -h, --help        Show this help.
 
@@ -52,12 +54,14 @@ read_config() {
 host_option=
 directory_option=
 allow_root=false
+build=true
 dry_run_args=()
 while (( $# )); do
     case "$1" in
         -h|--help) usage; exit 0 ;;
         --dry-run) dry_run_args=(--dry-run) ;;
         --allow-root) allow_root=true ;;
+        --no-build) build=false ;;
         --host|--dir)
             (( $# >= 2 )) || fail "$1 needs a value."
             if [[ "$1" == --host ]]; then host_option="$2"; else directory_option="$2"; fi
@@ -94,9 +98,11 @@ case "$deploy_directory/" in
     */../*|*/./*) fail "The remote directory must not contain . or .. path segments." ;;
 esac
 
-printf 'Building and checking MQTT Discover website...\n'
-npm run build
-npm test
+if [[ "$build" == true ]]; then
+    printf 'Building and checking MQTT Discover website...\n'
+    npm run build
+    npm test
+fi
 
 printf 'Synchronizing dist/ to %s:%s/\n' "$deploy_target" "$deploy_directory"
 rsync --archive --verbose --compress --delete --protect-args "${dry_run_args[@]}" -- \

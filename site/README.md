@@ -100,19 +100,29 @@ there is no website-wide latest-version setting.
 
 ## Maintain downloads
 
-`src/data/downloads.ts` contains an explicit snapshot of real filenames from the public
-OneDev `SHA256SUMS`, checked on 2026-11-14. This is a set of artifact references, not a
-second app version source. The public download and checksum URLs, all five Linux files,
-source project, license and external legal links must be checked when preparing deployment.
+The downloads page links the release in `src/data/release.json`, which
+`scripts/release-data.mjs` writes (D32 in the master plan). `downloads.ts` turns it into the
+package cards. The file is release data taken from the tag, not a second app version source.
 
-OneDev's project site is mutable: a new Release run replaces its contents. Before deploying
-the website, compare the package snapshot with that run's `SHA256SUMS`, verify each file
-responds successfully, update `downloads.ts` and the checked-on date in `downloads.astro`
-as needed, then rebuild and rerun tests. Do not invent Windows links before files exist.
-The all-files link remains the fallback if a newer run changes filenames. Automatic updates
-and immutable release hosting require a separate agreed release-pipeline change.
+- **Linux** links point to the Release run's files in the OneDev downloads directory. The
+  script reads the names from `build/release` and fails if a package or `SHA256SUMS` is missing,
+  so the page never links a file that run did not publish.
+- **Windows** files stay on the GitHub release of the tag. They are linked, never copied to the
+  server, and listed only when the ZIP, the MSI and `SHA256SUMS-windows` are all attached.
+  Otherwise the page shows the build-from-source route. The script reads the public GitHub API
+  without a token, because it runs next to npm packages.
 
-The website links to the matching checksum file instead of embedding checksum values or sizes.
+The OneDev Release job runs the script for each `v*` tag, builds and checks the site, and deploys
+it (see "Automatic deployment"). The committed `release.json` is the last release, so local
+builds and `./site/deploy.sh` show it too. To regenerate it by hand from a release directory:
+
+```sh
+node scripts/release-data.mjs --tag vX.Y.Z --linux-dir ../build/release --wait-seconds 0
+```
+
+OneDev's project site is mutable: a new Release run replaces its contents, and the website is
+redeployed in the same run. The all-files link stays as the fallback. The website links the
+matching checksum files instead of embedding checksum values or sizes.
 
 ## Branding and assets
 
@@ -211,3 +221,54 @@ The script works from any current directory. `--delete` removes obsolete files *
 destination folder**, which must be an absolute path ending in `/mqttdiscover` without `.`
 or `..` segments. It does not alter Apache, DNS or certificates. `robots.txt`, Pagefind and
 other public assets are already in `dist/`, so they need no second upload.
+
+`--no-build` skips `npm run build` and `npm test` and mirrors the existing `dist/`. The guards
+above still apply. CI uses it to keep the deploy key away from npm.
+
+### Automatic deployment
+
+For each `v*` tag the OneDev Release job deploys the website after the release (D32):
+
+1. **website**: `npm ci --offline`, `scripts/release-data.mjs`, `npm run build`, `npm test`.
+   This step runs third-party npm code and holds **no secret**.
+2. **deploy website**: writes the deploy key to a temporary file and runs only
+   `site/deploy.sh --no-build`, so only rsync and ssh see the key.
+
+Both steps use the `ci:site-1` image (`packaging/ci/site/Dockerfile`). GitHub has no access to
+the server; Windows files are linked from the GitHub release, never synced back.
+
+Steps in one job share the workspace, so code from step 1 could change what step 2 runs. The
+real limit is on the server: the key may only run rsync, and only into the site folder.
+Set this up once:
+
+1. A deploy user that can write only the site folder:
+   ```sh
+   sudo useradd --create-home --shell /bin/sh mqttdiscover-deploy
+   sudo chown -R mqttdiscover-deploy: /var/www/mqttdiscover
+   ```
+   The user needs no write access anywhere else under `/var/www`, and no sudo.
+2. A key pair for OneDev, made on your machine: `ssh-keygen -t ed25519 -N '' -C onedev-mqtt-discover -f mqttdiscover-deploy`.
+3. In `~mqttdiscover-deploy/.ssh/authorized_keys` on the server, the public key behind a forced
+   `rrsync` (shipped with rsync 3.2.4 and newer as `/usr/bin/rrsync`, needs python3; older
+   distributions keep it under `/usr/share/doc/rsync/scripts/`):
+   ```
+   command="/usr/bin/rrsync -wo /var/www",restrict ssh-ed25519 AAAA… onedev-mqtt-discover
+   ```
+   `restrict` disables the shell, port forwarding and agent forwarding. `-wo` allows uploads
+   only. rrsync takes paths relative to `/var/www`, which is why the job passes
+   `DEPLOY_DIR=/mqttdiscover`. File ownership keeps the key out of the other sites there.
+4. The server's host key, checked against `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`
+   on the server: `ssh-keyscan -t ed25519 <host>`.
+5. OneDev job secrets for this project:
+
+   | Secret | Value |
+   |---|---|
+   | `website-deploy-key` | the private key file `mqttdiscover-deploy` |
+   | `website-deploy-known-hosts` | the `ssh-keyscan` line |
+   | `website-deploy-host` | `mqttdiscover-deploy@<host>` |
+
+   If you limit the secrets to branches, check that tag builds still receive them.
+
+Check it by hand before the next tag: `ssh -i mqttdiscover-deploy mqttdiscover-deploy@<host>`
+must not open a shell. `RSYNC_RSH='ssh -i mqttdiscover-deploy' DEPLOY_HOST=mqttdiscover-deploy@<host> DEPLOY_DIR=/mqttdiscover ./site/deploy.sh --dry-run`
+must list the site files without changing anything.

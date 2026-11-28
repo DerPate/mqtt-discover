@@ -127,8 +127,8 @@ OneDev is the primary repository and CI; GitHub (`DerPate/mqtt-discover`) is a r
 | Job | Trigger | Does |
 | --- | --- | --- |
 | CI | every branch update | compile, `test`, `detekt spotlessCheck`; publishes the JUnit report |
-| Release | tag `v*` | `test`, `appDirArchive appImage linuxPackages` (tar.gz, AppImage, DEB, RPM), the Arch package, `SHA256SUMS` and `index.html` (`packaging/ci/checksums.sh`); publishes them as artifacts and as the project site, the downloads page linked from the README (`https://git.dominikbreu.dev/mqtt-discover/~sites/public/`); then pushes the tag to GitHub (`packaging/ci/github-mirror.sh`) and attaches the Linux files to the GitHub release (`packaging/ci/github-release.sh`) |
-| CI image | `main`, when `packaging/ci/*/Dockerfile` or the Gradle files change | builds and pushes the two images below to the OneDev registry |
+| Release | tag `v*` | `test`, `appDirArchive appImage linuxPackages` (tar.gz, AppImage, DEB, RPM), the Arch package, `SHA256SUMS` and `index.html` (`packaging/ci/checksums.sh`); publishes them as artifacts and as the project site, the downloads page linked from the README (`https://git.dominikbreu.dev/mqtt-discover/~sites/public/`); then pushes the tag to GitHub (`packaging/ci/github-mirror.sh`) and attaches the Linux files to the GitHub release (`packaging/ci/github-release.sh`); finally builds the website with links to this release and deploys it (D32, `site/README.md` "Automatic deployment"). Without a `v*` tag it stops at its first step |
+| CI image | `main`, when `packaging/ci/*/Dockerfile`, the Gradle files or `site/package-lock.json` change | builds and pushes the images below to the OneDev registry (`ci:jdk25-3`, `ci:arch-1`, `ci:site-1`) |
 | GitHub mirror | `main` updated | pushes `main` to GitHub, without force: a diverged mirror fails the job instead of being overwritten |
 
 On GitHub, `.github/workflows/release-windows.yml` runs for each `v*` tag on `windows-latest` (free for public repositories): `test -PperfBudgetFactor=10`, `appDirArchive packageMsi`, then attaches the zip, the MSI and `SHA256SUMS-windows` to the same release. Whichever side gets there first creates the release. It can also be started by hand (workflow_dispatch) and then only keeps the files as a workflow artifact.
@@ -137,12 +137,14 @@ Setup, once:
 
 - GitHub: a fine-grained personal access token owned by the personal account, repository access only `DerPate/mqtt-discover`, permissions Contents read/write and Workflows read/write (a push that changes `.github/workflows/` is refused without it); Metadata read is added automatically.
 - OneDev: the token as job secret `github-mirror-token` (Project → Settings → Build → Job Secrets), authorized for branch `main` and tags `v*` only.
+- OneDev: the website deploy secrets `website-deploy-key`, `website-deploy-known-hosts` and `website-deploy-host`, and the server side (deploy user, `rrsync`), as described in `site/README.md` "Automatic deployment". GitHub gets no access to the server (D32).
 - The token expires; when it does, the GitHub mirror job and the Release job's last step fail.
 
 Images (`packaging/ci/`, build context is the repository root):
 
 - `@server@/mqtt-discover/ci:jdk25-3` (`jdk/Dockerfile`): Eclipse Temurin 25 with `git`, `squashfs-tools`, `fakeroot` and `rpm` (jpackage's DEB and RPM; `dpkg-deb` is in the base image), `procps`, `curl` and `jq` (the GitHub release step) and the libraries Skiko needs for the UI tests (`libgl1`, `libx11-6`, `libfontconfig1`), the pinned AppImage runtime (`ORG_GRADLE_PROJECT_appImageRuntime`, checksum checked by the build as well) and a warm Gradle home (`GRADLE_USER_HOME=/opt/gradle-home`: Gradle, plugins, dependencies, Kotlin compiler, detekt, ktlint). Temurin rather than a distribution JDK because the tar.gz, the AppImage, the DEB and the RPM bundle this JDK, and Temurin's builds run on older glibc. Alpine (musl) and distroless (JRE only, no shell) cannot build the app.
 - `@server@/mqtt-discover/ci:arch-1` (`arch/Dockerfile`): Arch Linux with `base-devel`, `git`, `jdk25-openjdk` and a warm Gradle home owned by `builder`; `packaging/ci/arch-package.sh` runs `makepkg` as `builder` on the checked-out commit.
+- `@server@/mqtt-discover/ci:site-1` (`site/Dockerfile`): Node.js 22 with `rsync`, `openssh-client` and an npm cache warmed from `site/package-lock.json`, so the website step installs with `npm ci --offline`. The Release job's website and deploy steps use it; only the deploy step gets the deploy key.
 
 The jobs download nothing: the full CI sequence and the Arch package were checked with networking off (`docker run --network none`). After a dependency change the CI image job refreshes the warm Gradle home; until a job runs on the new image, Gradle downloads only what is missing. Bump an image tag in the build spec when its Dockerfile changes.
 

@@ -50,15 +50,25 @@ test('generated internal links, assets and heading fragments resolve on a static
   assert.deepEqual(failures, []);
 });
 
-test('download links keep the published directory and checksums and do not invent Windows binaries', () => {
+test('download links are the files of the release in release.json, and Windows only when it was attached', () => {
+  const release = JSON.parse(readFileSync(resolve(output, '../src/data/release.json'), 'utf8'));
   const html = readPage('/downloads/');
   const links = [...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
-  assert.ok(links.includes('https://git.dominikbreu.dev/mqtt-discover/~sites/public/'));
-  assert.ok(links.includes('https://git.dominikbreu.dev/mqtt-discover/~sites/public/SHA256SUMS'));
-  assert.equal(links.some((href) => /\.(msi|zip)$/.test(href)), false);
-  for (const href of links.filter((href) => /\.(AppImage|deb|rpm|zst|gz)$/.test(href))) {
-    assert.ok(href.startsWith('https://git.dominikbreu.dev/mqtt-discover/~sites/public/mqtt-discover'));
+  const linux = 'https://git.dominikbreu.dev/mqtt-discover/~sites/public/';
+  assert.ok(links.includes(linux));
+  assert.ok(links.includes(`${linux}SHA256SUMS`));
+  const linuxLinks = links.filter((href) => /\.(AppImage|deb|rpm|zst|gz)$/.test(href));
+  assert.deepEqual(linuxLinks.sort(), Object.values(release.linux.files).map((file) => linux + file).sort());
+  assert.ok(html.includes(release.version), 'the page names the release version');
+  const windowsLinks = links.filter((href) => /\.(msi|zip)$/.test(href));
+  if (release.windows) {
+    const github = `https://github.com/DerPate/mqtt-discover/releases/download/${release.tag}/`;
+    assert.deepEqual(windowsLinks.sort(), Object.values(release.windows.files).map((file) => github + file).sort());
+    assert.ok(links.includes(`${github}SHA256SUMS-windows`));
+  } else {
+    assert.deepEqual(windowsLinks, []);
   }
+  assert.ok(links.includes('/guides/getting-started/#build-on-windows'), 'the source build stays available');
 });
 
 test('release index links to the generated release pages, including an empty collection', () => {
