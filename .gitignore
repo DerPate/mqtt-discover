@@ -11,3 +11,5 @@ site/dist/
 site/deploy.env
 site/test-results/
 site/playwright-report/
+*.env
+*/*.env
