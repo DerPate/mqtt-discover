@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -62,6 +63,31 @@ class TreeMenuUiTest {
             }
         }
         return calls
+    }
+
+    @Test
+    fun `export entry shows its label and starts the export`() = runComposeUiTest {
+        val sel = TreeSelection()
+        var exports = 0
+        setContent {
+            AppTheme {
+                Box(Modifier.size(900.dp, 400.dp)) {
+                    TreePane(
+                        revision,
+                        sel.anchor,
+                        0,
+                        { _, _ -> },
+                        {},
+                        {},
+                        {},
+                        TreeMenu(sel, true, {}, {}, export = TreeExportEntry("Export messages…", enabled = true) { exports++ }),
+                    )
+                }
+            }
+        }
+        onNodeWithTag("row:d").performMouseInput { rightClick() }
+        onNodeWithTag("menu:export").assertTextEquals("Export messages…").performClick()
+        assertEquals(1, exports)
     }
 
     @Test

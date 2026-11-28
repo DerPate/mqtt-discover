@@ -6,6 +6,7 @@ import app.mqttdiscover.diag.CallbackRateRecorder
 import app.mqttdiscover.diag.DiagnosticsReport
 import app.mqttdiscover.diag.FrameStallRecorder
 import app.mqttdiscover.diag.LatencyRecorder
+import app.mqttdiscover.export.JsonLinesExporter
 import app.mqttdiscover.mqtt.ConnectionManager
 import app.mqttdiscover.mqtt.HiveMqConnectionFactory
 import app.mqttdiscover.mqtt.SessionSecrets
@@ -55,6 +56,7 @@ class AppGraph(
     val uiBridge = UiBridge(stateOwner, limits, latency)
     val payloadJobs = PayloadJobs(stateOwner, limits)
     val compareJobs = CompareJobs(stateOwner, limits)
+    val exporter = JsonLinesExporter(stateOwner, appScope)
     val callbackRate = CallbackRateRecorder()
     val frames = FrameStallRecorder()
     val diagnostics = DiagnosticsReport(latency, frames, callbackRate, { uiBridge.revisions.value.status })

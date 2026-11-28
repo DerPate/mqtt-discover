@@ -29,6 +29,8 @@ import app.mqttdiscover.compare.DiffText
 import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.core.grouped
+import app.mqttdiscover.export.ExportScope
+import app.mqttdiscover.export.ExportSource
 import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.mqtt.SecretKind
 import app.mqttdiscover.payload.ViewMode
@@ -44,6 +46,10 @@ import app.mqttdiscover.ui.about.LicenseEntry
 import app.mqttdiscover.ui.about.LicensesContent
 import app.mqttdiscover.ui.about.ThirdPartyLicenses
 import app.mqttdiscover.ui.connection.ConnectionBar
+import app.mqttdiscover.ui.export.ExportController
+import app.mqttdiscover.ui.export.ExportDialogContent
+import app.mqttdiscover.ui.export.ExportStatusLine
+import app.mqttdiscover.ui.export.ExportUiState
 import app.mqttdiscover.ui.inspect.Clipboard
 import app.mqttdiscover.ui.inspect.InspectActions
 import app.mqttdiscover.ui.inspect.InspectPane
@@ -61,6 +67,7 @@ import app.mqttdiscover.ui.subscriptions.SubscriptionStrip
 import app.mqttdiscover.ui.theme.Tokens
 import app.mqttdiscover.ui.tree.ClearRetainedDialogContent
 import app.mqttdiscover.ui.tree.TreeActions
+import app.mqttdiscover.ui.tree.TreeExportEntry
 import app.mqttdiscover.ui.tree.TreeMenu
 import app.mqttdiscover.ui.tree.TreePane
 import app.mqttdiscover.ui.tree.TreeSelection
@@ -119,6 +126,22 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     val uiScope = rememberCoroutineScope()
     val treeActions = remember(graph) { TreeActions(graph.stateOwner, graph.retainedClear, uiScope) { notice = it } }
     val clearBatch by graph.retainedClear.batch.collectAsState()
+    val exports = remember(graph) {
+        ExportController(
+            startExport = graph.exporter::start,
+            scope = uiScope,
+            count = { s ->
+                graph.stateOwner.withState {
+                    when (s) {
+                        is ExportScope.Topic -> history.forTopic(s.path).size
+                        is ExportScope.Subtree -> history.recordsUnder(s.path).size
+                    }
+                }
+            },
+            chooseFile = ::saveFile,
+        )
+    }
+    val exportState by exports.state.collectAsState()
     // Unknown while the menu's scope is still being computed; both entries stay disabled until it is known.
     val hasTopics = (treeActions.menuTopics ?: 0) > 0
     LaunchedEffect(revision.generation) { selection.clear() }
@@ -170,6 +193,10 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
             override fun clearBase() {
                 graph.stateOwner.clearBase()
                 graph.uiBridge.refresh()
+            }
+            override fun export() {
+                val path = graph.uiBridge.revisions.value.selection?.path ?: return
+                exports.open(ExportScope.Topic(path))
             }
             override fun copyDiff() {
                 val v = graph.compareJobs.view.value as? CompareView.Ready ?: return
@@ -308,6 +335,10 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                         hint = treeActions.hint,
                         onOpen = { treeActions.openMenu(selection.selected) },
                         canCopy = hasTopics,
+                        export = TreeExportEntry(
+                            if (treeActions.menuExport is ExportScope.Topic) "Export messages…" else "Export subtree…",
+                            enabled = treeActions.menuExport != null && hasTopics,
+                        ) { treeActions.menuExport?.let(exports::open) },
                     ),
                 )
             },
@@ -351,7 +382,15 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                     graph.limits.flushIntervalMs,
                     flushed,
                     listOfNotNull(graph.loggingWarning),
-                    clearBatch?.let { b ->
+                    export = {
+                        ExportStatusLine(
+                            exportState,
+                            onCancel = exports::cancel,
+                            onShowFolder = { (exportState as? ExportUiState.Finished)?.file?.let { showInFolder(it) { notice = it } } },
+                            onDismiss = exports::dismiss,
+                        )
+                    },
+                    batch = clearBatch?.let { b ->
                         val retry = (b as? ClearBatch.Finished)?.takeIf {
                             (state as? ConnectionState.Connected)?.profileId == it.target.profileId
                         }
@@ -378,6 +417,23 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
             initialTreeFraction = treeFraction,
             onTreeFractionChange = onTreeFractionChange,
         )
+    }
+
+    (exportState as? ExportUiState.Dialog)?.let { d ->
+        val source = active?.let(ExportSource::of)
+        DialogWindow(
+            onCloseRequest = exports::dismiss,
+            title = "Export history",
+            state = rememberDialogState(size = DpSize(580.dp, 460.dp)),
+        ) {
+            ExportDialogContent(
+                d,
+                source,
+                fileName = { mode -> exports.fileName(mode, source).orEmpty() },
+                onSave = { mode -> exports.start(mode, source, graph.uiBridge.revisions.value.status) },
+                onCancel = exports::dismiss,
+            )
+        }
     }
 
     if (editingProfiles) {
@@ -474,6 +530,26 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                 },
             )
         }
+    }
+}
+
+/** Native save dialog for an export (D33); null when it is closed without a file. */
+private fun saveFile(suggested: String): Path? {
+    val dialog = FileDialog(null as Frame?, "Save export", FileDialog.SAVE).apply {
+        file = suggested
+        isVisible = true
+    }
+    val dir = dialog.directory ?: return null
+    val file = dialog.file ?: return null
+    return Path.of(dir, file)
+}
+
+private fun showInFolder(file: Path, onError: (String) -> Unit) {
+    try {
+        Desktop.getDesktop().open(file.toAbsolutePath().parent.toFile())
+    } catch (e: Exception) {
+        // Desktop.open throws IllegalArgumentException for a missing folder and UnsupportedOperationException without a desktop.
+        onError("${file.parent} could not be opened: ${e.message}")
     }
 }
 

@@ -4,11 +4,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.mqttdiscover.core.grouped
+import app.mqttdiscover.export.ExportScope
 import app.mqttdiscover.publisher.ClearBatch
 import app.mqttdiscover.publisher.ClearTarget
 import app.mqttdiscover.publisher.RetainedClearService
 import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.runtime.TopicScope
+import app.mqttdiscover.ui.export.exportScopeOf
 import app.mqttdiscover.ui.inspect.Clipboard
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +32,10 @@ class TreeActions(
     var hint by mutableStateOf<String?>(null)
         private set
 
+    /** What "Export …" in the open menu exports; null for several nodes or while it is being computed (D33). */
+    var menuExport by mutableStateOf<ExportScope?>(null)
+        private set
+
     /** Topics in scope for the open menu; null while it is being computed. */
     var menuTopics by mutableStateOf<Int?>(null)
         private set
@@ -37,7 +43,9 @@ class TreeActions(
     fun openMenu(selected: Set<String>) {
         hint = null
         menuTopics = null
+        menuExport = null
         scope.launch {
+            menuExport = stateOwner.withState { exportScopeOf(index, selected) }
             val n = collect(selected).entries.size
             menuTopics = n
             hint = hint(n)

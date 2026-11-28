@@ -108,6 +108,13 @@ button.danger { background: var(--err); border-color: var(--err); color: #fff; f
 .clr-body .more { color: var(--faint); }
 .clr-body .note { color: var(--faint); font-size: 11.5px; }
 .clr-body .stale { color: var(--err); }
+/* Export dialog (D33, proposal) */
+.exp { width: min(560px, calc(100vw - 32px)); }
+.exp .mode { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.exp .mode:has(input:checked) { border-color: var(--accent); background: rgba(53,116,240,.08); }
+.exp .mode .t { display: block; font-weight: 500; }
+.exp .mode span { color: var(--muted); font-size: 12px; }
+.exp .fname { font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .status .batch { display: inline-flex; align-items: center; gap: 8px; color: var(--text); flex: none; max-width: 70%; overflow: hidden; }
 .status .batch.warn { color: var(--warn); }
 .status .batch button { font-family: var(--ui); font-size: 11.5px; padding: 0 8px; line-height: 18px; }
@@ -331,6 +338,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 <dialog id="aboutdlg" aria-labelledby="aboutdlg-title"></dialog>
 <dialog id="licdlg" aria-labelledby="licdlg-title"></dialog>
 <dialog id="clrdlg" class="clr" aria-labelledby="clrdlg-title"></dialog>
+<dialog id="expdlg" class="clr exp" aria-labelledby="expdlg-title"></dialog>
 
 <script>
 const $ = (s, r = document) => r.querySelector(s);
@@ -624,6 +632,8 @@ function scopeOf(sel) {
   (function walk(n, inSel) { for (const k of [...n.kids.keys()].sort(cmp)) { const c = n.kids.get(k); const s = inSel || sel.has(c.path); if (s && c.direct) out.push(c.path); walk(c, s); } })(S.root, false);
   return { topics: out, below: out.filter(t => !sel.has(t)).length };
 }
+// A selected node without children exports its own messages ("Export messages…"), not a subtree.
+function leafSelected() { const n = S.multi.size === 1 && find([...S.multi][0]); return !!n && n.kids.size === 0; }
 function closeMenu() { document.querySelector('.ctxmenu')?.remove(); }
 function openMenu(x, y) {
   closeMenu();
@@ -634,6 +644,7 @@ function openMenu(x, y) {
   m.className = 'ctxmenu'; m.setAttribute('role', 'menu');
   m.innerHTML = `<button role="menuitem" data-m="clear"${canClear ? '' : ' disabled'}>Clear retained…</button>
     <button role="menuitem" data-m="copy"${sc.topics.length ? '' : ' disabled'}>Copy latest message</button>
+    <button role="menuitem" data-m="export"${S.multi.size === 1 && sc.topics.length ? '' : ' disabled'}>${leafSelected() ? 'Export messages…' : 'Export subtree…'}</button>
     <div class="hint">${fmtInt(sc.topics.length)} ${sc.topics.length === 1 ? 'topic' : 'topics'} including those below${S.conn !== 'Connected' ? ' · not connected' : running ? ' · a clear is running' : ''}</div>`;
   document.body.appendChild(m);
   m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + 'px';
@@ -642,6 +653,7 @@ function openMenu(x, y) {
     const b = e.target.closest('[data-m]'); if (!b || b.disabled) return;
     closeMenu();
     if (b.dataset.m === 'clear') openClearDialog(sc.topics, sc.below);
+    else if (b.dataset.m === 'export') openExportDialog(leafSelected() ? 'topic' : 'subtree', [...S.multi][0]);
     else copyLatest(sc.topics);
   };
 }
@@ -710,6 +722,66 @@ function startBatch(topics, profile, gen) {
   }, 120);
   renderStatus();
 }
+// ---------- export (D33, proposal) ----------
+let exp = null;
+function exportRecords(kind, path) {
+  const out = [];
+  (function walk(n) { for (const c of n.kids.values()) { if (c.path === path || (kind === 'subtree' && c.path.startsWith(path + '/'))) out.push(...c.hist); walk(c); } })(S.root);
+  return out;
+}
+function exportName(mode) {
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  const stamp = `${d.getUTCFullYear()}-${z(d.getUTCMonth() + 1)}-${z(d.getUTCDate())}T${z(d.getUTCHours())}-${z(d.getUTCMinutes())}Z`;
+  return `${mode === 'sharing' ? S.profile + '-' : ''}${exp.path.replace(/[\/\\<>:"|?*]/g, '_')}-${stamp}.jsonl`;
+}
+function openExportDialog(kind, path) {
+  exp = { kind, path, mode: exp?.mode || 'scripts', n: exportRecords(kind, path).length };
+  renderExportDialog();
+  $('#expdlg').showModal();
+}
+function renderExportDialog() {
+  const d = $('#expdlg'), P = PROFILES[S.profile];
+  const what = exp.kind === 'topic' ? 'topic' : 'subtree';
+  d.innerHTML = `<div class="dlg-head" id="expdlg-title">Export history</div>
+    <div class="clr-body">
+      <div>${exp.n ? `<b>${fmtInt(exp.n)} ${exp.n === 1 ? 'message' : 'messages'}</b>` : 'No messages'} of the ${what} <span class="mono">${esc(exp.path)}</span>${exp.kind === 'subtree' ? ' and the topics below it' : ''} in history.</div>
+      <label class="mode"><input type="radio" name="expmode" value="scripts"${exp.mode === 'scripts' ? ' checked' : ''}>
+        <div><span class="t">For scripts</span><span>JSON Lines, one message per line, oldest first. Works with jq as is.</span></div></label>
+      <label class="mode"><input type="radio" name="expmode" value="sharing"${exp.mode === 'sharing' ? ' checked' : ''}>
+        <div><span class="t">For sharing (Jira)</span><span>Adds a first line that names the app version, the environment ${esc(S.profile)} (${esc(P.host || '')}), the subscriptions, the time range and any missing messages. It never includes the client ID, the username, passwords or key files.</span></div></label>
+      <div class="fname">${esc(exportName(exp.mode))}</div>
+      <div class="note">Payloads that are not UTF-8 text are written as Base64. History is session-only: export what you need before you close the app.</div>
+    </div>
+    <div class="dlg-foot"><span class="note"></span>
+      <button type="button" data-e="cancel">Cancel</button>
+      <button type="button" class="primary" data-e="ok"${exp.n ? '' : ' disabled'}>Save to file…</button></div>`;
+  d.querySelectorAll('[name=expmode]').forEach(r => r.onchange = () => { exp.mode = r.value; renderExportDialog(); });
+  d.querySelector('[data-e=cancel]').onclick = () => d.close();
+  d.querySelector('[data-e=ok]').onclick = () => { d.close(); toast('The native save dialog opens here.'); startExport(); };
+}
+function startExport() {
+  const e = S.export = { state: 'running', path: exp.path, file: exportName(exp.mode), done: 0, total: exp.n };
+  const tick = setInterval(() => {
+    if (e !== S.export || e.state !== 'running') return clearInterval(tick);
+    e.done = Math.min(e.total, e.done + Math.max(1, Math.ceil(e.total / 12)));
+    if (e.done >= e.total) { e.state = 'done'; clearInterval(tick); }
+    renderStatus();
+  }, 150);
+  renderStatus();
+}
+function exportHtml() {
+  const e = S.export; if (!e) return '';
+  if (e.state === 'running') return `<span class="batch">Exporting ${esc(e.path)}: ${fmtInt(e.done)} of ${fmtInt(e.total)}… <button data-x="cancel">Cancel</button></span>`;
+  const t = e.state === 'done' ? `Exported ${fmtInt(e.total)} records to ${esc(e.file)}.` : `Export cancelled. Nothing was written to ${esc(e.file)}.`;
+  return `<span class="batch">${t} <button data-x="open">Show in folder</button><button class="x" data-x="x" aria-label="Dismiss">×</button></span>`;
+}
+$('#status').addEventListener('click', e => {
+  const a = e.target.closest('[data-x]')?.dataset.x; if (!a) return;
+  if (a === 'cancel') S.export.state = 'cancelled';
+  else if (a === 'x') S.export = null;
+  else toast('The file manager opens here.');
+  renderStatus();
+});
 function batchHtml() {
   const b = S.batch; if (!b) return '';
   const tn = n => `${fmtInt(n)} ${n === 1 ? 'topic' : 'topics'}`;
@@ -855,6 +927,7 @@ function renderInspect(force) {
       <button data-act="copytopic">Copy topic</button>
       <button data-act="topub">Copy to publisher</button>
       <button data-act="clearret">Clear retained message…</button>
+      <button data-act="export">Export…</button>
     </div>
     <dl class="meta">
       <div><dt>Received</dt><dd>${fmtTime(rec.ts)}</dd></div>
@@ -893,6 +966,7 @@ function renderInspect(force) {
   el.querySelector('[data-act=copytopic]').onclick = () => { navigator.clipboard?.writeText(n.path); toast('Topic copied.'); };
   el.querySelector('[data-act=topub]').onclick = () => copyToPublisher(rec);
   el.querySelector('[data-act=clearret]').onclick = () => prepareClear(n.path);
+  el.querySelector('[data-act=export]').onclick = () => openExportDialog('topic', n.path);
   el.querySelector('[data-act=latest]').onclick = () => { S.pinned = null; renderInspect(true); };
   el.querySelector('[data-act=copydiff]')?.addEventListener('click', () => toast('Diff copied.'));
   const copyAll = el.querySelector('[data-act=copyall]');
@@ -1066,7 +1140,7 @@ function renderStatus() {
   let oldest = Infinity;
   (function walk(n) { for (const c of n.kids.values()) { const o = c.hist[c.hist.length - 1]; if (o && o.ts < oldest) oldest = o.ts; walk(c); } })(S.root);
   const mem = 0.62e9 + S.histBytes * 1.7;
-  $('#status').innerHTML = `${batchHtml()}
+  $('#status').innerHTML = `${exportHtml()}${batchHtml()}
     <span>${fmtInt(Math.round(S.rate))} msg/s</span>
     <span>Processed ${fmtInt(S.processed)}</span>
     <span>Ingress queue 0 · 0 B</span>

@@ -99,6 +99,9 @@ class ChangesViewUiTest {
         override fun copyDiff() {
             calls += "copyDiff"
         }
+        override fun export() {
+            calls += "export"
+        }
     }
 
     private fun ComposeUiTest.changes(

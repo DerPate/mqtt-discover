@@ -51,7 +51,14 @@ import app.mqttdiscover.ui.ToolButton
 import app.mqttdiscover.ui.theme.Tokens
 import java.time.ZoneId
 
-interface InspectActions {
+/** The Changes view and its comparison base (D33). */
+interface ChangesActions {
+    fun setBase(id: Long)
+    fun clearBase()
+    fun copyDiff()
+}
+
+interface InspectActions : ChangesActions {
     fun copyTopic()
     fun copyToPublisher(r: MessageRecord)
     fun prepareRetainedClear(topic: String)
@@ -60,9 +67,7 @@ interface InspectActions {
     fun setMode(m: ViewMode)
     fun find(q: String)
     fun copyAll()
-    fun setBase(id: Long)
-    fun clearBase()
-    fun copyDiff()
+    fun export()
 }
 
 /** Inspect tab (spec §5, §14): header actions, metadata grid, history column and the payload viewer. */
@@ -112,6 +117,7 @@ fun InspectPane(
                     enabled = shown.payload != null && shown.propertyRetention != PropertyRetention.NOT_RETAINED,
                 )
                 ToolButton("Clear retained message…", { actions.prepareRetainedClear(selection.path) })
+                ToolButton("Export…", actions::export)
             }
         }
         HorizontalDivider(color = Tokens.line)
