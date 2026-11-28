@@ -64,6 +64,27 @@ jobs:
     withSubmodules: false
     condition: SUCCESSFUL
     optional: false
+  # Started by hand, the job has no tag: it would publish untagged downloads and fail at the GitHub release.
+  - type: CommandStep
+    name: require tag
+    runInContainer: true
+    image: '@server@/mqtt-discover/ci:jdk25-3'
+    interpreter:
+      type: PosixInterpreter
+      shell: sh
+      commands: |
+        case '@tag@' in
+          v*) ;;
+          *) echo "The Release job runs only for a v* tag (docs/release/README.md); push a tag instead of starting it by hand." >&2; exit 1 ;;
+        esac
+    runAs: 0:0
+    useTTY: true
+    registryLogins:
+    - registryUrl: '@server_url@'
+      userName: '@job_token@'
+      passwordSecret: registry-token
+    condition: SUCCESSFUL
+    optional: false
   - type: CommandStep
     name: tar.gz, appimage, deb and rpm
     runInContainer: true
@@ -157,6 +178,62 @@ jobs:
       passwordSecret: registry-token
     condition: SUCCESSFUL
     optional: false
+  # Website (D32): this step runs npm and holds no secret. It links this run's Linux files and, once the Windows
+  # workflow has attached them (about 5 minutes, waits up to 20), the Windows files of the GitHub release.
+  - type: CommandStep
+    name: website
+    runInContainer: true
+    image: '@server@/mqtt-discover/ci:site-1'
+    interpreter:
+      type: PosixInterpreter
+      shell: sh
+      commands: |
+        set -eu
+        cd site
+        npm ci --offline --ignore-scripts
+        node scripts/release-data.mjs --tag '@tag@' --linux-dir ../build/release --wait-seconds 1200
+        npm run build
+        npm test
+    runAs: 0:0
+    useTTY: true
+    registryLogins:
+    - registryUrl: '@server_url@'
+      userName: '@job_token@'
+      passwordSecret: registry-token
+    condition: SUCCESSFUL
+    optional: false
+  # Only rsync sees the deploy key. The server limits that key to rsync into the site folder (rrsync and a deploy user
+  # that can write only there, site/README.md "Automatic deployment"), so whatever the previous step left in the
+  # workspace can at worst change the website files.
+  - type: CommandStep
+    name: deploy website
+    runInContainer: true
+    image: '@server@/mqtt-discover/ci:site-1'
+    interpreter:
+      type: PosixInterpreter
+      shell: sh
+      commands: |
+        set -eu
+        umask 077
+        ssh_dir=$(mktemp -d)
+        cat > "$ssh_dir/key" <<'KEY'
+        @secret:website-deploy-key@
+        KEY
+        cat > "$ssh_dir/known_hosts" <<'HOSTS'
+        @secret:website-deploy-known-hosts@
+        HOSTS
+        export RSYNC_RSH="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts"
+        # rrsync on the server takes paths relative to its own directory; /mqttdiscover is the site folder there.
+        DEPLOY_HOST='@secret:website-deploy-host@' DEPLOY_DIR=/mqttdiscover site/deploy.sh --no-build
+        rm -rf "$ssh_dir"
+    runAs: 0:0
+    useTTY: true
+    registryLogins:
+    - registryUrl: '@server_url@'
+      userName: '@job_token@'
+      passwordSecret: registry-token
+    condition: SUCCESSFUL
+    optional: false
   triggers:
   - type: TagCreateTrigger
     tags: v*
@@ -205,11 +282,26 @@ jobs:
       passwordSecret: registry-token
     condition: SUCCESSFUL
     optional: false
+  - type: BuildImageStep
+    name: site image
+    buildPath: .
+    dockerfile: packaging/ci/site/Dockerfile
+    output:
+      type: RegistryOutput
+      # Keep in sync with the image of the Release website and deploy website steps.
+      tags: '@server@/mqtt-discover/ci:site-1'
+    registryLogins:
+    - registryUrl: '@server_url@'
+      userName: '@job_token@'
+      passwordSecret: registry-token
+    condition: SUCCESSFUL
+    optional: false
   triggers:
-  # Rebuilt when an image changes and when the build's dependencies change, so the warm Gradle home stays current.
+  # Rebuilt when an image changes and when the build's dependencies change, so the warm Gradle and npm caches stay
+  # current.
   - type: BranchUpdateTrigger
     branches: main
-    paths: packaging/ci/*/Dockerfile gradle/libs.versions.toml gradle/wrapper/gradle-wrapper.properties build.gradle.kts settings.gradle.kts
+    paths: packaging/ci/*/Dockerfile gradle/libs.versions.toml gradle/wrapper/gradle-wrapper.properties build.gradle.kts settings.gradle.kts site/package-lock.json
     userMatch: anyone
   retryCondition: never
   maxAttempts: 3

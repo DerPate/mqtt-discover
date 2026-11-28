@@ -9,7 +9,7 @@
     "dev": "astro dev --host 127.0.0.1",
     "build": "astro build",
     "preview": "astro preview --host 127.0.0.1",
-    "test": "node --test --test-isolation=none tests/site.test.mjs tests/deploy.test.mjs",
+    "test": "node --test --test-isolation=none tests/site.test.mjs tests/deploy.test.mjs tests/release-data.test.mjs",
     "test:browser": "playwright test"
   },
   "dependencies": {

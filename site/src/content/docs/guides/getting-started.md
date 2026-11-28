@@ -77,8 +77,8 @@ so fetch the package and checksum file from the same Release run.
 
 ## Build on Windows
 
-There are no Windows files listed in the public downloads at the time this guide was prepared.
-To build a portable ZIP or per-user MSI, use a Windows machine with JDK 25 and a checkout of the source repository.
+When a release lists Windows files, [download the MSI or the portable ZIP](/downloads/) instead.
+To build a portable ZIP or per-user MSI yourself, use a Windows machine with JDK 25 and a checkout of the source repository.
 
 From the repository root in PowerShell:
 

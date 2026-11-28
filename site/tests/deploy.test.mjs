@@ -67,6 +67,20 @@ test('deployment builds and checks from the site directory before mirroring only
   ]);
 });
 
+test('--no-build only mirrors the existing output, so CI can build in a step that holds no deploy key', () => {
+  const result = deploy(['--no-build', '--host', 'deploy@example.test']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.calls, [
+    { command: 'rsync', args: [...rsyncOptions, '--', 'dist/', 'deploy@example.test:/var/www/mqttdiscover/'], cwd: result.site },
+  ]);
+});
+
+test('--no-build keeps the host, root and directory guards', () => {
+  assertRefused(deploy(['--no-build']), /--host/);
+  assertRefused(deploy(['--no-build', '--host', 'root@example.test']), /--allow-root/);
+  assertRefused(deploy(['--no-build', '--host', 'deploy@example.test', '--dir', '/var/www']));
+});
+
 test('without a configured host nothing is built and the ways to set one are named', () => {
   for (const config of [undefined, '', '# no host yet\n']) {
     assertRefused(deploy([], { config }), /--host.*DEPLOY_HOST.*deploy\.env/s);
