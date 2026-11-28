@@ -22,6 +22,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -234,6 +235,43 @@ class JsonLinesExporterTest {
         assertEquals("No space left on device", failed.message)
         assertFalse(dir.resolve("out.jsonl").exists())
         assertFalse(dir.resolve("out.jsonl.part").exists())
+    }
+
+    @Test
+    fun `an unexpected error while writing fails and leaves no file`() = runBlocking<Unit> {
+        receive(rec("t", "1"))
+        val broken = { p: Path ->
+            val real = Files.newOutputStream(p)
+            object : OutputStream() {
+                override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
+                override fun write(b: ByteArray, off: Int, len: Int): Unit = throw IllegalStateException("stream broke")
+                override fun close() = real.close()
+            }
+        }
+        val failed = assertIs<ExportProgress.Failed>(exporter(broken).start(request(ExportScope.Topic("t"))).end())
+        assertEquals("stream broke", failed.message)
+        assertFalse(dir.resolve("out.jsonl").exists())
+        assertFalse(dir.resolve("out.jsonl.part").exists())
+        assertEquals(0, owner.withState { ledger.countHeldBy(Holder.EXPORT) })
+    }
+
+    @Test
+    fun `cancel before the export starts ends as cancelled`() = runBlocking<Unit> {
+        receive(rec("t", "1"))
+        val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+        val gate = CountDownLatch(1)
+        executor.submit { gate.await() }
+        try {
+            val e = JsonLinesExporter(owner, scope, executor.asCoroutineDispatcher(), clock) { Files.newOutputStream(it) }
+            val job = e.start(request(ExportScope.Topic("t")))
+            job.cancel()
+            gate.countDown()
+            assertIs<ExportProgress.Cancelled>(job.end())
+            assertFalse(dir.resolve("out.jsonl").exists())
+            assertEquals(0, owner.withState { ledger.countHeldBy(Holder.EXPORT) })
+        } finally {
+            executor.shutdownNow()
+        }
     }
 
     @Test

@@ -355,6 +355,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                             connected = state is ConnectionState.Connected,
                             actions = inspectActions,
                             compare = compareView,
+                            mode = viewMode,
                         )
                     },
                     publish = {

@@ -48,6 +48,15 @@ class JsonLinesExporter(
     fun start(request: ExportRequest): ExportJob {
         val progress = MutableStateFlow<ExportProgress>(ExportProgress.Running(0, 0))
         val job = scope.launch(io) { run(request, progress) }
+        // A job cancelled before it ran, or one that died on an unexpected error, still ends in a final state, so the
+        // status strip never stays on "Exporting…" (review finding, slice 5).
+        job.invokeOnCompletion { cause ->
+            if (progress.value !is ExportProgress.Running) return@invokeOnCompletion
+            progress.value = when (cause) {
+                null, is CancellationException -> ExportProgress.Cancelled(request.destination)
+                else -> ExportProgress.Failed(request.destination, cause.message ?: cause.javaClass.simpleName)
+            }
+        }
         return object : ExportJob {
             override val progress: StateFlow<ExportProgress> = progress.asStateFlow()
 
@@ -88,28 +97,34 @@ class JsonLinesExporter(
         var unavailable = 0
         try {
             Files.deleteIfExists(part)
-            factory.createGenerator(open(part).buffered(BUFFER_BYTES)).use { g ->
-                g.setRootValueSeparator(null)
-                if (request.mode == ExportMode.SHARING) {
-                    ExportLines.header(g, request, records, clock.instant())
-                    g.writeRaw('\n')
-                }
-                records.forEachIndexed { i, r ->
-                    currentCoroutineContext().ensureActive()
-                    if (!ExportLines.message(g, r)) unavailable++
-                    g.writeRaw('\n')
-                    progress.value = ExportProgress.Running(i + 1, records.size)
+            // The stream has its own use, so the file handle is closed even when the generator's flush fails on close.
+            open(part).buffered(BUFFER_BYTES).use { out ->
+                factory.createGenerator(out).use { g ->
+                    g.setRootValueSeparator(null)
+                    if (request.mode == ExportMode.SHARING) {
+                        ExportLines.header(g, request, records, clock.instant())
+                        g.writeRaw('\n')
+                    }
+                    records.forEachIndexed { i, r ->
+                        currentCoroutineContext().ensureActive()
+                        if (!ExportLines.message(g, r)) unavailable++
+                        g.writeRaw('\n')
+                        progress.value = ExportProgress.Running(i + 1, records.size)
+                    }
                 }
             }
             currentCoroutineContext().ensureActive()
             move(part, dest)
             return ExportProgress.Done(dest, records.size, unavailable)
         } catch (e: CancellationException) {
-            withContext(NonCancellable) { Files.deleteIfExists(part) }
+            withContext(NonCancellable) { deletePart(part) }
             progress.value = ExportProgress.Cancelled(dest)
             throw e
-        } catch (e: IOException) {
-            Files.deleteIfExists(part)
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            // Any failure, not only I/O, must end the export with a message instead of leaving it running.
+            deletePart(part)
             return ExportProgress.Failed(dest, reason(e))
         }
     }
@@ -122,7 +137,16 @@ class JsonLinesExporter(
         }
     }
 
-    private fun reason(e: IOException): String = when (e) {
+    /** Best effort: a part file that can't be deleted must not turn a reported failure into a stuck export. */
+    private fun deletePart(part: Path) {
+        try {
+            Files.deleteIfExists(part)
+        } catch (e: IOException) {
+            log.warnf("Export part file %s could not be deleted: %s", part.fileName, e.message)
+        }
+    }
+
+    private fun reason(e: Exception): String = when (e) {
         is AccessDeniedException -> "access to ${e.file} was denied"
         else -> e.message ?: e.javaClass.simpleName
     }

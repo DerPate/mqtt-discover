@@ -12,6 +12,7 @@ import app.mqttdiscover.runtime.releaseRecord
 import app.mqttdiscover.runtime.retainRecord
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -66,7 +67,9 @@ class CompareJobs(
             val t = ++token
             val prev = job
             prev?.cancel()
-            job = scope.launch {
+            // ATOMIC: a request cancelled before it is dispatched still joins its predecessor and releases its holds, so the
+            // next request never overtakes a job that is still running (review finding, slice 5).
+            job = scope.launch(start = CoroutineStart.ATOMIC) {
                 // A cancellable join would let a cancelled successor finish early and break the one-at-a-time chain.
                 withContext(NonCancellable) {
                     prev?.join()
@@ -94,6 +97,7 @@ class CompareJobs(
         val json = formatting as? Formatting.Json
         val l = json?.left ?: left
         val r = json?.right ?: right
+        currentCoroutineContext().ensureActive()
         if (json != null) held.sources(l, r)
         return when (val d = TextDiff.compare(l, r, diffLimits, isActive)) {
             DiffResult.Cancelled -> null
@@ -101,6 +105,7 @@ class CompareJobs(
             is DiffResult.Declined -> CompareView.Declined(rev, d.reason)
 
             is DiffResult.Rows -> {
+                currentCoroutineContext().ensureActive()
                 held.result(d)
                 CompareView.Ready(rev, against, other.receivedAt, shown.receivedAt, json != null, d)
             }

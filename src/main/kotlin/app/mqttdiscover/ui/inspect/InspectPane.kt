@@ -81,6 +81,8 @@ fun InspectPane(
     actions: InspectActions,
     zone: ZoneId = ZoneId.systemDefault(),
     compare: CompareView = CompareView.None(0),
+    /** The payload view, owned by the caller so it survives leaving Inspect (Publish tab) and coming back. */
+    mode: ViewMode = ViewMode.FORMATTED,
 ) {
     if (selection == null) {
         Message(
@@ -137,7 +139,6 @@ fun InspectPane(
         MetadataGrid(shown, version, zone)
         HorizontalDivider(color = Tokens.line)
         Row(Modifier.weight(1f).fillMaxWidth()) {
-            var mode by remember(selection.path) { mutableStateOf((view as? PayloadView.Ready)?.mode ?: ViewMode.FORMATTED) }
             HistoryColumn(
                 selection,
                 zone,
@@ -152,7 +153,7 @@ fun InspectPane(
             } else {
                 PayloadView.Loading(selection.selectionRevision)
             }
-            ViewerColumn(selection, shown, current, search, actions, zone, mode, compare) { mode = it }
+            ViewerColumn(selection, shown, current, search, actions, zone, mode, compare)
         }
     }
 }
@@ -167,7 +168,6 @@ private fun ViewerColumn(
     zone: ZoneId,
     mode: ViewMode,
     compare: CompareView,
-    onMode: (ViewMode) -> Unit,
 ) {
     var query by remember(selection.path) { mutableStateOf("") }
     Column(Modifier.fillMaxHeight()) {
@@ -177,10 +177,7 @@ private fun ViewerColumn(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Segmented(mode) {
-                onMode(it)
-                actions.setMode(it)
-            }
+            Segmented(mode, actions::setMode)
             if (mode == ViewMode.CHANGES) {
                 ChangesToolbar(compare, zone, actions)
                 return@Row

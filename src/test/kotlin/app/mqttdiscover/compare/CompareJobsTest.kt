@@ -8,9 +8,11 @@ import app.mqttdiscover.runtime.rec
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
@@ -93,6 +95,48 @@ class CompareJobsTest {
         assertEquals(20, jobs.view.value.compareRevision)
         jobs.stop()
         withTimeout(5_000) { while (compareHolds() != 0) delay(10) }
+    }
+
+    @Test
+    fun `a request cancelled before it starts still waits for the running job and leaves no holds`() = runBlocking<Unit> {
+        val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+        val compare = CompareJobs(owner, limits, dispatcher = executor.asCoroutineDispatcher())
+        fun blockOwner(): java.util.concurrent.CountDownLatch {
+            val gate = java.util.concurrent.CountDownLatch(1)
+            CoroutineScope(Dispatchers.IO).launch { owner.withState { gate.await() } }
+            return gate
+        }
+        fun blockCompare(): java.util.concurrent.CountDownLatch {
+            val gate = java.util.concurrent.CountDownLatch(1)
+            executor.submit { gate.await() }
+            return gate
+        }
+        try {
+            // Job A gets past its start and then waits on a busy owner to retain its records.
+            val owner1 = blockOwner()
+            delay(100)
+            compare.show(rec("t", """{"a":1}"""), rec("t", """{"a":2}"""), CompareAgainst.PREVIOUS, 1)
+            delay(100)
+            val worker1 = blockCompare()
+            owner1.countDown()
+            delay(100)
+            val owner2 = blockOwner()
+            delay(100)
+            worker1.countDown()
+            delay(100)
+            // B is cancelled by stop() before it is ever dispatched.
+            val worker2 = blockCompare()
+            compare.show(rec("t", """{"b":1}"""), rec("t", """{"b":2}"""), CompareAgainst.PREVIOUS, 2)
+            compare.stop()
+            worker2.countDown()
+            delay(100)
+            owner2.countDown()
+            delay(1_000)
+            assertEquals(0, compareHolds())
+            assertIs<CompareView.None>(compare.view.value)
+        } finally {
+            executor.shutdownNow()
+        }
     }
 
     @Test

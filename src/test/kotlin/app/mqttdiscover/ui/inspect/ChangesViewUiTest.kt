@@ -2,6 +2,8 @@ package app.mqttdiscover.ui.inspect
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
@@ -109,10 +111,24 @@ class ChangesViewUiTest {
         selection: SelectionSnapshot = snapshot(),
         actions: InspectActions = Recorder(),
     ) {
+        // The mode is hoisted like App's viewMode: setMode updates it and InspectPane draws it.
+        var mode by androidx.compose.runtime.mutableStateOf(ViewMode.FORMATTED)
+        val hoisting = object : InspectActions by actions {
+            override fun setMode(m: ViewMode) {
+                actions.setMode(m)
+                mode = m
+            }
+        }
         setContent {
             AppTheme {
                 Box(Modifier.size(1_000.dp, 800.dp)) {
-                    InspectPane(selection, PayloadView.None(1), SearchState.Idle, MqttVersion.V5, true, actions, ZoneOffset.UTC, compare)
+                    InspectPane(
+                        selection,
+                        PayloadView.None(
+                            1,
+                        ),
+                        SearchState.Idle, MqttVersion.V5, true, hoisting, ZoneOffset.UTC, compare, mode,
+                    )
                 }
             }
         }
@@ -194,6 +210,39 @@ class ChangesViewUiTest {
         onNodeWithTag("history:7").performMouseInput { rightClick() }
         onNodeWithText("Compare with…").performClick()
         assertEquals("base:7", actions.calls.last())
+    }
+
+    @Test
+    fun `changes mode survives leaving Inspect and coming back`() = runComposeUiTest {
+        var shown by androidx.compose.runtime.mutableStateOf(true)
+        var mode by androidx.compose.runtime.mutableStateOf(ViewMode.FORMATTED)
+        val actions = object : InspectActions by Recorder() {
+            override fun setMode(m: ViewMode) {
+                mode = m
+            }
+        }
+        setContent {
+            AppTheme {
+                Box(Modifier.size(1_000.dp, 800.dp)) {
+                    if (shown) {
+                        InspectPane(
+                            snapshot(),
+                            PayloadView.None(
+                                1,
+                            ),
+                            SearchState.Idle, MqttVersion.V5, true, actions, ZoneOffset.UTC, ready, mode,
+                        )
+                    }
+                }
+            }
+        }
+        onNodeWithText("Changes").performClick()
+        assertEquals(ViewMode.CHANGES, mode)
+        shown = false // the Publish tab replaces Inspect
+        waitForIdle()
+        shown = true
+        waitForIdle()
+        onNodeWithText("Copy diff").assertExists()
     }
 
     @Test

@@ -87,7 +87,7 @@ Risk kept in view: formatted JSON has many identical lines (`},`, `]`), where My
 
 - **Topic**: "Export…" in the Inspect header for the selected topic.
 - **Subtree**: "Export subtree…" in the tree context menu (next to Clear retained… and Copy latest message).
-- Both open a dialog with the **mode** choice, then the native save dialog. Progress with Cancel and the result line show in the pane: "Exported N records to {file}." plus unavailable-payload notes (plan copy).
+- Both open a dialog with the **mode** choice, then the native save dialog. Progress with Cancel and the result line show at the start of the status strip, like the retained-clear batch (agreed in the mockup, 2026-11-28): "Exported N records to {file}." plus unavailable-payload notes (plan copy).
 
 ### 6.2 Format — "For scripts" (default)
 
