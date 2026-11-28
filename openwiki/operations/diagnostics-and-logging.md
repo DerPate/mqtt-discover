@@ -1,44 +1,46 @@
 ---
 type: operations
 title: Diagnostics and logging
-description: What the status strip shows, where resident process memory is measured (OSHI), the latency stages, frame-gap and callback-rate recorders, the JSON diagnostics report enabled by -Dmqttexplorer.report, and the rotating JBoss log that never contains payloads or secrets.
-tags: [diagnostics, logging, memory, latency, observability]
+description: What the status strip shows, where resident process memory is measured (OSHI), the latency stages, frame-gap and callback-rate recorders, the JSON diagnostics report enabled by -Dmqttdiscover.report, the rotating JBoss log that never contains payloads or secrets, and the build information behind the About dialog.
+tags: [diagnostics, logging, memory, latency, observability, build-info]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-11-28T16:57:28.618Z
 sources:
   - id: openwiki-source-2a9daaac1604f238ef4c63fb
     resource: repo://build.gradle.kts
-  - id: openwiki-source-fff836af5bcd52e8a5a5a30b
-    resource: repo://src/main/kotlin/app/mqttexplorer/AppGraph.kt
-  - id: openwiki-source-f978c77bdd77eb4f6ec3ca5e
-    resource: repo://src/main/kotlin/app/mqttexplorer/diag/DiagnosticsReport.kt
-  - id: openwiki-source-cd9ef93cf01fa4e1e1249a6f
-    resource: repo://src/main/kotlin/app/mqttexplorer/diag/FrameStallRecorder.kt
-  - id: openwiki-source-4568c4e87c79983c7f985b31
-    resource: repo://src/main/kotlin/app/mqttexplorer/diag/Logging.kt
-  - id: openwiki-source-a6fec23cfbbdf9d10efc00d8
-    resource: repo://src/main/kotlin/app/mqttexplorer/diag/ProcessMemory.kt
-  - id: openwiki-source-c1dcf81f0ae2e9c249dea0bf
-    resource: repo://src/main/kotlin/app/mqttexplorer/Main.kt
-  - id: openwiki-source-cc242a05b3a138a87e76487b
-    resource: repo://src/main/kotlin/app/mqttexplorer/runtime/UiBridge.kt
-  - id: openwiki-source-bef0e289176915ea8de54fb9
-    resource: repo://src/main/kotlin/app/mqttexplorer/ui/App.kt
-  - id: openwiki-source-207fe22f786e4840b7970f22
-    resource: repo://src/test/kotlin/app/mqttexplorer/diag/DiagnosticsReportTest.kt
-  - id: openwiki-source-976affd9494bcd030b4bf9eb
-    resource: repo://src/test/kotlin/app/mqttexplorer/diag/FrameStallRecorderTest.kt
-  - id: openwiki-source-ef89652e333a355aa8cf2e4e
-    resource: repo://src/test/kotlin/app/mqttexplorer/diag/LoggingTest.kt
-generated: { by: "claude-code", at: "2026-11-04T10:37:29.057Z" }
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-11-04T10:37:29.057Z
+  - id: openwiki-source-c31ce284213fe72c12c90347
+    resource: repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt
+  - id: openwiki-source-467e659283d26f449bfd11b4
+    resource: repo://src/main/kotlin/app/mqttdiscover/diag/BuildInfo.kt
+  - id: openwiki-source-5f4c49b1d426bc16646825ef
+    resource: repo://src/main/kotlin/app/mqttdiscover/diag/DiagnosticsReport.kt
+  - id: openwiki-source-1330a1d8b325b6493ffb9d41
+    resource: repo://src/main/kotlin/app/mqttdiscover/diag/FrameStallRecorder.kt
+  - id: openwiki-source-3f6ce9e11d999b7be886fd07
+    resource: repo://src/main/kotlin/app/mqttdiscover/diag/Logging.kt
+  - id: openwiki-source-7910d8681086d3b56f271e90
+    resource: repo://src/main/kotlin/app/mqttdiscover/diag/ProcessMemory.kt
+  - id: openwiki-source-65497717aa7f8739a2644e65
+    resource: repo://src/main/kotlin/app/mqttdiscover/Main.kt
+  - id: openwiki-source-b86f451544d764b172bb63e2
+    resource: repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt
+  - id: openwiki-source-32aae6d1b308f36c56b4f770
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/App.kt
+  - id: openwiki-source-11521fd6534f9673080c7ae7
+    resource: repo://src/test/kotlin/app/mqttdiscover/diag/DiagnosticsReportTest.kt
+  - id: openwiki-source-6e90750ba0cbba07f1acaf13
+    resource: repo://src/test/kotlin/app/mqttdiscover/diag/FrameStallRecorderTest.kt
+  - id: openwiki-source-5f3bf28360197c8246c23286
+    resource: repo://src/test/kotlin/app/mqttdiscover/diag/LoggingTest.kt
+generated: { by: "claude-code", at: "2026-11-28T16:57:28.618Z" }
 ---
 
 # Diagnostics and logging
 
 ## Status strip
 
-`StatusSegments.of` turns the `StatusCounters` of the latest `UiRevision` into the bottom strip (spec §14): receive rate, processed count, ingress queue (count and bytes), history (count, bytes, oldest time), evictions, ingress loss, process memory against the 4 GB ceiling, display lag and the update interval. Outcomes that indicate trouble use the warning color and only appear when non-zero: "Latest payloads dropped N", "Payloads not kept N", and "Ingress loss N" turns amber when above zero. Extra warnings (such as "Logging is off: <dir> isn’t writable.") are prepended as warning segments. Overload text in the tree header is described in [Ingress, state owner and UI bridge](../runtime/ingress-state-owner-ui-bridge.md).
+`StatusSegments.of` turns the `StatusCounters` of the latest `UiRevision` into the bottom strip (spec §14): receive rate, processed count, ingress queue (count and bytes), history (count, bytes, oldest time), evictions, ingress loss, process memory against the 4 GB ceiling, display lag and the update interval. Outcomes that indicate trouble use the warning color and only appear when non-zero: "Latest payloads dropped N", "Payloads not kept N", and "Ingress loss N" turns amber when above zero. Extra warnings (such as "Logging is off: <dir> isn’t writable.") are prepended as warning segments. The strip also carries the progress and result of a retained-clear batch (Stop, Retry the rest, dismiss; see [Tree multi-select and actions](../runtime/tree-actions.md)) and of an export (see [JSON Lines export](../export/json-lines-export.md)). Overload text in the tree header is described in [Ingress, state owner and UI bridge](../runtime/ingress-state-owner-ui-bridge.md).
 
 ## Where resident memory is measured
 
@@ -68,7 +70,7 @@ Display lag (receive time of the oldest record in the displayed window → displ
 
 ## Diagnostics report
 
-With `-Dmqttexplorer.report=<path>`, `DiagnosticsReport` samples memory every second, writes the JSON file every 10 s (a uniquely named temp file moved into place), and writes it again on exit — both from `AppGraph.shutdown` (last, after the scope is cancelled) and from a JVM shutdown hook, so a load run that ends the app with SIGTERM still gets a final report. A failed periodic write (Windows refuses the replace while another process has the file open) is logged and retried 10 s later; sampling continues. On Windows the load runner's `Process.destroy()` terminates the app without running the hook, so the last periodic write is the final report. Contents (`ReportDocument`):
+With `-Dmqttdiscover.report=<path>`, `DiagnosticsReport` samples memory every second, writes the JSON file every 10 s (a uniquely named temp file moved into place), and writes it again on exit — both from `AppGraph.shutdown` (last, after the scope is cancelled) and from a JVM shutdown hook, so a load run that ends the app with SIGTERM still gets a final report. A failed periodic write (Windows refuses the replace while another process has the file open) is logged and retried 10 s later; sampling continues. On Windows the load runner's `Process.destroy()` terminates the app without running the hook, so the last periodic write is the final report. Contents (`ReportDocument`):
 
 - `environment`: OS, CPU model and count, total RAM, Java version/vendor, JVM arguments, max heap, app and HiveMQ client versions
 - `latency`: count, p50, p95 and max per stage
@@ -81,11 +83,18 @@ The report never contains topics, payloads or properties; `DiagnosticsReportTest
 
 ## Logging
 
-Decision D10: JBoss Logging API over JBoss LogManager. The build sets `-Djava.util.logging.manager=org.jboss.logmanager.LogManager` for the app, the distributables and every test task, so JBoss Logging binds to LogManager (otherwise it could bind to the slf4j API that OSHI pulls in without a provider and lose every message). `src/main/resources/logging.properties` configures the console handler and quiets `com.hivemq`, `io.netty` and `org.testcontainers` to WARN.
+Decision D10: JBoss Logging API over JBoss LogManager; application code uses `org.jboss.logging.Logger` only. Two mechanisms pin the binding:
 
-`Logging.init(dir)` adds a `SizeRotatingFileHandler` to the root logger: `mqtt-explorer.log`, rotated at 10 MB with four backups (five files), UTF-8, auto-flush. The directory comes from `ConfigLocation.logDirectory()`. If the directory cannot be created or written, `init` returns `null`; the app keeps running without a file log and the status strip shows "Logging is off: <dir> isn’t writable."
+- `Logging.configureProviders()`, the first call in `main`, sets `org.jboss.logging.provider=jboss` so jboss-logging never probes the classpath, and sets `java.util.logging.manager` to LogManager when the launcher did not pass it. The build also passes `-Djava.util.logging.manager=org.jboss.logmanager.LogManager` in `appJvmArgs` (app, distributables, load runner) and as a system property of every test task.
+- `slf4j-jboss-logmanager` (runtime only) routes the slf4j output of libraries such as OSHI and the HiveMQ client into the same LogManager, so it lands in the same file instead of being lost. `src/main/resources/logging.properties` configures the console handler and quiets `com.hivemq`, `io.netty` and `org.testcontainers` to WARN.
 
-What is logged: connect attempts (host, port, profile, protocol, generation), connected/lost/reconnect attempts/disconnected, TLS and password problems (file paths, never passwords), subscription grants and refusals (filter and QoS), publish outcomes (topic, environment, byte count, QoS, retain), and profile document loads and saves. Payloads, passwords, private keys and property values never reach a log call; `LoggingTest` puts "SECRET" into the payload, correlation data, user properties, content type, response topic and password and asserts it never appears in the log.
+`Logging.init(dir)` adds a `SizeRotatingFileHandler` to the root logger: `mqtt-discover.log`, rotated at 10 MB with four backups (five files), UTF-8, auto-flush, level INFO. Handlers are added to the LogManager root logger (not the JUL root, which can differ when JUL initialised first). The directory comes from `ConfigLocation.logDirectory()`. If the directory cannot be created or written, `init` returns `null`; the app keeps running without a file log and the status strip shows "Logging is off: <dir> isn’t writable."
+
+What is logged: connect attempts (host, port, profile, protocol, generation), connected/lost/reconnect attempts/disconnected, TLS and password problems (file paths, never passwords), subscription grants and refusals (filter and QoS), publish outcomes (topic, environment, byte count, QoS, retain), retained-clear batches, export outcomes (scope path, record counts or failure message), and profile document loads and saves. Payloads, passwords, private keys and property values never reach a log call, and errors are logged by their message rather than a data-class `toString()`; `LoggingTest` puts "SECRET" into the payload, correlation data, user properties, content type, response topic and password and asserts it never appears in the log.
+
+## Build information and About dialog
+
+`generateBuildInfo` writes `app/mqttdiscover/build-info.properties` into the jar (version from `gradle.properties`, commit, commit date — not build time, to keep the jar reproducible — and the HiveMQ client version); `BuildInfo` reads it, falling back to `unknown`. The diagnostics report environment, the export header (`appVersion`) and the About dialog (D19) use it. The About dialog, opened from ⓘ in the connection bar, shows version, short commit and commit date, Java runtime, OS, HiveMQ client version and the config and log folders with Open folder, and has Copy as text; its licenses window lists the runtime dependencies from `third-party-licenses.json`, which the `licensee` plugin generates at build time (report only, no license policy gates the build).
 
 ## Related pages
 

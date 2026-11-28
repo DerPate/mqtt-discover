@@ -5,7 +5,7 @@ description: Orientation for a new maintainer of MQTT Discover, the Kotlin/Compo
 tags: [quickstart, build, onboarding, gradle]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T16:50:52.096Z
+    at: 2026-11-28T16:57:28.618Z
 sources:
   - id: openwiki-source-2a9daaac1604f238ef4c63fb
     resource: repo://build.gradle.kts
@@ -17,7 +17,7 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/Main.kt
   - id: openwiki-source-d3085583d83127a3cb4e9032
     resource: repo://src/main/kotlin/app/mqttdiscover/profiles/ConfigLocation.kt
-generated: { by: "claude-code", at: "2026-11-28T16:50:52.096Z" }
+generated: { by: "claude-code", at: "2026-11-28T16:57:28.618Z" }
 ---
 
 # Quickstart
@@ -51,10 +51,11 @@ Where the app keeps things: profiles in `~/.config/mqtt-discover/profiles.json` 
 | If you need to… | Read |
 | --- | --- |
 | Understand the overall structure and threading | [Architecture overview](architecture/overview.md) |
-| Change connect, reconnect, mTLS or subscriptions | [Connection lifecycle and mTLS](connection/lifecycle-and-mtls.md) |
+| Change connect, reconnect, transport, TLS/mTLS or subscriptions | [Connection lifecycle, transport and TLS](connection/lifecycle-and-mtls.md) |
 | Change the profile document, locations, secrets or limits | [Profiles and configuration](configuration/profiles.md) |
 | Touch the receive path, flush cadence or overload behavior | [Ingress, state owner and UI bridge](runtime/ingress-state-owner-ui-bridge.md) |
 | Change the tree, counters, previews or topology limit | [Topic index and tree](runtime/topic-index-and-tree.md) |
+| Change tree multi-select, Clear retained… or Copy latest message | [Tree multi-select and actions](runtime/tree-actions.md) |
 | Change history, memory budgets, ledger holds or eviction | [History, payload ledger and memory governor](runtime/history-ledger-memory-governor.md) |
 | Change the payload viewer, formatter or search | [Payload viewer, formatting and search](payload/viewer-formatting-search.md) |
 | Change the Changes view, the base or the diff budgets | [Changes view and message diff](compare/changes-view-and-diff.md) |
@@ -63,8 +64,10 @@ Where the app keeps things: profiles in `~/.config/mqtt-discover/profiles.json` 
 | Add diagnostics or log events | [Diagnostics and logging](operations/diagnostics-and-logging.md) |
 | Run performance evidence or release gates | [Load harness and release gates](operations/load-harness-and-release-gates.md) |
 | Build or check a release package | [Packaging](operations/packaging.md) |
+| Version, tag a release or change CI jobs | [Versioning, release and CI](operations/release-and-ci.md) |
+| Change the public website or its downloads | [Website](website/site.md) |
 | Build, package or check on Windows | [Windows](operations/windows.md) |
-| Write or find tests | [Testing](testing/test-strategy.md) |
+| Write or find tests, formatting and detekt rules | [Testing and code quality](testing/test-strategy.md) |
 
 ## Ground rules from the plan
 

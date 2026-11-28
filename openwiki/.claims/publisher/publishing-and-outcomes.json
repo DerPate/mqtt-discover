@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:246c86a68dff3e8fe5bb3673d3bfdcc64a089346c99603d31194bbc970c76b3e",
+  "pageVersion": "sha256:cd82d730ddd3046c8c2fed933d1a7dc9c3be213d6de4f87e0171f0ec6f0f81af",
   "claims": [
     {
       "id": "claim_6ee2df504e87486fa86d99370f03183a",
       "statement": "On MQTT 5 a QoS 2 publish is reported with the PUBREC reason code (\"PUBREC Success (0x00)\") because the HiveMQ client completes it at PUBREC; a complete QoS 2 result would be reported as PUBREC/PUBCOMP.",
       "evidence": [
         {
-          "resource": "repo://docs/superpowers/plans/2026-11-03-mqtt-explorer-master.md",
-          "version": "repo-file-v1:sha256:13a22ff9cc0f4110bc82c9bc0abcf2117c3e6c4b270e4f4b5827ad3cba6fc349"
+          "resource": "repo://docs/superpowers/plans/2026-11-03-mqtt-discover-master.md#L155-L155",
+          "version": "repo-lines-v1:sha256:676789c647a20c5479f76841497a380777c3eaeb5ebeebd1c241ab637ae5d8dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjc2Nzg5YzY0N2EyMGM1NDc5Zjc2ODQxNDk3YTM4MDc3N2MzZWFlYjVlYmVlYmQxYzI0MWFiNjM3YWU1ZDhkZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjc2Nzg5YzY0N2EyMGM1NDc5Zjc2ODQxNDk3YTM4MDc3N2MzZWFlYjVlYmVlYmQxYzI0MWFiNjM3YWU1ZDhkZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmM0YTU5ZTkwYWYzNTBkMjlhYWFiNjE5MGUxNTlhZjlhMDhhNTllYjczYjA2MmI2NmJmMmI3ZTA5ZDI5MGFmYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDQ2OTA2MDI3NTQ2ZTEyYjg1ODFiNWFjNjYzZGZlZTFhYWVmZjAzZDc0MmQ4NTAwOTcxMDU5ODdjMDQwNDFlZCJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/mqtt/HiveMq5Connection.kt#L165-L185",
-          "version": "repo-lines-v1:sha256:228ed3f165a2173c8ae844c0ab347b91381638d35660b4063bb940c3797b5c2f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1Y2JkMjI0ZDNkNTA0Mzg0NmJlNjYyZDkzOTAyOWY0Y2JjNzYzNWQxYzcwOWRjMmRmNGUxMWZkMmIzYWVkMWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkZWQ1N2NkZjYyOGU3YmNmYjdkNzY2MzJhOGQ3MTQ4NzM0YzA0MWJjNjUwMjBkZDg5NmJlZjE4OGE3YTIyMTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OTRkMDJhODEyMTk0NGQxNzZkMjY1ZTliYjljYzU5ZjZhYjg5MGJjYWRmOGFlZmRlYmRiYmI0ZjJlYTg0NDQifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/HiveMq5Connection.kt#L199-L206",
+          "version": "repo-lines-v1:sha256:b3cf1f690c71bbfe1f1a2ce47a866f2b11df4aa8604b8aea900c5980a2094614:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNjMjBkMTMyMTgxNWVmOWU2NDIwZTg4Y2I2MTBkODUzMWQ0ZDg5NWYzNTRmMzhlODFmMzM1NjA5YmZjMTQyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQyMmM4ZWMxNTVmNmFlMTJmOWM0OWJhYThiNmFjY2ExMzA1NGFkNTgwNDJlZWY0NzkyZmQ1NDIxOTE0OTJlNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmNlOGQxMzdmYTQ0YWM2NjQ4YjNhNGE2ZjU2ZjUwYmFiYTY3NzM0MTQ1ZDA0NzRhNGU1NTU2OTdmZDI2YmVjOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjdmMjJmZjQ1ZjE3NTk3M2E0YjgxMDAxYTE5ODNhZTQ0ZmE5YjNmNTE0NGQ1YTgzODI5Nzg0NjNjMTJiNjBlNSJ9"
         }
       ]
     },
@@ -21,12 +21,12 @@
       "statement": "On an environment switch the workspace reset makes PublisherController.resetWorkspace replace the draft with a blank one and clear its result line, while an operation still sending keeps its line.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/AppGraph.kt#L72-L77",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt#L78-L83",
           "version": "repo-lines-v1:sha256:98ce4a01ad5c1594244af9b6d848a1221c767540c0bc18647cc547af5fd9277b:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzI4ZTllNDZmMTZmZThiYzJjODMwZWE3YTdjMWYwNGQ0ZjYyYzM3NmJkMGRhYzdmMjFkNjNhNmM2ZjQ5MjVlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDY5MTczNWI0MmIyYTZhYzBjMzFhNzM2MjgyNDM0YjZhMTRmNTJjOWFiYmYyYzNhODQ5YzUzN2I4MWViNTEyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzkxNjNjZGU2ODdlYjVkNzA3OGY4ZjNhMzM4NWM3OTU3ZTY1OTcyMTUxNTJiMGJjNjQ4Y2QxZTcyOTNhZjVjYSJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/ui/publish/PublisherController.kt#L139-L192",
-          "version": "repo-lines-v1:sha256:cf463075a55e2003db6fb14674ae4972054235d918423132d899e3436c16a3bc:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZjczNGQxYjE2MzcwNmYyMzhiYmZjZDIzZDRlOGJkZGZiMzNlMDhmMDU3NzcwNWNlMTMwNWM5MDQ4NzdiZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhYmIzODlhOGNmNDVjZWQ5MDI3NjYzYTg1ZThkNTc4OTkyMTRiMDEwZTdjMTVmMDg2OWE4YWQyMWNkYzBhZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L206-L224",
+          "version": "repo-lines-v1:sha256:27b4c0de15da6db88a6a25072cfb60fef94cf59f01062243850ec1e6353ba9e0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzYjU0YzI2YzkzYmZkODVmMjBlMDcyODFjYmIyMzRkMzRhZDMwNzc4YzQyOWVhYTllYmYzZDcxMWYwNzgwZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVkZmQ5ZGU5YjdlZjU4ODg5YjBmNzkwYzg1NTdkZWJhMTFiODc5OWU1NzI4NWZlNTY5M2VhYThiMjg1MjIxMTAifQ"
         }
       ]
     },
@@ -35,8 +35,8 @@
       "statement": "PublishService refuses a draft whose profile is not the active environment, limits outstanding operations to 8, and sends through the connection captured at send time, failing instead of using a newer connection.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/publisher/PublishService.kt#L43-L87",
-          "version": "repo-lines-v1:sha256:32e3f670f911aefaaf0d075e6066b11b91640f72bfcb46dd4b85bbb02f5e7127:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUxMzk1OWE5ZTk2NTVhZGM5NmY5YmQ2ZGIzYjA0NDYyYTBmZWIxMDZiN2E5ZDZjYmIzYWFjYWU3NmU0YTgwZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlZWUxZGQyMmEyZTQwYWVmN2U3ZTk1ZTgzOTk0MDRjY2I1N2RmZTFlYjhjZTMzNmQ0N2Q1NDQzYjMyMTVmZWQifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/PublishService.kt#L44-L93",
+          "version": "repo-lines-v1:sha256:8bbdef39a9d9b8d0456df8baeedfd28081ae8ea00b6b565ca9d8ce497197bf5b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5YmFmZDk2ZjFkNThjMTZhYzUyYjZjNmU5NWQyMGM4MDU1M2YxZTIzNmVkMDdmYTk0MWNlNTY5ZmU4MDA2ZWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjNjQ3OWNjMjMwNDQwZmQ0MWU4MjI0MjE4Njc5Njk4NTU5ZDI4OTNiZDY3YjQzODBhZmFiODExYjM4YTU1YWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4MjFjMGQ4MzI0OTZiMmM5MzdmODJhNGQ4NWJmMTcxNWNkMjJiNTBlZTQzMDYwZTZlMTZlZjllMGUwZmVjMmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0ZTQ4NWRkOGIyYWYwNmNkMTY4YTY5NmM4Y2FjZjdkZDI0NGRhMmIwNDNjZWZiMDA1YmU2ZmUwYjU1OWY2MzAifQ"
         }
       ]
     },
@@ -45,12 +45,12 @@
       "statement": "When the connection closes before an outcome arrives, the operation is marked Outcome unknown and the message is never resent to the current environment.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/mqtt/PublishOutcome.kt",
-          "version": "repo-file-v1:sha256:5a0d0b8168ca660c6ba1609a86045f3ac42b8af7838449b121b0856251e6175f"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/PublishOutcome.kt",
+          "version": "repo-file-v1:sha256:6bed2747d75492043199834b66dea8ab74febb00ce7f7fdbbbe923772a46e999"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/publisher/PublishService.kt#L62-L72",
-          "version": "repo-lines-v1:sha256:976f95e13ba391aa3851c32e6d9c1fcb777e7a99a32997ba9e4ab6f45d9f5cae:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmOTdjY2I2MGQ1OTJjZjdkMzE3Y2JjYzI5MGJiNjZjNmIyNzE1ZDA5MzZjZGUyZDk5MzU5ODY3ZTA3ODMyNzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjNzIxMmRiYmNkM2QyZTViMTEyZTQwYThkM2YyOTlhYTgxYzEzNGNkNGZiNzQ1YjEzYjM5YjJiOGMyYzc2ZGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5MDIwMjIwODdlZDIyZTNiOTYwNzgwM2EzODUyZGM1NmQxNmIyODBhNzk2YTExNWM2ZTIwMWYwZjkwMjNkMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyZDQ0YmNlZGU1ZDFiNmNhMWU0NzZkZDQxZTBiMGNhYzFiZjFjNzAwM2I3NmIyNjQ4ODVjYWVjZjM0ZmM4NjEifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/PublishService.kt#L86-L91",
+          "version": "repo-lines-v1:sha256:f7f067291b324a5cb298283a0f3ec2cccd2190157575b8386f17fac5ec2e2174:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQ1YzUwZjBjMTE1Njg1NWUzYzYwODI1MTFiODVhOTVlMWJlMWE3YjRkZTUzNGUzODIyMTkxNTEyYjFhZWE4ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTdhNWZmYTNlMDk1ZGYwNWI2YjMzMzM4NzFhYmExYzFiM2UyNWFiM2RiZjFkNDkyZjE1NGMyY2MyYjEyMmY1NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGFkN2NlZWNkMDIxYjJiYzk1ZWE3MjA1YjYyMDhhYzE0OTFlZWEzMjFhZDU5OWNjNGRhZWZlYzE2ZmU1NzlhOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWY0OWUyNWY3NDQwYjBhNjhmMjA5YjZjODc4NjFkZDQ5NTkzNWZkMjkyY2I5ZmE4MWVhZGEzNjFjODhkZTFmMiJ9"
         }
       ]
     },
@@ -59,8 +59,8 @@
       "statement": "Copy from incoming keeps topic, QoS and MQTT 5 properties but always turns retain off, and keeps the original bytes read-only when the payload exceeds the edit limit or is not valid UTF-8.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/publisher/DraftFactory.kt#L21-L62",
-          "version": "repo-lines-v1:sha256:3a62d6c50d0a85c15532e22f7038669cefc1ba654edcbfd8aaf2caf47086b1e4:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNzA2YjQxN2M0ODQ4M2QyNTQ2MGYyMzFjYzBhZWU0MDIxNzMwMzU1NWI2MTZmYmUyOTNkZDIwZTRiZTFkYjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4YWZiNTMwNDI4N2E3MDk5ZGU4MTg0NjNhNDgwMzAzYWRmNjhhZGUzODM2MjQxZTMxNWU3ZTAxZDEzZmQ1YjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5MTRmMjQ5ZGUxNTdmZWMwYTFjMzEzMzI5YTg1ZjY3M2E0YmU3YWJkMDIyOTI4NjA5OTNjZTAzMWYzNjhmYTQifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/DraftFactory.kt#L31-L90",
+          "version": "repo-lines-v1:sha256:b932d04f92e685f3815b07f62d8b841ba2e02df2cdeb56286d2dc846a8665437:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExMjQ1ZmIwODdiZmJkNGZiNGNjZGVmNjY2YjMyOGY4ZTRlZmQwN2Y5N2RkYTdhMzBmNTI3NWQ3NDI4OTUwNjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkYjQwMDZjZTI5YmQ0NTZiNGY0ZmZmMWQ0OWMyNjkyODFmNTBlZWRmYWM4ZGM4ZTdhYTQwYjE1YWJiZDYxZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2NDRlZDM1MTFkNDNiMzgzOWFkNmE5YjJlZjZhNTZiYjZkMGZlZjgxY2E4YWNhYTk3M2FkOWFhYjIzYjZjNTMifQ"
         }
       ]
     },
@@ -69,8 +69,12 @@
       "statement": "A retained-clear draft is zero bytes with retain on, QoS 1 and no properties, and preparing it sends nothing.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/publisher/DraftFactory.kt#L64-L66",
-          "version": "repo-lines-v1:sha256:7ed55202734f27740f1df37cc3700396845d74df45fa4554cf43fbc686887d53:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTEyNDVmYjA4N2JmYmQ0ZmI0Y2NkZWY2NjZiMzI4ZjhlNGVmZDA3Zjk3ZGRhN2EzMGY1Mjc1ZDc0Mjg5NTA2MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzRhYzVjZjY5YThiODdmZjVmOTVhMDNjYjlmZTExZjFhZjQ1MzFlZmM0NzgwNDQ0NWUwODhlOWMwNDRkYjMyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjM5ZTQyZDc0NmM4NWI0Zjg5ZjJhNjA2MmM3MzUyNTA1MzRiYmQ3NDAzMzg2ODU3M2Q4NDFkYTAwMTA5NTdmMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/DraftFactory.kt#L91-L100",
+          "version": "repo-lines-v1:sha256:f4efd50ef0887d7be5639c32af3fa41b5e249ccadeba8bba7a11838efb88be93:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyMTgxMzRiOWM4YjJiNDBkY2UyNjI1YTBjZGZlMzBmYTEwOTViMzY3ZTY5YzIyNzA0NzA2YWQzZjQ2ZWJlZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4NmQxNDU4OTM2ZTI5NGM0MzZiZWU0MGM3OWIwYTkwNGJhMDBiZTljYzQzZmNjYTg5NDNiYjNmN2I0MjFlNzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L200-L204",
+          "version": "repo-lines-v1:sha256:661973abe489ae597c755d363a2e18def10d55e0aaeaec65aa4745a294d967a5:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODUxZTc3NGY3MjY2NzI5NGY0YzBlMzM4NTVmYjQ0N2VmYmEwNWFhMGRhODYwNmUxOGExYmI3NWRhYjkxZWUxMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDMzNzhjYzZkYzhkZjMwZTJhMjdlZjBlZjY2YTA0MGI4ZWJmYTk3MzBmMjE4NGE4M2JjNzk4Y2M5OGViNzNiZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTJlNTE4ZTE0ZTkwOWEwMGIyZDk4MjkyODUxYjc2Yzc4M2VmMjU2MWNkNjQ1MWYwNjA0Y2Q5YWEwNTg3YzE1MCJ9"
         }
       ]
     },
@@ -79,14 +83,34 @@
       "statement": "Draft validation checks topic name rules, JSON validity for non-empty JSON drafts, MQTT 5 properties or their absence on 3.1.1, and the broker's maximum QoS, retain availability and maximum packet size.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/publisher/DraftValidator.kt#L22-L43",
-          "version": "repo-lines-v1:sha256:8c2d09eafa45e489b5632633876ed778fe2e5b44b49a39d0d8e05cf63febf400:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkMmJlOTFmNzllZDM5NDZjMGRiNGQwZWIzNDlhYTU1N2ViOTE5OTUxMzc0MGE1N2ViZmNmMDM3Yjc4YTBhMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5ODkwZjgxMjQwYTVkMTQ0Yzk2NmIwN2U1YWUzZTE1OGQ3NzY0NzE4ZjE5OTk4MmJjNzZhNGQ3MGZmMjJmYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyNzgyNDZkN2QyYTZjYjdkYWU0ZjVjNDJkNWZlMjA1MjZlZmQ5NGFhYmFhOGRhYWY2MjY0YzI4MjcyYjcxMzYifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/DraftValidator.kt#L24-L52",
+          "version": "repo-lines-v1:sha256:0f8da3c26249b68f8abe946b6e869f3ff9919fef446a659452a23ac71e060abd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNmNlNzUwNDg2NTFhNzk4YWU1YTc4MjQ0NDEyNDU2NDcxYTNiYTllODU5ODQyOTc4ZWZjZjhhYjRjZWUxMDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5ODkwZjgxMjQwYTVkMTQ0Yzk2NmIwN2U1YWUzZTE1OGQ3NzY0NzE4ZjE5OTk4MmJjNzZhNGQ3MGZmMjJmYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4ODYzYmNhNzNlZWFlNGNlYTAyYTBhNjQxZWMxNmQ0MGIxYTFlMzVlNWMxMjdhMzE4YzJiYjcyZGU5OTIwNDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_86aafdf4d044457ca84b4bb2b56c5703",
+      "statement": "An edit that would make a Text payload exceed the 1,000,000-byte edit limit is rejected as a whole, keeping the draft and revision and flagging the rejection until the next accepted change.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L160-L174",
+          "version": "repo-lines-v1:sha256:63143aad91212b38ba99527b96e3b059f20a61121616b8047bcfb15e640d546e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxNWM5M2U0YzgwNDVlOWQ4ODhhYWRmNjc0NmNkODNjMWJiZmQxZGI1OTMwM2QxZTBkOTNmMTgyNDc3OTY0ZjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmZmMzZjdlYWQzZjk0ZjNhMmZkMGQzODgwN2FkNzNlZDQ0ZmViYTYzZjE2OThkNTU1MjA1MzdjYzBlMTM4NTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlMmI5ZTIxZmRjODZmYzJjMmVlNDQ3MjE4NWQ2NzY0NjdiZGQxY2JmMmUyNGI0ZGM2NDRhYjFhYmIzMzI1NDcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_293f9e340bfb44fd8f3846ce05ef0e69",
+      "statement": "Copy from incoming refuses a record whose payload or MQTT 5 properties were not kept.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/DraftFactory.kt#L35-L38",
+          "version": "repo-lines-v1:sha256:b3ad841589ac2557f009bd80365ccbb8fcf520704b16922209068c0f0499f581:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmQyMTJhYjk3MzVjMWZlNDU4ZjhmYzJkODFiZGQ3ZTViMzJhYzQ4NjBjZDg1ZjdlNTEzZTU1ODdmMGJkNzdlMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg2ZTAxNDU1MjJiODY0OTVmMmY0ODczYTVmYzAxOWQ3MDVjYjkwMTJjMDc3OWY0MzhmNTBlMTZmYWE5OTk1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTg4YTA3Yjc1OTY0M2Q4NWU2NGM2ZDY2NzRlNTJjNjM4NjA1YTA4YjRlMmFjYmQyYmJlNDM5OWQ3OGNkMTcwZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODRiNWFlMjU3NmE3NWYyZTg4MDMyZTBiNjgwYjE1OGE0N2FjNGE5OTZjYThkYWUxNGFkMjFlYWU5YjM2MTA3MiJ9"
         }
       ]
     }
   ],
   "verification": {
-    "by": "openwiki/0.7.2",
-    "at": "2026-11-04T10:37:29.057Z"
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-28T16:57:28.618Z"
   }
 }

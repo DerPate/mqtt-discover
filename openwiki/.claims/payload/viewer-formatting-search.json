@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9e5e670bfcc5a91077badedea7baee7bf69181739c3231ca1375241653d04243",
+  "pageVersion": "sha256:8c8d66a64af261d5ee5299019bda698f52d4ad00ec8f8c0962fe37d0108a0046",
   "claims": [
     {
       "id": "claim_ef5326f3bdb94c4194d8e0f73a25637c",
       "statement": "PayloadJobs cancels the previous view job and search on every new show request, makes the new job wait non-cancellably for its predecessor, and publishes a result only while its token is still the latest.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/payload/PayloadJobs.kt#L57-L77",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/PayloadJobs.kt#L57-L77",
           "version": "repo-lines-v1:sha256:e6e7ee4db5a16065ecff357bc739d6acd087431c81dab1a9c14431501a8f1eb0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwZGFmZDY0YmZkMzMwMDU3ZTJmYTYyMzIwODNiNjk5MTFiOTVkNzIwNTQ1YjU0N2E1NjVlNzU4MDNmOTkwM2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhmZDYzZWE5YTdkMTRhYWIyYzk0MDUwNDJhZjEyOTk5ZGU5YzQ3ZGRkMjE1ZTRiMDExNzIxZGM3NGJjY2ZkZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2YTIwMmYxMDYxOGFkMWVmMGZmNzNkYjZhNThhM2I0N2Q2ZTQzMDRmOTM4MzIzM2E3ZjgyODMwOWVhYzVhNjUifQ"
         }
       ]
@@ -17,12 +17,12 @@
       "statement": "RowIndex ends a row after a line break or after wrapColumns UTF-8 code points without splitting a code point, in a single linear pass.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/payload/RowIndex.kt#L6-L40",
-          "version": "repo-lines-v1:sha256:d7b2fbbac339ec80514aaa2c095a6f19f36bc79a78437b93045b4e876960c3da:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4MTNiNTU1ZTNhNjc5MDM3MWNjODJiNmUxZWRhYWM0MTFkMjY5MTZhOTcwYzk1MTAyODY2Yjc0YzliZDZkZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlMGQ1ZGRmODIzMWUxOTdjYmFlZWU3YzRkNGFiMmUyZWFiNDY5YzJmZTAzODFkZTI5MTU4MTYzYzQyZWUyOTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjYzY1M2YzMjFhM2Y4ZGJhYWI1ODRiOGYyMDExZDc0Mjc0NGQ4YWRhYWQwNGE2ZGJlNWRiMmFjM2YwYjY1YjkifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/RowIndex.kt",
+          "version": "repo-file-v1:sha256:0aabb9cc99c652aaa283519f883bbd5b74cc59d56e174f3bb7e13cb8e6511714"
         },
         {
-          "resource": "repo://src/test/kotlin/app/mqttexplorer/payload/RowIndexTest.kt",
-          "version": "repo-file-v1:sha256:18855f877e9357cf1f6d356bfd14c86d12cb0a6617579a5a9b51a4132c2dd084"
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/payload/RowIndexTest.kt",
+          "version": "repo-file-v1:sha256:e0be0a8cc4118b188ec20b2328cd8b020056a8f56ce990d8ecf51b7ba3348025"
         }
       ]
     },
@@ -31,8 +31,8 @@
       "statement": "JsonStreamFormatter pretty-prints token by token without building an object tree, declines input or output above the formatting budget as TooLarge, reports parser limits as Unsupported, and checks for cancellation every 4,096 tokens.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/payload/JsonStreamFormatter.kt#L32-L86",
-          "version": "repo-lines-v1:sha256:a4edfc5048a779b472d969d52f01f7c62bb1a0aabaddfc1623fb53ffff457968:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwYTU1NGZiMmJiYjIyOWQxMGIyODg5NjQzN2M0M2QyNGMxZjhmZmU5YTJhMzVlNGRkNTgwMTRlODFkYjllMjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxYzM5YWEyODFlZTNiYjI2NTM0NzUxZjQ4ZmUyYzQ1ZjQ1ZDM1NzNmMDZkYmQ3OTI0NDdkZjQzZDA2YTlmOTQifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/JsonStreamFormatter.kt#L20-L90",
+          "version": "repo-lines-v1:sha256:83c0c8a0ab56124503e0313128bb446074dcf997c660d7f67c696c4a7c8b1612:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyYzhmOWE3MmY2NGRiM2RiYzliNzdiZmRhOGUyMjgzYWFhZTE5YzYxZTRiOTAxOTljNzJlZjM0Nzk0OTEwZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1NDU3OTZjMTQ3YTA4NjRlNmExZTY2YWExYjQyYWExYmI4MjhiZmUyNmUyYmM4ZDZkY2U1MTI3MjZjMDFjNDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3MmJlOTlkYTkyNGVjNzAzZmJkOTg4NTBlNGM5NmFhZTliMTM0YmE2YjkyZWI2MDVkOWYzNjljZDNkMTc1YTIifQ"
         }
       ]
     },
@@ -41,8 +41,8 @@
       "statement": "When formatting is declined or the payload is invalid JSON, the viewer still shows the complete raw payload with an explanatory notice.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/payload/PayloadJobs.kt#L115-L165",
-          "version": "repo-lines-v1:sha256:75dcabc4012ffe1087805b9630eb9c30d1f15f99c92752b5cc8b75f3d0321ce7:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2YTA4NTlmNGE3YTAyOTRlN2QyZjExZDBhMDA5ZTE1YjJiYmE0NzA1OWYxOGM3NjMyNGE4YzYxMzhhYTg3NzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2ZTNlMjc0NDE3N2RmZjJkMjVjZjJjYWEyNzE0MDRlYWQzMGQ2OGQyYzgxY2RmMWEwYWM1YWRlNmM5NDRiNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4YmZlODVkMTI3YjQxNWIxNmE1ZjgwMDlhNDQ3MmFlODE0MmNlZDU4YTZkYWZhNDM1MjMzNDA0ZmVhNTY0ZDUifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/PayloadJobs.kt#L115-L169",
+          "version": "repo-lines-v1:sha256:250b6c86cbbbc4f5d36996278544f9d4b98eda529aa8fe4c77eebbc7a7fcd5c1:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2YTA4NTlmNGE3YTAyOTRlN2QyZjExZDBhMDA5ZTE1YjJiYmE0NzA1OWYxOGM3NjMyNGE4YzYxMzhhYTg3NzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2ZTNlMjc0NDE3N2RmZjJkMjVjZjJjYWEyNzE0MDRlYWQzMGQ2OGQyYzgxY2RmMWEwYWM1YWRlNmM5NDRiNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4YmZlODVkMTI3YjQxNWIxNmE1ZjgwMDlhNDQ3MmFlODE0MmNlZDU4YTZkYWZhNDM1MjMzNDA0ZmVhNTY0ZDUifQ"
         }
       ]
     },
@@ -51,8 +51,12 @@
       "statement": "A formatted copy is held in the payload ledger as FORMATTED while shown and released before the next view is computed.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/payload/PayloadJobs.kt#L167-L177",
-          "version": "repo-lines-v1:sha256:cb66f14ce5dd69a5c8a13ce48269d43172b66b284ca02d609af9fe26588452e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlYWFhNWUwZGM4MzU3MWZhZDY3ZTJhNWVjYTc0OTQ3OWE4ODYzMDk2OTkwNzc1ODQ3YzBjOWUzNzM4OGRmZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRiODhkNmIwYTdlNWFhMmZjYzRmZjI5NWUwN2U2YjRmOTIyNjZjYmU4MTQ3ZDE5NTFhNDM1YWFkOTcxODk5ZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlYmU5MDc4NzU2ZWVlZjc4ZTU3OWM4NWFlMTYyYzc5YmM3OTIwZDllZWEwZmIwY2NlODk5NDhmYmI0ZjgxNzMifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/PayloadJobs.kt#L171-L180",
+          "version": "repo-lines-v1:sha256:170e71209ca38f7ddbe06b4a30684ae1bdc65b8b486b2d14eb2ad774d28067a1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlYWFhNWUwZGM4MzU3MWZhZDY3ZTJhNWVjYTc0OTQ3OWE4ODYzMDk2OTkwNzc1ODQ3YzBjOWUzNzM4OGRmZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRiODhkNmIwYTdlNWFhMmZjYzRmZjI5NWUwN2U2YjRmOTIyNjZjYmU4MTQ3ZDE5NTFhNDM1YWFkOTcxODk5ZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4NzcwY2U2Zjg5OTU1YWVkMjA5ZTdmYzFhYTFmMjk3OWJjMmUxNWQyOTRkNmVjYmNkMDEzYmU1N2Y5MTk3ZTYifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/PayloadJobs.kt#L65-L67",
+          "version": "repo-lines-v1:sha256:1d65342a3e87d33257a148143b3a8da6c1dc7d02d68aa5dd234ff2de98528282:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2FhZmJmNThkOGIzMDZiYjU4NzBjM2FhNDdiMTNjMjQ0M2RhYWE3YjFmNTkyM2E2OTFmYjJkM2VmZGMxMzdhOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODEyOTJiMjgzMjYwM2UyYzg2Y2QzYmZiNGUwYzVmNjg0ZmQ2ZTUyMjY5YWY3OGQ2NWQ2NGJiZGQ2MWM1NGVjMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjFjOGUxYmNiMGJkZWI3ZGRmNzY0NjIzNTQzNzMzNzczY2RjODc3Mzg0MjBkMTg4MWI3MmY4ZWVlYmRkZTY1MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWQ2ZjI1ZDQ4NzcxMTM4MTczZTMxZDZmMGJiNDIxM2IzZGZmMGIzYjJkNjgxNzFmOWRjZjhmMjJmOTRkYTkxNiJ9"
         }
       ]
     },
@@ -61,8 +65,8 @@
       "statement": "PayloadSearch matches bytes with ASCII case folding only, does not overlap matches, caps results at 10,000 with a truncated flag, and maps matches to rows by binary search over row starts.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/payload/PayloadSearch.kt",
-          "version": "repo-file-v1:sha256:af09d675a966c4c8d77f1a0be8f12beac4997465825f94eaebb49cfc552c269f"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/PayloadSearch.kt",
+          "version": "repo-file-v1:sha256:010dd3e61df5a383bbae1d4680a657992e24b0a8ba642e0e7d0fd949cbbb0971"
         }
       ]
     },
@@ -71,14 +75,42 @@
       "statement": "Copy all copies the original payload bytes (not the formatted copy) on the IO dispatcher.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttexplorer/ui/App.kt#L133-L139",
-          "version": "repo-lines-v1:sha256:235c564a27abced27cc56d0cd1d7b4f71c25c1b0521aff0926e165e1fb313ec0:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWFjYmQwZGI5NWE5YTY4M2Q5YzFjMmUwMjVhYTQ2ZjI1NmNjZDk1M2IxMzU5M2FkZjY2ZDkzZGZjYzUzMzU5NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUyMmM0MmNkMTljNmQwM2Q4MDhjNDUyNzIwNTUyODI1YjdlYTFjNWI0OTFiMjE4NTExY2FjNzQxNWNmOWQ5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDhiNzk0MmQxNzgxNmIxMWRmZDk3YmY5N2Y4YTcyMGYyNjIzOWNjZTNlYWNmZDE5Y2I1NTM4MDg3NzExYmNhYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTFkNDc1NGNiMDhjZDgzZTEyMWIyMjQ3N2MxZDhlY2VkYTg1YjVhNTBhMjBlMzIxZjQwZmQzY2FkYmM0YTZmMyJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/App.kt#L208-L214",
+          "version": "repo-lines-v1:sha256:235c564a27abced27cc56d0cd1d7b4f71c25c1b0521aff0926e165e1fb313ec0:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWFjYmQwZGI5NWE5YTY4M2Q5YzFjMmUwMjVhYTQ2ZjI1NmNjZDk1M2IxMzU5M2FkZjY2ZDkzZGZjYzUzMzU5NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUyMmM0MmNkMTljNmQwM2Q4MDhjNDUyNzIwNTUyODI1YjdlYTFjNWI0OTFiMjE4NTExY2FjNzQxNWNmOWQ5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzVjNTg4Mzc2MGEwYWM5ODM0OWI4Y2Q3Yzc5YmFmNDA3MzljMDlkY2JlMWVkODFkODZhNjFiZTJlOGIzMTIzZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTFkNDc1NGNiMDhjZDgzZTEyMWIyMjQ3N2MxZDhlY2VkYTg1YjVhNTBhMjBlMzIxZjQwZmQzY2FkYmM0YTZmMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8d626eb82799426094c03d8577917491",
+      "statement": "Payload rows and the gutter are painted by PaintedRowText, which builds a Skia paragraph per draw from a shared font collection and closes it right after painting.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/inspect/PayloadViewer.kt#L30-L95",
+          "version": "repo-lines-v1:sha256:08e7246f6ffd954b71279c6eb0370a2d34e1a3bf3bd55a00b90fff95d7e7bfd7:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2OTJjODA5MmMxNzg5NjAxZjUzMWY0YjdjMWEwYjUxZDk2MTk5ZDk0YmE1YjBlMTZmZjIwMmY2YWIwNDE3OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1NTc0ZDI4MmJmOTE3NzRiNTViMjQ0NTNiMTM3YmUyOWFiMGI2N2E2MGMzZWViNTljN2I5YTMwN2IwYTZhMTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlNTBhOTMzMDAzM2I5NzJjZGUzMmM3YTUyMGQ0NzAyYmNmOTU3M2I5YTc1MGMyNjk5MGEzMTI2NzhjYzhjZmQifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/inspect/RowPainter.kt#L50-L81",
+          "version": "repo-lines-v1:sha256:1c59f458c883eb1d549d7fe775d26ad2f965a3c47fa5ebd0b6fcad10c2ca66f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0MDdjMDE5OTc1NjVmMjBhZmU0YTA0MWQxYjBhMjI0YTQwYmZiNzM1MjNlYWU5ZGJjM2RiODg0MzdkNDdjZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2MjdjMDg3MzRkYjNkZTNlYTc3OWQxNGFmMTZmY2EwNTVmYTVhYTY2MjFmMjAzYWE2ZmJhOTk0MWM2ZmYxY2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlOGQ3YmYwN2JhZjlhOTFjYWM4ZGRhMzBjNDViYTg2OGFjZWFhM2IzZDkzZjczMTJjMGViN2Q0ZGNmN2IwZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzM2IwY2JhZTkzN2RkOWZlMmU4NWI2YTc2NjQzZGM2OGZkOWE2NmE2YzRjNDgzODc2ODM2Y2UzNDliYzE0YjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d33147c2eb964cf892b8db54428068d1",
+      "statement": "In Changes mode PayloadJobs returns no view, so the Changes view is drawn from CompareJobs instead.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/PayloadJobs.kt#L116-L116",
+          "version": "repo-lines-v1:sha256:47031cae0889428b6918187b702b5199705ea9d7592cddf548504cc008c14b1a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDcwMzFjYWUwODg5NDI4YjY5MTgxODdiNzAyYjUxOTk3MDVlYTlkNzU5MmNkZGY1NDg1MDRjYzAwOGMxNGIxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDcwMzFjYWUwODg5NDI4YjY5MTgxODdiNzAyYjUxOTk3MDVlYTlkNzU5MmNkZGY1NDg1MDRjYzAwOGMxNGIxYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzg2OWUxMThiNjVjMmM0MzE2ZmY0YjQyNTM2OTAwMTlkMWM5NDg4ZWNjZTIyYzlkZTEyOWQ4ZDJlZjJkOTQ2OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTgyNTcyNjk1NzQ4ODhiM2NiNDI2YmY4YzMxMGNjYTVhNjAwMTk1MDlkNzE0MWVhNWU1MmJkMTlhMTIyZWEwMCJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/PayloadView.kt",
+          "version": "repo-file-v1:sha256:408cc53f522fd1e369a1c1f9c9266d4bbae51d4e0d78dc89d17e6b13506a97c8"
         }
       ]
     }
   ],
   "verification": {
-    "by": "openwiki/0.7.2",
-    "at": "2026-11-04T07:42:12.144Z"
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-28T16:57:28.618Z"
   }
 }

@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:5f0cb6dcee4ea0be87624187869535e0d9d32713dcc495aba4d0662de508227c",
+  "claims": [
+    {
+      "id": "claim_03b6f876798b4faca5989d523efef9d6",
+      "statement": "On Windows the app asks dwmapi for an immersive dark title bar with caption, text and border colours from the theme tokens, and any failure leaves the default title bar; on other platforms it does nothing.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L70-L80",
+          "version": "repo-lines-v1:sha256:1f8f9b0006e2dc9219830e1bd3d1229cb9919757373559c999857c9802f7becc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyYTliYzg0NjkxOWFhZTExZGY3ODQwNzMxMGU0ZWFjMzU2MmIyMWE3ZDIxZTBhMDg3OGY1OWEzZWMzNTA4ZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExODE0NzgwZTExNDYwMjdiN2JlMzMwMmQ1OWUwNTRhZmM2YjIzNzkyZDYzYWI1ZGZmYmNjZGIxZmYzOGI1ODMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU5NGM5Y2VhN2YwNWJmMmIzNjFiYWEzNGY3YTJiMTRmMWIwOWQ0OGQ2YjRhMGM2YzA0OTI2MjI4MGM0MzFlZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhN2M2NTEzNmNmMDRiNTg1NDgxMjZiNDdlMDlkNWYxNzIwMTMxYWFhZWE3NmYwYTc0ZGUwMmIwM2RhMzE1ODMifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/WindowsTitleBar.kt#L13-L48",
+          "version": "repo-lines-v1:sha256:6d6838450a135b7f45dc5943f61b3fe451126db63355a5bc296eacd3ff77bf2c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMGUyY2NhZDI0MjEyZmE1ZjkwMjZjZmM1YmU5NzUyNGNlMzAxN2MzYzYyMGI2MDZhNDA3NjI2ZDA2NjlkNWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkNzYzMDk5NzBhMDU5Yzg5MDZlMTkyODFiNmRjNTRlNTY4NTBjOTE0MWM0ZTdhMzQ5Njc2NTNiZDkxYTVkOTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f513122eebbf4d9391aa58e4e031bcf5",
+      "statement": "The MSI installs per user with vendor MQTT Discover, a fixed upgradeUuid, start menu group, shortcut and the packaging/windows icon.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle.kts#L214-L231",
+          "version": "repo-lines-v1:sha256:3c47930672bde17cda8737ceae71b285e4b055a843f6b57c2350f0930c19eb32:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyMzkzNTZmNmZjZmMyMzhlMjk0ZmVjNjJlNzVkNDUyZmJkZGI4YjA5MTdjOGJlODE4MmIxODdiMzA0YzkxZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzYzEwY2JmYjVhZGJkNzIxNGMyOTUxOTQ0ZmJlZTFkYmRhNWNiZTMxMDFhOWI3NjM3OTA5NGZmY2RkNDA2YTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxMTc3OWJiZmI4ZjBhMzZkZTQzZTVmNWU4YmE3MzE4OThhMmZkZDdkY2NhZmRmMTUzZmM2YTIwMjVkMzA1YmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_da0bd6002bd641c8b74f3e1ab350ae13",
+      "statement": "Windows builds leave -XX:TrimNativeHeapInterval out of appJvmArgs because native heap trim is glibc-only.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle.kts#L164-L176",
+          "version": "repo-lines-v1:sha256:138be2fe76d080246e9523a37b4895a4c290413b49139483a25239852deeb01c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwNGI0ZGY5N2NhYTJmNThlMTJhN2Y1MzdhZGEyYmUyOGQzZWJjNDU5MTVkZTE4Y2VmYWVlZmI5YTBlYmE1MDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4YTllOWUxYmE2NWRlYWZkYTEwOGRkMzM2YzJjMWM1NDc2M2VlODhiYmVlYTZkNzFmZDcxM2JiNDU4YmNlMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2MDNlYTk3ZGI4MzY5ZTgyOTQ5MjI0MTZmMzFiZTEwYWViZWQ3NDFmM2IxMGRkYTE1NzQ5NDFlOTEyODc3OGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2N2Q0ZTg3M2U1ZTI2Zjg1NTUwNmE3MzAyZDI2MDY3N2U3YzJhN2ZjNzc4ZTJhZDQxOWIwMzk4ZjlhMWQzNmMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e3ce1b4016634740888a513ffb4e4d51",
+      "statement": "Windows release artifacts are built by a GitHub Actions workflow on a Windows runner for v* tags pushed to the mirror.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/release-windows.yml",
+          "version": "repo-file-v1:sha256:5d56d961aef77abf17270753597aaa2345a1535d701401e7ee2ba4fe32bf4faa"
+        }
+      ]
+    },
+    {
+      "id": "claim_60086eb117d34897ad5b7c59103aecae",
+      "statement": "A Windows checkout keeps LF line endings except for .bat and .cmd files through .gitattributes.",
+      "evidence": [
+        {
+          "resource": "repo://.gitattributes",
+          "version": "repo-file-v1:sha256:cbec48ed3e1bc58e9921a274ef647c468ce58ed962ac8aa19ab51c21fd5b8e1e"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-28T16:57:28.618Z"
+  }
+}

@@ -1,29 +1,29 @@
 ---
-type: architecture
+type: subsystem
 title: Publisher and outcomes
-description: The publish draft (text or original bytes), copy-from-incoming and retained clear, validation including MQTT 5 properties and broker capabilities, and PublishService's generation-bound sends with honest outcomes — including how a QoS 2 publish is reported and what happens to the draft when the environment changes.
-tags: [publisher, mqtt5-properties, qos, retained, outcomes, isolation]
-sources:
-  - id: openwiki-source-5428bbda3c55e6580e8107b1
-    resource: repo://docs/superpowers/plans/2026-11-03-mqtt-explorer-master.md
-  - id: openwiki-source-fff836af5bcd52e8a5a5a30b
-    resource: repo://src/main/kotlin/app/mqttexplorer/AppGraph.kt
-  - id: openwiki-source-b24f685b9e4dab1c7b9b5d8b
-    resource: repo://src/main/kotlin/app/mqttexplorer/mqtt/HiveMq5Connection.kt
-  - id: openwiki-source-33e38c9b3201ee983a557b93
-    resource: repo://src/main/kotlin/app/mqttexplorer/mqtt/PublishOutcome.kt
-  - id: openwiki-source-96b3698e6e25f01cf0633e08
-    resource: repo://src/main/kotlin/app/mqttexplorer/publisher/DraftFactory.kt
-  - id: openwiki-source-dba64337517722bc3b82ce18
-    resource: repo://src/main/kotlin/app/mqttexplorer/publisher/DraftValidator.kt
-  - id: openwiki-source-e6c03e048daf35dce4635afa
-    resource: repo://src/main/kotlin/app/mqttexplorer/publisher/PublishService.kt
-  - id: openwiki-source-9d4be60d49db38ab40755414
-    resource: repo://src/main/kotlin/app/mqttexplorer/ui/publish/PublisherController.kt
-generated: { by: "claude-code", at: "2026-11-04T07:42:12.144Z" }
+description: How the Publish tab builds, validates and sends one draft — the draft model and Copy from incoming, the 1,000,000-byte edit limit, broker capability checks, PublishService binding a send to the connection captured at send time, the outcome texts including how QoS 2 is reported, and why a draft can never cross environments.
+tags: [publisher, publish, mqtt5, properties, outcomes, retained, generation]
 verified:
-  - by: openwiki/0.7.2
-    at: 2026-11-04T10:37:29.057Z
+  - by: openwiki/0.9.0
+    at: 2026-11-28T16:57:28.618Z
+sources:
+  - id: openwiki-source-1bd9d82ca9044e942171ad82
+    resource: repo://docs/superpowers/plans/2026-11-03-mqtt-discover-master.md
+  - id: openwiki-source-c31ce284213fe72c12c90347
+    resource: repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt
+  - id: openwiki-source-36f8235d8622ef2b2b00c069
+    resource: repo://src/main/kotlin/app/mqttdiscover/mqtt/HiveMq5Connection.kt
+  - id: openwiki-source-89f6758fa1e3f2f8a495213c
+    resource: repo://src/main/kotlin/app/mqttdiscover/mqtt/PublishOutcome.kt
+  - id: openwiki-source-584b1cdeb0214eaf6b5edec4
+    resource: repo://src/main/kotlin/app/mqttdiscover/publisher/DraftFactory.kt
+  - id: openwiki-source-a823c6b168633972d071c6e6
+    resource: repo://src/main/kotlin/app/mqttdiscover/publisher/DraftValidator.kt
+  - id: openwiki-source-3c37ff5d200d1a99df12f6a6
+    resource: repo://src/main/kotlin/app/mqttdiscover/publisher/PublishService.kt
+  - id: openwiki-source-4b14a6fe853627f48615d751
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt
+generated: { by: "claude-code", at: "2026-11-28T16:57:28.618Z" }
 ---
 
 # Publisher and outcomes
@@ -40,12 +40,14 @@ The payload is either:
 `DraftFactory`:
 
 - `blank(profileId)`: empty JSON text, QoS 1, no retain.
-- `copyFrom(record, profileId)`: topic, QoS and MQTT 5 properties from the received record; **retain is always off** (spec §5). Expiry is copied and flagged as such; non-UTF-8 correlation data becomes Base64. JSON detection uses the streaming formatter, so payloads Jackson only declines for its limits still count as JSON.
-- `retainedClear(topic, profileId)`: zero bytes, retain on, QoS 1, no properties; preparing it sends nothing.
+- `copyFrom(record, profileId)`: topic, QoS and MQTT 5 properties from the received record; **retain is always off** (spec §5). It refuses a record whose payload or MQTT 5 properties were not kept, so an incomplete source never becomes a complete-looking replay (D24). `PublisherController.copyFrom` builds the draft on a worker and drops the result if any later copy, edit, reset or environment change happened meanwhile. Expiry is copied and flagged as such; non-UTF-8 correlation data becomes Base64. JSON detection uses the streaming formatter, so payloads Jackson only declines for its limits still count as JSON.
+- `retainedClear(topic, profileId)`: zero bytes, retain on, QoS 1, no properties; preparing it sends nothing. Clearing several topics at once from the tree goes through `RetainedClearService` instead (see [Tree multi-select and actions](../runtime/tree-actions.md)).
+
+**Edit limit** (D26). An edit or paste that would make a Text payload exceed 1,000,000 UTF-8 bytes is rejected as a whole: draft and revision stay as they were, nothing is truncated, and the field says "Payload editing is limited to 1,000,000 UTF-8 bytes." until the next accepted change.
 
 ## Validation
 
-`DraftValidator.validate` returns field errors shown next to the control: topic name rules (no wildcards), JSON validity when the format is JSON (empty is allowed — no `{}` padding for clears), MQTT 5 property rules, "MQTT 5 properties can’t be sent on an MQTT 3.1.1 connection", and the broker's capabilities from the CONNACK — maximum QoS, retain availability and maximum packet size (estimated from the encoded draft). `toRequest` builds the immutable `PublishRequest`.
+`DraftValidator.validate` (off the UI thread, cancellable during JSON validation) returns field errors shown next to the control: topic name rules (no wildcards), JSON validity when the format is JSON (empty is allowed — no `{}` padding for clears), MQTT 5 property rules, "MQTT 5 properties can’t be sent on an MQTT 3.1.1 connection", and the broker's capabilities from the CONNACK — maximum QoS, retain availability and maximum packet size (estimated from the encoded draft). `toRequest` builds the immutable `PublishRequest`.
 
 ## Sending
 
@@ -78,5 +80,6 @@ The payload is either:
 
 ## Related pages
 
-- [Connection lifecycle and mTLS](../connection/lifecycle-and-mtls.md)
+- [Connection lifecycle, transport and TLS](../connection/lifecycle-and-mtls.md)
+- [Tree multi-select and actions](../runtime/tree-actions.md)
 - [Payload viewer, formatting and search](../payload/viewer-formatting-search.md)

@@ -1,18 +1,26 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f1a197647d489c2305471cf40e2fc51e6538ac6f665688e909cf2129d943a2d8",
+  "pageVersion": "sha256:cbb5287747bbb294b04784cbfc20efcf15b3af87f7283395f387e2fd191bdbe9",
   "claims": [
     {
       "id": "claim_28b2c6b81ce440248f612fd0f46ee845",
-      "statement": "A single appJvmArgs list in the build (2 GiB heap, generational ZGC with a 1 GiB soft maximum heap, periodic native heap trim, 512 MiB direct memory, exit on OutOfMemoryError, JBoss LogManager) is used for the Compose application/distributables and passed to the load runner.",
+      "statement": "A single appJvmArgs list in the build (2 GiB heap, generational ZGC with a 1 GiB soft maximum heap, native heap trim except on Windows, 512 MiB direct memory, exit on OutOfMemoryError, JBoss LogManager) is used for the Compose application/distributables, the Arch launcher and passed to the load runner.",
       "evidence": [
         {
-          "resource": "repo://build.gradle.kts#L63-L67",
-          "version": "repo-lines-v1:sha256:dd1e7274ef036c4ee2869a98e0d71bd88ebf9132c6c82bff2bb4dce0659784df:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUzNDFiMWE2ZmQ1ZTBlODZmYjk2NzQ1YzNkNmYyOGU5YmM0MzUyNWQyZTM4MjcyNTIyNGQ2NzhkYzUzYzMyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzYwM2VhOTdkYjgzNjllODI5NDkyMjQxNmYzMWJlMTBhZWJlZDc0MWYzYjEwZGRhMTU3NDk0MWU5MTI4Nzc4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGNlNDg0MWY5MzdjNzcwNDdhOThhOGI0MjM5OTUzN2JkZjQ3ZDU3ZjlhZGU1NDQ1NzdiYzZmMDc5ZjU3ZGRmZiJ9"
+          "resource": "repo://build.gradle.kts#L164-L180",
+          "version": "repo-lines-v1:sha256:09171789f36842a4b277773e12d12879e4ccf658818d03842a27e0b997869408:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwNGI0ZGY5N2NhYTJmNThlMTJhN2Y1MzdhZGEyYmUyOGQzZWJjNDU5MTVkZTE4Y2VmYWVlZmI5YTBlYmE1MDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2MDNlYTk3ZGI4MzY5ZTgyOTQ5MjI0MTZmMzFiZTEwYWViZWQ3NDFmM2IxMGRkYTE1NzQ5NDFlOTEyODc3OGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5NDJjYjg1OWNhYjNjOGRjNmVmNWRlOTNhODM5NDI4MTAwZDgyYjk3ZTM0ZjFjYjNjMDZkOTVhYzk3YmRmNzkifQ"
         },
         {
-          "resource": "repo://build.gradle.kts#L81-L88",
-          "version": "repo-lines-v1:sha256:cea4ea4c834945f61accae388140348c89695737fa3e1a2a512175085f475409:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjVhMGFmOWMzMjM5YmE5OWFlNjE3OTk1OGY1N2E3YjBkOWZiNmE5ZTk2YmMyZjA2YWQyMmM3YWJiNmM3OGM5YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDIyZTI4ZjIzNzVmZDlhNGIxMTEwNDVlOGFlMDAwOGQ5ZDY5NjVmOWM5OTE1MGI0Y2ZjOGU5NTljNDkxN2EyNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGI4YzlhNDVkNDE2ZTZhZWI1MDRhNjJkYzIxNzFhZWY0N2U0MzcxM2Y4ZTc0NTBkNWJkNjI2NTM3N2U0YzExMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWNhNjBhNTI2NjgwOWMwNzMxOTAyMTkyYjIzMzJkZDEzNWZmOWM0NzdiMTNjNGMwOWM4ODVlMGY4YzI0MWM4OSJ9"
+          "resource": "repo://build.gradle.kts#L193-L193",
+          "version": "repo-lines-v1:sha256:b5a0af9c3239ba99ae6179958f57a7b0d9fb6a9e96bc2f06ad22c7abb6c78c9c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjVhMGFmOWMzMjM5YmE5OWFlNjE3OTk1OGY1N2E3YjBkOWZiNmE5ZTk2YmMyZjA2YWQyMmM3YWJiNmM3OGM5YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjVhMGFmOWMzMjM5YmE5OWFlNjE3OTk1OGY1N2E3YjBkOWZiNmE5ZTk2YmMyZjA2YWQyMmM3YWJiNmM3OGM5YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGI4YzlhNDVkNDE2ZTZhZWI1MDRhNjJkYzIxNzFhZWY0N2U0MzcxM2Y4ZTc0NTBkNWJkNjI2NTM3N2U0YzExMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWI5NjZjZDM3ZmI2Y2JmODE0ODBkNzZhZGQ4YTI1YjA5Y2ZlMGEwNmNmNDczYzhjNTM5YzQwNzVmMDBhNjU1NyJ9"
+        },
+        {
+          "resource": "repo://build.gradle.kts#L208-L212",
+          "version": "repo-lines-v1:sha256:e3aa6b29276547f9b86c92570fb2f0f47758f530427dd38f9992ade33dee3a25:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmJlZTcwM2IzYWY2NmNkY2RhZWIwMzAxOWMyOTRhYWZmZGU3OTY2ODgyZjAyMmE2YmM2NzAzNWYwNTE5MTc5MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2MwZTg2MzQ5ZTVmYmQzNzYxZTE4ZTNiM2MzNzk0ZmQyYzc0NDYzYjYzMDk1ZDVmNmRmNDNkYTg5ZWQ2NjQ2ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzhiNDI4MDcwMWViOWJiM2FjMmQ1ZDliZDA2YWFkNzFiZmYwOTRiOGEzY2M0MWMyMzcxOGMyYjU1MTExZGJiNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWE0NmRhMGFlMWJjNTBiNjIzM2QzNmFkYjA0NTg1MDk4OGRlYTI4OTllY2YwODhlYmIzYTdiY2JlZjczNWU0MiJ9"
+        },
+        {
+          "resource": "repo://build.gradle.kts#L250-L250",
+          "version": "repo-lines-v1:sha256:7d47609e32bf17b6c636f62841fbb6c47c158f468ae399831b32baef6ec39360:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Q0NzYwOWUzMmJmMTdiNmM2MzZmNjI4NDFmYmI2YzQ3YzE1OGY0NjhhZTM5OTgzMWIzMmJhZWY2ZWMzOTM2MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Q0NzYwOWUzMmJmMTdiNmM2MzZmNjI4NDFmYmI2YzQ3YzE1OGY0NjhhZTM5OTgzMWIzMmJhZWY2ZWMzOTM2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODg0MmYzNGQzNjkzM2I4M2E0ZDIyMWVmNzNhYzQyZjBlMDhkNTI2OTkzODVjMDQwYjA3MjAwNDYwNjhjZGFlYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODQzNTYxYzk3ZWI2NDBlOWVlNzBlYjNjNTlhMjE3MmE0YWE4ZDQ0MTAyOTAxYWNhZmVmNTY0MWRiNzkyY2ExNSJ9"
         }
       ]
     },
@@ -21,8 +29,12 @@
       "statement": "The distribution bundles the runtime modules java.instrument, java.management, java.naming, java.prefs, java.sql and jdk.unsupported, and is built for JDK 25 via the Kotlin JVM toolchain.",
       "evidence": [
         {
-          "resource": "repo://build.gradle.kts",
-          "version": "repo-file-v1:sha256:b0a2bae88e0a7719447ccfb81386a88c748a43dd6372d75197ea9c5fee62ca4e"
+          "resource": "repo://build.gradle.kts#L234-L235",
+          "version": "repo-lines-v1:sha256:017de6c79ebe66b069d3d0e4090081dbd5b4be1006b4a80b582ba442c219f109:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODE0YTg0OWI1ZGJmMmNlMzk5NjQ5YjZhYmRjNzYwMmQzOWE2YzRmMTg3NWFiNjAwNDgxNzRkNjA0YzAwNmZkZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ2ZmUwYTE3MDRkNGMwZmY3NDM4NTQ0Yzk2NjA2ODYzODFmZjdjM2RjMjIyNDBmOWY2YzA2NmVlNGE3MzViOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2ZjN2JiMTRiNWQwYmU3YmY1MDY0MmY2YTk5OGJhNmUxYTc3NmI3NTY0ZWEzZmY1YzBmMTNiOTM3YWM5YjQ3ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjRhMzY1YTkwZWMxMWU5MDQzMjc1MmNmOTM3NmVjNWVkMzZiODBiYTVlOGU2ODU0ZmNmOTg5NzBkMzA0NDQ2OSJ9"
+        },
+        {
+          "resource": "repo://build.gradle.kts#L84-L87",
+          "version": "repo-lines-v1:sha256:e65804f31a8b7489e1d92d65374722a13a2bd0c59030ce07fdc210cf930ba4b5:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzYyZDU0YzI2Y2NkOThkZDUzMDBhZmY4NjRiMjZkMzI4ZmJlNDNjNmNmZmI3MzE0ZDkxMDkzNzYwY2Q0M2U1ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWY2YjY3Zjk1NmQ5MzA2ZjNiODQ4NzhhYTQ5MGZhNmNlYjdjMzJkMjM0OWY4ZGMwYjdmYTQ0NTE1YThhYmM1MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzEwNWMzZjA0NzJmZmE0MjVlZWM1OGI1MTk0NDBkM2M4ZTBmOGZiNTI0OTc5N2UxMjM4OWMxYmI4MjA3ODUzYiJ9"
         }
       ]
     },
@@ -32,23 +44,77 @@
       "evidence": [
         {
           "resource": "repo://docs/release/platform-smoke.md",
-          "version": "repo-file-v1:sha256:448022f2726af8c19c1760dfdb2eb9c34c15e06d7b3c2c06ce8c2ad486f35cd9"
+          "version": "repo-file-v1:sha256:763283322d5e0cd40129f9184b7d44ef9c48f1cb4c2f525fb68be8b2b81d0d34"
         }
       ]
     },
     {
       "id": "claim_eae60c724ee6431b927703333df75e4a",
-      "statement": "A backlog item in the master plan compares Compose native distribution, plain jpackage and an Arch Linux package that uses the system Java runtime.",
+      "statement": "Decision D16 sets the packaging route per platform: an AppImage and app-directory archive for generic Linux, a native Arch package on the system Java, DEB/RPM via jpackage on the app directory, and the app directory zip plus an MSI for Windows; plain jpackage and ProGuard were rejected.",
       "evidence": [
         {
-          "resource": "repo://docs/superpowers/plans/2026-11-03-mqtt-explorer-master.md",
-          "version": "repo-file-v1:sha256:13a22ff9cc0f4110bc82c9bc0abcf2117c3e6c4b270e4f4b5827ad3cba6fc349"
+          "resource": "repo://docs/superpowers/plans/2026-11-03-mqtt-discover-master.md#L157-L157",
+          "version": "repo-lines-v1:sha256:1a296e774e3d689f55a1e648ebcf65d7c23e327d05ce6ae2a7d8d3f07de7b46c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWEyOTZlNzc0ZTNkNjg5ZjU1YTFlNjQ4ZWJjZjY1ZDdjMjNlMzI3ZDA1Y2U2YWUyYTdkOGQzZjA3ZGU3YjQ2YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWEyOTZlNzc0ZTNkNjg5ZjU1YTFlNjQ4ZWJjZjY1ZDdjMjNlMzI3ZDA1Y2U2YWUyYTdkOGQzZjA3ZGU3YjQ2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTEzMzhjM2EwZDY5YjgzYjRlNGZlMjE3ZjA0MDcwMGMwOGFmNDFmNWY0YWNiMWVlZjRhMDVjMGZjOGQxMDIxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjRiMGYxZWIxZGVlMTg2ZjlhYTYyMThkNDVmYjc2MzExODBiNTE2ZmFmMzliZTEzMmY0Y2EwY2NiNTZmYTc0NyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_204f9b0baa104751a95bb4577dccfd5e",
+      "statement": "The AppImage runtime is downloaded from a pinned URL or taken from -PappImageRuntime and must match a pinned SHA-256 before it is embedded.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle.kts#L388-L404",
+          "version": "repo-lines-v1:sha256:8730d75698023eae899a3d63f55811aef55ba8b3ee4fd63caafb6afb0f1abf9f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1ODFiOGNmY2IyNWU3YTI2MmE1Y2UwMjQ0MWYzZDJiMzczOTRkNTM1YWYzOTAxZGZmYTE2MjFiODcyM2UzZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3MzU2MGRkYTgyODJkNTMzNWNlYzZjNmY0NDc5MzdmNjE3N2Y4ZTRlZGQzNTljNDAyOGYxNWFmODI3M2U5ZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2MzhmMWQ0MzEwMzEyMmM3ZWQyMTQwNzE0YTAwMDBjNGIxYzk5YmNiOTcyNWE2NTg0ODczZWM3MWI1N2VmZGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bb9315d928fd41a28d05c14c285376cb",
+      "statement": "DEB and RPM packages are built by jpackage from the createDistributable app directory with the templates in packaging/linux/jpackage, not by Compose's packageDeb/packageRpm.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle.kts#L337-L380",
+          "version": "repo-lines-v1:sha256:ff6d3366f64b225211d59751fdb00ba8a50d1466031d235d21b580d2038f9451:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3MTQwNmQwMTg0ODE4NzUxYmM4YTExNmI3YTFmYmFiNTFmMzhkZWE3YmZkMzMwNDBiMTA0NzUyZmNhN2UwZTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlMzdiODM4ZTZjYzM5NzJhOGQ1NDE0MzEyYmNmNTgyYjQ1NDI3NjM4YzQxYzQ3MWVmZjBlMzhhYTBiMzFmNjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkYTY0YmU3YjBiYTY2ZWY5ZmM2ZTI5YjJhNmQ5MTkyYzNlNWY5Mjg4ZTlkZTI2NDQ5YTlkZWNjZjMwYTkyODgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3661144c6ccb4727a5a43a8f50cfa4a5",
+      "statement": "The Arch package launcher is generated from appJvmArgs, runs the jars from /usr/share/java/mqtt-discover on the system Java and falls back to the newest installed JDK 25 or later when the default runtime is older.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle.kts#L250-L275",
+          "version": "repo-lines-v1:sha256:10aaa17b62a3df2ec61905f2f69c808d6570f2e575fbde4249f3e0f218914f01:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkNDc2MDllMzJiZjE3YjZjNjM2ZjYyODQxZmJiNmM0N2MxNThmNDY4YWUzOTk4MzFiMzJiYWVmNmVjMzkzNjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzNzU2YzI4M2RlM2JkMDFiY2RiOWIxMzRmMWFjMGZlMjNkNTdiYjg2NmE5YzczYmRmY2FhYjlhYjRiMDM0MGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4NDJmMzRkMzY5MzNiODNhNGQyMjFlZjczYWM0MmYwZTA4ZDUyNjk5Mzg1YzA0MGIwNzIwMDQ2MDY4Y2RhZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyYTdlN2MyZTk5ODBjZjk4N2M5NWNiMzc1OTJjMzgxMDNkMWZlY2I4NzRhMTRlNDEzYjZlMWJkMmZhZTQ3ZTIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e7f992e41f3c4315bfa00073f4122f23",
+      "statement": "package-arch.sh builds the committed HEAD because the PKGBUILD clones the repository, warns about uncommitted changes, and restores the pkgver line that makepkg rewrites.",
+      "evidence": [
+        {
+          "resource": "repo://package-arch.sh#L1-L40",
+          "version": "repo-lines-v1:sha256:1049981207d5109976d43ed6ea5efa59b99c9f256e40d3ec3438c7798d23f8b4:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MDc2ZDNkMjhkMjFlMDIwMTJiMjBlYWY3ZGJmNzU0MDlhNjI3NzEzNDQzOTAyNWYyODJlMzY4ZTMzMDVhYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU3OGRjNTgxMzgwNWIyMDNhOThlNzAzZmY3YTFjYjg1MDg1Nzk3MWJlMGEyODMwZWZkYmE5OWY3NTM5OTExZTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3d9543db4cac4129b590de9e39cffcdd",
+      "statement": "The MSI installs per user with vendor MQTT Discover and a fixed upgradeUuid, and installers get only the numeric version core, with the build enforcing Semantic Versioning and the MSI limits.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle.kts#L20-L36",
+          "version": "repo-lines-v1:sha256:0578ead554b3f5623cc003d50a4363ecca6e82e9877d41af83e5906786ceebdb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyYjM1OWU0NmNmYmRlNzQ5M2U3NjY5MWMyODJlZWFmZjFlMGYzNWVhNGExNDkxZGZkMGYwOTBlZDgyYzM4MzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MDQ0NTc1YWFjNjVhZjVlMTE0YjI3ZDY1Nzc0Mzc0MWYzZjBiMmFjMWE0ZjQ1YzIwYzYzMDE3YWY1MTE1M2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQwYjQyMTJjYjY4YWRkOTIyZDU3MmIwZDNmM2RmYmQ1MjQ2NzM1OGE1M2ZmMWNmYzkyOTFlZWRmMzYyMTkzNDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzMjM4OWY5OTkxZWVmNGRhN2JjMjAyNjI2NjViYmNlMzExYjMyOTY1MDE3YWZlNDM1YWFhOTJmMDNiMmMxMzYifQ"
+        },
+        {
+          "resource": "repo://build.gradle.kts#L214-L231",
+          "version": "repo-lines-v1:sha256:3c47930672bde17cda8737ceae71b285e4b055a843f6b57c2350f0930c19eb32:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyMzkzNTZmNmZjZmMyMzhlMjk0ZmVjNjJlNzVkNDUyZmJkZGI4YjA5MTdjOGJlODE4MmIxODdiMzA0YzkxZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzYzEwY2JmYjVhZGJkNzIxNGMyOTUxOTQ0ZmJlZTFkYmRhNWNiZTMxMDFhOWI3NjM3OTA5NGZmY2RkNDA2YTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxMTc3OWJiZmI4ZjBhMzZkZTQzZTVmNWU4YmE3MzE4OThhMmZkZDdkY2NhZmRmMTUzZmM2YTIwMjVkMzA1YmEifQ"
         }
       ]
     }
   ],
   "verification": {
-    "by": "openwiki/0.7.2",
-    "at": "2026-11-04T10:37:29.057Z"
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-28T16:57:28.618Z"
   }
 }

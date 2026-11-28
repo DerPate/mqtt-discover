@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:e2bde52ef7416e27b8ef539cc3e1cfdb7e8b42cdbc88547e4798e98ea75c8268",
+  "claims": [
+    {
+      "id": "claim_c1af35959e024be387d1ac8523628dea",
+      "statement": "Tree selection keeps an anchor: Ctrl+click toggles a row, Shift+click selects the visible range from the anchor, and right-clicking an unselected row selects only that row.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreeSelection.kt",
+          "version": "repo-file-v1:sha256:97250db21cace722630fcbd98b6ab036a2578777221c18872e1a9d7a4826fb3f"
+        }
+      ]
+    },
+    {
+      "id": "claim_b9cbbb8b59c340a4a2d625179a5a82f0",
+      "statement": "A tree action's scope is the selected exact topics plus every exact topic below a selected node, each once in tree order, collected on the state-owner thread; structural nodes contribute only descendants.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/TopicScope.kt",
+          "version": "repo-file-v1:sha256:09d06a9b8cd61ee880d9b47cbf39fe4fe52409f4969c1f862328920a068eda11"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreeActions.kt#L91-L91",
+          "version": "repo-lines-v1:sha256:cc8d5f95d468dcf097e98b593ccba965bef39d00d8c9225d4e6d9d8a18e36392:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2M4ZDVmOTVkNDY4ZGNmMDk3ZTk4YjU5M2NjYmE5NjViZWYzOWQwMGQ4YzkyMjVkNGU2ZDlkOGExOGUzNjM5MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2M4ZDVmOTVkNDY4ZGNmMDk3ZTk4YjU5M2NjYmE5NjViZWYzOWQwMGQ4YzkyMjVkNGU2ZDlkOGExOGUzNjM5MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTk5YmRlZmVlYWNhNjM0MGUwMjkwZGM4NmU4ODljODlkNWUxODlhYTViYTQ0YjU4NWIzYjcwNzM0ZjRhNjJkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGIxYjJjNDdhZWZlNWJhZTZkZWE2NTZmOTNiMjJiY2ZhOWUxMmE5YjAxM2U5MzUzYzc2MzM1NDhjZGIxN2Y0NyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e97a5243555e4216aee7d8916b66b991",
+      "statement": "A bulk retained clear captures profile, generation and connection instance with its scope, refuses to start when a batch is running or the target is no longer current, and sends each publish only while the captured connection is still active.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/RetainedClearService.kt#L57-L132",
+          "version": "repo-lines-v1:sha256:909d20fbba0c28eb9406dc4cc8ba006f5aa21d8a86d7c596f1bfab18d8022292:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzZTY1ZGE4ODk3MDI0YTE0MDJkZDFmOGMzMjI4MTQ3ZDYwZTBkYzNmYjU0NzJlZTVlMzRhYzBhNWZiYzI1OGYifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreeActions.kt#L55-L72",
+          "version": "repo-lines-v1:sha256:3b749ac8326f05bf89056799d338de3bd1a98de2a7f5bfa917886ef9557ae567:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkYjM1OTYwYTY5ZWY3N2VlMzk2MmI2ZThlNGM5MjQwZWYxZjJlYmZiNWNiZWI4MjM5YmZmMWVlODczOWYwNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2ODE5OGEyNzg1OThlNjE1OGZkNzY5ZDc2NDJhN2UyZjg4MGI0YTRmYTlkMjZkMTQ1NjAyNzIwYWI3OTBkZTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_de4b64e4386d43e7b43798a5ac1a83a8",
+      "statement": "The retained clear sends zero-byte retained QoS 1 publishes with at most 8 outstanding, independent of the publisher's limit.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/RetainedClearService.kt#L134-L142",
+          "version": "repo-lines-v1:sha256:be80ca0f0aa395b6fc02ba5191d28e0f62f4f1c3e52b02e57f05ae6a63caa770:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWExZmYyOTAwNjAyZjBjNTNiYWUxMjhkYTAzMDM3OTUxZTg0MjdhYjI0MTljMjA4ZmU2ODVlZDI4ODZiOTAwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTk5YmRlZmVlYWNhNjM0MGUwMjkwZGM4NmU4ODljODlkNWUxODlhYTViYTQ0YjU4NWIzYjcwNzM0ZjRhNjJkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjhhYmIxOTNjMWI1N2UwNDE3ZjVhNjEzNjQxNmRmNGUxYjk5ODkzOWE5NjM3ZWJmNzAxZmJhOTVkYjY2MWJhMiJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/RetainedClearService.kt#L57-L69",
+          "version": "repo-lines-v1:sha256:2ad16d56022a1ff465e15eebda2d02fe83fecb36d7466de986ac6cfd26828d6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmMTYzZjc3ODZjNDJjYTg4OTI3MGY3NTNhNzgwNjI2NDI2YzAzZjk3M2EwNWFkZWFlZGQ0ZmE0ZDI3MGYwZDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUwODFjOTg3ODVkMDViYWQwYTE5ZDYwMmE5OGI3N2RlZTFjNGMzNWMyMDJmYTFjN2YwZWY1ZTg1MGI5MmIxMzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c201641fa9a748099f84731cceab4783",
+      "statement": "A finished clear batch reports sent, refused, unknown and not-sent topics with wording about the publishes, and Retry the rest is offered only for the same environment.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/RetainedClearService.kt#L25-L55",
+          "version": "repo-lines-v1:sha256:d589eb0e3adc1ea7be61f02477e3518aeee7dd4be375ba5c6e91ee1cd37eee07:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3ZTJlNDdhMDNjYmI3ZTgwZWIyNmU1ZWZlN2FlY2VhMmVlYTg3Njk3M2E0YjQyN2Q0MDc2M2IyODhlZmU0NWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmNmY4NjJkZDcyOGU5NWIzY2I5MWFhY2MyZjY3YjZmZDEzM2YyZTdkMTE3MmUwMWQ0NGVhNTRmMWYzZDU1MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzNmJjZWU2OTk5ZGNhMjUzYjRhYTk5MmRkYzNjNGUwMTdlNGU5NDE3YTM4Mzc3MjQ4MmUwYzhhYzkwMDM1YTkifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreeActions.kt#L93-L96",
+          "version": "repo-lines-v1:sha256:b588e9319ececa77edc952b852461acb9d3b633eb1616ed741e666a4fcaa114f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmYzMzAyN2JjMjBiNWJjYzRiMTM5MGI2MzZiMmFjYThiMDg1M2JmNTAyMDRiMDIwOWExN2I4ZjQ4NDA3Yzc4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFjNTU0ZWU1ZWVlNjVkYTI4MzU4NmJlY2IyZDM4NDNmOGY5NTVkMDc2Nzg4MDFmYjMyMjUwMzhmMzAyODY2OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWQ4ODJhNjJiYTdkNTE2MGQ0OGVkODVhYzJiNDUyOWNlYzQxYWFmYzI3ZTA0ZjNhMTQzNWQ0NDNlN2Q2MTU1ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGJjMTc1YzVmNzQwYWRhM2FmYjIwNWZiN2QzMDZmZGRmYTA1NTBlM2QxMWY2NTBjNDQwMDljMGIxYmNiZGM5NyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_349a63baf06947899f2229afd60d48a3",
+      "statement": "Copy latest message writes ## topic and the latest UTF-8 payload per topic, with placeholders for missing or binary payloads, and stops at a 64 MiB cap with a notice.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tree/LatestCopy.kt",
+          "version": "repo-file-v1:sha256:186f502997aab9e1fe0a971696e492b84e65a21a47915c694308ba9edb7b5481"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-28T16:57:28.618Z"
+  }
+}

@@ -1,35 +1,28 @@
 ---
 type: operations
 title: Windows
-description: Building, packaging and running MQTT Discover on Windows — the JDK the build uses, the app directory and per-user MSI, Windows paths for profiles and logs, JVM options that differ from Linux, line endings in a Windows checkout, and what the Windows run of 2026-11-07 covered.
-tags: [windows, packaging, msi, jpackage, wix, line-endings, hidpi, release]
+description: Building, packaging and running MQTT Discover on Windows — the JDK the build uses, the app directory and per-user MSI, release builds on the GitHub mirror, the app icon and dark native title bar, Windows paths for profiles and logs, JVM options that differ from Linux, line endings in a Windows checkout, and what the Windows runs covered.
+tags: [windows, packaging, msi, jpackage, wix, line-endings, hidpi, release, title-bar]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-11-28T16:57:28.618Z
 sources:
-  - id: openwiki-source-2a9daaac1604f238ef4c63fb
-    resource: repo://build.gradle.kts
-  - id: openwiki-source-8dadd527bf687785be1aa213
-    resource: repo://BUILDING.md
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
-  - id: openwiki-source-653b13fe1df4602133b3d8bf
-    resource: repo://docs/evidence/packaging.md
-  - id: openwiki-source-9cb5fa1acbb83c0f52179cf9
-    resource: repo://docs/release/platform-smoke.md
-  - id: openwiki-source-757b7a134e99a8de07d127dc
-    resource: repo://docs/evidence/release-gates.md
-  - id: openwiki-source-5f280a5e17e03177174c37b2
-    resource: repo://docs/evidence/README.md
-  - id: openwiki-source-d3085583d83127a3cb4e9032
-    resource: repo://src/main/kotlin/app/mqttdiscover/profiles/ConfigLocation.kt
-  - id: openwiki-source-0a93fe897ac097e87b4cbeb6
-    resource: repo://src/main/kotlin/app/mqttdiscover/ui/WindowPlacement.kt
-  - id: openwiki-source-c8b091245451df83e884e57c
-    resource: repo://src/main/kotlin/app/mqttdiscover/ui/status/StatusStrip.kt
-generated: { by: "claude-code", at: "2026-11-07T13:04:10.000Z" }
+  - id: openwiki-source-f6c01bc0451972b24ce76bf5
+    resource: repo://.github/workflows/release-windows.yml
+  - id: openwiki-source-2a9daaac1604f238ef4c63fb
+    resource: repo://build.gradle.kts
+  - id: openwiki-source-65497717aa7f8739a2644e65
+    resource: repo://src/main/kotlin/app/mqttdiscover/Main.kt
+  - id: openwiki-source-23b4300bf7c1e163d4dde07b
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/WindowsTitleBar.kt
+generated: { by: "claude-code", at: "2026-11-28T16:57:28.618Z" }
 ---
 
 # Windows
 
-Compose Desktop cannot cross-build, so every Windows artifact and check runs on a Windows machine. The commands are the same Gradle tasks as on Linux, through `gradlew.bat`. General packaging background is on [Packaging](packaging.md).
+Compose Desktop cannot cross-build, so every Windows artifact and check runs on Windows. Release artifacts are built by `.github/workflows/release-windows.yml` on a GitHub-hosted Windows runner when a `v*` tag reaches the GitHub mirror (D31, see [Versioning, release and CI](release-and-ci.md)); other Windows checks need the user's Windows machine. The commands are the same Gradle tasks as on Linux, through `gradlew.bat`. General packaging background is on [Packaging](packaging.md).
 
 ## Prerequisites
 
@@ -59,7 +52,13 @@ Settings in `nativeDistributions.windows` (decision D16, user 2026-11-07):
 - Apps & features shows the name `mqtt-discover`, taken from `packageName`, which also names the install folder and the `.exe`.
 - The MSI version is the numeric core `MAJOR.MINOR.BUILD` (MAJOR, MINOR ≤ 255, BUILD ≤ 65535); the build rejects versions outside it (D17).
 
+The exe, the shortcuts and Add/Remove Programs use `packaging/windows/mqtt-discover.ico` (without it jpackage shows the Compose logo).
+
 Checked 2026-11-07 with silent `msiexec /qn`, no elevation: 0.1.0 installs (exit 0), the installed app starts with nothing on stderr, 0.1.1 (`-Pversion=0.1.1`) upgrades in place to a single entry, and uninstall removes the entry, the folder and both shortcuts. Code signing is open.
+
+## Window icon and title bar
+
+Decision D30: the runtime window and taskbar use the app icon (`/icons/mqtt-discover.png`, copied into the jar from `packaging/linux/icons`; a missing icon keeps the platform default instead of failing startup). `WindowsTitleBar.applyDark` asks the desktop window manager (`dwmapi` `DwmSetWindowAttribute` through JNA) for immersive dark mode and, on Windows 11, caption, text and border colours from the theme tokens (`Tokens.bg`, `Tokens.text`, `Tokens.line`). Windows 10 20H1+ takes only the dark flag. Any failure is logged at debug level and leaves the default title bar; on other OSes the call does nothing and the window manager keeps its native styling. A new icon design is still open.
 
 ## JVM options on Windows
 
@@ -90,18 +89,25 @@ The build's git calls (commit and `-dirty` marker for build info) run with `--no
 
 `.\gradlew.bat loadNormal -Pduration=PT2M` and `.\gradlew.bat loadBurst` with Docker Desktop running. The runner sets `APPDATA` and `LOCALAPPDATA` for the app process and stops it with `Process.destroy()` (TerminateProcess), so the final `report.json` is the last periodic write. Resident memory is the OSHI working set. See [Load harness and release gates](load-harness-and-release-gates.md).
 
-## State of the Windows checks (2026-11-07)
+## State of the Windows checks
+
+### 2026-11-07
 
 Machine: Windows 11 Pro, Intel Core i7-13700HX, 32 GB, 125 % scaling, Eclipse Adoptium 25.0.5.
 
 - 347 unit tests (one Linux-only `VmRSS` case skipped) and 32 integration tests pass, including `ProcessMemoryTest` (D11).
 - `loadBurst`: 9,326 deliveries/s peak, ingress loss 0, peak 1.09 GB; `loadNormal` (2 min): 60,000 received, loss 0, flush p95 259 ms, display p95 53 ms, peak 1.27 GB.
 - Platform smoke: rows 1 (packaged launch without Java), 6 (profiles path) and 8 (unwritable log folder) pass; row 7 (log path) partly.
-- Open: smoke rows 2–5, 9 and 10 (file dialogs with spaces and non-ASCII paths, PFX prompt, clipboard, publish, HiDPI 150 %/200 %, restart), interaction latency during load, a Windows soak, code signing.
+- Open then: smoke rows 2–5, 9 and 10 (file dialogs with spaces and non-ASCII paths, PFX prompt, clipboard, publish, HiDPI 150 %/200 %, restart), interaction latency during load, a Windows soak, code signing.
+
+### Slice 5 (2026-11-28)
+
+On Windows 11 Pro with JDK 25: `./gradlew check` 565 tests, 0 failed, 12 skipped; `integrationTest` 34 tests, 0 failed when run alone (a run in parallel with unit tests lost HiveMQ containers). The read-only-directory export test is skipped on Windows and has to run on Linux. Manual Changes-view and export checks on Windows are open (`docs/evidence/slice-5.md`).
 
 ## Related pages
 
 - [Packaging](packaging.md)
+- [Versioning, release and CI](release-and-ci.md)
 - [Load harness and release gates](load-harness-and-release-gates.md)
 - [Diagnostics and logging](diagnostics-and-logging.md)
 - [Quickstart](../quickstart.md)

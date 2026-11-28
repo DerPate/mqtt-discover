@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f129f03cc72d47bc8a6a76fff883ffd1429d9f431ae096db4b6c9237c8d4e527",
+  "claims": [
+    {
+      "id": "claim_4aefaf224d6b43b988a8aaff4d30667f",
+      "statement": "The website is an Astro site with Starlight guides, built with npm run build and tested with Node tests for the site, deploy script and release data plus Playwright browser tests.",
+      "evidence": [
+        {
+          "resource": "repo://site/package.json#L8-L19",
+          "version": "repo-lines-v1:sha256:2bdaf3c352d3588aed9ddeaaf9c4611360279bab024e12bab76ea77c9f76de70:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0ODMzZDU5NDljMDNhNDBjYTk1MjQ5MTYxMGE2NjU5NjQ0YjNhYTQ2NjM2MmY3OTkwMjBkYmYxOTgxNTQ3ZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwNDUxNmUxYmU4ODY5NDk2MTY4OGZhOWE4ZDI2NDk5ZDhlOWY5OGNiNDhlOGUzYjA2YzNiNjMxY2RiNWE5ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2M2JlNjk4NTBmZTU3YTc5NDY4ZDA1MTkyZjBiYWZiYTAyZTBjYTA3YjEwYjczYTc1YWRjYjQ1Y2VlZmI3NGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_df3a7d7b77994a6da367df1774068ad8",
+      "statement": "deploy.sh builds and checks the site and mirrors dist/ to the server over SSH with rsync, taking host and directory from options, environment or deploy.env, and --no-build mirrors an existing dist/ for CI.",
+      "evidence": [
+        {
+          "resource": "repo://site/deploy.sh#L1-L20",
+          "version": "repo-lines-v1:sha256:5cb9698bd2a60bb49a9dadf448579bb61ff0e26c3d8acfe5ac0167f5b45446d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhMjFjNWIzYmZmMDI5OWMwMTYxNDcwNDY4ZjM1NWU1YjRhZmNmMTdhNWY1OTNhYjY4Mzk0ZWY3YWYzMTljZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjYTMyNzVjMzRmNzllYTdkZTRhZjlkODIwYTY1MzcyOWE3NDExZTdjYTJiMjIyMTVhNmFiYjNhNjE0MTc3OGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_09ef6dbafb4c4bb981059ad79e0ff827",
+      "statement": "In a release the website build runs in a step without secrets and deployment runs separately with the deploy key via deploy.sh --no-build.",
+      "evidence": [
+        {
+          "resource": "repo://.onedev-buildspec.yml#L179-L235",
+          "version": "repo-lines-v1:sha256:02a4b372999e6ed7cfb76e01bc124c88c3cc6b1803494fde82c695fa042d74b7:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3ZWZhYTM0ZDRmOGFhYTk0ZWUyZGIyZmQwZjU4ZDYyNDM5YTQxZTU2NzY5OWY5ZTNkNWU4MzJjZGI2Y2E0ZDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkZDVhOWNmMDEzZDIxNWFjN2U3ZDBjMTg0ODRkMzNhMmZhYmMxMzBhZjJlMmIxNjdiODA2Yjk3MWIzZjM1YzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1MGI1ZTJiOTI4MmRkMGFkZTIyZGJjODAzZTY2ZGFkNzI3OTM2ZGY4ZTE3NjJhODhmZTU2NjJkZjJmMjJlYjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwNDM5Mzk3MjExYmFjY2U4M2U2MWE4N2VmMDI3NjAwODc2MjE5YTRlMTUwN2Q0NjJjZDgxYjM4ZWJjMDNlYjkifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-28T16:57:28.618Z"
+  }
+}
