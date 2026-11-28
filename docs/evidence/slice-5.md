@@ -20,6 +20,7 @@ One whole-branch review: 0 critical, 3 important findings fixed with regression 
 ## Manual, Windows (user, 2026-11-28)
 
 - Exported a whole subtree with about 20,000 messages: completed without problems.
+- Cancel of a running export not tried by hand: the 20,000-message export finished too fast to cancel. The user will check it on a longer production export. Cancellation is covered by `JsonLinesExporterTest` (`cancel leaves no file and releases the records`, `cancel before the export starts ends as cancelled`).
 - Load run below.
 
 ## Retained burst, Windows (user, 2026-11-28)
