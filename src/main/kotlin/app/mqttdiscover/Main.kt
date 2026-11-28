@@ -1,10 +1,13 @@
 package app.mqttdiscover
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.decodeToImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -16,6 +19,7 @@ import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.WindowSettings
 import app.mqttdiscover.ui.App
 import app.mqttdiscover.ui.AppDocument
+import app.mqttdiscover.ui.WindowsTitleBar
 import app.mqttdiscover.ui.initialWindowSize
 import app.mqttdiscover.ui.primaryScreenArea
 import app.mqttdiscover.ui.theme.AppTheme
@@ -63,11 +67,17 @@ fun main() {
                 exitApplication()
             },
             title = "MQTT Discover",
+            icon = remember { appIcon() },
             state = windowState,
         ) {
+            LaunchedEffect(window) { WindowsTitleBar.applyDark(window) }
             AppTheme { App(graph, document, treeFraction) { treeFraction = it } }
         }
     }
 }
+
+/** Null keeps the platform default rather than failing startup over a missing icon. */
+private fun appIcon(): BitmapPainter? = object {}.javaClass.getResourceAsStream("/icons/mqtt-discover.png")
+    ?.use { BitmapPainter(it.readAllBytes().decodeToImageBitmap()) }
 
 private val LOG: Logger = Logger.getLogger("app.mqttdiscover.Main")

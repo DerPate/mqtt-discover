@@ -109,6 +109,8 @@ dependencies {
     implementation(libs.jackson.kotlin)
     implementation(libs.jackson.core)
     implementation(libs.oshi.core)
+    // Windows dark title bar (DwmSetWindowAttribute).
+    implementation(libs.jna.platform)
     implementation(libs.jboss.logging)
     implementation(libs.jboss.logmanager)
     // HiveMQ client (Netty), OSHI and Testcontainers log through slf4j; without a provider slf4j drops it all.
@@ -223,6 +225,8 @@ compose.desktop {
                 menu = true
                 menuGroup = "MQTT Discover"
                 shortcut = true
+                // Without it jpackage uses the Compose logo for the exe, the shortcuts and Add/Remove Programs.
+                iconFile = project.file("packaging/windows/mqtt-discover.ico")
             }
             // The app directory's lib/mqtt-discover.png, which the DEB and RPM menu entries use.
             linux { iconFile = project.file("packaging/linux/icons/mqtt-discover.png") }
@@ -230,6 +234,11 @@ compose.desktop {
             modules("java.instrument", "java.management", "java.naming", "java.prefs", "java.sql", "jdk.unsupported")
         }
     }
+}
+
+// The window and taskbar icon at runtime; Compose shows its own logo when the Window has none.
+tasks.processResources {
+    from("packaging/linux/icons/mqtt-discover.png") { into("icons") }
 }
 
 /** App jar plus runtime classpath, the input for packaging routes that do not use the Compose wrapper (plain jpackage, the Arch package). */
