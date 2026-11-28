@@ -7,7 +7,7 @@ import java.time.format.DateTimeFormatter
 
 /** Clipboard text for **Copy diff** (design §7.7): unified rows under a line naming both reception times. */
 object DiffText {
-    private val clock = DateTimeFormatter.ofPattern("HH:mm:ss")
+    private val clock = DateTimeFormatter.ofPattern("HH:mm:ss.SSS")
 
     fun render(v: CompareView.Ready, zone: ZoneId): String = buildString {
         append("Changes ").append(v.from.clock(zone)).append(" → ").append(v.to.clock(zone))

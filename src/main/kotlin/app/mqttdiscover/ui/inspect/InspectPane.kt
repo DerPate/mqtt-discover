@@ -32,6 +32,9 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import app.mqttdiscover.compare.CompareAgainst
+import app.mqttdiscover.compare.CompareView
+import app.mqttdiscover.compare.DiffText
 import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.core.PropertyRetention
@@ -57,6 +60,9 @@ interface InspectActions {
     fun setMode(m: ViewMode)
     fun find(q: String)
     fun copyAll()
+    fun setBase(id: Long)
+    fun clearBase()
+    fun copyDiff()
 }
 
 /** Inspect tab (spec §5, §14): header actions, metadata grid, history column and the payload viewer. */
@@ -69,6 +75,7 @@ fun InspectPane(
     connected: Boolean,
     actions: InspectActions,
     zone: ZoneId = ZoneId.systemDefault(),
+    compare: CompareView = CompareView.None(0),
 ) {
     if (selection == null) {
         Message(
@@ -124,7 +131,13 @@ fun InspectPane(
         MetadataGrid(shown, version, zone)
         HorizontalDivider(color = Tokens.line)
         Row(Modifier.weight(1f).fillMaxWidth()) {
-            HistoryColumn(selection, zone, actions::pin, actions::followLatest)
+            var mode by remember(selection.path) { mutableStateOf((view as? PayloadView.Ready)?.mode ?: ViewMode.FORMATTED) }
+            HistoryColumn(
+                selection,
+                zone,
+                HistoryActions(actions::pin, actions::followLatest, actions::setBase, actions::clearBase),
+                markPrevious = mode == ViewMode.CHANGES,
+            )
             VerticalDivider(color = Tokens.line)
             val current = if (view.selectionRevision ==
                 selection.selectionRevision
@@ -133,7 +146,7 @@ fun InspectPane(
             } else {
                 PayloadView.Loading(selection.selectionRevision)
             }
-            ViewerColumn(selection, shown, current, search, actions, zone)
+            ViewerColumn(selection, shown, current, search, actions, zone, mode, compare) { mode = it }
         }
     }
 }
@@ -146,44 +159,25 @@ private fun ViewerColumn(
     search: SearchState,
     actions: InspectActions,
     zone: ZoneId,
+    mode: ViewMode,
+    compare: CompareView,
+    onMode: (ViewMode) -> Unit,
 ) {
-    var mode by remember(selection.path) { mutableStateOf((view as? PayloadView.Ready)?.mode ?: ViewMode.FORMATTED) }
     var query by remember(selection.path) { mutableStateOf("") }
     Column(Modifier.fillMaxHeight()) {
-        if (selection.pinned) {
-            val newer = selection.newerSincePinned.toLong()
-            Row(
-                Modifier.fillMaxWidth().background(Tokens.pinnedBanner).padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "Pinned message from ${shown.receivedAt.clock(zone)} · " +
-                        if (selection.pinnedStillInHistory) {
-                            "${newer.grouped()} ${plural(
-                                newer,
-                                "newer message",
-                                "newer messages",
-                            )} since"
-                        } else {
-                            "no longer in history, kept while pinned"
-                        },
-                    color = Tokens.text,
-                    fontSize = Tokens.uiSize,
-                    fontFamily = Tokens.uiFont,
-                    modifier = Modifier.weight(1f),
-                )
-                ToolButton("Back to latest", actions::followLatest)
-            }
-            HorizontalDivider(color = Tokens.line)
-        }
+        if (selection.pinned) PinBanner(selection, shown, mode, zone, actions)
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Segmented(mode) {
-                mode = it
+                onMode(it)
                 actions.setMode(it)
+            }
+            if (mode == ViewMode.CHANGES) {
+                ChangesToolbar(compare, zone, actions)
+                return@Row
             }
             TextInput(query, {
                 query = it
@@ -212,6 +206,10 @@ private fun ViewerColumn(
             ToolButton("Copy all", actions::copyAll, enabled = view is PayloadView.Ready)
         }
         HorizontalDivider(color = Tokens.line)
+        if (mode == ViewMode.CHANGES) {
+            ChangesBody(compare)
+            return@Column
+        }
         (view as? PayloadView.Ready)?.notice?.let { n ->
             Text(
                 n.text,
@@ -259,7 +257,7 @@ private fun searchInfo(search: SearchState, query: String): String? {
 private fun Segmented(mode: ViewMode, onChange: (ViewMode) -> Unit) {
     val shape = RoundedCornerShape(4.dp)
     Row(Modifier.border(1.dp, Tokens.line, shape)) {
-        for ((m, label) in listOf(ViewMode.RAW to "Raw", ViewMode.FORMATTED to "Formatted")) {
+        for ((m, label) in listOf(ViewMode.RAW to "Raw", ViewMode.FORMATTED to "Formatted", ViewMode.CHANGES to "Changes")) {
             Text(
                 label,
                 color = Tokens.text,
@@ -276,6 +274,76 @@ private fun Segmented(mode: ViewMode, onChange: (ViewMode) -> Unit) {
                 ).clickable(role = Role.Tab) { onChange(m) }.padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
+    }
+}
+
+/** "Pinned message from …" (or, with a base in the Changes view, "Comparing with base from …") and Back to latest. */
+@Composable
+private fun PinBanner(selection: SelectionSnapshot, shown: MessageRecord, mode: ViewMode, zone: ZoneId, actions: InspectActions) {
+    val newer = selection.newerSincePinned.toLong()
+    val base = selection.base
+    val lead = if (mode == ViewMode.CHANGES && base != null) {
+        "Comparing with base from ${base.receivedAt.clock(zone)}"
+    } else {
+        "Pinned message from ${shown.receivedAt.clock(zone)}"
+    }
+    val since = if (selection.pinnedStillInHistory) {
+        "${newer.grouped()} ${plural(newer, "newer message", "newer messages")} since"
+    } else {
+        "no longer in history, kept while pinned"
+    }
+    Row(
+        Modifier.fillMaxWidth().background(Tokens.pinnedBanner).padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("$lead · $since", color = Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont, modifier = Modifier.weight(1f))
+        ToolButton("Back to latest", actions::followLatest)
+    }
+    HorizontalDivider(color = Tokens.line)
+}
+
+/** Info line and Copy diff of the Changes view (design §5.1); replaces the find field and Copy all. */
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.ChangesToolbar(compare: CompareView, zone: ZoneId, actions: InspectActions) {
+    Spacer(Modifier.weight(1f))
+    if (compare is CompareView.Ready) {
+        Text(changesInfo(compare, zone), color = Tokens.faint, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont, maxLines = 1)
+    }
+    ToolButton("Copy diff", actions::copyDiff, enabled = compare is CompareView.Ready)
+}
+
+internal fun changesInfo(v: CompareView.Ready, zone: ZoneId): String {
+    if (v.result.identical) return "The two messages are identical."
+    val against = if (v.against == CompareAgainst.BASE) "vs base" else "vs previous"
+    val n = v.result.changedLines.toLong()
+    val json = if (v.formattedJson) " · JSON formatted" else ""
+    return "$against · ${v.from.clock(zone)} → ${v.to.clock(zone)} · ${n.grouped()} ${plural(n, "line", "lines")} changed$json"
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.ChangesBody(compare: CompareView) {
+    when (compare) {
+        is CompareView.Ready -> {
+            if (compare.result.truncated) {
+                Text(
+                    DiffText.truncatedLabel(compare.result),
+                    color = Tokens.warn,
+                    fontSize = Tokens.uiSize,
+                    fontFamily = Tokens.uiFont,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+                HorizontalDivider(color = Tokens.line)
+            }
+            DiffViewer(compare, Modifier.weight(1f))
+        }
+
+        is CompareView.NoPredecessor -> Message("No earlier message in history to compare with.")
+
+        is CompareView.SameAsBase -> Message("This is the base.")
+
+        is CompareView.Declined -> Message("Comparison isn’t available: ${compare.reason}.")
+
+        is CompareView.Loading, is CompareView.None -> Box(Modifier.weight(1f))
     }
 }
 

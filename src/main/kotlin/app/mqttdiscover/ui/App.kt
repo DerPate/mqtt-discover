@@ -23,6 +23,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.rememberDialogState
 import app.mqttdiscover.AppGraph
+import app.mqttdiscover.compare.CompareAgainst
+import app.mqttdiscover.compare.CompareView
+import app.mqttdiscover.compare.DiffText
 import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.core.grouped
@@ -109,6 +112,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     var notice by remember { mutableStateOf<String?>(null) }
     val payloadView by graph.payloadJobs.view.collectAsState()
     val payloadSearch by graph.payloadJobs.search.collectAsState()
+    val compareView by graph.compareJobs.view.collectAsState()
     val inspected = revision.selection
     var viewMode by remember { mutableStateOf(ViewMode.FORMATTED) }
     var rightTab by remember { mutableStateOf(RightTab.INSPECT) }
@@ -124,6 +128,13 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     }
     LaunchedEffect(inspected?.path, inspected?.selectionRevision, viewMode) {
         graph.payloadJobs.show(inspected?.shown, viewMode, inspected?.selectionRevision ?: 0)
+    }
+    LaunchedEffect(inspected?.path, viewMode) { if (viewMode != ViewMode.CHANGES) graph.compareJobs.stop() }
+    LaunchedEffect(inspected?.path, inspected?.compareRevision, viewMode) {
+        if (viewMode != ViewMode.CHANGES) return@LaunchedEffect
+        val s = inspected
+        val against = if (s?.base != null) CompareAgainst.BASE else CompareAgainst.PREVIOUS
+        graph.compareJobs.show(s?.shown, s?.compareWith, against, s?.compareRevision ?: 0)
     }
     val inspectActions = remember(graph) {
         object : InspectActions {
@@ -152,6 +163,21 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                 viewMode = m
             }
             override fun find(q: String) = graph.payloadJobs.find(q)
+            override fun setBase(id: Long) {
+                graph.stateOwner.setBase(id)
+                graph.uiBridge.refresh()
+            }
+            override fun clearBase() {
+                graph.stateOwner.clearBase()
+                graph.uiBridge.refresh()
+            }
+            override fun copyDiff() {
+                val v = graph.compareJobs.view.value as? CompareView.Ready ?: return
+                uiScope.launch {
+                    withContext(Dispatchers.IO) { Clipboard.setText(DiffText.render(v, java.time.ZoneId.systemDefault())) }
+                    notice = "Diff copied."
+                }
+            }
             override fun copyAll() {
                 val payload = graph.uiBridge.revisions.value.selection?.shown?.payload ?: return
                 uiScope.launch {
@@ -297,6 +323,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                             version = (state as? ConnectionState.Connected)?.version ?: active?.version ?: MqttVersion.V5,
                             connected = state is ConnectionState.Connected,
                             actions = inspectActions,
+                            compare = compareView,
                         )
                     },
                     publish = {

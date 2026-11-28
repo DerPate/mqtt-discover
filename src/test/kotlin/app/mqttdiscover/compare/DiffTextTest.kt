@@ -28,7 +28,7 @@ class DiffTextTest {
     fun `render of a two-hunk result is unified text`() {
         assertEquals(
             listOf(
-                "Changes 10:43:51 → 10:44:19",
+                "Changes 10:43:51.000 → 10:44:19.000",
                 "    \"press\": \"line-2\",",
                 "-   \"state\": \"running\",",
                 "+   \"state\": \"stopped\",",
@@ -43,7 +43,7 @@ class DiffTextTest {
     @Test
     fun `base comparisons and truncation are named`() {
         val text = DiffText.render(ready(CompareAgainst.BASE, twoHunks.take(3), truncated = true), ZoneOffset.UTC)
-        assertEquals("Changes 10:43:51 → 10:44:19 (vs base)", text.lines().first())
+        assertEquals("Changes 10:43:51.000 → 10:44:19.000 (vs base)", text.lines().first())
         assertEquals("Showing the first 2 changes.", text.lines().last())
     }
 }
