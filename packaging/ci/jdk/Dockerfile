@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Image for the CI job and the Release job's tar.gz/AppImage/DEB/RPM step (.onedev-buildspec.yml), pushed to the OneDev
 # built-in registry by the "CI image" job. Build context is the repository root:
-#   docker build -f packaging/ci/jdk/Dockerfile -t <server>/mqtt-discover/ci:jdk25-2 .
+#   docker build -f packaging/ci/jdk/Dockerfile -t <server>/mqtt-discover/ci:jdk25-3 .
 # Bump the tag in the buildspec whenever this file changes.
 #
 # Temurin, not a distribution JDK: the tar.gz and the AppImage bundle this JDK as their runtime, and Temurin is built
@@ -11,8 +11,10 @@ FROM eclipse-temurin:25-jdk
 
 # git: build info and the -dirty marker. squashfs-tools: mksquashfs for the AppImage. fakeroot (dpkg-deb is in the
 # base image) and rpm (rpmbuild): jpackage for the DEB and RPM. procps: pkill between build phases. libgl1, libx11-6, libfontconfig1: Skiko, for the Compose UI tests.
+# curl, jq: attach the release artifacts to the GitHub mirror's release (packaging/ci/github-release.sh).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git squashfs-tools fakeroot rpm procps libgl1 libx11-6 libfontconfig1 \
+       curl jq ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
     && git config --system --add safe.directory '*'
 

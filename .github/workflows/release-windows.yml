@@ -1,0 +1,62 @@
+# Windows artifacts for a release (D31). OneDev is the primary repository; it pushes main and the v* tags to this
+# GitHub mirror, and its Release job attaches the Linux artifacts to the same GitHub release. Compose cannot
+# cross-build, so the MSI and the app directory zip are built here on a GitHub-hosted Windows runner (free for public
+# repositories). Run it by hand (workflow_dispatch) to get the artifacts without a release.
+name: Windows release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Test
+        # Wall-clock budgets in tests (PerfBudget) scaled for a shared runner, as on OneDev.
+        run: ./gradlew.bat --no-daemon --console=plain test -PperfBudgetFactor=10
+
+      - name: Package
+        run: ./gradlew.bat --no-daemon --console=plain appDirArchive packageMsi
+
+      - name: Collect artifacts
+        shell: bash
+        run: |
+          mkdir dist
+          cp build/release/*-windows-*.zip build/compose/binaries/main/msi/*.msi dist/
+          cd dist && sha256sum -- * > SHA256SUMS-windows && cat SHA256SUMS-windows
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: dist/
+
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            pre=""
+            case "$tag" in *-*) pre="--prerelease" ;; esac
+            # OneDev's Release job may create the release at the same moment; then only the upload below is needed.
+            gh release create "$tag" --verify-tag --title "$tag" $pre || gh release view "$tag" > /dev/null
+          fi
+          gh release upload "$tag" dist/* --clobber

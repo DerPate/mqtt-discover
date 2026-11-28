@@ -120,19 +120,28 @@ The MSI installs per user without administrator rights into `%LOCALAPPDATA%\mqtt
 | `build/release/` | release artifacts |
 | `build/loadtest/<scenario>-<timestamp>/` | load run records |
 
-## CI (OneDev)
+## CI (OneDev, GitHub mirror)
 
-`.onedev-buildspec.yml` has three jobs, modelled on the jwt-desktop project:
+OneDev is the primary repository and CI; GitHub (`DerPate/mqtt-discover`) is a read-only mirror that also builds the Windows artifacts (D31). `.onedev-buildspec.yml` has four jobs:
 
 | Job | Trigger | Does |
 | --- | --- | --- |
 | CI | every branch update | compile, `test`, `detekt spotlessCheck`; publishes the JUnit report |
-| Release | tag `v*` | `test`, `appDirArchive appImage linuxPackages` (tar.gz, AppImage, DEB, RPM), the Arch package, `SHA256SUMS` and `index.html` (`packaging/ci/checksums.sh`); publishes them as artifacts and as the project site, the downloads page linked from the README (`https://git.dominikbreu.dev/mqtt-discover/~sites/public/`) |
+| Release | tag `v*` | `test`, `appDirArchive appImage linuxPackages` (tar.gz, AppImage, DEB, RPM), the Arch package, `SHA256SUMS` and `index.html` (`packaging/ci/checksums.sh`); publishes them as artifacts and as the project site, the downloads page linked from the README (`https://git.dominikbreu.dev/mqtt-discover/~sites/public/`); then pushes the tag to GitHub (`packaging/ci/github-mirror.sh`) and attaches the Linux files to the GitHub release (`packaging/ci/github-release.sh`) |
 | CI image | `main`, when `packaging/ci/*/Dockerfile` or the Gradle files change | builds and pushes the two images below to the OneDev registry |
+| GitHub mirror | `main` updated | pushes `main` to GitHub, without force: a diverged mirror fails the job instead of being overwritten |
+
+On GitHub, `.github/workflows/release-windows.yml` runs for each `v*` tag on `windows-latest` (free for public repositories): `test -PperfBudgetFactor=10`, `appDirArchive packageMsi`, then attaches the zip, the MSI and `SHA256SUMS-windows` to the same release. Whichever side gets there first creates the release. It can also be started by hand (workflow_dispatch) and then only keeps the files as a workflow artifact.
+
+Setup, once:
+
+- GitHub: a fine-grained personal access token owned by the personal account, repository access only `DerPate/mqtt-discover`, permissions Contents read/write and Workflows read/write (a push that changes `.github/workflows/` is refused without it); Metadata read is added automatically.
+- OneDev: the token as job secret `github-mirror-token` (Project → Settings → Build → Job Secrets), authorized for branch `main` and tags `v*` only.
+- The token expires; when it does, the GitHub mirror job and the Release job's last step fail.
 
 Images (`packaging/ci/`, build context is the repository root):
 
-- `@server@/mqtt-discover/ci:jdk25-2` (`jdk/Dockerfile`): Eclipse Temurin 25 with `git`, `squashfs-tools`, `fakeroot` and `rpm` (jpackage's DEB and RPM; `dpkg-deb` is in the base image), `procps` and the libraries Skiko needs for the UI tests (`libgl1`, `libx11-6`, `libfontconfig1`), the pinned AppImage runtime (`ORG_GRADLE_PROJECT_appImageRuntime`, checksum checked by the build as well) and a warm Gradle home (`GRADLE_USER_HOME=/opt/gradle-home`: Gradle, plugins, dependencies, Kotlin compiler, detekt, ktlint). Temurin rather than a distribution JDK because the tar.gz, the AppImage, the DEB and the RPM bundle this JDK, and Temurin's builds run on older glibc. Alpine (musl) and distroless (JRE only, no shell) cannot build the app.
+- `@server@/mqtt-discover/ci:jdk25-3` (`jdk/Dockerfile`): Eclipse Temurin 25 with `git`, `squashfs-tools`, `fakeroot` and `rpm` (jpackage's DEB and RPM; `dpkg-deb` is in the base image), `procps`, `curl` and `jq` (the GitHub release step) and the libraries Skiko needs for the UI tests (`libgl1`, `libx11-6`, `libfontconfig1`), the pinned AppImage runtime (`ORG_GRADLE_PROJECT_appImageRuntime`, checksum checked by the build as well) and a warm Gradle home (`GRADLE_USER_HOME=/opt/gradle-home`: Gradle, plugins, dependencies, Kotlin compiler, detekt, ktlint). Temurin rather than a distribution JDK because the tar.gz, the AppImage, the DEB and the RPM bundle this JDK, and Temurin's builds run on older glibc. Alpine (musl) and distroless (JRE only, no shell) cannot build the app.
 - `@server@/mqtt-discover/ci:arch-1` (`arch/Dockerfile`): Arch Linux with `base-devel`, `git`, `jdk25-openjdk` and a warm Gradle home owned by `builder`; `packaging/ci/arch-package.sh` runs `makepkg` as `builder` on the checked-out commit.
 
 The jobs download nothing: the full CI sequence and the Arch package were checked with networking off (`docker run --network none`). After a dependency change the CI image job refreshes the warm Gradle home; until a job runs on the new image, Gradle downloads only what is missing. Bump an image tag in the build spec when its Dockerfile changes.
@@ -152,7 +161,7 @@ Not helpful, tried: compiling Kotlin inside the Gradle daemon (`kotlin.compiler.
 
 A job's memory requirement in OneDev only steers scheduling; set the actual limit in the job executor's Docker options (for example `--memory=2g --cpus=4`), otherwise the JVMs size their heaps from the host's RAM.
 
-Not in CI: `integrationTest` and the load runs (HiveMQ through Testcontainers, so the executor would need the Docker socket, and the broker's memory comes on top), and Windows artifacts.
+Not in CI: `integrationTest` and the load runs (HiveMQ through Testcontainers, so the executor would need the Docker socket, and the broker's memory comes on top). Windows artifacts are built on the GitHub mirror (above).
 
 ## Releasing
 

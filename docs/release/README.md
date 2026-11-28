@@ -1,6 +1,6 @@
 # Releasing
 
-Proposed process (D17 in the master plan); nothing here is automated yet, and no release has been tagged.
+Proposed process (D17 in the master plan); artifacts are built in CI (D31). No release has been tagged yet.
 
 ## Version
 
@@ -13,16 +13,16 @@ Proposed process (D17 in the master plan); nothing here is automated yet, and no
 
 1. Set `version=` in `gradle.properties`; commit (`build: release X.Y.Z`).
 2. Run the gates on that commit: `./gradlew test integrationTest`, the load runs in `docs/evidence/README.md` (at least `loadBurst -PappDir`), the platform smoke checklist (`platform-smoke.md`) on each OS. Record results in `docs/evidence/release-gates.md` with the version and commit.
-3. Tag the commit: `git tag -a vX.Y.Z -m "mqtt-discover X.Y.Z"` and push the tag.
-4. Build the artifacts from the tag, on each OS (Compose cannot cross-build):
+3. Tag the commit: `git tag -a vX.Y.Z -m "mqtt-discover X.Y.Z"` and push the tag to OneDev. The rest runs in CI (D31, BUILDING.md "CI"): OneDev's Release job builds and publishes the Linux artifacts, pushes the tag to the GitHub mirror and attaches them to the GitHub release; the tag starts `.github/workflows/release-windows.yml` there, which attaches the Windows zip, MSI and `SHA256SUMS-windows` to the same release. A tag with a pre-release suffix (`-rc.1`) becomes a GitHub pre-release.
+4. By hand, only when CI is unavailable, build the artifacts from the tag on each OS (Compose cannot cross-build):
    - Linux: `./gradlew appImage` → `build/release/mqtt-discover-X.Y.Z-x86_64.AppImage` (single file; needs `mksquashfs` on the build host); `./gradlew appDirArchive` → `build/release/mqtt-discover-X.Y.Z-linux-x64.tar.gz` as the plain-directory alternative
-   - Windows: `gradlew.bat appDirArchive` → `build\release\mqtt-discover-X.Y.Z-windows-x64.zip`
+   - Windows: `gradlew.bat appDirArchive` → `build\release\mqtt-discover-X.Y.Z-windows-x64.zip`; `gradlew.bat packageMsi` → `build\compose\binaries\main\msi\mqtt-discover-X.Y.Z.msi`
    - DEB and RPM: `./gradlew linuxPackages` → `build/release/mqtt-discover_X.Y.Z-1_amd64.deb`, `mqtt-discover-X.Y.Z-1.x86_64.rpm` (bundled runtime, installed to `/opt/mqtt-discover`; needs `dpkg-deb`, `fakeroot`, `rpmbuild`)
    - Arch Linux: `./package-arch.sh` → `build/release/mqtt-discover-X.Y.Z.rN.gHASH-1-x86_64.pkg.tar.zst` (version plus commit count and hash, so pacman upgrades between commits)
 5. Check that the artifact reports the right build: the first line of a diagnostics report or `unzip -p <jar> app/mqttdiscover/build-info.properties` shows version and a commit without `-dirty`.
 
 ## Open
 
-- Linux artifacts (tar.gz, AppImage, DEB, RPM, Arch package, `SHA256SUMS`, the `index.html` downloads page) are built by the OneDev Release job on a `v*` tag and published as job artifacts and as the project site (BUILDING.md, "CI"), which the top-level README links as the downloads page. Windows artifacts are still built by hand.
-- Code signing on Windows. (MSI per-user install and fixed `upgradeUuid`: decided 2026-11-07, D16.)
+- The Windows artifacts are only on GitHub Releases, not on the OneDev downloads page.
+- Code signing on Windows (candidate: Azure Artifact Signing from the Windows workflow). (MSI per-user install and fixed `upgradeUuid`: decided 2026-11-07, D16.)
 - The About dialog that shows the version to users (agreed 2026-11-05; mockup first, see the master plan backlog).

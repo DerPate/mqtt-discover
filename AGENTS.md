@@ -54,7 +54,8 @@ MQTT Discover (`mqtt-discover`, package `app.mqttdiscover`) is a Kotlin/Compose 
 - JVM options live only in `appJvmArgs` in `build.gradle.kts` (D15: ZGC, `SoftMaxHeapSize=1g`, native heap trim, …). `run`, the distributables, the Arch launcher and the load runner all read it.
 - The version lives only in `gradle.properties`, Semantic Versioning (D17); installers get only the numeric core, and the build enforces the MSI limits. The app reads `BuildInfo` (version, commit, HiveMQ client version).
 - When a new dependency needs another JDK module, run `./gradlew suggestRuntimeModules` and update `nativeDistributions.modules(...)`. A missing module only fails at run time.
-- Compose can't cross-build. Windows artifacts and checks need the user's Windows machine; say so instead of guessing results.
+- Compose can't cross-build. Release builds for Windows run on the GitHub mirror (`.github/workflows/release-windows.yml`, D31); other Windows checks need the user's Windows machine. Say so instead of guessing results.
+- OneDev is the primary repository and CI; GitHub (`DerPate/mqtt-discover`) is a read-only mirror fed by OneDev jobs. Don't push to GitHub directly.
 - `./package-arch.sh` packages the committed HEAD, not the working tree. `./gradlew appImage` needs `mksquashfs`; its runtime download is pinned by SHA-256, so update the URL and hash together.
 
 ### UI and memory
