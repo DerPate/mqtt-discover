@@ -84,3 +84,11 @@ test('production output includes local documentation search and a sitemap', () =
   assert.ok(existsSync(join(output, 'pagefind/pagefind.js')), 'Documentation search must be deployable with the static files');
   assert.ok(existsSync(join(output, 'sitemap-index.xml')), 'Public routes must be discoverable in a sitemap');
 });
+
+test('the CI image runs the lowest Node.js version package.json allows, so that minimum is the one tested', () => {
+  const site = resolve(output, '..');
+  const minimum = /^>=(\d+\.\d+\.\d+)$/.exec(JSON.parse(readFileSync(join(site, 'package.json'), 'utf8')).engines.node)?.[1];
+  const image = /^FROM node:(\d+\.\d+\.\d+)-/m.exec(readFileSync(join(site, '../packaging/ci/site/Dockerfile'), 'utf8'))?.[1];
+  assert.ok(minimum && image, 'engines.node must be >=X.Y.Z and the Dockerfile must use node:X.Y.Z-…');
+  assert.equal(image, minimum);
+});
