@@ -17,6 +17,11 @@ The read-only-directory export test is skipped on Windows and has to run on Linu
 
 One whole-branch review: 0 critical, 3 important findings fixed with regression tests in `5cfca10` (compare holds after a request cancelled before dispatch, Changes view mode after leaving Inspect, export stuck in "Exporting…"); 6 minor findings deferred.
 
+## Manual, Windows (user, 2026-11-28)
+
+- Exported a whole subtree with about 20,000 messages: completed without problems.
+- Load run started on Windows; results not recorded yet.
+
 ## Open
 
 - `./gradlew loadBurst` comparison with `release-gates.md` (Changes view closed).
