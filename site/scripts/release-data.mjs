@@ -83,6 +83,7 @@ export async function waitForWindows({ tag, fetch, sleep, waitSeconds, intervalS
     }
     if (needed.every((name) => names.includes(name))) return names;
     if (waited + intervalSeconds > waitSeconds) break;
+    log(`Waiting for ${needed.join(', ')} on the GitHub release ${tag} (${waited} of ${waitSeconds} s).`);
     await sleep(intervalSeconds);
   }
   log(`The Windows files of ${tag} are not attached yet; the downloads page is built without Windows.`);
@@ -104,8 +105,9 @@ function options(args) {
 
 export async function run(args, { fetch, sleep, log }) {
   const values = options(args);
-  versionOf(values.tag);
   const linuxFiles = readdirSync(values['linux-dir']);
+  // Checks the tag and the Linux files first, so a mismatch fails now instead of after the wait for Windows.
+  releaseData({ tag: values.tag, linuxFiles, windowsAssets: [] });
   const windowsAssets = await waitForWindows({
     tag: values.tag,
     fetch,

@@ -101,7 +101,33 @@ test('waiting gives up after the time limit and returns what is attached', async
   const names = await waitForWindows({ tag: 'v0.1.0', fetch, sleep: async () => {}, waitSeconds: 90, intervalSeconds: 30, log: (line) => logged.push(line) });
   assert.deepEqual(names, linuxFiles);
   assert.equal(calls.length, 4);
-  assert.match(logged.join('\n'), /Windows/);
+  assert.match(logged.at(-1), /Windows/);
+});
+
+test('every poll that finds no Windows files says what it waits for, so the step does not look hung', async () => {
+  const { fetch } = github([linuxFiles]);
+  const logged = [];
+  await waitForWindows({ tag: 'v0.1.0', fetch, sleep: async () => {}, waitSeconds: 90, intervalSeconds: 30, log: (line) => logged.push(line) });
+  const waits = logged.filter((line) => line.startsWith('Waiting'));
+  assert.equal(waits.length, 3, logged.join('\n'));
+  assert.match(waits[0], /mqtt-discover-0\.1\.0-windows-x64\.zip.*mqtt-discover-0\.1\.0\.msi.*SHA256SUMS-windows/);
+  assert.match(waits[0], /0 of 90 s/);
+  assert.match(waits[2], /60 of 90 s/);
+});
+
+test('missing Linux files fail at once, before any wait for Windows', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'mqtt-discover-release-data-'));
+  try {
+    for (const name of linuxFiles) writeFileSync(join(directory, name), '');
+    const { fetch, calls } = github([[]]);
+    const slept = [];
+    const args = ['--tag', 'v0.1.1', '--linux-dir', directory, '--out', join(directory, 'release.json'), '--wait-seconds', '1200'];
+    await assert.rejects(run(args, { fetch, sleep: async (s) => slept.push(s), log: () => {} }), /mqtt-discover-0\.1\.1-x86_64\.AppImage is missing/);
+    assert.equal(calls.length, 0);
+    assert.deepEqual(slept, []);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test('a GitHub error is not fatal: the page is built without Windows', async () => {

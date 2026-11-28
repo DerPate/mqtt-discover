@@ -64,7 +64,8 @@ jobs:
     withSubmodules: false
     condition: SUCCESSFUL
     optional: false
-  # Started by hand, the job has no tag: it would publish untagged downloads and fail at the GitHub release.
+  # Started by hand, the job has no tag: it would publish untagged downloads and fail at the GitHub release. A tag that
+  # does not match version= in gradle.properties (v0.1.1 on a 0.1.0 commit) would ship misnamed files.
   - type: CommandStep
     name: require tag
     runInContainer: true
@@ -73,10 +74,7 @@ jobs:
       type: PosixInterpreter
       shell: sh
       commands: |
-        case '@tag@' in
-          v*) ;;
-          *) echo "The Release job runs only for a v* tag (docs/release/README.md); push a tag instead of starting it by hand." >&2; exit 1 ;;
-        esac
+        packaging/ci/release-tag.sh '@tag@'
     runAs: 0:0
     useTTY: true
     registryLogins:
