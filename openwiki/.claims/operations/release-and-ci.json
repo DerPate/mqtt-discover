@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:411edfcd224c865f38bc593593e29a080a7d9dd8f183e906160bfc8d59ff5734",
+  "pageVersion": "sha256:9b818f562fb13b8f098a9cdb8e68ece4f30f61315ae53a9d359699ed31279bcf",
   "claims": [
     {
       "id": "claim_11aae4d22ae5445f973ecbeb02eac920",
@@ -97,10 +97,20 @@
           "version": "repo-lines-v1:sha256:5b7602daaeeb843d33723c29b15c5ffa47da952afe18d2f060d4f3a4011121a4:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4NWY4YWZjOGI2YTJiMzIyYzhlN2JjM2Y0MGMzZmM0ZmQ3YzZmY2JmNmU2YTk2MTMwNGNlYzhjMTIyOWQwOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiYjZhNTdmYTQzODdiMWYwMzkwMTRjYjg3NDZiMmUzMWFjNjdiZTk2OWJmM2M3OWJlYzBmNzgxZTU3NTkyNGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjMmU1ZDFjOWYyMDk4YzhlMzA4YmZkOWUwMDUyNzdjZWNkM2RhOTU2ODNmMTdlMzQyMjI4N2ExYzViZTZmMTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmZGUyMzU5MTNmM2E1NzZlNGEzYzAyNmVhY2M0MmEzMzRiMDM4MzQ5YWNmMTM2Y2M0ZDcxNDc3MGY0ODgxZjkifQ"
         }
       ]
+    },
+    {
+      "id": "claim_9f2c4b5d26fb4266910be5075185db64",
+      "statement": "The releases tagged so far are v0.1.0 and v0.1.1, both on 2026-11-28.",
+      "evidence": [
+        {
+          "resource": "repo://docs/release/README.md#L3-L3",
+          "version": "repo-lines-v1:sha256:2479020a6e5e7e2638880449083bcae152fbbc8d1268808663062e91d37ab81d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjQ3OTAyMGE2ZTVlN2UyNjM4ODgwNDQ5MDgzYmNhZTE1MmZiYmM4ZDEyNjg4MDg2NjMwNjJlOTFkMzdhYjgxZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjQ3OTAyMGE2ZTVlN2UyNjM4ODgwNDQ5MDgzYmNhZTE1MmZiYmM4ZDEyNjg4MDg2NjMwNjJlOTFkMzdhYjgxZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTExNzQ2MTFiOGRkZDI3NDAxYjFhYzNiNjg2YWEyMWZkMDM3MTZiOTc1MzM2MWRkYjM5YTU0YzQ1MjRiNDA1MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGM3ZTBiMDU2NzA5OTZjMzMzZTkyNTFjOWJhZTQzN2NiOWUyNTZhZWE0ZTkzOGY5OGEyNzkyYTA2OGMzYzQ1YiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-28T16:57:28.618Z"
+    "at": "2026-11-29T07:33:33.121Z"
   }
 }

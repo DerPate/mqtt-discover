@@ -5,7 +5,7 @@ description: How MQTT Discover is versioned and released — the single version 
 tags: [release, ci, onedev, github, versioning, windows, website]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T16:57:28.618Z
+    at: 2026-11-29T07:33:33.121Z
 sources:
   - id: openwiki-source-f6c01bc0451972b24ce76bf5
     resource: repo://.github/workflows/release-windows.yml
@@ -19,7 +19,7 @@ sources:
     resource: repo://packaging/ci/github-mirror.sh
   - id: openwiki-source-ea7f3a3a293eef388cf0880a
     resource: repo://packaging/ci/release-tag.sh
-generated: { by: "claude-code", at: "2026-11-28T16:57:28.618Z" }
+generated: { by: "claude-code", at: "2026-11-29T07:33:33.121Z" }
 ---
 
 # Versioning, release and CI
@@ -67,7 +67,9 @@ Compose cannot cross-build, so `.github/workflows/release-windows.yml` builds th
 3. Push an annotated `vX.Y.Z` tag to OneDev; CI does the rest.
 4. Check the artifact: `build-info.properties` in the jar shows the version and a commit without `-dirty`.
 
-Open items (`docs/release/README.md` "Open"): Windows code signing; Windows artifacts on the OneDev downloads page. The README's opening line still says no release has been tagged, although `v0.1.1` was tagged on 2026-11-28 (D32).
+Tagged releases so far: `v0.1.0` and `v0.1.1`, both on 2026-11-28 (`docs/release/README.md`).
+
+Open items (`docs/release/README.md` "Open"): Windows code signing; Windows artifacts on the OneDev downloads page.
 
 ## Related pages
 
