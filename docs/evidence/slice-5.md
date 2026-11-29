@@ -39,7 +39,10 @@ One whole-branch review: 0 critical, 3 important findings fixed with regression 
 
 The burst gate holds (≥ 2,000 deliveries/s at the callback, zero ingress loss). Peak RSS is 0.39 GB higher than the 2026-11-07 Windows run. That run was on an older `main`, so this comparison does not attribute the difference to slice 5; a `loadBurst` on current `main` on the same machine would. Accepted by the user 2026-11-28 without that baseline: 1.48 GB stays well under the 4 GB ceiling. `residentSlopeBytesPerMinuteLast10Min` (333 MB/min) comes from a 2-minute burst and is not a soak measurement.
 
+## OpenWiki (2026-11-28)
+
+Updated with the local OpenWiki tools: a slice 5 update (`aadd6ce`), then a full update of every page after the rename and the slices since (`877373c`).
+
 ## Open
 
-- OpenWiki update (local OpenWiki tools; needs a Claude Code restart to load the MCP server).
 - Manual checks on Linux and Windows: step through a JSON topic's history in Changes, set a base, let it fall out of history, clear it; export a subtree in both modes and run `jq 'select(.kind == "message") | .topic'` on the file; cancel an export of a large subtree.
