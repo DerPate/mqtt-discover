@@ -98,6 +98,10 @@ class StateOwner(
 
     fun followLatest() = post { selection.unpin() }
 
+    fun setBase(receiveId: Long) = post { selection.setBase(receiveId, index) }
+
+    fun clearBase() = post { selection.clearBase() }
+
     fun clearWorkspace() = post {
         ingress.clear()
         clearState()

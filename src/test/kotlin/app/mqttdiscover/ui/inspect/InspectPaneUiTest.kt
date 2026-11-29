@@ -91,6 +91,18 @@ class InspectPaneUiTest {
         override fun copyAll() {
             calls += "copyAll"
         }
+        override fun setBase(id: Long) {
+            calls += "base:$id"
+        }
+        override fun clearBase() {
+            calls += "clearBase"
+        }
+        override fun copyDiff() {
+            calls += "copyDiff"
+        }
+        override fun export() {
+            calls += "export"
+        }
     }
 
     private fun ready(text: String, gutter: GutterMode = GutterMode.LINE_NUMBERS): PayloadView.Ready {

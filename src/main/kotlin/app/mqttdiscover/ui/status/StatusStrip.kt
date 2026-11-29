@@ -78,6 +78,8 @@ fun StatusStrip(
     flushed: Boolean,
     warnings: List<String> = emptyList(),
     batch: BatchSegment? = null,
+    /** Export progress or result (D33); comes first like the batch line. */
+    export: (@Composable () -> Unit)? = null,
 ) {
     val segments = StatusSegments.of(status, flushIntervalMs, warnings = warnings)
     val dotAlpha by animateFloatAsState(if (flushed) 1f else 0.25f, tween(if (flushed) 0 else flushIntervalMs.toInt()))
@@ -86,6 +88,7 @@ fun StatusStrip(
         horizontalArrangement = Arrangement.spacedBy(18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        export?.invoke()
         batch?.let { BatchLine(it) }
         for ((i, seg) in segments.withIndex()) {
             // Notices come first and take the width the counters leave, so a long path never pushes counters off the strip.

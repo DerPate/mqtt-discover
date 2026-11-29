@@ -1,3 +1,3 @@
 # Files
 
-- [Testing](test-strategy.md) - How the project is tested — fast unit and Compose UI tests, Testcontainers integration tests against HiveMQ CE with mTLS under the integration tag, the shared fixtures (TestPki, HiveMqTlsBroker, FakeBroker), and which suites guard which invariants.
+- [Testing and code quality](test-strategy.md) - How MQTT Discover is tested and checked — the check task (Spotless/ktlint, detekt with a frozen baseline, unit and Compose UI tests), integration tests against HiveMQ CE, test fixtures, scaled wall-clock budgets, and which tests guard which invariant.

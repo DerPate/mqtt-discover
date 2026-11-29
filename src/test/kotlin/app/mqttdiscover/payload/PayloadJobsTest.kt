@@ -89,6 +89,16 @@ class PayloadJobsTest {
     }
 
     @Test
+    fun `changes mode shows nothing here and releases the formatted copy`() = runBlocking<Unit> {
+        val r = rec("t", payload = json(2_000))
+        jobs.show(r, ViewMode.FORMATTED, 1)
+        ready(1)
+        jobs.show(r, ViewMode.CHANGES, 2)
+        withTimeout(20_000) { jobs.view.first { it.selectionRevision == 2L && it is PayloadView.None } }
+        assertEquals(0L, owner.withState { ledger.bytesHeldOnlyBy(Holder.FORMATTED) })
+    }
+
+    @Test
     fun `deep but valid json explains the nesting limit instead of claiming invalid`() = runBlocking<Unit> {
         val r = rec("t", "[".repeat(10_000) + "]".repeat(10_000))
         jobs.show(r, ViewMode.FORMATTED, 1)

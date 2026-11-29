@@ -61,6 +61,9 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
+/** "Export messages…" for a node without children, "Export subtree…" otherwise (D33). */
+class TreeExportEntry(val label: String, val enabled: Boolean, val onClick: () -> Unit)
+
 /**
  * Multi-select and context menu (D28). [hint] is the line under the entries, filled in by the caller after [onOpen];
  * [canClear] is false while disconnected or while a clear runs.
@@ -73,6 +76,7 @@ class TreeMenu(
     val hint: String? = null,
     val onOpen: () -> Unit = {},
     val canCopy: Boolean = true,
+    val export: TreeExportEntry? = null,
 )
 
 @Composable
@@ -229,6 +233,12 @@ private fun ContextMenu(menu: TreeMenu, close: () -> Unit) {
         MenuEntry("Copy latest message", "menu:copy", menu.canCopy) {
             close()
             menu.onCopyLatest()
+        }
+        menu.export?.let { e ->
+            MenuEntry(e.label, "menu:export", e.enabled) {
+                close()
+                e.onClick()
+            }
         }
         menu.hint?.let {
             HorizontalDivider(color = Tokens.line, modifier = Modifier.padding(top = 4.dp))

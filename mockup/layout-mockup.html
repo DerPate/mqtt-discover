@@ -108,6 +108,13 @@ button.danger { background: var(--err); border-color: var(--err); color: #fff; f
 .clr-body .more { color: var(--faint); }
 .clr-body .note { color: var(--faint); font-size: 11.5px; }
 .clr-body .stale { color: var(--err); }
+/* Export dialog (D33, proposal) */
+.exp { width: min(560px, calc(100vw - 32px)); }
+.exp .mode { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.exp .mode:has(input:checked) { border-color: var(--accent); background: rgba(53,116,240,.08); }
+.exp .mode .t { display: block; font-weight: 500; }
+.exp .mode span { color: var(--muted); font-size: 12px; }
+.exp .fname { font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .status .batch { display: inline-flex; align-items: center; gap: 8px; color: var(--text); flex: none; max-width: 70%; overflow: hidden; }
 .status .batch.warn { color: var(--warn); }
 .status .batch button { font-family: var(--ui); font-size: 11.5px; padding: 0 8px; line-height: 18px; }
@@ -155,6 +162,14 @@ button.danger { background: var(--err); border-color: var(--err); color: #fff; f
 .vl { position: absolute; left: 0; right: 0; height: var(--rh); display: flex; white-space: pre; }
 .gut { flex: none; width: 92px; padding-right: 12px; text-align: right; color: var(--faint); user-select: none; }
 .code { flex: none; padding-right: 16px; }
+/* Changes view (D33): unified diff rows, base slot, predecessor marker */
+.vl.del { background: rgba(247,84,100,.14); } .vl.add { background: rgba(95,184,101,.14); }
+.mk { flex: none; width: 14px; color: var(--faint); user-select: none; } .vl.del .mk { color: var(--err); } .vl.add .mk { color: var(--ok); }
+.vl.gap .code { color: var(--faint); font-style: italic; }
+.hist li button.prev { box-shadow: inset 3px 0 0 var(--muted); }
+.hist .base { margin: 6px; border: 1px solid var(--accent); border-radius: 4px; padding: 4px 6px; font-family: var(--mono); font-size: 11.5px; }
+.hist .base .lbl { color: var(--accent); font-family: var(--ui); font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; }
+.hist .base .row2 { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
 .k { color: var(--k); } .s { color: var(--s); } .n { color: var(--n); } .l { color: var(--l); }
 mark { background: #5C4A1E; color: inherit; }
 
@@ -323,6 +338,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 <dialog id="aboutdlg" aria-labelledby="aboutdlg-title"></dialog>
 <dialog id="licdlg" aria-labelledby="licdlg-title"></dialog>
 <dialog id="clrdlg" class="clr" aria-labelledby="clrdlg-title"></dialog>
+<dialog id="expdlg" class="clr exp" aria-labelledby="expdlg-title"></dialog>
 
 <script>
 const $ = (s, r = document) => r.querySelector(s);
@@ -394,14 +410,14 @@ function largeRow(i) {
 const S = {
   profile: 'prod-eu', conn: 'Disconnected', gen: 0, root: null,
   expanded: new Set(['plant', 'plant/line-2', 'plant/line-2/press']),
-  sel: null, pinned: null, tab: 'inspect', view: 'formatted', search: '',
+  sel: null, pinned: null, base: null, tab: 'inspect', view: 'formatted', search: '',
   subs: [], subsOpen: true, subErr: '',
   processed: 0, lastProcessed: 0, rate: 0, evicted: 0, histCount: 0, histBytes: 0, lag: 0,
   draft: null, pubResult: null, shownRec: null, flushFlag: false,
 };
 let recId = 0;
 function mkNode(name, path, parent) { return { name, path, parent, kids: new Map(), direct: null, hist: [], msgs: 0, topics: 0, last: 0 }; }
-function resetWorkspace() { S.root = mkNode('', '', null); S.sel = null; S.multi = new Set(); S.pinned = null; S.processed = 0; S.lastProcessed = 0; S.evicted = 0; S.histCount = 0; S.histBytes = 0; S.shownRec = null; }
+function resetWorkspace() { S.root = mkNode('', '', null); S.sel = null; S.multi = new Set(); S.pinned = null; S.base = null; S.processed = 0; S.lastProcessed = 0; S.evicted = 0; S.histCount = 0; S.histBytes = 0; S.shownRec = null; }
 function find(path) { let n = S.root; for (const seg of path.split('/')) { n = n.kids.get(seg); if (!n) return null; } return n; }
 function ensure(topic) { let n = S.root, p = ''; topic.split('/').forEach((seg, i) => { p = i ? p + '/' + seg : seg; if (!n.kids.has(seg)) n.kids.set(seg, mkNode(seg, p, n)); n = n.kids.get(seg); }); return n; }
 function matches(f, t) { const fp = f.split('/'), tp = t.split('/'); for (let i = 0; i < fp.length; i++) { if (fp[i] === '#') return true; if (i >= tp.length) return false; if (fp[i] !== '+' && fp[i] !== tp[i]) return false; } return fp.length === tp.length; }
@@ -571,7 +587,7 @@ function renderTree() {
   $('#rows').setAttribute('aria-activedescendant', si >= 0 ? 'r' + si : '');
   $('#treesum').textContent = `${fmtInt(S.root.topics)} topics · ${fmtInt(S.root.msgs)} messages`;
 }
-function select(path, keepMulti) { if (!keepMulti) S.multi = new Set([path]); if (S.sel !== path) { S.sel = path; S.pinned = null; S.search = ''; S.view = 'formatted'; } renderTree(); renderInspect(true); }
+function select(path, keepMulti) { if (!keepMulti) S.multi = new Set([path]); if (S.sel !== path) { S.sel = path; S.pinned = null; S.base = null; S.search = ''; S.view = 'formatted'; } renderTree(); renderInspect(true); }
 function toggle(path) { S.expanded.has(path) ? S.expanded.delete(path) : S.expanded.add(path); renderTree(); }
 $('#rows').addEventListener('click', e => {
   const tw = e.target.closest('[data-tw]');
@@ -616,6 +632,8 @@ function scopeOf(sel) {
   (function walk(n, inSel) { for (const k of [...n.kids.keys()].sort(cmp)) { const c = n.kids.get(k); const s = inSel || sel.has(c.path); if (s && c.direct) out.push(c.path); walk(c, s); } })(S.root, false);
   return { topics: out, below: out.filter(t => !sel.has(t)).length };
 }
+// A selected node without children exports its own messages ("Export messages…"), not a subtree.
+function leafSelected() { const n = S.multi.size === 1 && find([...S.multi][0]); return !!n && n.kids.size === 0; }
 function closeMenu() { document.querySelector('.ctxmenu')?.remove(); }
 function openMenu(x, y) {
   closeMenu();
@@ -626,6 +644,7 @@ function openMenu(x, y) {
   m.className = 'ctxmenu'; m.setAttribute('role', 'menu');
   m.innerHTML = `<button role="menuitem" data-m="clear"${canClear ? '' : ' disabled'}>Clear retained…</button>
     <button role="menuitem" data-m="copy"${sc.topics.length ? '' : ' disabled'}>Copy latest message</button>
+    <button role="menuitem" data-m="export"${S.multi.size === 1 && sc.topics.length ? '' : ' disabled'}>${leafSelected() ? 'Export messages…' : 'Export subtree…'}</button>
     <div class="hint">${fmtInt(sc.topics.length)} ${sc.topics.length === 1 ? 'topic' : 'topics'} including those below${S.conn !== 'Connected' ? ' · not connected' : running ? ' · a clear is running' : ''}</div>`;
   document.body.appendChild(m);
   m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + 'px';
@@ -634,10 +653,22 @@ function openMenu(x, y) {
     const b = e.target.closest('[data-m]'); if (!b || b.disabled) return;
     closeMenu();
     if (b.dataset.m === 'clear') openClearDialog(sc.topics, sc.below);
+    else if (b.dataset.m === 'export') openExportDialog(leafSelected() ? 'topic' : 'subtree', [...S.multi][0]);
     else copyLatest(sc.topics);
   };
 }
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.ctxmenu')) closeMenu(); });
+// History entry menu (D33): "Compare with…" makes the entry the base, held above the list.
+function openHistMenu(x, y, rec) {
+  closeMenu();
+  const m = document.createElement('div');
+  m.className = 'ctxmenu'; m.setAttribute('role', 'menu');
+  m.innerHTML = `<button role="menuitem" data-m="base">Compare with…</button>`;
+  document.body.appendChild(m);
+  m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + 'px';
+  m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + 'px';
+  m.onclick = () => { closeMenu(); S.base = rec; S.view = 'changes'; renderInspect(true); };
+}
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 
 function copyLatest(topics) {
@@ -691,6 +722,66 @@ function startBatch(topics, profile, gen) {
   }, 120);
   renderStatus();
 }
+// ---------- export (D33, proposal) ----------
+let exp = null;
+function exportRecords(kind, path) {
+  const out = [];
+  (function walk(n) { for (const c of n.kids.values()) { if (c.path === path || (kind === 'subtree' && c.path.startsWith(path + '/'))) out.push(...c.hist); walk(c); } })(S.root);
+  return out;
+}
+function exportName(mode) {
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  const stamp = `${d.getUTCFullYear()}-${z(d.getUTCMonth() + 1)}-${z(d.getUTCDate())}T${z(d.getUTCHours())}-${z(d.getUTCMinutes())}Z`;
+  return `${mode === 'sharing' ? S.profile + '-' : ''}${exp.path.replace(/[\/\\<>:"|?*]/g, '_')}-${stamp}.jsonl`;
+}
+function openExportDialog(kind, path) {
+  exp = { kind, path, mode: exp?.mode || 'scripts', n: exportRecords(kind, path).length };
+  renderExportDialog();
+  $('#expdlg').showModal();
+}
+function renderExportDialog() {
+  const d = $('#expdlg'), P = PROFILES[S.profile];
+  const what = exp.kind === 'topic' ? 'topic' : 'subtree';
+  d.innerHTML = `<div class="dlg-head" id="expdlg-title">Export history</div>
+    <div class="clr-body">
+      <div>${exp.n ? `<b>${fmtInt(exp.n)} ${exp.n === 1 ? 'message' : 'messages'}</b>` : 'No messages'} of the ${what} <span class="mono">${esc(exp.path)}</span>${exp.kind === 'subtree' ? ' and the topics below it' : ''} in history.</div>
+      <label class="mode"><input type="radio" name="expmode" value="scripts"${exp.mode === 'scripts' ? ' checked' : ''}>
+        <div><span class="t">For scripts</span><span>JSON Lines, one message per line, oldest first. Works with jq as is.</span></div></label>
+      <label class="mode"><input type="radio" name="expmode" value="sharing"${exp.mode === 'sharing' ? ' checked' : ''}>
+        <div><span class="t">For sharing (Jira)</span><span>Adds a first line that names the app version, the environment ${esc(S.profile)} (${esc(P.host || '')}), the subscriptions, the time range and any missing messages. It never includes the client ID, the username, passwords or key files.</span></div></label>
+      <div class="fname">${esc(exportName(exp.mode))}</div>
+      <div class="note">Payloads that are not UTF-8 text are written as Base64. History is session-only: export what you need before you close the app.</div>
+    </div>
+    <div class="dlg-foot"><span class="note"></span>
+      <button type="button" data-e="cancel">Cancel</button>
+      <button type="button" class="primary" data-e="ok"${exp.n ? '' : ' disabled'}>Save to file…</button></div>`;
+  d.querySelectorAll('[name=expmode]').forEach(r => r.onchange = () => { exp.mode = r.value; renderExportDialog(); });
+  d.querySelector('[data-e=cancel]').onclick = () => d.close();
+  d.querySelector('[data-e=ok]').onclick = () => { d.close(); toast('The native save dialog opens here.'); startExport(); };
+}
+function startExport() {
+  const e = S.export = { state: 'running', path: exp.path, file: exportName(exp.mode), done: 0, total: exp.n };
+  const tick = setInterval(() => {
+    if (e !== S.export || e.state !== 'running') return clearInterval(tick);
+    e.done = Math.min(e.total, e.done + Math.max(1, Math.ceil(e.total / 12)));
+    if (e.done >= e.total) { e.state = 'done'; clearInterval(tick); }
+    renderStatus();
+  }, 150);
+  renderStatus();
+}
+function exportHtml() {
+  const e = S.export; if (!e) return '';
+  if (e.state === 'running') return `<span class="batch">Exporting ${esc(e.path)}: ${fmtInt(e.done)} of ${fmtInt(e.total)}… <button data-x="cancel">Cancel</button></span>`;
+  const t = e.state === 'done' ? `Exported ${fmtInt(e.total)} records to ${esc(e.file)}.` : `Export cancelled. Nothing was written to ${esc(e.file)}.`;
+  return `<span class="batch">${t} <button data-x="open">Show in folder</button><button class="x" data-x="x" aria-label="Dismiss">×</button></span>`;
+}
+$('#status').addEventListener('click', e => {
+  const a = e.target.closest('[data-x]')?.dataset.x; if (!a) return;
+  if (a === 'cancel') S.export.state = 'cancelled';
+  else if (a === 'x') S.export = null;
+  else toast('The file manager opens here.');
+  renderStatus();
+});
 function batchHtml() {
   const b = S.batch; if (!b) return '';
   const tn = n => `${fmtInt(n)} ${n === 1 ? 'topic' : 'topics'}`;
@@ -740,6 +831,47 @@ function viewerModel(rec) {
   text.split('\n').forEach((ln, li) => { for (let o = 0; o === 0 || o < ln.length; o += WRAP) rows.push({ g: o === 0 ? String(li + 1) : '↪', s: ln.slice(o, o + WRAP) }); });
   return { count: rows.length, rows, json, get: i => rows[i], notice, info: `${fmtBytes(rec.size)} · ${text.split('\n').length} lines` };
 }
+// Changes view (D33): line diff of the shown message against its predecessor or the base; JSON formatted first.
+function diffLines(a, b) {
+  const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = []; let i = 0, j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && a[i] === b[j]) { out.push({ k: 'same', l: i + 1, r: j + 1, s: a[i] }); i++; j++; }
+    else if (i < n && (j === m || L[i + 1][j] >= L[i][j + 1])) { out.push({ k: 'del', l: i + 1, s: a[i] }); i++; }
+    else { out.push({ k: 'add', r: j + 1, s: b[j] }); j++; }
+  }
+  return out;
+}
+function textFor(rec) { try { return { t: JSON.stringify(JSON.parse(rec.payload), null, 2), json: true }; } catch { return { t: rec.payload, json: false }; } }
+function changesModel(rec, n) {
+  const idx = n.hist.indexOf(rec);
+  const other = S.base || (idx >= 0 ? n.hist[idx + 1] : null);
+  const empty = msg => ({ empty: true, msg, info: '' });
+  if (!other) return empty('No earlier message in history to compare with.');
+  if (other === rec) return empty('This is the base.');
+  if (rec.large || other.large) return empty('Comparison isn’t available: a single line is longer than 10,000 characters.');
+  const A = textFor(other), B = textFor(rec), json = A.json && B.json;
+  const all = diffLines((json ? A.t : other.payload).split('\n'), (json ? B.t : rec.payload).split('\n'));
+  const rows = [], C = 3;
+  all.forEach((r, i) => {
+    if (r.k !== 'same') { rows.push(r); return; }
+    const near = all.slice(Math.max(0, i - C), i + C + 1).some(x => x.k !== 'same');
+    if (near) rows.push(r); else if (rows.at(-1)?.k === 'gap') rows.at(-1).n++; else rows.push({ k: 'gap', n: 1 });
+  });
+  let changed = 0;
+  for (let i = 0; i < all.length;) {
+    if (all[i].k === 'same') { i++; continue; }
+    let d = 0, a = 0;
+    while (i < all.length && all[i].k !== 'same') { if (all[i].k === 'del') d++; else a++; i++; }
+    changed += Math.max(d, a);
+  }
+  const view = rows.map(r => r.k === 'gap' ? { cls: 'gap', g: '', m: '', s: `… ${fmtInt(r.n)} unchanged line${r.n === 1 ? '' : 's'} …` }
+    : { cls: r.k === 'same' ? '' : r.k, g: String(r.k === 'del' ? r.l : r.r), m: r.k === 'del' ? '−' : r.k === 'add' ? '+' : '', s: r.s });
+  const vs = S.base ? 'vs base' : 'vs previous';
+  return { count: view.length, rows: view, json, diff: true, get: i => view[i], notice: null,
+    info: changed ? `${vs} · ${fmtTime(other.ts)} → ${fmtTime(rec.ts)} · ${changed} line${changed === 1 ? '' : 's'} changed${json ? ' · JSON formatted' : ''}` : 'The two messages are identical.' };
+}
 function mountViewer(el, model) {
   const RH = 18;
   el.innerHTML = '<div class="vspace"></div><div class="vrows"></div>';
@@ -750,7 +882,11 @@ function mountViewer(el, model) {
     raf = 0;
     const a = Math.max(0, Math.floor(el.scrollTop / RH) - 8), b = Math.min(model.count, Math.ceil((el.scrollTop + el.clientHeight) / RH) + 8);
     let html = '';
-    for (let i = a; i < b; i++) { const r = model.get(i); html += `<div class="vl" style="top:${i * RH}px"><span class="gut">${r.g}</span><span class="code">${S.search ? markSearch(r.s, S.search) : model.json ? hl(r.s) : esc(r.s)}</span></div>`; }
+    for (let i = a; i < b; i++) {
+      const r = model.get(i);
+      const code = r.cls === 'gap' ? esc(r.s) : S.search && !model.diff ? markSearch(r.s, S.search) : model.json ? hl(r.s) : esc(r.s);
+      html += `<div class="vl ${r.cls || ''}" style="top:${i * RH}px"><span class="gut">${r.g}</span>${model.diff ? `<span class="mk">${r.m}</span>` : ''}<span class="code">${code}</span></div>`;
+    }
     rows.innerHTML = html;
   };
   el.onscroll = () => { if (!raf) raf = requestAnimationFrame(draw); };
@@ -783,13 +919,15 @@ function renderInspect(force) {
   const rec = S.pinned || n.direct;
   if (!force && rec === S.shownRec) { updateInspectLive(n); return; }
   S.shownRec = rec;
-  const model = viewerModel(rec);
+  const changes = S.view === 'changes';
+  const model = changes ? changesModel(rec, n) : viewerModel(rec);
   el.innerHTML = `
     <div class="itop">
       <span class="topicfield" title="${esc(n.path)}">${esc(n.path)}</span>
       <button data-act="copytopic">Copy topic</button>
       <button data-act="topub">Copy to publisher</button>
       <button data-act="clearret">Clear retained message…</button>
+      <button data-act="export">Export…</button>
     </div>
     <dl class="meta">
       <div><dt>Received</dt><dd>${fmtTime(rec.ts)}</dd></div>
@@ -808,31 +946,34 @@ function renderInspect(force) {
         <div id="pinbanner"></div>
         <div class="vtool">
           <span class="seg-ctl" role="group" aria-label="Payload view">
-            <button data-view="raw" aria-pressed="${S.view === 'raw'}">Raw</button><button data-view="formatted" aria-pressed="${S.view === 'formatted'}">Formatted</button>
+            <button data-view="raw" aria-pressed="${S.view === 'raw'}">Raw</button><button data-view="formatted" aria-pressed="${S.view === 'formatted'}">Formatted</button><button data-view="changes" aria-pressed="${changes}">Changes</button>
           </span>
-          <input type="search" id="vsearch" placeholder="Find in payload" value="${esc(S.search)}" aria-label="Find in payload">
-          <span class="faint" id="vsinfo"></span>
+          ${changes ? '' : `<input type="search" id="vsearch" placeholder="Find in payload" value="${esc(S.search)}" aria-label="Find in payload">
+          <span class="faint" id="vsinfo"></span>`}
           <span class="spacer"></span>
           <span class="faint">${model.info}</span>
-          <button data-act="copyall" ${model.empty ? 'disabled' : ''}>Copy all</button>
+          ${changes ? `<button data-act="copydiff" ${model.empty ? 'disabled' : ''}>Copy diff</button>` : `<button data-act="copyall" ${model.empty ? 'disabled' : ''}>Copy all</button>`}
         </div>
         ${model.notice ? `<div class="banner ${model.notice[0]}">${model.notice[1]}</div>` : ''}
-        <div class="viewer" id="viewer" tabindex="0" aria-label="Payload">${model.empty ? '<p class="empty">Empty payload (0 bytes).</p>' : ''}</div>
+        <div class="viewer" id="viewer" tabindex="0" aria-label="Payload">${model.empty ? `<p class="empty">${model.msg || 'Empty payload (0 bytes).'}</p>` : ''}</div>
       </div>
     </div>`;
   redrawViewer = model.empty ? null : mountViewer($('#viewer'), model);
   updateSearchInfo(model);
   updateInspectLive(n);
   el.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { S.view = b.dataset.view; renderInspect(true); });
-  $('#vsearch').oninput = e => { S.search = e.target.value; redrawViewer?.(); updateSearchInfo(model); };
+  if (!changes) $('#vsearch').oninput = e => { S.search = e.target.value; redrawViewer?.(); updateSearchInfo(model); };
   el.querySelector('[data-act=copytopic]').onclick = () => { navigator.clipboard?.writeText(n.path); toast('Topic copied.'); };
   el.querySelector('[data-act=topub]').onclick = () => copyToPublisher(rec);
   el.querySelector('[data-act=clearret]').onclick = () => prepareClear(n.path);
+  el.querySelector('[data-act=export]').onclick = () => openExportDialog('topic', n.path);
   el.querySelector('[data-act=latest]').onclick = () => { S.pinned = null; renderInspect(true); };
-  el.querySelector('[data-act=copyall]').onclick = () => { if (!rec.large) navigator.clipboard?.writeText(rec.payload); toast(`Copied ${fmtInt(rec.size)} bytes from the original payload.`); };
+  el.querySelector('[data-act=copydiff]')?.addEventListener('click', () => toast('Diff copied.'));
+  const copyAll = el.querySelector('[data-act=copyall]');
+  if (copyAll) copyAll.onclick = () => { if (!rec.large) navigator.clipboard?.writeText(rec.payload); toast(`Copied ${fmtInt(rec.size)} bytes from the original payload.`); };
 }
 function updateSearchInfo(model) {
-  const info = $('#vsinfo'); if (!info) return;
+  const info = $('#vsinfo'); if (!info || model.diff) return;
   if (!S.search) { info.textContent = ''; return; }
   if (!model.rows) { info.textContent = 'Searching all 25 MB in the background…'; return; }
   const q = S.search.toLowerCase();
@@ -844,13 +985,22 @@ function updateInspectLive(n) {
   const shown = S.pinned || n.direct;
   const oldest = n.hist[n.hist.length - 1];
   hh.textContent = `History · ${n.hist.length} kept · oldest ${oldest ? fmtTime(oldest.ts) : '–'}`;
-  $('#histlist').innerHTML = n.hist.map(r => `<li><button data-id="${r.id}" class="${r === shown ? 'cur' : ''}"><span>${fmtTime(r.ts)}</span><span class="r">${fmtBytes(r.size)}${r.retain ? ' · R' : ''}</span></button></li>`).join('');
-  $('#histlist').querySelectorAll('button').forEach(b => b.onclick = () => { S.pinned = n.hist.find(r => r.id === +b.dataset.id); renderInspect(true); });
+  const prev = S.base ? null : n.hist[n.hist.indexOf(shown) + 1];
+  $('#histlist').innerHTML = n.hist.map(r => `<li><button data-id="${r.id}" class="${r === shown ? 'cur' : ''}${r === prev && S.view === 'changes' ? ' prev' : ''}"><span>${fmtTime(r.ts)}</span><span class="r">${fmtBytes(r.size)}${r.retain ? ' · R' : ''}</span></button></li>`).join('');
+  $('#histlist').querySelectorAll('button').forEach(b => {
+    b.onclick = () => { S.pinned = n.hist.find(r => r.id === +b.dataset.id); renderInspect(true); };
+    b.oncontextmenu = e => { e.preventDefault(); openHistMenu(e.clientX, e.clientY, n.hist.find(r => r.id === +b.dataset.id)); };
+  });
+  let slot = $('#baseslot');
+  if (!slot) { slot = document.createElement('div'); slot.id = 'baseslot'; hh.before(slot); }
+  slot.innerHTML = S.base ? `<div class="base"><div class="lbl">Base · pinned</div>${fmtTime(S.base.ts)} · ${fmtBytes(S.base.size)}<div class="row2">${n.hist.includes(S.base) ? '' : '<span class="faint">no longer in history</span>'}<span class="spacer"></span><button data-act="clearbase">Clear base</button></div></div>` : '';
+  slot.querySelector('[data-act=clearbase]')?.addEventListener('click', () => { S.base = null; renderInspect(true); });
   const pb = $('#pinbanner');
   if (S.pinned) {
     const newer = n.hist.indexOf(S.pinned);
     const gone = newer < 0;
-    pb.innerHTML = `<div class="banner pin">Pinned message from ${fmtTime(S.pinned.ts)} · ${gone ? 'no longer in history, kept while pinned' : `${newer} newer message${newer === 1 ? '' : 's'} since`} <span class="spacer"></span><button data-act="latest2">Back to latest</button></div>`;
+    const lead = S.base && S.view === 'changes' ? `Comparing with base from ${fmtTime(S.base.ts)}` : `Pinned message from ${fmtTime(S.pinned.ts)}`;
+    pb.innerHTML = `<div class="banner pin">${lead} · ${gone ? 'no longer in history, kept while pinned' : `${newer} newer message${newer === 1 ? '' : 's'} since`} <span class="spacer"></span><button data-act="latest2">Back to latest</button></div>`;
     pb.querySelector('button').onclick = () => { S.pinned = null; renderInspect(true); };
   } else pb.innerHTML = '';
 }
@@ -990,7 +1140,7 @@ function renderStatus() {
   let oldest = Infinity;
   (function walk(n) { for (const c of n.kids.values()) { const o = c.hist[c.hist.length - 1]; if (o && o.ts < oldest) oldest = o.ts; walk(c); } })(S.root);
   const mem = 0.62e9 + S.histBytes * 1.7;
-  $('#status').innerHTML = `${batchHtml()}
+  $('#status').innerHTML = `${exportHtml()}${batchHtml()}
     <span>${fmtInt(Math.round(S.rate))} msg/s</span>
     <span>Processed ${fmtInt(S.processed)}</span>
     <span>Ingress queue 0 · 0 B</span>

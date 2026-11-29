@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:100b501a07868bf8d593905263d340cebc67ea7edd8491d82e50e8d6c383d92c",
+  "pageVersion": "sha256:48bdb8e2140ec416d8e162b3cb1075abcdff4352d733978dfeb05eebe58526c2",
   "claims": [
     {
       "id": "claim_51af20320b5448d7bd5bc973ee244df6",
       "statement": "The test task excludes tests tagged integration and a separate integrationTest task runs only those, and every Test task sets the JBoss LogManager as JUL manager.",
       "evidence": [
         {
-          "resource": "repo://build.gradle.kts",
-          "version": "repo-file-v1:sha256:b0a2bae88e0a7719447ccfb81386a88c748a43dd6372d75197ea9c5fee62ca4e"
+          "resource": "repo://build.gradle.kts#L131-L153",
+          "version": "repo-lines-v1:sha256:2858106bb6dbb89f295188039a574d48e72df3684bd5af13b2a3652694aecace:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMDMwYTQxY2ZhZmNmYjNiYzFhMTkxNTE1MThkMzBjMzJlYzhjZGI1NmUyMWVhOGE3N2YwOGEwNzdjODlkNWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiNDBjY2UzMGM3NGVjOTVkMDk4NzQ1MGEzM2ZmN2ExZmJkNDViNjc0YzU1MjFlNzRjYzM4NDc0MDg2ZDQ1NjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhZGIwMDMxNjZiOTQ2MzViNzdiYTk1ZjYxYTVlOGY2ODBmOWVjYTEwNzU0NzZmNGRjNzQ1NDk4MjMwNjAyMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1OWI2MmRmNjI5M2IxNDAyYmU4NGM5ZDA4M2M0NGE3NzQ5OTFjYmRkYjYxNzg0N2YwZTNjN2FiMDY1ZmViNjQifQ"
         }
       ]
     },
@@ -17,8 +17,8 @@
       "statement": "HiveMqTlsBroker runs HiveMQ CE with a client-auth-required TLS listener and a plain helper listener, supports pause/unpause, and, only when created with fixed host ports, a graceful restart and a kill-and-start crash; retained messages do not survive either because the broker holds them in memory.",
       "evidence": [
         {
-          "resource": "repo://src/test/kotlin/app/mqttexplorer/testing/HiveMqTlsBroker.kt#L56-L80",
-          "version": "repo-lines-v1:sha256:0ecb5f24e281154ddbb235dba87f256930a58075aac82eec61abb55a33fcdd26:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkZmIxMTVkMTZiM2U3OWVjNDIxYjIwMjM2ZGQxZWI2YWE2MDQyMzFjNTExNzRiNDhkY2VjZGQ4NDg4ZjEyMDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzOWY2NTZhZDM5OTU1OGY1YjI0OWE5Mjc5ODhhMTg1OWU2NGQ2YWE3MGFmZjgxMjc4YTkxYmIzMDY3ZDgwNWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1M2FjYzMwZTA0NjE4ZWRiMjFiYTIyM2E3MTI2NTU5NjY1NDRmODdkODc1OWFhOTFmYmRjN2FjNTgzMjVmZDkifQ"
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/testing/HiveMqTlsBroker.kt#L58-L81",
+          "version": "repo-lines-v1:sha256:fb61f53867d8f29f37226dbdb5b9875da496747535fda13857a49775fface620:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2NGM3NGJiZDJjNWMzZGFkMTFkZjRiZDhmMDlhYTk4NzY3M2JjNmFhYTA0ODViMzA0MmZhN2U1ZTYyNDM5NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlYzU2ZjEwYWRlZmQwYTZiYmRhNzk0NDg1Mzc0OWIyMTQxZDc3Yzc3Mzk1NWUxMDdkMzMxNjBkNzkwZTgzOTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkZWM5ZDY3NTIwNDU2MzM2NDQ5OTljY2FhOWU5YWY5NTM0NmI0MjlkN2MxOWRmMzZjZjM4ZWEwZGExYWI2ZjUifQ"
         }
       ]
     },
@@ -27,8 +27,8 @@
       "statement": "IsolationIT verifies that rapid switching between two brokers never mixes prefixes in revisions or the workspace, that a draft from one environment is never published to the other, that reconnect after a dead link uses increasing attempts and re-subscribes, that a broker crash that cuts a retained burst short leaves pre-crash topics and consistent counters while fresh retained messages arrive after reconnect, and that disconnect during reconnect stops retries.",
       "evidence": [
         {
-          "resource": "repo://src/test/kotlin/app/mqttexplorer/IsolationIT.kt",
-          "version": "repo-file-v1:sha256:913313842591a7260f614098e24226debf96367af55c0223a599f60c45e0813f"
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/IsolationIT.kt",
+          "version": "repo-file-v1:sha256:a1d962ffe930704fa5fb3d1c3f15d4a85f6038e24b40b64000e0dcac9172441a"
         }
       ]
     },
@@ -37,8 +37,8 @@
       "statement": "AppGraphIT walks through connecting over mTLS with a password-protected PFX bundle, subscribing, receiving and disconnecting, and checks that callbacks are counted and the diagnostics report is written on shutdown.",
       "evidence": [
         {
-          "resource": "repo://src/test/kotlin/app/mqttexplorer/AppGraphIT.kt",
-          "version": "repo-file-v1:sha256:59800aceb55fdc66cc2ac21685c23bdabc6082c1d40e7129349d6379e50e0f07"
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/AppGraphIT.kt",
+          "version": "repo-file-v1:sha256:a8a5b561f6901d28cbfda9f7d0b597812e6fe00a1a89fe6010708c6dc6089db8"
         }
       ]
     },
@@ -47,14 +47,38 @@
       "statement": "FakeBroker is an in-memory MqttConnectionFactory used by unit tests to script connect results, gate publishes and inject connection loss.",
       "evidence": [
         {
-          "resource": "repo://src/test/kotlin/app/mqttexplorer/testing/FakeMqttConnection.kt",
-          "version": "repo-file-v1:sha256:a4806f4e1733295b3a07a8fe4972e9fa705690a218181ea2be42ca586468fffc"
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/testing/FakeMqttConnection.kt",
+          "version": "repo-file-v1:sha256:01770da7677ef78c5292529d30e7b34ddcf4501681dcf6b010e37050f35e61c1"
+        }
+      ]
+    },
+    {
+      "id": "claim_747805c980aa4246badcd08f4049c2e1",
+      "statement": "Integration tests get a 3-minute default timeout per test on a separate thread and a 20-minute task timeout, and test wall-clock budgets scale with -PperfBudgetFactor.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle.kts#L131-L153",
+          "version": "repo-lines-v1:sha256:2858106bb6dbb89f295188039a574d48e72df3684bd5af13b2a3652694aecace:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMDMwYTQxY2ZhZmNmYjNiYzFhMTkxNTE1MThkMzBjMzJlYzhjZGI1NmUyMWVhOGE3N2YwOGEwNzdjODlkNWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiNDBjY2UzMGM3NGVjOTVkMDk4NzQ1MGEzM2ZmN2ExZmJkNDViNjc0YzU1MjFlNzRjYzM4NDc0MDg2ZDQ1NjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhZGIwMDMxNjZiOTQ2MzViNzdiYTk1ZjYxYTVlOGY2ODBmOWVjYTEwNzU0NzZmNGRjNzQ1NDk4MjMwNjAyMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1OWI2MmRmNjI5M2IxNDAyYmU4NGM5ZDA4M2M0NGE3NzQ5OTFjYmRkYjYxNzg0N2YwZTNjN2FiMDY1ZmViNjQifQ"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/testing/PerfBudget.kt",
+          "version": "repo-file-v1:sha256:783150f9367e212b0fd8a975e4ad705ad4a73726e84c005b3a93c57f6cd75e0e"
+        }
+      ]
+    },
+    {
+      "id": "claim_3b6348f40e344901b195bc72c88c08f3",
+      "statement": "New code must not add detekt findings; the baseline from 2026-11-05 is only regenerated when a touched baselined finding is fixed, never to hide a new one.",
+      "evidence": [
+        {
+          "resource": "repo://CODING_STANDARDS.md#L5-L17",
+          "version": "repo-lines-v1:sha256:e4a8e8068953354b7f78ef606a75029d991dd2dfd3c2f7496ad08ccd9cc7c85d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0YThiZDc2NGQ4ZmUwNzc2YzUwYmY2NjA3YjU0ZWMyNDdiNWJmMjU5Yjk1MWEyOGMxYjNmMzRjNWJlM2MyNmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiMGY5ZGEwNTRhNGMyNDllZWFiM2FkMzg5MzI2NDUxZDBmNTQ1OGIwYmY0ZDhkNDI0MzhmMzA2NjQxMDJhY2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJiNmZhNDcyOGQxNWQ3ZTRiMTI3MjdlYmRjMjg1MzNhMjQ3YjY5NmMxZTgwMjM2NDNhMzhmY2JlMzQwMjBkZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyOGE1ZGM3NWIwZTM4YjkwYjFhNDc2NTU0ZjBmNGZmZTBjNWQxNzI0MDMxZTNmODNjNjliOTRmZDZmNmJiYTEifQ"
         }
       ]
     }
   ],
   "verification": {
-    "by": "openwiki/0.7.2",
-    "at": "2026-11-04T10:37:29.057Z"
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-28T16:57:28.618Z"
   }
 }

@@ -1,27 +1,29 @@
 ---
-type: architecture
+type: subsystem
 title: Topic index and tree
-description: How exact MQTT topics are parsed into a tree with O(depth) aggregate updates, how the topology limit marks the inventory incomplete instead of growing without bound, how previews come only from the exact topic, and how the virtualized Compose tree renders, sorts and navigates rows.
-tags: [topic-tree, aggregates, topology-limit, preview, compose]
+description: How topics become the tree — exact parsing on '/', the TopicIndex with exact-topic latest values and subtree aggregates in O(depth), the topology limits (100,000 exact topics and a 64 MiB structural budget), previews, ordering, rendering and keyboard navigation.
+tags: [runtime, topics, tree, topology, previews, ui]
 verified:
-  - by: openwiki/0.7.2
-    at: 2026-11-04T07:42:12.144Z
+  - by: openwiki/0.9.0
+    at: 2026-11-28T16:57:28.618Z
 sources:
-  - id: openwiki-source-214f9b4ffecf6a7240e4aabc
-    resource: repo://src/main/kotlin/app/mqttexplorer/core/TopicNames.kt
-  - id: openwiki-source-b35e708435e1c5b7aa3e0a19
-    resource: repo://src/main/kotlin/app/mqttexplorer/runtime/PreviewText.kt
-  - id: openwiki-source-c25dd4e22d4ec554cfa7dd19
-    resource: repo://src/main/kotlin/app/mqttexplorer/runtime/TopicIndex.kt
-  - id: openwiki-source-a5c5f01a5c69e52bb32bb509
-    resource: repo://src/main/kotlin/app/mqttexplorer/runtime/TopicNode.kt
-  - id: openwiki-source-cc242a05b3a138a87e76487b
-    resource: repo://src/main/kotlin/app/mqttexplorer/runtime/UiBridge.kt
-  - id: openwiki-source-9023db1f2f3f4fa8cf75a77c
-    resource: repo://src/main/kotlin/app/mqttexplorer/ui/tree/AgeFormat.kt
-  - id: openwiki-source-d36261ccb191bf287d367506
-    resource: repo://src/main/kotlin/app/mqttexplorer/ui/tree/TreeKeyboard.kt
-generated: { by: "claude-code", at: "2026-11-04T07:42:12.144Z" }
+  - id: openwiki-source-69ff905a7b0ea3cdda47a207
+    resource: repo://src/main/kotlin/app/mqttdiscover/core/RuntimeLimits.kt
+  - id: openwiki-source-3ee131986a7ee552ef525ffa
+    resource: repo://src/main/kotlin/app/mqttdiscover/core/TopicNames.kt
+  - id: openwiki-source-b198459ec878b6c677bd3d34
+    resource: repo://src/main/kotlin/app/mqttdiscover/runtime/PreviewText.kt
+  - id: openwiki-source-eb27b383f9cec4f4f752745c
+    resource: repo://src/main/kotlin/app/mqttdiscover/runtime/TopicIndex.kt
+  - id: openwiki-source-eaaa855b0d29509641cc49a9
+    resource: repo://src/main/kotlin/app/mqttdiscover/runtime/TopicNode.kt
+  - id: openwiki-source-b86f451544d764b172bb63e2
+    resource: repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt
+  - id: openwiki-source-a96f20965c113e1939dd8c7c
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/tree/AgeFormat.kt
+  - id: openwiki-source-6c9fef7aec631bd177c047be
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreeKeyboard.kt
+generated: { by: "claude-code", at: "2026-11-28T16:57:28.618Z" }
 ---
 
 # Topic index and tree
@@ -32,20 +34,25 @@ generated: { by: "claude-code", at: "2026-11-04T07:42:12.144Z" }
 
 ## TopicIndex
 
-`TopicIndex` is owned by the state-owner thread. Each `TopicNode` holds its segment, full path, depth, children, and:
+`TopicIndex` is owned by the state-owner thread; nodes live in a `TopicStructure` that also tracks their estimated bytes. `canonical` rewrites a record on a known topic to the node's own path string, so history and the tree share one string per topic. Each `TopicNode` holds its segment, full path, depth, children, and:
 
 - `latest`: the latest record on **this exact topic**, never a descendant's (spec §5, FR-05),
 - `messageCount`: deliveries on this topic plus all descendants (duplicates included — the app cannot deduplicate business events),
 - `descendantTopicCount`: distinct exact topics below it,
 - `lastActivityNanos`: monotonic time of the latest delivery in the subtree.
 
-`apply(record)` costs O(depth): find or create the node, bump `exactTopicCount` and ancestors' `descendantTopicCount` for a new exact topic, swap the `LATEST` ledger hold to the new payload, walk up the ancestors incrementing `messageCount` and activity, and mark each touched node dirty for the UI bridge. It also maintains the processing window used for the `PROCESSED_TO_HANDOFF` latency and display lag.
+`apply(record)` costs O(depth): find or create the node, bump `exactTopicCount` and ancestors' `descendantTopicCount` for a new exact topic, swap the `LATEST` ledger hold to the new record (payload and MQTT 5 properties), walk up the ancestors incrementing `messageCount` and activity, and mark each touched node dirty for the UI bridge. It also maintains the processing window used for the `PROCESSED_TO_HANDOFF` latency and display lag.
 
-Exact topics whose latest value holds bytes are kept in least-recently-active order; the memory governor drops payloads from the front of that order under pressure (the node keeps its metadata).
+Exact topics whose latest value holds payload or property bytes are kept in least-recently-active order; the memory governor drops payloads and properties from the front of that order under pressure (the node keeps its metadata and marks the properties as not retained).
 
 ## Topology limit
 
-`topologyMaxTopics` (100,000 by default) is a resource safeguard, not a product limit (spec §6). Once the index holds that many exact topics, a delivery to a **new** topic is not added: it is counted in `untrackedDeliveries`, `inventoryComplete` becomes false, and it skips memory admission and history. Known topics keep updating. The tree header then reads "Topic limit reached: N deliveries to new topics are not shown." This "stop adding, mark incomplete" policy was kept in slice 4 instead of pruning least-active branches (decision O3, provisional pending user confirmation): a cardinality run of 130,000 new topics kept memory flat at about 730 MB with no ingress loss. Clear workspace and environment switches reset the index and the marker.
+Two resource safeguards, not product limits (spec §6), decide whether a new exact topic is admitted (`admission`, shared by `apply` and the state owner's `wouldTrack`, and allocating nothing to decide):
+
+- `topologyMaxTopics` — 100,000 exact topics (`EXACT_LIMIT`);
+- `topologyBudgetBytes` — 64 MiB of estimated node and path-string bytes (`STRUCTURE_LIMIT`, D25). A new path is preflighted with a conservative estimate of the nodes it would add; one that doesn't fit is untracked with no partial nodes.
+
+An existing exact topic always updates; a structural ancestor receiving its first message counts as a new exact topic. When a new topic is refused, the delivery is not added: it is counted in `untrackedDeliveries`, `inventoryComplete` becomes false, and it skips memory admission and history. Known topics keep updating. The tree header then reads "Topic limit reached: N deliveries to new topics are not shown.", or "Topic capacity reached: …" when the most recent refusal was the structural budget. This "stop adding, mark incomplete" policy was kept in slice 4 instead of pruning least-active branches (decision O3, provisional pending user confirmation): a cardinality run of 130,000 new topics kept memory flat at about 730 MB with no ingress loss. Clear workspace and environment switches reset the index, the rejections and the marker.
 
 ## Previews
 
@@ -53,11 +60,11 @@ Exact topics whose latest value holds bytes are kept in least-recently-active or
 
 ## Tree UI
 
-`TreePane` renders the rows of the latest `UiRevision` in a `LazyColumn` (virtualized: only visible rows compose). Rows contain only expanded branches, so collapsed subtrees cost nothing. `UiBridge` sorts children with `SEGMENT_ORDER` — case-insensitive, digit runs compared as numbers ("truck-2" before "truck-10"), exact string as tie-break — and caches the sorted list until a child is added.
+`TreePane` renders the rows of the latest `UiRevision` in a `LazyColumn` (virtualized: only visible rows compose). Rows contain only expanded branches, so collapsed subtrees cost nothing. `UiBridge` sorts children with `SEGMENT_ORDER` — case-insensitive, digit runs compared as numbers ("truck-2" before "truck-10"), exact string as tie-break — and caches the sorted list until a child is added (`TopicScope` uses the same order when it collects descendants for tree actions).
 
 Columns (agreed mockup): Topic (indented segment), Topics, Messages, Last (age such as `0.3s` or `4m`, from monotonic time, so wall-clock changes such as daylight saving do not affect it), and the preview. A single amber activity marker in the Last column is refreshed per flush, never per message. The header shows totals ("1,234 topics · 56,789 messages"), Collapse all and Clear workspace, plus the overload banners.
 
-Keyboard (`TreeKeyboard`): Up/Down select the previous/next row; Right expands a collapsed branch or moves to its first child; Left collapses an expanded branch or selects the parent. Selection and expansion are separate actions.
+Keyboard (`TreeKeyboard`): Up/Down select the previous/next row; Right expands a collapsed branch or moves to its first child; Left collapses an expanded branch or selects the parent. Selection and expansion are separate actions. Multi-select, the context menu and its actions are described in [Tree multi-select and actions](tree-actions.md).
 
 ## Tests
 
@@ -66,4 +73,5 @@ Keyboard (`TreeKeyboard`): Up/Down select the previous/next row; Right expands a
 ## Related pages
 
 - [Ingress, state owner and UI bridge](ingress-state-owner-ui-bridge.md)
+- [Tree multi-select and actions](tree-actions.md)
 - [History, payload ledger and memory governor](history-ledger-memory-governor.md)

@@ -3,7 +3,8 @@ package app.mqttdiscover.payload
 import app.mqttdiscover.core.ByteSource
 import app.mqttdiscover.core.MessageRecord
 
-enum class ViewMode { RAW, FORMATTED }
+/** [CHANGES] is drawn from `CompareJobs`; [PayloadJobs] shows nothing for it and releases its formatted copy. */
+enum class ViewMode { RAW, FORMATTED, CHANGES }
 
 enum class GutterMode { LINE_NUMBERS, BYTE_OFFSETS }
 

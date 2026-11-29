@@ -3,7 +3,7 @@ package app.mqttdiscover.runtime
 import app.mqttdiscover.core.ByteSource
 import java.util.IdentityHashMap
 
-enum class Holder { HISTORY, LATEST, PINNED, DRAFT, FORMATTED }
+enum class Holder { HISTORY, LATEST, PINNED, DRAFT, FORMATTED, COMPARE, EXPORT }
 
 /**
  * Shared retained-memory accounting (spec §6): every distinct payload or property object is counted once however
@@ -59,6 +59,9 @@ class PayloadLedger(val budgetBytes: Long) {
     fun isHeldOnlyBy(identity: Any, h: Holder): Boolean = holds[identity]?.let { soleHolder(it.counts) == h.ordinal } == true
 
     fun countHeldOnlyBy(h: Holder): Int = soleCounts[h.ordinal]
+
+    /** Objects [h] holds, alone or shared with other holders. */
+    fun countHeldBy(h: Holder): Int = holds.values.count { it.counts[h.ordinal] > 0 }
 
     private inline fun change(counts: IntArray, mutate: () -> Unit) {
         soleHolder(counts).let { if (it >= 0) soleCounts[it]-- }

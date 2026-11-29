@@ -1,0 +1,170 @@
+package app.mqttdiscover.compare
+
+import app.mqttdiscover.core.ByteSource
+import app.mqttdiscover.core.MessageRecord
+import app.mqttdiscover.core.RuntimeLimits
+import app.mqttdiscover.payload.FormatResult
+import app.mqttdiscover.payload.JsonStreamFormatter
+import app.mqttdiscover.runtime.Holder
+import app.mqttdiscover.runtime.PayloadLedger
+import app.mqttdiscover.runtime.StateOwner
+import app.mqttdiscover.runtime.releaseRecord
+import app.mqttdiscover.runtime.retainRecord
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Runs the Changes-view diff as a cancellable job (design §5). One job at a time: a new request cancels and joins the
+ * previous one, releases its ledger holds, and publishes only while it is still the latest request, so a stale diff
+ * never shows for a selection the user has left. Both records, any formatted copies and the result are held as
+ * [Holder.COMPARE] until the next request or [stop].
+ */
+class CompareJobs(
+    private val owner: StateOwner,
+    private val limits: RuntimeLimits,
+    private val diffLimits: DiffLimits = DiffLimits(),
+    dispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1),
+) {
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
+    private val lock = Any()
+    private val _view = MutableStateFlow<CompareView>(CompareView.None(0))
+    val view: StateFlow<CompareView> = _view.asStateFlow()
+
+    // Guarded by lock.
+    private var token = 0L
+    private var job: Job? = null
+
+    // Touched only by jobs, which run one after another (each joins its predecessor first).
+    private val held = Held()
+
+    fun show(shown: MessageRecord?, other: MessageRecord?, against: CompareAgainst, compareRevision: Long) {
+        launchNext { t ->
+            val result = compute(shown, other, against, compareRevision, t) ?: return@launchNext
+            synchronized(lock) { if (t == token) _view.value = result }
+        }
+    }
+
+    /** Leaves the Changes view: cancels any running diff and releases every hold. */
+    fun stop() {
+        launchNext { t -> synchronized(lock) { if (t == token) _view.value = CompareView.None(0) } }
+    }
+
+    private fun launchNext(block: suspend (Long) -> Unit) {
+        synchronized(lock) {
+            val t = ++token
+            val prev = job
+            prev?.cancel()
+            // ATOMIC: a request cancelled before it is dispatched still joins its predecessor and releases its holds, so the
+            // next request never overtakes a job that is still running (review finding, slice 5).
+            job = scope.launch(start = CoroutineStart.ATOMIC) {
+                // A cancellable join would let a cancelled successor finish early and break the one-at-a-time chain.
+                withContext(NonCancellable) {
+                    prev?.join()
+                    held.releaseAll()
+                }
+                ensureActive()
+                block(t)
+            }
+        }
+    }
+
+    private suspend fun compute(shown: MessageRecord?, other: MessageRecord?, against: CompareAgainst, rev: Long, t: Long): CompareView? {
+        if (shown == null) return CompareView.None(rev)
+        if (other == null) return CompareView.NoPredecessor(rev)
+        if (other === shown) return CompareView.SameAsBase(rev)
+        val right = shown.payload ?: return notKept(rev)
+        val left = other.payload ?: return notKept(rev)
+        synchronized(lock) { if (t == token) _view.value = CompareView.Loading(rev) }
+        held.records(shown, other)
+        val job = currentCoroutineContext().job
+        val isActive = { job.isActive }
+
+        val formatting = formatBoth(left, right, isActive)
+        if (formatting == Formatting.Cancelled) return null
+        val json = formatting as? Formatting.Json
+        val l = json?.left ?: left
+        val r = json?.right ?: right
+        currentCoroutineContext().ensureActive()
+        if (json != null) held.sources(l, r)
+        return when (val d = TextDiff.compare(l, r, diffLimits, isActive)) {
+            DiffResult.Cancelled -> null
+
+            is DiffResult.Declined -> CompareView.Declined(rev, d.reason)
+
+            is DiffResult.Rows -> {
+                currentCoroutineContext().ensureActive()
+                held.result(d)
+                CompareView.Ready(rev, against, other.receivedAt, shown.receivedAt, json != null, d)
+            }
+        }
+    }
+
+    private fun notKept(rev: Long) = CompareView.Declined(rev, "the payload was not kept (over the size or memory limit)")
+
+    private sealed interface Formatting {
+        data object Cancelled : Formatting
+
+        /** Either side isn't JSON or is over the formatting budget: compare the raw payloads. */
+        data object Raw : Formatting
+
+        data class Json(val left: ByteSource, val right: ByteSource) : Formatting
+    }
+
+    private fun formatBoth(left: ByteSource, right: ByteSource, isActive: () -> Boolean): Formatting {
+        val l = JsonStreamFormatter.format(left, limits.formatBudgetBytes, isActive)
+        val r = if (l is FormatResult.Formatted) JsonStreamFormatter.format(right, limits.formatBudgetBytes, isActive) else null
+        return when {
+            l == FormatResult.Cancelled || r == FormatResult.Cancelled -> Formatting.Cancelled
+            l is FormatResult.Formatted && r is FormatResult.Formatted -> Formatting.Json(l.output, r.output)
+            else -> Formatting.Raw
+        }
+    }
+
+    /** The ledger holds of the current job; each is retained and released on the owner thread. */
+    private inner class Held {
+        private val records = ArrayList<MessageRecord>()
+        private val sources = ArrayList<ByteSource>()
+        private var result: DiffResult.Rows? = null
+
+        suspend fun records(vararg r: MessageRecord) = onOwner {
+            r.forEach { retainRecord(it, Holder.COMPARE) }
+            records += r
+        }
+
+        suspend fun sources(vararg s: ByteSource) = onOwner {
+            s.forEach { retain(it, Holder.COMPARE) }
+            sources += s
+        }
+
+        suspend fun result(d: DiffResult.Rows) = onOwner {
+            retainMetadata(d, d.estimatedBytes, Holder.COMPARE)
+            result = d
+        }
+
+        suspend fun releaseAll() = onOwner {
+            records.forEach { releaseRecord(it, Holder.COMPARE) }
+            sources.forEach { release(it, Holder.COMPARE) }
+            result?.let { releaseMetadata(it, Holder.COMPARE) }
+            records.clear()
+            sources.clear()
+            result = null
+        }
+
+        private suspend fun onOwner(block: PayloadLedger.() -> Unit) = withContext(NonCancellable) {
+            owner.withState { ledger.block() }
+        }
+    }
+}

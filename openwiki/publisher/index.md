@@ -1,3 +1,3 @@
 # Files
 
-- [Publisher and outcomes](publishing-and-outcomes.md) - The publish draft (text or original bytes), copy-from-incoming and retained clear, validation including MQTT 5 properties and broker capabilities, and PublishService's generation-bound sends with honest outcomes — including how a QoS 2 publish is reported and what happens to the draft when the environment changes.
+- [Publisher and outcomes](publishing-and-outcomes.md) - How the Publish tab builds, validates and sends one draft — the draft model and Copy from incoming, the 1,000,000-byte edit limit, broker capability checks, PublishService binding a send to the connection captured at send time, the outcome texts including how QoS 2 is reported, and why a draft can never cross environments.

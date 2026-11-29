@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:9cff08581a7fc6f4e8c79a6f5eb976dcb018e94a1f01c6edb70b9d81934e93bc",
+  "claims": [
+    {
+      "id": "claim_b5e5d169bf5d4b1883e046af2d9e35ee",
+      "statement": "A subtree export covers the path itself and topics under path/, but not sibling topics that merely share the prefix.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/HistoryStore.kt#L38-L42",
+          "version": "repo-lines-v1:sha256:a0753f029b79c3bc1138804fcad023cfd2c1766c38b66dc44a10bd186860271a:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmIxMDhhNDhkZjk3YzY4NGQ0NDNkNjVmYjgwYzBjZTA5ZTAzMTMxMWI3MmI4OTZjNmVmZDVlYTMzODdjYjUyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDRhZjJhM2QwNjEzYzIxZWUyMmU5N2I2NDI4MTE5OWE2YjY5ZWQ1ZjEyMGRhMTVhOGE0ZWJmZDU0MTQ4ZGYyOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmRiZjUzOGJiMTYwMzk5MTJjNGRkOTg4N2NlMGQ1MWRiNGMyYTgwMzA4NTFkYmM1NGY5NGY0ZTQ3YTdjZWI0ZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8b6c1b4fdc0646a9a0ffe34af053a063",
+      "statement": "The tree menu offers a topic export for a node without children, a subtree export for any other single node, and no export for a multi-selection.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/export/ExportController.kt#L110-L118",
+          "version": "repo-lines-v1:sha256:e3523a92c7f1b4721c86fbc1abdf3a7cff25fe8716be7544636744a6eba900a2:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTllNzYzNTVjZjExOTk0ODBjM2Y5OTgzNmIxNDg2Yzg0MWQ4OTFmYWFkOTA0YzYwOGUwOTMwMjJkMzc1N2FlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8ac1cf88a79448cd90d27e8a2664b506",
+      "statement": "Message lines write strict UTF-8 payloads as strings and other payloads as base64, and a payload that was not kept is written with payloadRetained false and null payload.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/export/ExportLines.kt#L20-L56",
+          "version": "repo-lines-v1:sha256:fa9000cf9f6e9994e339ecf0a69fcbbc57b8c54f9d947bf48afa302baadab07b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0YjY5MjMzNzUzMzgxZGI2OTQyODE5MjIxNzYyODkzOWFjYmFhYTNhYzIwNjJiZDIwMjM5ZjE1ODM3ODk1NWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyNWJhMTc1N2I4NmRmMTVhMzYxMGZkMTcxZGY1Mjc4NjhjOWQ1YTRlZTk2YTYxMDljMWZmNjVhOTY2ODVhYjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2Y2QzMjkwYzE3M2E1OTJlYTg5NmZmOGJkM2RhMWRkNjQ2YWNlNzQ0YWNlODM5NjczN2E5NDE4MTc5YjYwOTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_94e3f6885a20412d9c9a2203a7ee8e81",
+      "statement": "The sharing header records format mqtt-discover-export version 1, the app version, the source environment, scope, record count, time range, export time and the session gap counters.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/export/ExportLines.kt#L85-L149",
+          "version": "repo-lines-v1:sha256:bb0060ee8c34db8404cb7aa1179852042b8214739de1d4e7f1ead22bab57f830:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmOWE2ZTcwMzM0MGQ4ZmVlNWQ2Mzc5MTBhNjhkODY3Y2MwMmI3N2M4NjVmMDFhZjc5YjMyZDcxN2NlYzA5NjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1ZmJhMjY4ZjBkYzFlYzg3MDExOWJkYmUwMGZlZTA5MzhiOTc0Njg3MjY0YzhkZmI3MTU3N2M0Mjk3NDVmNjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjMTUyZDQ2Yjc2YWE2NWZmNTg0N2NmZmJmM2VkZDcyMGIxYzk3ZjZjMWYxMDI0N2MzOGE4OGE2MGY3ZDkxZmYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9b23bb82bddb40df909568ba6df802c8",
+      "statement": "ExportSource has no field for the client ID, username, passwords or certificate and key files, so none of them can reach an export.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/export/ExportModel.kt#L22-L46",
+          "version": "repo-lines-v1:sha256:12aa4a2b05140928a71d8a5c1c3d8c34aef98b0c2ac22953b051b4f223557f45:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5MTI1YjdjZDNkMTkyMDRmMDRiMDE3NTM0YzRjODUyNTdjMDRmNTIyZWU2OGQ2NWZjMjQxZTlmYjBjNzRjOWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3MGU3NzFlZjg4MmNjZDFlMmNlZGI1OGZhM2M0YjNiNzM1MTU1MTBlNDkxZjAyZjM2MWY0OTM4NjcwOTVkN2EifQ"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/export/JsonLinesExporterTest.kt#L148-L156",
+          "version": "repo-lines-v1:sha256:9a05d53c60c10c05bdced09091df803c75e30208decf25576bdfeceb26e501f8:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWI5OGRhMDdhMDdkYzUwODgxNmIyODI0OWM4MjVhMDg4ODU3ZWE2MGRiZTdhZTg1Y2E5ZWVkNzdlZGMxYWU2OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGNmMDllYjBjNTc0NGZiOTczMzFiOThmZjNmYmYwNWE2MDJiYTNmN2Y2N2U1ZGE1YmU5MDk1MDMzZjYyNTgyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZThlYWYzZTFkYjI4NGY2YTZmZDRlMDY2YWUyZmI2NTRhZTY4ZmRmY2YzZTdlNGRjYTRjMmRkMjE0YTQ5YjlkMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTIyOTU0ZjBiYjJkMjAxNTBhOGFiY2UzYmMyZjI2NDAxMzkzNTdhYjRkMGQ1ZGQ5YTI2ZjMwMzFhNzY0YjIyMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_233749b90a274f66b2377f233cff7fed",
+      "statement": "The exporter takes and EXPORT-holds the records in one state-owner call and always releases those holds when the export ends.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/export/JsonLinesExporter.kt#L67-L88",
+          "version": "repo-lines-v1:sha256:9f091592a132dabc4ab7db630ff5aad7953cbed07308e25e2d64a2644fcbadb7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5YzliYjM5NjJiYjFhMTg5NTlkZTMzN2UzNTgwODYzMTY3YjkxNWVkODVlMzU2ZTJmMTU1ZWVkMGI0ZGNhNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwYmEwZmI5NjJjYmU1MDdhZDhiY2JmMjc5YWQyZWJiODYxZjVmMzQ0ZjJhNTE5OTNjM2RkMDIwOTg0OTY3OTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_49b5962f05fa4563a1cf0ee9ee428a69",
+      "statement": "The export is written to a .part file and moved onto the destination atomically where supported; cancellation or any failure deletes the part file so the destination never holds a partial export.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/export/JsonLinesExporter.kt#L90-L147",
+          "version": "repo-lines-v1:sha256:316decf632870af4d1a6f78a6da93f55489663955afc511d37545f55a80f72a4:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwODA4NzAzZjRlYTY4OTJjYmViOGJkYWVlNDViMGJmMzM5Y2I1ZWRlZmVkZDM2OTA5YWVjYjM0ODdkNTNjYTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkODAyNTFiOWMzNGQ3MTYxMGQ1MjA4MzQ3NmM0OWE0MmI2MTc4NDBiNjNlMzZiZjdiNGMzN2IwZjMxM2Q3ODAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJjMTk3OWRjYzQ0NWM0YTVmMjIyYmRjYzkxODE1YjA0MjRhZjhlNWNjZDUzMGZmMjJhMzQ0YThlMjVhNDgxYmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_32165c6ba66c4e08a30526cb0c4a6a8f",
+      "statement": "A completion handler ends an export that was cancelled before running or died unexpectedly as Cancelled or Failed, so progress never stays Running.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/export/JsonLinesExporter.kt#L48-L65",
+          "version": "repo-lines-v1:sha256:a0ab63722beb8d57ae06c570899b524bcaba11aab33e8b31797cb4621575f3cd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjYzBiMTllZjJkMWE2NGY4MjQ5MmE4ODBlNTk0YmFjMGMwMDY2YmIxZWNiMGJmNjk5NjlmNDMzNmFmNGQ0YWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2Njg1YzFjZWY4YTM0Yjg1ZGNkNGNkZWE3MDM4ZGUwNjdlYWQ3OTgwNWM1MGIwYWYxZDZkNjY1ZWY4NjFlY2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzMzU3MzFkNjFiZmE2MTgzODk1MTIzMDQ0NGU4MmQ3MTZkNTI5Y2E2YWE2NTFhNjM4ODZiOTIwMTE4MTg3NjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7a84ed4152b840e0a98fa15dc8b9799a",
+      "statement": "Closing the native save dialog without choosing a file starts no export and keeps the export dialog open.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/export/ExportController.kt#L59-L78",
+          "version": "repo-lines-v1:sha256:c68a3622df4dfdb55433a53982adf155fdd18784bd7c9a0b03776c311d0ad900:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhZTIzZWQ3YWRjYTlmNmJhZDg1ZGU0MDNiMDc3OWY0NDQ3MmZiOTAyYTI3ZGRmYjViMWVkMTkwYTE2ZWY2YTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1MzE3NmM5N2FhZTU3ZGMwNTI3ZDFkMjg5ODU1ODNiOTZmYmI0ZjlhNmRiOGUzNmY1MjI5NjM2YmNhYzZiMGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxNGVlNzQwOWI0ZTUxOTI2YWQxMTk0ZjYzYjkyZmQ1ZjgxNGI4MjY0ZThjYjA4NTU1ZDZjNTI1ZDkzMjk1NGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_15cffc9c4f44489cab37d850122cf8f9",
+      "statement": "Default export file names are the sanitized scope path plus a UTC minute timestamp and .jsonl, prefixed with the profile name in sharing mode.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/export/ExportNames.kt#L8-L17",
+          "version": "repo-lines-v1:sha256:abb155818c3c5b1e118ca4b93b0afffc68ee8a76e683785d8338ab9709cfa456:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1NzMyZDJmNTI4ZTNjMWI0MzBiNWJiYjM0NWQ1YzIxZmUzYmJlODIxZDcwY2UwYzg5MjBhNTU2OWMyNjljNjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmMjNjMDlkODJiNTU4ZjYzNjllODY5YWRmY2FkNDZmZTk4Mzk2ZGFjOTFlYTNkZDQxNzZjNzdiZGYzZTk0ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhMTZhNjA4YTQ3YjNjMDM1MDBiNjE1OGI4NTkyZDMzNGVhODA5YjZiMGVkODczMTU5N2RiMzRmNzBlYTE1ODIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-28T16:50:52.096Z"
+  }
+}

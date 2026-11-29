@@ -32,6 +32,16 @@ class HistoryStoreTest {
     }
 
     @Test
+    fun `recordsUnder excludes prefix siblings and is oldest first`() {
+        val store = HistoryStore(RuntimeLimits(), ledger)
+        val ab = rec("a/b", "1")
+        val abc = rec("a/b/c", "2")
+        val sibling = rec("a/bc", "3")
+        listOf(ab, sibling, abc).forEach(store::add)
+        assertEquals(listOf(ab, abc), store.recordsUnder("a/b"))
+    }
+
+    @Test
     fun `per-topic history is newest first and shares instances`() {
         val r1 = rec("a", "1")
         val r2 = rec("b", "2")

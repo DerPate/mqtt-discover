@@ -113,7 +113,7 @@ class PayloadJobs(
     }
 
     private suspend fun compute(record: MessageRecord?, mode: ViewMode, rev: Long, token: Long): PayloadView? {
-        if (record == null) return PayloadView.None(rev)
+        if (record == null || mode == ViewMode.CHANGES) return PayloadView.None(rev)
         val payload = record.payload ?: return if (record.payloadSize == 0) PayloadView.Empty(rev) else PayloadView.NotRetained(rev)
         if (payload.size == 0) return PayloadView.Empty(rev)
         synchronized(lock) { if (token == viewToken && _view.value.selectionRevision != rev) _view.value = PayloadView.Loading(rev) }
