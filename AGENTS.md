@@ -11,7 +11,7 @@ This repository has a generated `openwiki/` evidence index. It is optional just-
 - Treat source code and tests as authoritative. A brief's unknowns and review items are verification gaps, not automatic requirements.
 - Prefer the narrowest quiet validation that proves the changed behavior. Preserve complete failure output.
 
-The wiki is updated locally with the OpenWiki tools (the `openwiki` skill and its MCP server, `openwiki_begin` … `openwiki_finish`), never by a scheduled GitHub workflow: GitHub is only a read-only mirror. Do not hand-edit generated OpenWiki pages unless explicitly asked; update source code/docs and run an OpenWiki update.
+Use the repository's documented maintenance process to refresh generated pages after source changes. Check its configuration and completed runs before relying on automatic updates. Do not hand-edit generated OpenWiki pages unless explicitly asked; prefer updating source code/docs and letting OpenWiki regenerate.
 
 <!-- OPENWIKI:END -->
 
@@ -26,6 +26,7 @@ MQTT Discover (`mqtt-discover`, package `app.mqttdiscover`) is a Kotlin/Compose 
 - Visible UI changes not covered by `mockup/layout-mockup.html` or spec §14 need the user's agreement first (mockup, then spec, then code). That includes showing new text, such as the app version.
 - Test-first for code: write the test, watch it fail for the expected reason, then implement. If a reported bug doesn't reproduce, say so; don't add a speculative fix.
 - One branch per piece of work and one commit per task, with conventional prefixes (`feat`, `fix`, `perf`, `refactor`, `test`, `build`, `docs`). Don't push or merge unless asked.
+- The `openwiki/` wiki is updated locally with the OpenWiki tools (the `openwiki` skill and its MCP server, `openwiki_begin` … `openwiki_finish`), never by a scheduled GitHub workflow: GitHub is only a read-only mirror, and no such workflow exists. This rule sits outside the OpenWiki block on purpose, because OpenWiki rewrites that block.
 
 ### Verification
 
