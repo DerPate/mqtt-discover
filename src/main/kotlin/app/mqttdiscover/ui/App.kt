@@ -296,6 +296,10 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
                 TreePane(
                     revision = revision,
                     selectedPath = selection.anchor,
+                    onQueryChange = {
+                        graph.stateOwner.setTopicQuery(it)
+                        graph.uiBridge.refresh()
+                    },
                     nowNanos = nowNanos,
                     onToggle = { path, expand ->
                         workspace.stateOwner.setExpanded(path, expand)

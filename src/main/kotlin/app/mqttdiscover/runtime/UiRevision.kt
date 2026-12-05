@@ -15,6 +15,8 @@ data class UiRevision(
     val handoffNanos: Long,
     val selection: SelectionSnapshot? = null,
     val topicCapacityReached: Boolean = false,
+    val topicQuery: TopicQuery = TopicQuery(),
+    val matchCount: Int = 0,
 ) {
     companion object {
         val EMPTY = UiRevision(Generation(1), 0, emptyList(), 0, 0, true, StatusCounters.ZERO, null, 0)

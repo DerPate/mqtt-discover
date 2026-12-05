@@ -21,6 +21,7 @@ interface StateAccess {
 
     fun selectionSnapshot(): SelectionSnapshot?
     val expanded: Set<String>
+    val topicQuery: TopicQuery
     val generation: Generation
 
     /** Changes on every clear or environment reset, so readers know counters restarted. */
@@ -43,6 +44,7 @@ class StateOwner(
     private val governor = MemoryGovernor(ledger, history, index)
     private val selection = Selection(history, ledger)
     private val expanded = HashSet<String>()
+    private var topicQuery = TopicQuery()
     private var generation = Generation(1)
     private var workspaceEpoch = 0
     private val access = object : StateAccess {
@@ -52,6 +54,7 @@ class StateOwner(
         override val governor get() = this@StateOwner.governor
         override fun selectionSnapshot() = selection.snapshot(index)
         override val expanded: Set<String> get() = this@StateOwner.expanded
+        override val topicQuery get() = this@StateOwner.topicQuery
         override val generation get() = this@StateOwner.generation
         override val workspaceEpoch get() = this@StateOwner.workspaceEpoch
     }
@@ -92,6 +95,12 @@ class StateOwner(
 
     fun collapseAll() = post { expanded.clear() }
 
+    fun setTopicQuery(text: String) = post { updateQuery(text) }
+
+    private fun updateQuery(text: String) {
+        if (topicQuery.text != text) topicQuery = TopicQuery(text, topicQuery.revision + 1)
+    }
+
     fun select(path: String?) = post { selection.select(path) }
 
     fun pin(receiveId: Long) = post { selection.pin(receiveId, index) }
@@ -120,6 +129,7 @@ class StateOwner(
     }
 
     private fun clearState() {
+        updateQuery("")
         selection.clear()
         index.clear()
         history.clear()

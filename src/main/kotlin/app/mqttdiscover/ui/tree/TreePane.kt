@@ -54,6 +54,8 @@ import androidx.compose.ui.window.PopupProperties
 import app.mqttdiscover.core.grouped
 import app.mqttdiscover.runtime.RowSummary
 import app.mqttdiscover.runtime.UiRevision
+import app.mqttdiscover.ui.Hint
+import app.mqttdiscover.ui.TextInput
 import app.mqttdiscover.ui.ToolButton
 import app.mqttdiscover.ui.theme.Tokens
 import kotlinx.coroutines.launch
@@ -89,7 +91,10 @@ fun TreePane(
     onCollapseAll: () -> Unit,
     onClear: () -> Unit,
     menu: TreeMenu? = null,
+    onQueryChange: ((String) -> Unit)? = null,
 ) {
+    var query by remember(revision.generation) { mutableStateOf(revision.topicQuery.text) }
+    val filtering = query.isNotEmpty() || revision.topicQuery.text.isNotEmpty()
     val listState = rememberLazyListState()
     var menuAt by remember { mutableStateOf<IntOffset?>(null) }
     var pointer by remember { mutableStateOf(Offset.Zero) }
@@ -123,8 +128,17 @@ fun TreePane(
                 fontFamily = Tokens.uiFont,
             )
             Spacer(Modifier.weight(1f))
-            ToolButton("Collapse all", onCollapseAll)
-            ToolButton("Clear workspace", onClear)
+            ToolButton("Collapse all", onCollapseAll, enabled = !filtering)
+            ToolButton("Clear workspace", {
+                query = ""
+                onClear()
+            })
+        }
+        if (onQueryChange != null) {
+            TopicSearch(query, revision) {
+                query = it
+                onQueryChange(it)
+            }
         }
         if (!revision.inventoryComplete) {
             val what = if (revision.topicCapacityReached) "Topic capacity reached" else "Topic limit reached"
@@ -155,7 +169,7 @@ fun TreePane(
                         if (menu?.onEscape(e.key) == true) return@onPreviewKeyEvent true
                         when (val a = TreeKeyboard.action(e.key, rows, selectedPath)) {
                             is TreeAction.Select -> select(a.path)
-                            is TreeAction.Toggle -> onToggle(a.path, a.expand)
+                            is TreeAction.Toggle -> if (!filtering) onToggle(a.path, a.expand)
                             null -> return@onPreviewKeyEvent false
                         }
                         true
@@ -163,7 +177,7 @@ fun TreePane(
             ) {
                 items(rows, key = { it.path }) { row ->
                     val selected = menu?.selection?.selected?.contains(row.path) ?: (row.path == selectedPath)
-                    TreeRow(row, selected, nowNanos, onToggle) { c ->
+                    TreeRow(row, selected, nowNanos, onToggle, canExpand = !filtering) { c ->
                         focus.requestFocus()
                         val anchor = if (menu ==
                             null
@@ -192,6 +206,23 @@ fun TreePane(
             fontFamily = Tokens.uiFont,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
         )
+    }
+}
+
+@Composable
+private fun TopicSearch(query: String, revision: UiRevision, onChange: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextInput(query, onChange, Modifier.weight(1f), placeholder = "Search observed topic paths", tag = "topic-search")
+        if (query.isNotEmpty()) {
+            if (query == revision.topicQuery.text) {
+                Hint(if (revision.matchCount == 1) "1 match" else "${revision.matchCount.grouped()} matches")
+            }
+            ToolButton("Clear search", { onChange("") })
+        }
     }
 }
 

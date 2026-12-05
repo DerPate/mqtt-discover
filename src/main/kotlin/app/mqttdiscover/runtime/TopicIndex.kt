@@ -15,6 +15,8 @@ data class PendingWindow(val oldestReceiveNanos: Long, val firstProcessedNanos: 
 class TopicIndex(private val limits: RuntimeLimits, private val ledger: PayloadLedger = PayloadLedger(limits.payloadBudgetBytes)) {
     private val structure = TopicStructure(limits.topologyBudgetBytes)
     val root: TopicNode get() = structure.root
+    var topologyRevision = 0L
+        private set
     var exactTopicCount = 0
         private set
     var untrackedDeliveries = 0L
@@ -53,6 +55,7 @@ class TopicIndex(private val limits: RuntimeLimits, private val ledger: PayloadL
         val node = if (matched == levels.size) deepest else structure.create(levels, record.topic, deepest, matched)
         val isNew = node.latest == null
         if (isNew) {
+            topologyRevision++
             exactTopicCount++
             var a = node.parent
             while (a != null) {
@@ -135,6 +138,7 @@ class TopicIndex(private val limits: RuntimeLimits, private val ledger: PayloadL
     fun takePendingWindow(): PendingWindow? = window.also { window = null }
 
     fun clear() {
+        topologyRevision++
         structure.clear()
         rejections.clear()
         lastRejection = null
