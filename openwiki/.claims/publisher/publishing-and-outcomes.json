@@ -1,32 +1,36 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cd82d730ddd3046c8c2fed933d1a7dc9c3be213d6de4f87e0171f0ec6f0f81af",
+  "pageVersion": "sha256:081e1760ac9238964456b63f731ad7d6d9b50fdb36c64c4044d813f50b8259a1",
   "claims": [
     {
       "id": "claim_6ee2df504e87486fa86d99370f03183a",
       "statement": "On MQTT 5 a QoS 2 publish is reported with the PUBREC reason code (\"PUBREC Success (0x00)\") because the HiveMQ client completes it at PUBREC; a complete QoS 2 result would be reported as PUBREC/PUBCOMP.",
       "evidence": [
         {
-          "resource": "repo://docs/superpowers/plans/2026-11-03-mqtt-discover-master.md#L155-L155",
+          "resource": "repo://docs/superpowers/plans/2026-11-03-mqtt-discover-master.md#L156-L156",
           "version": "repo-lines-v1:sha256:676789c647a20c5479f76841497a380777c3eaeb5ebeebd1c241ab637ae5d8dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjc2Nzg5YzY0N2EyMGM1NDc5Zjc2ODQxNDk3YTM4MDc3N2MzZWFlYjVlYmVlYmQxYzI0MWFiNjM3YWU1ZDhkZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjc2Nzg5YzY0N2EyMGM1NDc5Zjc2ODQxNDk3YTM4MDc3N2MzZWFlYjVlYmVlYmQxYzI0MWFiNjM3YWU1ZDhkZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmM0YTU5ZTkwYWYzNTBkMjlhYWFiNjE5MGUxNTlhZjlhMDhhNTllYjczYjA2MmI2NmJmMmI3ZTA5ZDI5MGFmYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDQ2OTA2MDI3NTQ2ZTEyYjg1ODFiNWFjNjYzZGZlZTFhYWVmZjAzZDc0MmQ4NTAwOTcxMDU5ODdjMDQwNDFlZCJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/HiveMq5Connection.kt#L199-L206",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/HiveMq5Connection.kt#L191-L198",
           "version": "repo-lines-v1:sha256:b3cf1f690c71bbfe1f1a2ce47a866f2b11df4aa8604b8aea900c5980a2094614:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNjMjBkMTMyMTgxNWVmOWU2NDIwZTg4Y2I2MTBkODUzMWQ0ZDg5NWYzNTRmMzhlODFmMzM1NjA5YmZjMTQyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQyMmM4ZWMxNTVmNmFlMTJmOWM0OWJhYThiNmFjY2ExMzA1NGFkNTgwNDJlZWY0NzkyZmQ1NDIxOTE0OTJlNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmNlOGQxMzdmYTQ0YWM2NjQ4YjNhNGE2ZjU2ZjUwYmFiYTY3NzM0MTQ1ZDA0NzRhNGU1NTU2OTdmZDI2YmVjOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjdmMjJmZjQ1ZjE3NTk3M2E0YjgxMDAxYTE5ODNhZTQ0ZmE5YjNmNTE0NGQ1YTgzODI5Nzg0NjNjMTJiNjBlNSJ9"
         }
       ]
     },
     {
       "id": "claim_52f6db515a2f4e2cbe21b4338ab8dec3",
-      "statement": "On an environment switch the workspace reset makes PublisherController.resetWorkspace replace the draft with a blank one and clear its result line, while an operation still sending keeps its line.",
+      "statement": "On an environment switch within a workspace the workspace reset makes PublisherController.resetWorkspace replace the draft with a blank one and clear its result line, while an operation still sending keeps its line.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt#L78-L83",
-          "version": "repo-lines-v1:sha256:98ce4a01ad5c1594244af9b6d848a1221c767540c0bc18647cc547af5fd9277b:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzI4ZTllNDZmMTZmZThiYzJjODMwZWE3YTdjMWYwNGQ0ZjYyYzM3NmJkMGRhYzdmMjFkNjNhNmM2ZjQ5MjVlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDY5MTczNWI0MmIyYTZhYzBjMzFhNzM2MjgyNDM0YjZhMTRmNTJjOWFiYmYyYzNhODQ5YzUzN2I4MWViNTEyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzkxNjNjZGU2ODdlYjVkNzA3OGY4ZjNhMzM4NWM3OTU3ZTY1OTcyMTUxNTJiMGJjNjQ4Y2QxZTcyOTNhZjVjYSJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L304-L308",
+          "version": "repo-lines-v1:sha256:d3de3a3007d1fb4f9d14cd3f94f1f595094cb485f8d79fdc5f6964f7fb534b8b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTgxMDJjYzFiZTUyODczNWQ2NjRkMjEyMTUwNmZhMmY0Nzk4ODhlY2JkZWNhNmY3NzJmYzk5ZTdmYjUyODlkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzA1ZmI3NGQ5YmJmNGUxMTNkMGY1NmI3OGM0MjI3YTk4ZTEzMWFlYmRiMTMzYTY0YTg1YTdlZWMyMGY2NjYyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDcyN2ZkNjgyMjE1M2M2ODUwOTg5YWI5NDViYjQ3ZjBiOTJjYTNiZmRhZGMwOWE3NjdmYzI5ZmI3ZGVhMjg4YiJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L206-L224",
-          "version": "repo-lines-v1:sha256:27b4c0de15da6db88a6a25072cfb60fef94cf59f01062243850ec1e6353ba9e0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzYjU0YzI2YzkzYmZkODVmMjBlMDcyODFjYmIyMzRkMzRhZDMwNzc4YzQyOWVhYTllYmYzZDcxMWYwNzgwZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVkZmQ5ZGU5YjdlZjU4ODg5YjBmNzkwYzg1NTdkZWJhMTFiODc5OWU1NzI4NWZlNTY5M2VhYThiMjg1MjIxMTAifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/SendResultLine.kt",
+          "version": "repo-file-v1:sha256:ee147f60228e86441c2731f065327d9e57a348a63daeca7844cb75c3a4af5394"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt#L101-L108",
+          "version": "repo-lines-v1:sha256:e0da26b73815326bf329b106a82b5cd1df54f93ded69195c5f49d462b468aa3b:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmFiNzUyZTc0YjNlZTExN2JjYzkwOWEyNDU1MTk1OGVkNWJkODI0OThjNzk4ZGFiZTdhZmUyMDRhZDE4NWVmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmM3ZjZiZTJkYzgzM2JlYTMxNWNiMzQyNjZkN2QwYmVmOWYyMTVjZDQ4NTVkYWExNzU2MWViNWUyODNlODczNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDcwZGYzZDhlMWZiYTMyYTI1ZDQ3YmY1MzBkMmQ5MzAwN2U5ZWE3OGQ3ZmY1NTBlNDU2ODEwYTAyNzVhMTA0MSJ9"
         }
       ]
     },
@@ -56,11 +60,11 @@
     },
     {
       "id": "claim_8ecbeffa13594550928a9239c3d3b52f",
-      "statement": "Copy from incoming keeps topic, QoS and MQTT 5 properties but always turns retain off, and keeps the original bytes read-only when the payload exceeds the edit limit or is not valid UTF-8.",
+      "statement": "Copy from incoming keeps topic, QoS and MQTT 5 properties but always turns retain off, keeps the original bytes read-only above the edit limit, and for a payload that is not valid UTF-8 uses editable Hex when binary editing was asked for and read-only original bytes otherwise.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/DraftFactory.kt#L31-L90",
-          "version": "repo-lines-v1:sha256:b932d04f92e685f3815b07f62d8b841ba2e02df2cdeb56286d2dc846a8665437:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExMjQ1ZmIwODdiZmJkNGZiNGNjZGVmNjY2YjMyOGY4ZTRlZmQwN2Y5N2RkYTdhMzBmNTI3NWQ3NDI4OTUwNjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkYjQwMDZjZTI5YmQ0NTZiNGY0ZmZmMWQ0OWMyNjkyODFmNTBlZWRmYWM4ZGM4ZTdhYTQwYjE1YWJiZDYxZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2NDRlZDM1MTFkNDNiMzgzOWFkNmE5YjJlZjZhNTZiYjZkMGZlZjgxY2E4YWNhYTk3M2FkOWFhYjIzYjZjNTMifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/DraftFactory.kt#L32-L89",
+          "version": "repo-lines-v1:sha256:911d5f7f6555ac169a67d6af1f89749598fe1c3b98fe4dd5c3999c100f16e924:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkYjQwMDZjZTI5YmQ0NTZiNGY0ZmZmMWQ0OWMyNjkyODFmNTBlZWRmYWM4ZGM4ZTdhYTQwYjE1YWJiZDYxZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzYWU3NDc4YjU3OTJmOTA5YmNjZGIzNzliYjJkMDU5OTc3MmY2OGMzYjIzNzg5NmI2ZDUxMDI1NjJmZTI2NTIifQ"
         }
       ]
     },
@@ -69,32 +73,40 @@
       "statement": "A retained-clear draft is zero bytes with retain on, QoS 1 and no properties, and preparing it sends nothing.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/DraftFactory.kt#L91-L100",
-          "version": "repo-lines-v1:sha256:f4efd50ef0887d7be5639c32af3fa41b5e249ccadeba8bba7a11838efb88be93:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyMTgxMzRiOWM4YjJiNDBkY2UyNjI1YTBjZGZlMzBmYTEwOTViMzY3ZTY5YzIyNzA0NzA2YWQzZjQ2ZWJlZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4NmQxNDU4OTM2ZTI5NGM0MzZiZWU0MGM3OWIwYTkwNGJhMDBiZTljYzQzZmNjYTg5NDNiYjNmN2I0MjFlNzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/DraftFactory.kt#L97-L106",
+          "version": "repo-lines-v1:sha256:e66f7d1661fa6ed3094f6dc50c3c5613c540d3dbfe040055f3488b7f459e8072:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExMjQ1ZmIwODdiZmJkNGZiNGNjZGVmNjY2YjMyOGY4ZTRlZmQwN2Y5N2RkYTdhMzBmNTI3NWQ3NDI4OTUwNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0MTg3MDU4MGE1ZDk3NGU5YmM1YjI5ODM2ZGI5NmE4NmYzMzQ4MDJhMmQ3ZjU4YjVlNGI2NGMyMDIxMzI4YmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L200-L204",
-          "version": "repo-lines-v1:sha256:661973abe489ae597c755d363a2e18def10d55e0aaeaec65aa4745a294d967a5:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODUxZTc3NGY3MjY2NzI5NGY0YzBlMzM4NTVmYjQ0N2VmYmEwNWFhMGRhODYwNmUxOGExYmI3NWRhYjkxZWUxMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDMzNzhjYzZkYzhkZjMwZTJhMjdlZjBlZjY2YTA0MGI4ZWJmYTk3MzBmMjE4NGE4M2JjNzk4Y2M5OGViNzNiZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTJlNTE4ZTE0ZTkwOWEwMGIyZDk4MjkyODUxYjc2Yzc4M2VmMjU2MWNkNjQ1MWYwNjA0Y2Q5YWEwNTg3YzE1MCJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L299-L302",
+          "version": "repo-lines-v1:sha256:d06d8e1aee90fd7b30c3489b625a9fe00724574d0767c090c5e940f4a337dbb8:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWJlYTg0MmU0YmRiYTdjOWUxZDI4MDY5OTExYzcyMGVhNTg5YjdlNWExYzc5YzJiNzc1ZmI1ZGFmYzQ0MTYyNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTJkZmI4MmFlZjExODk3NjE0Y2UwNTQwOGQ2NGI0MDU0NmU0Zjc0YWRjNzA1ZTc1YTVhMTE1NzQ5NzFmMGI2MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmEzZGFmYmJmZDNmNjcwNDZhZjE1YjVmN2I0ZmYwYzM5ZmIxMjlmOGQwNTcyMDE2YjRmZTJlNjc2MjUwNzNkMCJ9"
         }
       ]
     },
     {
       "id": "claim_31f782b12a0e44aba2bd4c1e06ef628c",
-      "statement": "Draft validation checks topic name rules, JSON validity for non-empty JSON drafts, MQTT 5 properties or their absence on 3.1.1, and the broker's maximum QoS, retain availability and maximum packet size.",
+      "statement": "Draft validation checks topic name rules, that the payload decodes in its encoding, JSON validity for non-empty JSON drafts, MQTT 5 properties or their absence on 3.1.1, and the broker's maximum QoS, retain availability and maximum packet size.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/DraftValidator.kt#L24-L52",
-          "version": "repo-lines-v1:sha256:0f8da3c26249b68f8abe946b6e869f3ff9919fef446a659452a23ac71e060abd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNmNlNzUwNDg2NTFhNzk4YWU1YTc4MjQ0NDEyNDU2NDcxYTNiYTllODU5ODQyOTc4ZWZjZjhhYjRjZWUxMDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5ODkwZjgxMjQwYTVkMTQ0Yzk2NmIwN2U1YWUzZTE1OGQ3NzY0NzE4ZjE5OTk4MmJjNzZhNGQ3MGZmMjJmYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4ODYzYmNhNzNlZWFlNGNlYTAyYTBhNjQxZWMxNmQ0MGIxYTFlMzVlNWMxMjdhMzE4YzJiYjcyZGU5OTIwNDkifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/DraftValidator.kt#L133-L140",
+          "version": "repo-lines-v1:sha256:5ce4df096f0aaffabe63c69f23b8a3e5ab466a21975ee59a1d0764b7c52f5442:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjczNzlhZWY2OWM4Mjg2MWZkMjZiZjY2MTlmMjM1MTVhMWQzZDZhODA2YzkyZDlkOTUxMjg5N2ZjZTUyMGMyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTk5YmRlZmVlYWNhNjM0MGUwMjkwZGM4NmU4ODljODlkNWUxODlhYTViYTQ0YjU4NWIzYjcwNzM0ZjRhNjJkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWRjYTljZDYwZWZmZDdkYjlhN2U0ZWYzNTU0ODgyZTEwMGY3Yzc4Yjg4ZWEwNTZlMGIzZWM1NTM1ZTA1MDJkOSJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/DraftValidator.kt#L24-L53",
+          "version": "repo-lines-v1:sha256:827753b0f5e59dfe8f330e94f9beb5b8ca693e9cadc17ea2109741fc72862358:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNmNlNzUwNDg2NTFhNzk4YWU1YTc4MjQ0NDEyNDU2NDcxYTNiYTllODU5ODQyOTc4ZWZjZjhhYjRjZWUxMDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5ODkwZjgxMjQwYTVkMTQ0Yzk2NmIwN2U1YWUzZTE1OGQ3NzY0NzE4ZjE5OTk4MmJjNzZhNGQ3MGZmMjJmYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliOTYwZjFmOWRhZTU2NjlmZTBhZDk4NTRiNjIyMjMwM2QwMzVjN2ExYTE1NjU0NTBiMDVjMDQ4OTEzMDQyYTAifQ"
         }
       ]
     },
     {
       "id": "claim_86aafdf4d044457ca84b4bb2b56c5703",
-      "statement": "An edit that would make a Text payload exceed the 1,000,000-byte edit limit is rejected as a whole, keeping the draft and revision and flagging the rejection until the next accepted change.",
+      "statement": "An edit that would make a Text payload exceed the editor bounds (1,000,000 decoded bytes, plus a whitespace allowance for Hex and Base64) is rejected as a whole, keeping the draft and revision and flagging the rejection until the next accepted change.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L160-L174",
-          "version": "repo-lines-v1:sha256:63143aad91212b38ba99527b96e3b059f20a61121616b8047bcfb15e640d546e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxNWM5M2U0YzgwNDVlOWQ4ODhhYWRmNjc0NmNkODNjMWJiZmQxZGI1OTMwM2QxZTBkOTNmMTgyNDc3OTY0ZjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmZmMzZjdlYWQzZjk0ZjNhMmZkMGQzODgwN2FkNzNlZDQ0ZmViYTYzZjE2OThkNTU1MjA1MzdjYzBlMTM4NTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlMmI5ZTIxZmRjODZmYzJjMmVlNDQ3MjE4NWQ2NzY0NjdiZGQxY2JmMmUyNGI0ZGM2NDRhYjFhYmIzMzI1NDcifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/PayloadCodec.kt#L39-L45",
+          "version": "repo-lines-v1:sha256:b5eb48bdb27d7fe68f75ee5e29bb6267820487988fd43afa3ecb0e789d41f690:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGEwNTQ2YWI1M2E0NmY5ZDY3ZGQzNTJiZWUzMDVlNmE4MzQyODgzMjcyZmQ0Y2RlN2NiNGI2MDBhMjEzY2ZhNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjRiZjgwZGUwZjJkZGI5ZmI2ZTUyODE3NTlkZDRkZmM3MDI0MWNiNWFiMTJjNmFlYTNiNzExYTJiYWQ1OTEzMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODgwYTlhNWEwNzFjYTliMDI1Yjk2MzI5YTA5ZmY2YjQxOTM3NWFiOTIwZWIwMDU4YTM3ZGMzN2Y4MTRiZjVlMCJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L183-L207",
+          "version": "repo-lines-v1:sha256:7d7b0e6329fe1ba5ecb04ad56ab933c86dc9523760277ef2633a77bc1c18d079:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3YmJkNWRjMjZhZWVjZjBjMWVmZDE0ZGU2ZmVhYmM4ZTc3N2VmYjg2YWI3YjA5YjViNzM1Yzg3MDIwMTExY2EifQ"
         }
       ]
     },
@@ -103,14 +115,46 @@
       "statement": "Copy from incoming refuses a record whose payload or MQTT 5 properties were not kept.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/DraftFactory.kt#L35-L38",
-          "version": "repo-lines-v1:sha256:b3ad841589ac2557f009bd80365ccbb8fcf520704b16922209068c0f0499f581:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmQyMTJhYjk3MzVjMWZlNDU4ZjhmYzJkODFiZGQ3ZTViMzJhYzQ4NjBjZDg1ZjdlNTEzZTU1ODdmMGJkNzdlMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg2ZTAxNDU1MjJiODY0OTVmMmY0ODczYTVmYzAxOWQ3MDVjYjkwMTJjMDc3OWY0MzhmNTBlMTZmYWE5OTk1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTg4YTA3Yjc1OTY0M2Q4NWU2NGM2ZDY2NzRlNTJjNjM4NjA1YTA4YjRlMmFjYmQyYmJlNDM5OWQ3OGNkMTcwZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODRiNWFlMjU3NmE3NWYyZTg4MDMyZTBiNjgwYjE1OGE0N2FjNGE5OTZjYThkYWUxNGFkMjFlYWU5YjM2MTA3MiJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/DraftFactory.kt#L36-L39",
+          "version": "repo-lines-v1:sha256:f16ae92c008e4bf17dfbf36ef9a0b80cd06b4216e5c7a8406bbf2dcfb196b7ae:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjg5ODFlNzE4ODA5OTkyNjMzZWZkM2JkNDEzNThlMzQwYWVkZDJhYjVkZDY0OTg3OTAxNjg1NTliMDVhZjY3YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg2ZTAxNDU1MjJiODY0OTVmMmY0ODczYTVmYzAxOWQ3MDVjYjkwMTJjMDc3OWY0MzhmNTBlMTZmYWE5OTk1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTg4YTA3Yjc1OTY0M2Q4NWU2NGM2ZDY2NzRlNTJjNjM4NjA1YTA4YjRlMmFjYmQyYmJlNDM5OWQ3OGNkMTcwZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDU0YzIzOWEzOTQ5NjIyM2Y1N2JkMWM1Yzg4MjI3OGYyMzRkMmIyYzIxYWE1OTZiMjUzY2RkMzg5NDhjNGQwMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2c72dbf818924d64b93fde647f61145d",
+      "statement": "Late draft replacements (file loads, recalls, saved messages) apply through replaceIfCurrent only when the ticket taken beforehand still equals the controller's intent counter, which every edit, copy, reset or retarget bumps.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L276-L297",
+          "version": "repo-lines-v1:sha256:df420981f3919781918b759b5d30e1bbdfcce80e4ef4a526d2478e02a80a5465:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYWRlYjA3ZmNlOTBhNGQ3ODQzZjcyMGI1ZmY4MDIxZTk3NjQ4MGY5MWQwNGE1OTBkNTQ0OGY4NDA0ODRmMDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5YjNiYzI2ZTgzOGM1ZDQ2MmIzNjBiMmVhYzBiYWMwOGFmMWM5MTRlNzhlM2NjZjFlZjgxYTViMTY1MDk0ZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3OTY4YzFhMDdiYmM5ODU3ZWY3OGIzY2YxZDI0NWUzNWUzZDg3ZTZlMWFmYzAwMjg4OWQ4OWNlZTliMWUyYTkifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L314-L319",
+          "version": "repo-lines-v1:sha256:a530068938b595adcbc203024a6f7e01f936122ab78e5e33747206030a378e60:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDhmMTVmN2E5Y2QyZWU5Y2MzZGJjZGNlYzJjZWMwOGFhNGI0OGY3NDFlOTBhYWQ1ZDU1MGJiYTQ5MjA5NDAzYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWQzOTE4OTY4MjcyN2I2NjUzZTNjNGE5NWYxMWQ3OTlmYjk0MDM0ZGQ4ZmM2ODM1MGE4ZWQ4NTVhNGM2YjhkMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGQ5OTZiZjI3NWNiZTM4MGNmOGQ4Y2Y1ZGRlMGQ1MzAwNzRhZTg1MTVkNmJlYjdlMDUxYjhjODdmMmJkZTNiZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5838ebc1a0844eda89b4458e53698a22",
+      "statement": "A new draft's editor text must fit the application's transient envelope at two bytes per character, otherwise the draft is refused and the previous one stays; an Original payload that the governor cannot hold as DRAFT reverts to the last kept draft.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/EditorReservation.kt",
+          "version": "repo-file-v1:sha256:07fa03a0f1c27c0df8640954f8e364bf2b4de34083a5cbc1d8e386c78670479d"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L131-L162",
+          "version": "repo-lines-v1:sha256:07111da4cb10b60246762eb3b28f8315605efd3cd70842e267aa50219478d4d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhMzBmOWU4N2Y5ZjIyZGJjMDA2YjQwNDU0OTdlOGI2MWY3ZjdkN2I1M2RjYWM1YzkxZDRkOTgzZWUyM2M3YzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjZThkMTM3ZmE0NGFjNjY0OGIzYTRhNmY1NmY1MGJhYmE2NzczNDE0NWQwNDc0YTRlNTU1Njk3ZmQyNmJlYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllZWQ1M2IwM2I1NGM4NmY5NzZmMWZiNzlhZDBiYTQ2ZDc1MDAwNzZlMzNiOTQ0ZmViZDYwYjNkZWVjMDgxZjQifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L321-L330",
+          "version": "repo-lines-v1:sha256:daf70d822c5db2cdb5e887bba25fcff01234f81a3c0a2fb3e261f32079cf324a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MWVjMzZlNzNhMjcyYWMzYTZkYzMyZjcwMWYyMjY3YzNmOTFjNWE0M2YxNWMwZGI4ZDE5YzVmNWIwZTA0N2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI5ZjRlYWUzZmU5NzA5NDJkZmJjMWE1NjY5MzEwNTg0OWYyNTZhNzMyMjhjODlkOGNjMDQwNjNiMTQ0NTJkMmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0MjMyNmVhMDM0NjJiMjk1N2Y2M2VmZTQyM2QyYWZjZTliZTEwMjMwYjU2OGRjZWU4Mjk2YTZiYWZkYzZmOWQifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-28T16:57:28.618Z"
+    "at": "2026-12-05T15:08:58.181Z"
   }
 }

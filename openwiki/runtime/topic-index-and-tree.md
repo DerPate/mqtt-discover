@@ -5,7 +5,7 @@ description: How topics become the tree — exact parsing on '/', the TopicIndex
 tags: [runtime, topics, tree, topology, previews, ui]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T16:57:28.618Z
+    at: 2026-12-05T15:08:58.181Z
 sources:
   - id: openwiki-source-69ff905a7b0ea3cdda47a207
     resource: repo://src/main/kotlin/app/mqttdiscover/core/RuntimeLimits.kt
@@ -13,6 +13,8 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/core/TopicNames.kt
   - id: openwiki-source-b198459ec878b6c677bd3d34
     resource: repo://src/main/kotlin/app/mqttdiscover/runtime/PreviewText.kt
+  - id: openwiki-source-705320f798aa60018c51014d
+    resource: repo://src/main/kotlin/app/mqttdiscover/runtime/TopicFilter.kt
   - id: openwiki-source-eb27b383f9cec4f4f752745c
     resource: repo://src/main/kotlin/app/mqttdiscover/runtime/TopicIndex.kt
   - id: openwiki-source-eaaa855b0d29509641cc49a9
@@ -23,7 +25,9 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/tree/AgeFormat.kt
   - id: openwiki-source-6c9fef7aec631bd177c047be
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreeKeyboard.kt
-generated: { by: "claude-code", at: "2026-11-28T16:57:28.618Z" }
+  - id: openwiki-source-33f81815efe8810697e4b8e6
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreePane.kt
+generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
 ---
 
 # Topic index and tree
@@ -34,7 +38,7 @@ generated: { by: "claude-code", at: "2026-11-28T16:57:28.618Z" }
 
 ## TopicIndex
 
-`TopicIndex` is owned by the state-owner thread; nodes live in a `TopicStructure` that also tracks their estimated bytes. `canonical` rewrites a record on a known topic to the node's own path string, so history and the tree share one string per topic. Each `TopicNode` holds its segment, full path, depth, children, and:
+`TopicIndex` exists once per workspace and is owned by that workspace's state-owner thread; nodes live in a `TopicStructure` that also tracks their estimated bytes. `canonical` rewrites a record on a known topic to the node's own path string, so history and the tree share one string per topic. Each `TopicNode` holds its segment, full path, depth, children, and:
 
 - `latest`: the latest record on **this exact topic**, never a descendant's (spec §5, FR-05),
 - `messageCount`: deliveries on this topic plus all descendants (duplicates included — the app cannot deduplicate business events),
@@ -52,11 +56,17 @@ Two resource safeguards, not product limits (spec §6), decide whether a new exa
 - `topologyMaxTopics` — 100,000 exact topics (`EXACT_LIMIT`);
 - `topologyBudgetBytes` — 64 MiB of estimated node and path-string bytes (`STRUCTURE_LIMIT`, D25). A new path is preflighted with a conservative estimate of the nodes it would add; one that doesn't fit is untracked with no partial nodes.
 
+Both limits apply per workspace **and** as application-wide envelopes shared by all open workspaces (D34): `apply` reserves one exact topic and the new nodes' structural bytes from the `AppResourceBudget` before creating anything (`reserve`). Another workspace may have used the envelope since `admission` looked, so the reservation can still refuse; Clear workspace and closing the workspace return everything at once (see [Shared resource budget](../workspaces/shared-resource-budget.md)).
+
 An existing exact topic always updates; a structural ancestor receiving its first message counts as a new exact topic. When a new topic is refused, the delivery is not added: it is counted in `untrackedDeliveries`, `inventoryComplete` becomes false, and it skips memory admission and history. Known topics keep updating. The tree header then reads "Topic limit reached: N deliveries to new topics are not shown.", or "Topic capacity reached: …" when the most recent refusal was the structural budget. This "stop adding, mark incomplete" policy was kept in slice 4 instead of pruning least-active branches (decision O3, provisional pending user confirmation): a cardinality run of 130,000 new topics kept memory flat at about 730 MB with no ingress loss. Clear workspace and environment switches reset the index, the rejections and the marker.
 
 ## Previews
 
 `PreviewText.of` builds the tree's "Payload on this exact topic" column from `latest` only: `None` for structural rows, `Empty` for 0 bytes, `NotRetained` when the payload was declined, `Large(size, text)` above the edit limit, else `Text`. It decodes at most the first 2,048 bytes, shows at most 140 characters, collapses whitespace runs to single spaces, and leaves a multi-byte sequence cut at the window edge undecoded rather than showing U+FFFD.
+
+## Topic search
+
+Above the tree, "Search observed topic paths" filters the tree to the observed topics whose **full path** contains the text, case-insensitively (`TopicFilter.matches`). The query is sent to the state owner (`setTopicQuery`), so it is applied there with the revision's other state: `TopicFilter` walks the index, counts matches, and returns the matching nodes with all their ancestors in tree order; it recomputes only when the query or the index topology (`topologyRevision`, bumped by every new exact topic) changed, so cached nodes keep their live counters and latest payloads. While a search is active, `UiBridge` shows exactly these rows (expanded regardless of the user's expansion state), the header shows "N matches" once the result for the typed text has arrived, Collapse all and the expand toggles are disabled, and Clear search returns to the normal tree with the user's expansion untouched. Clear workspace and an environment reset clear the query. Search covers topics only, never payloads (evidence in `docs/evidence/2026-12-05-topic-search/`).
 
 ## Tree UI
 
@@ -68,7 +78,7 @@ Keyboard (`TreeKeyboard`): Up/Down select the previous/next row; Right expands a
 
 ## Tests
 
-`TopicIndexTest` (exact parsing, aggregates, untracked policy), `PreviewTextTest`, `UiBridgeTest` (row reuse, ordering), `TreePaneUiTest` and `TreeIT` (tree against a real broker), `OverloadOutcomesTest`.
+`TopicIndexTest` (exact parsing, aggregates, untracked policy), `TopicFilterTest` and `TopicFilterLoadTest` (matching, ancestors, order, a 100,000-topic index), `PreviewTextTest`, `UiBridgeTest` (row reuse, ordering), `TreePaneUiTest` and `TreeIT` (tree against a real broker), `OverloadOutcomesTest`.
 
 ## Related pages
 

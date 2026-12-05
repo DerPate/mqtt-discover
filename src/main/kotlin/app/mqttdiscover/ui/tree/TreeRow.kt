@@ -76,7 +76,14 @@ internal data class RowClick(val path: String, val ctrl: Boolean, val shift: Boo
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun TreeRow(row: RowSummary, selected: Boolean, nowNanos: Long, onToggle: (String, Boolean) -> Unit, onClick: (RowClick) -> Unit) {
+internal fun TreeRow(
+    row: RowSummary,
+    selected: Boolean,
+    nowNanos: Long,
+    onToggle: (String, Boolean) -> Unit,
+    canExpand: Boolean = true,
+    onClick: (RowClick) -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().height(22.dp)
             .background(if (selected) Tokens.accentSoft else Color.Transparent)
@@ -104,7 +111,7 @@ internal fun TreeRow(row: RowSummary, selected: Boolean, nowNanos: Long, onToggl
             val hovered by toggle.collectIsHoveredAsState()
             Box(
                 Modifier.width(14.dp * (row.depth - 1) + 16.dp).fillMaxHeight().let {
-                    if (row.hasChildren) {
+                    if (row.hasChildren && canExpand) {
                         it.hoverable(toggle)
                             .pointerHoverIcon(PointerIcon.Hand)
                             .clickable(toggle, indication = null, role = Role.Button) { onToggle(row.path, !row.expanded) }

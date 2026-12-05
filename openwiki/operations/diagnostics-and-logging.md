@@ -5,7 +5,7 @@ description: What the status strip shows, where resident process memory is measu
 tags: [diagnostics, logging, memory, latency, observability, build-info]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T16:57:28.618Z
+    at: 2026-12-05T15:08:58.181Z
 sources:
   - id: openwiki-source-2a9daaac1604f238ef4c63fb
     resource: repo://build.gradle.kts
@@ -33,23 +33,23 @@ sources:
     resource: repo://src/test/kotlin/app/mqttdiscover/diag/FrameStallRecorderTest.kt
   - id: openwiki-source-5f3bf28360197c8246c23286
     resource: repo://src/test/kotlin/app/mqttdiscover/diag/LoggingTest.kt
-generated: { by: "claude-code", at: "2026-11-28T16:57:28.618Z" }
+generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
 ---
 
 # Diagnostics and logging
 
 ## Status strip
 
-`StatusSegments.of` turns the `StatusCounters` of the latest `UiRevision` into the bottom strip (spec §14): receive rate, processed count, ingress queue (count and bytes), history (count, bytes, oldest time), evictions, ingress loss, process memory against the 4 GB ceiling, display lag and the update interval. Outcomes that indicate trouble use the warning color and only appear when non-zero: "Latest payloads dropped N", "Payloads not kept N", and "Ingress loss N" turns amber when above zero. Extra warnings (such as "Logging is off: <dir> isn’t writable.") are prepended as warning segments. The strip also carries the progress and result of a retained-clear batch (Stop, Retry the rest, dismiss; see [Tree multi-select and actions](../runtime/tree-actions.md)) and of an export (see [JSON Lines export](../export/json-lines-export.md)). Overload text in the tree header is described in [Ingress, state owner and UI bridge](../runtime/ingress-state-owner-ui-bridge.md).
+`StatusSegments.of` turns the `StatusCounters` of the latest `UiRevision` into the bottom strip (spec §14): receive rate, processed count, ingress queue (count and bytes), history (count, bytes, oldest time), evictions, ingress loss, "App memory" (the whole process, the same value in every workspace tab) against the 4 GB ceiling, display lag and the update interval. Outcomes that indicate trouble use the warning color and only appear when non-zero: "Latest payloads dropped N", "Payloads not kept N", and "Ingress loss N" turns amber when above zero. Extra warnings (such as "Logging is off: <dir> isn’t writable.") are prepended as warning segments. The strip also carries the progress and result of a retained-clear batch (Stop, Retry the rest, dismiss; see [Tree multi-select and actions](../runtime/tree-actions.md)) and of an export (see [JSON Lines export](../export/json-lines-export.md)). Overload text in the tree header is described in [Ingress, state owner and UI bridge](../runtime/ingress-state-owner-ui-bridge.md).
 
 ## Where resident memory is measured
 
 Resident memory is the operating system's view of the whole process — heap, direct buffers, native and Compose/Skia memory — not the Java heap. `diag/ProcessMemory.residentBytes()` reads it through OSHI (`OSProcess.getResidentMemory()`: RSS on Linux, working set on Windows; decision D11). Two callers sample it:
 
-- `UiBridge` samples at most once per second while building a revision and puts it into `StatusCounters.residentBytes` (the status strip).
+- `ProcessMemorySampler`, one per application in `AppGraph`, reads it at most once per second; every workspace's `UiBridge` asks the sampler while building a revision and puts the value into `StatusCounters.residentBytes`, so four tabs never sample the process four times (design §3.9).
 - `DiagnosticsReport.sample()` samples every second while the report is enabled and keeps peak, current and a time series.
 
-`ProcessMemoryTest` checks the value against `/proc/self/status` `VmRSS` on Linux.
+`ProcessMemoryTest` checks the value against `/proc/self/status` `VmRSS` on Linux; `ProcessMemorySamplerTest` checks the one-second reuse.
 
 ## Latency stages
 
@@ -70,13 +70,14 @@ Display lag (receive time of the oldest record in the displayed window → displ
 
 ## Diagnostics report
 
-With `-Dmqttdiscover.report=<path>`, `DiagnosticsReport` samples memory every second, writes the JSON file every 10 s (a uniquely named temp file moved into place), and writes it again on exit — both from `AppGraph.shutdown` (last, after the scope is cancelled) and from a JVM shutdown hook, so a load run that ends the app with SIGTERM still gets a final report. A failed periodic write (Windows refuses the replace while another process has the file open) is logged and retried 10 s later; sampling continues. On Windows the load runner's `Process.destroy()` terminates the app without running the hook, so the last periodic write is the final report. Contents (`ReportDocument`):
+With `-Dmqttdiscover.report=<path>`, `DiagnosticsReport` samples memory every second, writes the JSON file every 10 s (a uniquely named temp file moved into place), and writes it again on exit — both from `AppGraph.shutdown` (first, with the status counters recorded before the workspaces are closed) and from a JVM shutdown hook, so a load run that ends the app with SIGTERM still gets a final report. A failed periodic write (Windows refuses the replace while another process has the file open) is logged and retried 10 s later; sampling continues. On Windows the load runner's `Process.destroy()` terminates the app without running the hook, so the last periodic write is the final report. Contents (`ReportDocument`):
 
 - `environment`: OS, CPU model and count, total RAM, Java version/vendor, JVM arguments, max heap, app and HiveMQ client versions
 - `latency`: count, p50, p95 and max per stage
 - `frames`: `FrameStats`
 - `callbackRate`: total, peak per second, per-second series
-- `counters`: received (callbacks), processed, ingress loss, payloads rejected, latest payloads dropped, history evicted, untracked deliveries, history count/bytes, queue count/bytes, display lag
+- `counters`: received (callbacks), processed, ingress loss, payloads rejected, latest payloads dropped, history evicted, untracked deliveries, history count/bytes, queue count/bytes, display lag — of the selected workspace
+- `workspaces` (D34): per open workspace, keyed by profile ID, its processed count, ingress loss, payloads rejected, untracked deliveries, history and queue counts and display lag
 - `memory`: peak and current resident bytes and the sample series (up to 12 h)
 
 The report never contains topics, payloads or properties; `DiagnosticsReportTest` feeds records with a known payload and topic and asserts neither appears in the file. The load harness reads this file (see [Load harness and release gates](load-harness-and-release-gates.md)).
@@ -90,7 +91,7 @@ Decision D10: JBoss Logging API over JBoss LogManager; application code uses `or
 
 `Logging.init(dir)` adds a `SizeRotatingFileHandler` to the root logger: `mqtt-discover.log`, rotated at 10 MB with four backups (five files), UTF-8, auto-flush, level INFO. Handlers are added to the LogManager root logger (not the JUL root, which can differ when JUL initialised first). The directory comes from `ConfigLocation.logDirectory()`. If the directory cannot be created or written, `init` returns `null`; the app keeps running without a file log and the status strip shows "Logging is off: <dir> isn’t writable."
 
-What is logged: connect attempts (host, port, profile, protocol, generation), connected/lost/reconnect attempts/disconnected, TLS and password problems (file paths, never passwords), subscription grants and refusals (filter and QoS), publish outcomes (topic, environment, byte count, QoS, retain), retained-clear batches, export outcomes (scope path, record counts or failure message), and profile document loads and saves. Payloads, passwords, private keys and property values never reach a log call, and errors are logged by their message rather than a data-class `toString()`; `LoggingTest` puts "SECRET" into the payload, correlation data, user properties, content type, response topic and password and asserts it never appears in the log.
+What is logged: connect attempts (host, port, profile, protocol, generation), connected/lost/reconnect attempts/disconnected, TLS and password problems (file paths, never passwords), subscription grants and refusals (filter and QoS), publish outcomes (topic, environment, byte count, QoS, retain), retained-clear batches, export outcomes (scope path, record counts or failure message), and profile document loads and saves, saved-message writes and profile import/export (by count only). Payloads, passwords, private keys and property values never reach a log call, and errors are logged by their message rather than a data-class `toString()`; `LoggingTest` puts "SECRET" into the payload, correlation data, user properties, content type, response topic and password and asserts it never appears in the log; further `LoggingTest` cases check that saved messages (payload, name, property values) and profile import/export (username, Will payload) are logged by count only.
 
 ## Build information and About dialog
 

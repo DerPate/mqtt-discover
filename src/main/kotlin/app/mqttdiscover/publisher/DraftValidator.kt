@@ -1,6 +1,5 @@
 package app.mqttdiscover.publisher
 
-import app.mqttdiscover.core.ByteArraySource
 import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.core.Payload
 import app.mqttdiscover.core.PayloadFormat
@@ -9,6 +8,7 @@ import app.mqttdiscover.core.TopicNames
 import app.mqttdiscover.core.grouped
 import app.mqttdiscover.mqtt.BrokerCapabilities
 import app.mqttdiscover.mqtt.PublishRequest
+import app.mqttdiscover.payload.DecodeResult
 import app.mqttdiscover.payload.JsonValidation
 import app.mqttdiscover.payload.JsonValidation.isJsonLike
 import app.mqttdiscover.payload.JsonValidationResult
@@ -31,9 +31,7 @@ object DraftValidator {
         val errors = LinkedHashMap<DraftField, String>()
         TopicNames.validateTopicName(d.topic)?.let { errors[DraftField.TOPIC] = it }
         val payload = d.payload
-        if (payload is DraftPayload.Text && isInvalidJson(payload, isActive)) {
-            errors[DraftField.PAYLOAD] = "Payload isn’t valid JSON. Fix it, or switch the format to Text to send it as is."
-        }
+        payloadError(payload, isActive)?.let { errors[DraftField.PAYLOAD] = it }
         if (version == MqttVersion.V5) {
             validateProperties(d.properties, errors)
         } else if (hasProperties(d.properties)) {
@@ -54,17 +52,14 @@ object DraftValidator {
         return errors
     }
 
-    fun encodedPayloadBytes(d: PublisherDraft): Int = when (val p = d.payload) {
-        is DraftPayload.Text -> p.text.encodeToByteArray().size
-        is DraftPayload.Original -> p.payload.size
-    }
+    fun decodedPayloadBytes(d: PublisherDraft): Int? = (d.payload.decoded as? DecodeResult.Valid)?.payload?.size
+
+    /** Used for accepted sends and packet estimation. An invalid editor has no sendable bytes. */
+    fun encodedPayloadBytes(d: PublisherDraft): Int = decodedPayloadBytes(d) ?: 0
 
     /** Only for a draft whose [validate] result is empty. */
     fun toRequest(d: PublisherDraft, version: MqttVersion): PublishRequest {
-        val payload = when (val p = d.payload) {
-            is DraftPayload.Text -> Payload.utf8(p.text)
-            is DraftPayload.Original -> p.payload
-        }
+        val payload = requireNotNull((d.payload.decoded as? DecodeResult.Valid)?.payload) { "Invalid payload editor" }
         return PublishRequest(d.topic, payload, d.qos, d.retain, if (version == MqttVersion.V5) properties(d.properties) else null)
     }
 
@@ -111,7 +106,7 @@ object DraftValidator {
 
     /** `null` when empty (omitted) or when Base64 text does not decode. */
     private fun correlationBytes(p: DraftProperties): ByteArray? {
-        if (p.correlationText.isEmpty()) return null
+        if (p.correlationText.isEmpty()) return if (p.copiedEmptyCorrelation) byteArrayOf() else null
         return when (p.correlationEncoding) {
             CorrelationEncoding.UTF8 -> p.correlationText.encodeToByteArray()
 
@@ -124,7 +119,7 @@ object DraftValidator {
     }
 
     private fun hasProperties(p: DraftProperties) = p.userProperties.isNotEmpty() || p.contentType.isNotEmpty() ||
-        p.payloadFormat != PayloadFormatChoice.OMITTED || p.expiryEnabled || p.responseTopic.isNotEmpty() || p.correlationText.isNotEmpty()
+        p.payloadFormat != PayloadFormatChoice.OMITTED || p.expiryEnabled || p.responseTopic.isNotEmpty() || p.hasCorrelationData
 
     private fun utf8Problem(s: String): String? {
         val n = s.encodeToByteArray().size
@@ -135,13 +130,13 @@ object DraftValidator {
         }
     }
 
-    private fun isInvalidJson(p: DraftPayload.Text, isActive: () -> Boolean) =
-        p.format == TextFormat.JSON && p.text.isNotEmpty() && !isJson(p.text, isActive)
-
-    private fun isJson(text: String, isActive: () -> Boolean): Boolean {
-        val r = JsonValidation.validate(ByteArraySource(text.encodeToByteArray()), isActive)
+    private fun payloadError(p: DraftPayload, isActive: () -> Boolean): String? {
+        val decoded = p.decoded
+        if (decoded is DecodeResult.Invalid) return decoded.error
+        if (p !is DraftPayload.Text || p.format != TextFormat.JSON || p.text.isEmpty()) return null
+        val r = JsonValidation.validate((decoded as DecodeResult.Valid).payload, isActive)
         if (r == JsonValidationResult.Cancelled) throw CancellationException("validation superseded")
-        return r.isJsonLike
+        return if (r.isJsonLike) null else "Payload isn’t valid JSON. Fix it, or switch the format to Text to send it as is."
     }
 
     private fun estimatedPacketBytes(d: PublisherDraft, version: MqttVersion): Long {

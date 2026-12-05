@@ -82,6 +82,26 @@ class DiagnosticsReportTest {
     }
 
     @Test
+    fun `each workspace reports its own counters next to the app totals`() {
+        val busy = StatusCounters.ZERO.copy(processed = 7, ingressLoss = 2)
+        val report = DiagnosticsReport(
+            LatencyRecorder(),
+            FrameStallRecorder(),
+            CallbackRateRecorder(),
+            { busy },
+            memory = { 1L },
+            workspaces = { mapOf("plant" to busy, "fleet" to StatusCounters.ZERO.copy(processed = 3)) },
+        ).snapshot()
+        assertEquals(listOf("plant" to 7L, "fleet" to 3L), report.workspaces.map { it.profileId to it.processed })
+        assertEquals(2L, report.workspaces.first().ingressLoss)
+        val path = dir.resolve("report.json")
+        DiagnosticsReport(LatencyRecorder(), FrameStallRecorder(), CallbackRateRecorder(), { busy }, memory = { 1L }, workspaces = {
+            mapOf("plant" to busy)
+        }).write(path)
+        assertEquals(1, jacksonObjectMapper().readValue<ReportDocument>(path.toFile()).workspaces.size)
+    }
+
+    @Test
     fun `report never contains payload text`() {
         val (report, _) = rig()
         report.sample()

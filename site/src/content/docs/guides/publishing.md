@@ -9,7 +9,7 @@ The topic must be an exact publish topic, without subscription wildcards.
 ## Compose a message
 
 1. Enter the **Topic**.
-2. Choose **JSON** or **Text** and enter a payload.
+2. Choose **JSON**, **Text**, **Hex** or **Base64** and enter a payload.
 3. Select QoS and whether **Retain** is needed.
 4. Add MQTT 5 properties if your connection supports them.
 5. Review the validation messages and summary, then press **Send**.
@@ -24,6 +24,26 @@ before sending: a received message's settings may not be what you want for a new
 
 Payloads above 1,000,000 UTF-8 bytes stay view-only. A copied original payload can remain available without enabling
 text editing. If required payload data or MQTT 5 properties were not retained, the copy action is unavailable.
+A small binary message opens in Hex.
+
+## Payload formats and files
+
+The payload editor works in four representations. Switching converts the payload explicitly and never sends; if the
+bytes have no form in the chosen one (for example binary bytes as Text), the draft stays unchanged and the reason is
+shown. Hex accepts pairs of hexadecimal digits, Base64 the standard alphabet with correct padding; spaces and line
+breaks are allowed. While the text does not decode, **Send** is disabled: the app never sends earlier bytes instead.
+The summary counts the decoded bytes.
+
+**Load payload from file…** puts a file's bytes into the draft as Hex, or as view-only original bytes above the edit
+limit. Files are limited to 26,214,400 bytes. If the draft already has a payload, the app asks before replacing it.
+
+## Recent sends and saved messages
+
+**Recent sends…** lists the messages this workspace sent during the session, with their outcome. A send refused by
+the broker stays listed with the refusal. **Saved messages…** lists messages saved for this profile with
+**Save draft as…**; they can be renamed and deleted and are kept until you delete them or their profile.
+**Load draft** fills the draft for the current destination and never sends; if the draft has content, the app asks
+first. Content above the edit limit is not kept for recall.
 
 ## MQTT 5 properties
 

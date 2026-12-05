@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:d762010e80ee34d8c0824394f935e934a2225d6e1f89d747c0dcd9e4079f42f2",
+  "claims": [
+    {
+      "id": "claim_3cb8809c399845a5aaec0829f5e46972",
+      "statement": "Profile exports are a versioned envelope (format mqtt-discover-profiles, formatVersion 1) written through a .part sibling and a move, limited to 100 profiles and 16 MiB on both write and read so every export can be imported.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/ProfileTransfer.kt#L30-L62",
+          "version": "repo-lines-v1:sha256:947ab8071778c4578b627cff840870b3d2eee86880eaa5109b68e442e2b5a245:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjViYzc1Y2UyNTA3NWRlNzIzMzQ1YjFlMTM1MjRkZTUxZDhkOTdhMTkwMTY0ODBjMDNlZTkxODRlMzI3N2ViYWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhMDk5ZmY5Yjk2YjE0ZTFhZjUxNDU5NDI0YTg0M2UxYWMxMzI0NzhlYTNlODE1YmFlOGVjMTJkM2YxMjZjYmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bdef6d0919df4ec99c1db7a56a803572",
+      "statement": "Import checks size, format, version and profile count before mapping, then refuses duplicate profile IDs or a profile that fails validation, and reports missing local certificate and key files per profile without blocking the import.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/ProfileTransfer.kt#L64-L117",
+          "version": "repo-lines-v1:sha256:71a33a213df229ce5ee80830afc2cea1493be739a371e4c0977e035dd6567c0d:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1YWY2ZGU0ZmM2YzIzODM4MDU1YmM5NTRjOGViMjdmMzMxZWU5NDE2NDk4ZTFmYWIzMjUyMzMwZjdhZmIwNWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f252ebd23bc44c4a9fe9e8a84d108ba0",
+      "statement": "ProfileMerge applies all choices as one validated list or nothing: replacements keep position and ID, copies get a new -copy-n ID and (copy n) name, additions go to the end, and a preview built at an older profile-list revision is rejected as Stale.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/ProfileMerge.kt#L21-L53",
+          "version": "repo-lines-v1:sha256:a3bc62422957c619e3e85e66eb0a690432acaa6319e8cdbeac9d0889cab189f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlYzk4NmNiYjI5MjIzM2NjOTM2ZDQzZDFjZTM2ZjJjZjZiNmU4YWY1NzYwZDQwN2Q1MWFiYTg5ZWY5MWEwYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fb9c0381d17544de8f9cd8d63acfef2b",
+      "statement": "An applied import only replaces the profile dialog's working copy; a stale preview is rebuilt with cleared choices and nothing is written until Save.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/profiles/ProfileImportDialog.kt#L37-L82",
+          "version": "repo-lines-v1:sha256:3eb768b35030ac0f69f590d55ab4fdf67bf044db41d272ebb6a588ea102a85d8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk0MjNkNzRhNDA0MmI3ZjYyYzdiYjM4ZDY2NjU0YzlkNzkwODU2MzJlOTZkOWRlM2VmY2JlMzI4YzNlOThiYTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQyMzY1MDNkYTcxNGJiZDgzODlmZmE0MWNhOWJiMmYwNWMxNGVlOTlkODYwNjY2YWI5NzRkYmE1Mzk5ZDAyODYifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-05T15:08:58.181Z"
+  }
+}

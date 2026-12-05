@@ -5,6 +5,8 @@ import app.mqttdiscover.runtime.Holder
 import app.mqttdiscover.runtime.IngressQueue
 import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.runtime.rec
+import app.mqttdiscover.workspace.AppResourceBudget
+import app.mqttdiscover.workspace.ResourceKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -52,6 +54,27 @@ class CompareJobsTest {
         assertEquals(newer.receivedAt, v.to)
         assertEquals(listOf("  \"state\": \"running\","), v.result.rows.filter { it.kind == DiffKind.REMOVED }.map { it.text })
         assertEquals(listOf("  \"state\": \"stopped\","), v.result.rows.filter { it.kind == DiffKind.ADDED }.map { it.text })
+    }
+
+    @Test
+    fun `binary input needs a byte view instead of a text comparison`() = runBlocking<Unit> {
+        jobs.show(rec("t", payload = byteArrayOf(0, -1)), rec("t", "on"), CompareAgainst.PREVIOUS, 1)
+        assertIs<CompareView.NeedsText>(settled(1))
+        jobs.show(rec("t", "on"), rec("t", payload = byteArrayOf(-61)), CompareAgainst.PREVIOUS, 2)
+        assertIs<CompareView.NeedsText>(settled(2))
+        assertEquals(0, compareHolds())
+    }
+
+    @Test
+    fun `a diff that cannot reserve its buffers is declined and holds nothing`() = runBlocking<Unit> {
+        val budget = AppResourceBudget(RuntimeLimits(transientBudgetBytes = 4))
+        val tight = CompareJobs(owner, limits, budget = budget)
+        tight.show(rec("t", "on"), rec("t", "off"), CompareAgainst.PREVIOUS, 1)
+        val v =
+            withTimeout(20_000) { tight.view.first { it.compareRevision == 1L && it !is CompareView.Loading && it !is CompareView.None } }
+        assertEquals(CompareView.Declined(1, "there isn’t enough memory for it right now"), v)
+        assertEquals(0L, budget.used(ResourceKind.TRANSIENT_BYTES))
+        assertEquals(0, compareHolds())
     }
 
     @Test

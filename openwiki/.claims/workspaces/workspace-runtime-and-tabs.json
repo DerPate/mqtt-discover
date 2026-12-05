@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:979e60e8ef7780aaf5ea35b5fb6e7aa9f925cbd0de1e4fcde4c8657f3387a3d8",
+  "claims": [
+    {
+      "id": "claim_f99222a3aa1f4d94a431658f37241608",
+      "statement": "WorkspaceRegistry opens at most one tab per profile and at most four tabs, returning AlreadyOpen (and selecting it), CapacityReached or MissingProfile otherwise, and closing marks a tab as closing until its runtime has closed before removing it and selecting the neighbour.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRegistry.kt#L58-L111",
+          "version": "repo-lines-v1:sha256:920d424154e6d7877325260e9884f8e96eced3040109b152d1db4eacbc35ea65:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMTg2Y2JkMGYyZTFlNzJhYzBjYjdiMDBmODJiYzhjMTk0ODdiYjRiZjgxZmFkMzJhMjQxZDQ3MTc2NzBlMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxYmRmMmY3MTlmYjg5MjZkODZkMzBlZmM3ODIzYTFkYjI0ODI5NjQ5NjdlMTAxMjgyMGZjMGM5ODI2ZDhiNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3YmNkZjcwZjllODg5MmFmMmM1OTcxYmYyZTZkNTMyMDJmZTljOTk1OTJkM2FmNzM3MDJjMzkyOWM4MTFlMGUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3f3ded8fd9ca484293c4331156316755",
+      "statement": "Restore reopens saved tabs whose profiles still exist, disconnected and up to four, restores the former selection, falls back to the last active profile for documents without saved tabs, and returns the skipped profile IDs for a startup notice.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L51-L53",
+          "version": "repo-lines-v1:sha256:5777afad587d9d2a2a1eabc8ca73b3d7770dd60406118896338103bac67f8a6d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2E5MTUzMDdmZWY1Y2NjZmExYmE0MTdlMjVmYjZkMTFiNDM1OWMxYWM0YjA3YTczNDI3NjBhMTI1ZGIzYjkwMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTRhMTZhMzg5MDQ1MWNkZGVhM2M1MmY3ZTRmYjRlMDJhODQxMTMxOTE3MTViZjVmYjNkYzgwYzFhODgzYjg2MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZThkMGYxMTc3NzFkNTgzODQ4YjE5YjI4YTIyOWU5ZTcxMDk1OTQ5ZGM5NDBlNzBhOGVkODJjMmE0NGQ3ZjMxYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDdiYmY5M2JlYzRlZjczYzJiY2RlZTE4MDI3Mzk5NTU4ODQyNWUzZGZiOTQ0MWJkYTQyNTkxOTQyNzEzZjM5ZCJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRegistry.kt#L32-L56",
+          "version": "repo-lines-v1:sha256:9207591b78265db6caf43a0dfec6a865829dcabd9a3b633c2f1c70a838d24b57:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2OTVhMWIyYjczY2RiOTc1ZmMyNGNlN2M2YWU0NDFjYWJmNTRlZDIxNzkzODY5NGRhZDdlOTcxYTIxY2I3MTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlMDgwMGY3ZmNlOWZkMjZiOGVjMjk4YjNjZjNkMjA4ODdjODg2YzM1ZTgxZDgyYTY1MDc0MDUxMTE2OTA3ZGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwOTUwNjQxNGQ4ZGU2YmIxMzUzYWNiZDU4ODk3OTY1ZTA0OTJkMjlhZjQ2MmIzZTdkMGM5YTNmMDk3NGNjYjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cb6624a7578e4940b9c95a981659aa75",
+      "statement": "A WorkspaceRuntime owns one profile's connection manager, subscriptions, ingress queue, state-owner thread, UI bridge, payload and compare jobs, exporter, publish services, publisher and UI state, and closes once in a fixed order: connection, scope, held resources, recall, state thread, unregistration.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt#L37-L179",
+          "version": "repo-lines-v1:sha256:507d74c4b009c91f170eac90ca8995c2aedb366f677542f827f8c29d6c6b6ef2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3NDgzODk4ODk4NjViNzUyYzIwMjhhYTM1OWJmMjMxZThiYmJkMDMxZTBmNTk1M2E5ZTA2NGEzNWM0YTRlODk2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIzM2UzMzFlOGQ2ZjA1NjgxMjM2NDNmOGQyZjQ3NzI3ZWZmZWQ5ZGUwNTRlMmNhYjNmNThlNWE5ZTk3N2I1NWYyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_d58c406e52364bc6b78048fd8d533825",
+      "statement": "Client identities are reserved per canonical broker host, port and client ID for one owning workspace with counted leases, and the workspace identity gate reports a conflict naming the holding workspace.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/ClientIdentityReservations.kt",
+          "version": "repo-file-v1:sha256:2f2a098df509f50087b6978ac4b3ecc6deab38f37c53b65307fe839d8f315342"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceIdentityGate.kt",
+          "version": "repo-file-v1:sha256:a10d0534a41158949d1ba3ad5d18b0cde06961428e97884e4e8f9eb6d1f4f8f7"
+        }
+      ]
+    },
+    {
+      "id": "claim_9b4673d4b1154907ac8859a1fa56b106",
+      "statement": "Workspace tabs show the profile name with its connection state, offer an Open workspace picker, and closing asks for confirmation only when it would disconnect the tab or discard a changed draft.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHost.kt#L63-L83",
+          "version": "repo-lines-v1:sha256:439b3e08838bd8634c4448adac8fae61ece86b111b6662d200299faf4d2d5826:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxYTJhNjQ2YmMxYzhkMmQzNzE3Y2M2Mzk1ZjZmYjM0Yzg3MzRiNTE2M2Y5ZGRlYzNkMzY5ZjdkZDQxNDcwMzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkMzJlNTA1MDdiMWE0NTY1ZjhlZjc3ZGM0YWFmYjlhNjQ1NzRkNDc2ZmY3MGUwM2I5OGM1ZjEzNDc1OWU4MTUifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceTabs.kt",
+          "version": "repo-file-v1:sha256:7a1db70252339ac140ed8b3c0ef68cd0504a5debe73b5a1634886252f752c671"
+        }
+      ]
+    },
+    {
+      "id": "claim_fe0c7950c69242b9bf6eaa26ada8f06c",
+      "statement": "Persisted workspace descriptors are navigation only; a restored workspace always gets a fresh runtime ID.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceDescriptor.kt",
+          "version": "repo-file-v1:sha256:7901391fcab35b0b135653fd4705b8e6426ccb2dfa416f3b74f13159782823fe"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt#L44-L44",
+          "version": "repo-lines-v1:sha256:1d284410070e345057ab5664fc05b731cd51079fe36aa9b57163a27e060dcd84:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWQyODQ0MTAwNzBlMzQ1MDU3YWI1NjY0ZmMwNWI3MzFjZDUxMDc5ZmUzNmFhOWI1NzE2M2EyN2UwNjBkY2Q4NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWQyODQ0MTAwNzBlMzQ1MDU3YWI1NjY0ZmMwNWI3MzFjZDUxMDc5ZmUzNmFhOWI1NzE2M2EyN2UwNjBkY2Q4NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjZhZWQyNDY5NzZjYjkwYjcwNjYwZGNlZWUxZmFhNGE2ODQ3MTkzZjAyOTFkOTgxOGNkMDdjNjdjYTQ1ZTU3NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzI2N2Q4OWY2NTkzYmY5Y2EyOTc4N2UyYThiNmY4OGJkNGEwMjIyZDI4ZTQ4YTU3ZDI3Y2MyNzk3M2I0YWZhNCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-05T15:08:58.181Z"
+  }
+}

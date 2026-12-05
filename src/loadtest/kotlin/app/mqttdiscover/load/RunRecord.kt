@@ -48,6 +48,8 @@ data class RunRecord(
     /** App directory directory when the run used the packaged launcher; null for a classpath run. */
     val appDir: String? = null,
     val appExitCode: Int?,
+    /** Per-workspace counters of a multi-workspace run, in tab order. */
+    val workspaces: List<app.mqttdiscover.diag.WorkspaceCounters> = emptyList(),
     val generator: GeneratorRecord,
     val summary: RunSummary?,
 ) {

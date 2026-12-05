@@ -6,20 +6,21 @@ It is meant to stay responsive during retained-message bursts (2,000+ messages/s
 
 ## Features
 
-- Saved environment profiles. One environment is active at a time.
+- Saved environment profiles, opened side by side in workspace tabs (up to four). Each tab has its own connection, topic tree, history and draft; tabs you leave keep receiving.
 - Per-profile transport (TCP or WebSocket) and security: none, TLS (broker certificate and host name verified), or mTLS with PEM key/certificate pairs or PFX/PKCS#12 bundles. There is no fallback between modes, and an unencrypted connection to a remote host shows "Connected (unencrypted)" in amber.
 - MQTT 5, with MQTT 3.1.1 as a per-profile fallback (no silent downgrade).
-- Editable subscription patterns.
-- A virtualized topic tree that expands at every level, with subtree counters, last activity and payload previews.
-- A short, bounded message history per topic. A selected message stays fixed while newer ones arrive.
-- JSON and plain-text inspection with formatting and search. Payloads above 1 MB are view-only.
-- A publisher that can start from any received message. It supports MQTT 5 properties, zero-byte payloads and clearing retained messages.
-
-Planned (slice 5, optional): text diff of history entries and JSON Lines export.
+- Per-profile keepalive, connection timeout, reconnect behavior, clean start/session expiry (persistent sessions) and an optional Last Will.
+- Export selected profiles to a file and import them with a preview (keep, replace or import as copy).
+- Editable subscription patterns; a resumed broker session keeps unchanged subscriptions.
+- A virtualized topic tree with search over observed topics, subtree counters, last activity and payload previews.
+- A short, bounded message history per topic. A selected message stays fixed while newer ones arrive; Changes compares it with the previous message or a chosen base.
+- Payloads as formatted JSON, raw text, Hex or Base64, with search in text views. Payloads above 1 MB are view-only. Save a received payload's original bytes to a file.
+- A publisher that can start from any received message, a file, a recent send or a saved message. It edits payloads as JSON, text, Hex or Base64 and supports MQTT 5 properties, zero-byte payloads and clearing retained messages.
+- JSON Lines export of a topic's or a subtree's history.
 
 ## Status
 
-Version `0.1.0`, release candidate (slices 1–4). The Linux release gates have been measured. The Windows runs and manual platform checks are still open. See the status board in the [master plan](docs/superpowers/plans/2026-11-03-mqtt-discover-master.md).
+Version `0.1.1` is released (tags `v0.1.0`, `v0.1.1`). The everyday tools and workspace tabs described above are implemented on `feat/everyday-workspaces` and not yet released; their measured limits are in [docs/evidence/2026-12-05-workspaces](docs/evidence/2026-12-05-workspaces/README.md). Manual Linux and Windows checks of the packaged apps are still open. See the status board in the [master plan](docs/superpowers/plans/2026-11-03-mqtt-discover-master.md).
 
 ## Download
 
@@ -63,9 +64,10 @@ desktop app; the intended address is `mqtt-discover.dominikbreu.dev`.
 | --- | --- |
 | [mqtt-discover-design-spec.md](mqtt-discover-design-spec.md) | Functional, design and technical specification |
 | [mockup/layout-mockup.html](mockup/layout-mockup.html) | Agreed UI layout |
-| [Master plan](docs/superpowers/plans/2026-11-03-mqtt-discover-master.md) | Status board, decision log (D1–D23), backlog |
+| [Master plan](docs/superpowers/plans/2026-11-03-mqtt-discover-master.md) | Status board, decision log (D1–D37), backlog |
 | [BUILDING.md](BUILDING.md) | Build, run, test, package |
 | [CODING_STANDARDS.md](CODING_STANDARDS.md) | Code conventions, formatting, static analysis |
+| [CHANGELOG.md](CHANGELOG.md) | Changes per version, and what is not released yet |
 | [docs/release/README.md](docs/release/README.md) | Versioning and release process |
 | [docs/evidence/](docs/evidence/README.md) | Load scenarios, measurements, release gates |
 | [AGENTS.md](AGENTS.md) | Working rules for coding agents |

@@ -5,7 +5,7 @@ description: How MQTT Discover is tested and checked — the check task (Spotles
 tags: [testing, junit, compose-ui, testcontainers, detekt, ktlint, quality]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T16:57:28.618Z
+    at: 2026-12-05T15:08:58.181Z
 sources:
   - id: openwiki-source-2a9daaac1604f238ef4c63fb
     resource: repo://build.gradle.kts
@@ -15,13 +15,19 @@ sources:
     resource: repo://src/test/kotlin/app/mqttdiscover/AppGraphIT.kt
   - id: openwiki-source-44b03944dd17fb905952f830
     resource: repo://src/test/kotlin/app/mqttdiscover/IsolationIT.kt
+  - id: openwiki-source-d8608458ea1c0d4deea13bff
+    resource: repo://src/test/kotlin/app/mqttdiscover/mqtt/WillMessageIT.kt
   - id: openwiki-source-13d2bee8b248f421bbcbedff
     resource: repo://src/test/kotlin/app/mqttdiscover/testing/FakeMqttConnection.kt
   - id: openwiki-source-e1d22badcb2d60ef5e3b8f46
     resource: repo://src/test/kotlin/app/mqttdiscover/testing/HiveMqTlsBroker.kt
   - id: openwiki-source-671761f5c7d8d340fbac3658
     resource: repo://src/test/kotlin/app/mqttdiscover/testing/PerfBudget.kt
-generated: { by: "claude-code", at: "2026-11-28T16:57:28.618Z" }
+  - id: openwiki-source-80abf5a22607da509dc0ae4d
+    resource: repo://src/test/kotlin/app/mqttdiscover/testing/TcpProxy.kt
+  - id: openwiki-source-ca4ade0c218e0d94f92460e6
+    resource: repo://src/test/kotlin/app/mqttdiscover/workspace/WorkspaceIsolationIT.kt
+generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
 ---
 
 # Testing and code quality
@@ -53,7 +59,8 @@ Integration tests need Docker; each test and lifecycle method gets 3 minutes (JU
 
 - `TestPki`: a throwaway CA that issues server and client certificates and writes them as PEM (PKCS#8, PKCS#1, SEC1, encrypted), PKCS#12 or JKS.
 - `HiveMqTlsBroker`: HiveMQ CE with a client-auth-required TLS listener on 8883 and a plain listener on 1883 for helper publishers; options for retain availability, maximum QoS and fixed host ports. `pause`/`unpause` simulate a dead network link; `restart` (fixed ports only) is a graceful Docker restart and `crash` a kill-and-start; both keep the host ports, and neither keeps retained messages, because this broker configuration holds them in memory only.
-- `FakeBroker` / `FakeMqttConnection`: an in-memory `MqttConnectionFactory` with scripted connect results, publish gates and loss injection.
+- `FakeBroker` / `FakeMqttConnection`: an in-memory `MqttConnectionFactory` with scripted connect results (including the session-present flag), publish gates and loss injection; it records every connection, so workspace tests can check which tab talked to the broker.
+- `TcpProxy`: a loopback TCP relay to a broker whose `breakConnections` resets every relayed connection without an MQTT DISCONNECT, so `WillMessageIT` can make the broker publish a Will.
 - `PerfBudget`: wall-clock budgets scaled by `perf.budgetFactor`.
 - `runtime/Records.kt`: `rec(...)` builds `MessageRecord`s.
 
@@ -67,12 +74,18 @@ Integration tests need Docker; each test and lifecycle method gets 3 minutes (JU
 | Distinct overload outcomes | `OverloadOutcomesTest`, `OverloadUiTest` |
 | Large payloads, formatting, search, cancellation | `RowIndexTest`, `JsonStreamFormatterTest`, `PayloadSearchTest`, `PayloadJobsTest` |
 | Connection lifecycle, backoff, generations | `ConnectionManagerTest`, `SubscriptionManagerTest` |
+| Connection settings, persistent sessions, Last Will | `ConnectionOptionsTest`, `SessionSubscriptionLedgerTest`, `WillOptionsTest`, `PersistentSessionIT`, `WillMessageIT` |
+| Workspaces: lifetimes, tabs, client-ID conflicts, shared limits, late results | `WorkspaceRegistryTest`, `WorkspaceRuntimeTest`, `WorkspaceIntentTest`, `ClientIdentityReservationsTest`, `WorkspaceIdentityGateTest`, `AppResourceBudgetTest`, `WorkspacePressureCoordinatorTest`, `WorkspaceTabsUiTest`, `WorkspaceHostUiTest`, `WorkspaceIsolationIT` |
+| Hex/Base64 views and editing, payload files | `PayloadCodecTest`, `EncodedPayloadRowsTest`, `PayloadFilesTest`, `PayloadFileControllerTest`, `InspectPaneUiTest` |
+| Recent sends and saved messages | `PublishRecallTest`, `SavedMessageStoreTest`, `SavedMessagesControllerTest`, `MessageLibraryUiTest`, `ProfilesEditingTest` |
+| Profile import and export | `ProfileTransferTest`, `ProfileMergeTest`, `ProfileImportDialogUiTest` |
+| Topic search | `TopicFilterTest`, `TopicFilterLoadTest`, `TreePaneUiTest` |
 | mTLS failures are actionable | `TlsMaterialLoaderTest`, `HiveMqConnectionIT` |
 | MQTT 5 properties, retained clear, 25 MB round trips | `PublishRoundTripIT`, `DraftFactoryTest`, `DraftValidatorTest`, `PublishServiceTest` |
 | Environment isolation and reconnect resilience | `IsolationIT` |
-| Full walk-through over mTLS with a PFX bundle, report wiring | `AppGraphIT`, `TreeIT` |
+| Full walk-through over mTLS with a PFX bundle in a workspace, report wiring | `AppGraphIT`, `TreeIT` |
 | Diagnostics without payloads, logging without secrets | `DiagnosticsReportTest`, `LoggingTest`, `FrameStallRecorderTest`, `CallbackRateRecorderTest` |
-| Resident memory measurement | `ProcessMemoryTest` |
+| Resident memory measurement | `ProcessMemoryTest`, `ProcessMemorySamplerTest` |
 | Transport and security per profile, WebSocket errors | `HiveMqConnectionFactoryTest`, `WebSocketHandshakeErrorTest`, `ProfileValidatorTest` |
 | Topology byte budget, property retention | `TopologyCapacityTest`, `MetadataRetentionTest`, `RecordFootprintTest` |
 | Tree multi-select, retained clear, copy latest | `TreeSelectionTest`, `TopicScopeTest`, `TreeActionsTest`, `RetainedClearServiceTest`, `RetainedClearIT`, `LatestCopyTest` |
@@ -81,6 +94,8 @@ Integration tests need Docker; each test and lifecycle method gets 3 minutes (JU
 | JSON Lines export | `JsonLinesExporterTest`, `ExportControllerTest`, `ExportDialogUiTest` |
 
 `IsolationIT` deserves a note: it runs two brokers, switches between them 20 times in 10 s under traffic while watching every revision and the workspace for mixed prefixes; checks that a draft from A never reaches B; pauses a broker until at least two reconnect attempts fail and checks backoff and re-subscription; kills a broker after 2,000 of a 20,000-topic retained burst, asserts the burst was really cut short, then publishes 1,000 fresh retained messages after the reconnect and checks that pre-crash topics stay, each new topic appears once and processed, callback and tree counts agree; and checks that Disconnect during reconnect stops all retries. The pause-based tests take about 75 s each because keep-alive (30 s) detects the dead link after about 45 s.
+
+`WorkspaceIsolationIT` is its workspace counterpart: two tabs of one app on the same HiveMQ CE broker and the same topics. A send from tab A while tab B is selected only creates A's operation, recall entry and result; A's retained-clear batch and subtree export contain only A's work; after a broker restart both tabs recover on their own and keep their client-ID leases; and cancelling a password prompt in one tab leaves the other connected. `WorkspaceIntentTest` does the same against the fake broker, including a late publish completion after the selected tab changed.
 
 ## Related pages
 

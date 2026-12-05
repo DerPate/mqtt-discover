@@ -49,13 +49,59 @@ class ConnectionManagerTest {
 
     private fun TestScope.manager(): ConnectionManager {
         val d = StandardTestDispatcher(testScheduler)
-        return ConnectionManager(broker, TlsMaterialLoader(), SessionSecrets(), this, BackoffPolicy(), ioDispatcher = d)
+        return ConnectionManager(broker, TlsMaterialLoader(), SessionSecrets(), this, ioDispatcher = d)
     }
 
     private fun TestScope.states(m: ConnectionManager): List<ConnectionState> {
         val out = CopyOnWriteArrayList<ConnectionState>()
         backgroundScope.launch(StandardTestDispatcher(testScheduler)) { m.state.collect { out += it } }
         return out
+    }
+
+    @Test
+    fun profileIdentityChangeInvalidatesFutureSecretsButKeepsRecoveryCopy() = runTest {
+        val cache = SessionSecrets()
+        val manager = ConnectionManager(broker, TlsMaterialLoader(), cache, this, ioDispatcher = StandardTestDispatcher(testScheduler))
+        val profile = sampleProfile().copy(security = SecurityMode.NONE, username = "old")
+        manager.connect(profile)
+        runCurrent()
+        manager.provideSecret(profile.id, SecretKind.USERNAME_PASSWORD, "original".toCharArray())
+        advanceUntilIdle()
+        val owned = assertNotNull(broker.receivedPassword)
+        val changed = profile.copy(username = "new")
+        cache.retainProfiles(listOf(changed))
+        assertNull(cache.get(SecretIdentity.of(changed), SecretKind.USERNAME_PASSWORD))
+        broker.last.loseConnection()
+        advanceUntilIdle()
+        assertEquals("original", String(assertNotNull(broker.receivedPassword)))
+        manager.connect(changed)
+        advanceUntilIdle()
+        assertIs<ConnectionState.SecretRequired>(manager.state.value)
+        assertTrue(owned.all { it == '\u0000' })
+    }
+
+    @Test
+    fun `recovery can be disabled or limited to the exact saved number and delay`() = runTest {
+        val m = manager()
+        val p = sampleProfile().copy(security = SecurityMode.NONE)
+        m.connect(p.copy(options = p.options.copy(autoReconnect = false)))
+        runCurrent()
+        broker.last.loseConnection()
+        advanceUntilIdle()
+        assertEquals(1, broker.connections.size)
+        assertFalse(m.state.value is ConnectionState.Reconnecting)
+        m.connect(p.copy(options = p.options.copy(reconnectAttempts = 2, initialDelaySeconds = 2, maxDelaySeconds = 3)))
+        runCurrent()
+        repeat(2) { broker.connectResults.add(ConnectResult.Failed(ConnectError.Other("offline"))) }
+        broker.last.loseConnection()
+        runCurrent()
+        assertEquals(2000L, assertIs<ConnectionState.Reconnecting>(m.state.value).nextAttemptInMs)
+        advanceTimeBy(2000)
+        runCurrent()
+        assertEquals(3000L, assertIs<ConnectionState.Reconnecting>(m.state.value).nextAttemptInMs)
+        advanceUntilIdle()
+        assertIs<ConnectionState.Error>(m.state.value)
+        assertEquals(4, broker.connections.size)
     }
 
     @Test

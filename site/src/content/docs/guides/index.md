@@ -12,6 +12,7 @@ It uses one active connection profile at a time, with a topic tree on the left a
 2. [Choose the right transport and security settings](/guides/connections/).
 3. [Explore topics and inspect messages](/guides/topics-and-messages/).
 4. [Publish a message or clear a retained value](/guides/publishing/).
+5. [Open several profiles side by side](/guides/workspaces/).
 
 If something goes wrong, start with [troubleshooting](/guides/troubleshooting/).
 

@@ -4,9 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MQTT Discover — layout mockup</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root {
   --bg: #1E1F22;
@@ -205,9 +202,9 @@ details.props .pbody { padding: 4px 10px 10px; display: grid; gap: 10px; }
 .status .flush .dot.on { opacity: 1; transition: none; }
 
 /* region labels for review */
-body.regions [data-region] { outline: 1px dashed var(--activity); outline-offset: -2px; }
-body.regions [data-region]::after { content: attr(data-region); position: absolute; top: 3px; left: 50%; transform: translateX(-50%); z-index: 50; background: var(--activity); color: #1E1F22; font: 600 10.5px/1.5 var(--ui); padding: 0 6px; border-radius: 3px; pointer-events: none; }
-body.regions .status[data-region]::after { top: 4px; }
+.app.regions [data-region] { outline: 1px dashed var(--activity); outline-offset: -2px; }
+.app.regions [data-region]::after { content: attr(data-region); position: absolute; top: 3px; left: 50%; transform: translateX(-50%); z-index: 50; background: var(--activity); color: #1E1F22; font: 600 10.5px/1.5 var(--ui); padding: 0 6px; border-radius: 3px; pointer-events: none; }
+.app.regions .status[data-region]::after { top: 4px; }
 
 .toast { position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%); background: #3C3F45; border: 1px solid #4E5157; padding: 6px 14px; border-radius: 4px; font-size: 12px; z-index: 100; }
 
@@ -279,9 +276,33 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 @media (prefers-reduced-motion: reduce) {
   .status .flush .dot { transition: none; }
 }
+#workspaces, #workspaces [role=tablist], .workspace-tab, .tree-search, .library-tools { display: flex; align-items: center; gap: 6px; }
+#workspaces { min-height: 36px; border-bottom: 1px solid var(--line); padding: 3px 12px; overflow-x: auto; }
+#workspaces [role=tablist] { gap: 8px; }
+.workspace-tab { gap: 0; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
+.workspace-tab button { border: 0; background: transparent; }
+.workspace-tab [aria-selected=true] { color: #a4c4ff; background: var(--accent-soft); }
+.workspace-tab button + button { padding-inline: 5px; }
+@media (min-width: 901px) { .app { height: calc(100dvh - 36px); } }
+.tree-search, .library-tools { padding: 5px 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.tree-search input { width: min(300px, 72%); }
+.itop, .pub .inline { flex-wrap: wrap; }
+.advanced { margin: 8px 0; }
+.advanced summary { cursor: pointer; font-weight: 600; }
+.advanced-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap: 8px 12px; margin: 8px 0; }
+.advanced-grid label { display: grid; gap: 3px; }
+.advanced-grid :is(input,select) { width: 100%; }
+.advanced fieldset:disabled { opacity: .5; }
+.library-row { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.library-row .entry { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.library-row small { display: block; color: var(--muted); }
+#library .clr-body, #transfer .clr-body { max-height: 60vh; overflow-y: auto; }
 </style>
 </head>
 <body>
+<nav id="workspaces" aria-label="Workspaces"></nav>
+<div id="workspace-host"></div>
+<template id="workspace-template">
 <div class="app">
   <header class="topbar" data-region="Top connection bar">
     <span class="brand">MQTT Discover</span>
@@ -314,6 +335,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
         <button id="collapse">Collapse all</button>
         <button id="clear">Clear workspace</button>
       </div>
+      <div class="tree-search"><input type="search" id="tree-query" aria-label="Search observed topic paths" placeholder="Search observed topic paths"><span class="faint" id="matches"></span></div>
       <div class="tree-head cols">
         <span>Topic</span><span class="r">Topics</span><span class="r">Messages</span><span class="r">Last</span><span>Payload on this exact topic</span>
       </div>
@@ -340,8 +362,104 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 <dialog id="clrdlg" class="clr" aria-labelledby="clrdlg-title"></dialog>
 <dialog id="expdlg" class="clr exp" aria-labelledby="expdlg-title"></dialog>
 
+<dialog id="library" class="clr" aria-labelledby="library-title"></dialog>
+<dialog id="transfer" class="clr" aria-labelledby="transfer-title"></dialog>
+</template>
 <script>
-const $ = (s, r = document) => r.querySelector(s);
+const PROFILES = {
+  'prod-eu': { host: 'mqtt.prod-eu.internal:8883', v5: true, ident: 'mTLS · prod-eu-client.pfx (alias explorer)',
+    subs: [{ f: 'plant/#', q: 1 }, { f: 'fleet/#', q: 0 }] },
+  'staging': { host: 'mqtt.staging.internal:8883', v5: false, ident: 'mTLS · explorer.crt + explorer.key',
+    subs: [{ f: 'plant/#', q: 1 }, { f: 'fleet/#', q: 0, fail: 'Refused by broker (SUBACK 0x80)' }] },
+  'localhost': { host: 'localhost:1883', v5: true, ident: 'No TLS', unenc: false, subs: [{ f: '#', q: 0 }] },
+  'lab-ws': { host: 'ws://lab.internal:8080/mqtt', v5: true, ident: 'No TLS', unenc: true, subs: [{ f: 'plant/#', q: 0 }] },
+};
+const CFG = {
+  'prod-eu': { name: 'prod-eu', host: 'mqtt.prod-eu.internal', port: '8883', clientId: 'mqtt-discover-prod-01', proto: '5', transport: 'tcp', path: '/mqtt', sec: 'mtls',
+    trust: 'file', ca: '~/certs/internal-root-ca.pem', idType: 'pfx', pfx: '~/certs/prod-eu-client.pfx', alias: 'explorer', aliases: ['explorer', 'ops-legacy'],
+    cert: '', key: '', user: '', subs: [{ f: 'plant/#', q: 1 }, { f: 'fleet/#', q: 0 }] },
+  'staging': { name: 'staging', host: 'mqtt.staging.internal', port: '8883', clientId: 'mqtt-discover-stg-01', proto: '3', transport: 'tcp', path: '/mqtt', sec: 'mtls',
+    trust: 'file', ca: '~/certs/internal-root-ca.pem', idType: 'pem', pfx: '', alias: '', aliases: [],
+    cert: '~/certs/explorer.crt', key: '~/certs/explorer.key', user: '', subs: [{ f: 'plant/#', q: 1 }, { f: 'fleet/#', q: 0 }] },
+  'localhost': { name: 'localhost', host: 'localhost', port: '1883', clientId: 'mqtt-discover-dev', proto: '5', transport: 'tcp', path: '/mqtt', sec: 'none',
+    trust: 'file', ca: '', idType: 'pem', pfx: '', alias: '', aliases: [], cert: '', key: '', user: '', subs: [{ f: '#', q: 0 }] },
+  'lab-ws': { name: 'lab-ws', host: 'lab.internal', port: '8080', clientId: 'mqtt-discover-lab', proto: '5', transport: 'ws', path: '/mqtt', sec: 'none',
+    trust: 'file', ca: '', idType: 'pem', pfx: '', alias: '', aliases: [], cert: '', key: '', user: '', subs: [{ f: 'plant/#', q: 0 }] },
+};
+const workspaces = new Map();
+const savedMessages = new Map();
+
+let selectedWorkspace;
+
+function openWorkspace(key) {
+  if (!CFG[key]) return;
+  if (!workspaces.has(key)) {
+    if (workspaces.size === 4) return alert('Close a workspace before opening another. Four workspaces are already open.');
+    const pane = document.createElement('section');
+    pane.id = 'workspace-' + key;
+    pane.setAttribute('role', 'tabpanel');
+    pane.setAttribute('aria-labelledby', 'workspace-tab-' + key);
+    document.getElementById('workspace-host').append(pane);
+    const root = pane.attachShadow({ mode: 'open' });
+    root.append(document.head.querySelector('style').cloneNode(true), document.getElementById('workspace-template').content.cloneNode(true));
+    workspaces.set(key, createWorkspace(root, key));
+  }
+  selectedWorkspace = key;
+  for (const [id, w] of workspaces) w.pane.hidden = id !== key;
+  refreshWorkspaces();
+  workspaces.get(key).refresh();
+}
+
+function closeWorkspace(key) {
+  const w = workspaces.get(key);
+  const consequences = [];
+  if (w.state.conn !== 'Disconnected') consequences.push('disconnect ' + CFG[key].name);
+  if (w.dirty()) consequences.push('discard its draft');
+  if (consequences.length && !confirm('Close this workspace and ' + consequences.join(' and ') + '?')) return;
+  w.dispose();
+  workspaces.delete(key);
+  if (selectedWorkspace === key) selectedWorkspace = workspaces.keys().next().value;
+  if (selectedWorkspace) openWorkspace(selectedWorkspace);
+  else renderWorkspaceTabs();
+}
+
+function refreshWorkspaces() {
+  for (const w of workspaces.values()) w.refreshPicker();
+  renderWorkspaceTabs();
+}
+
+function renderWorkspaceTabs() {
+  const nav = document.getElementById('workspaces');
+  const list = document.createElement('div');
+  list.setAttribute('role', 'tablist');
+  list.setAttribute('aria-label', 'Open workspaces');
+  for (const [key, w] of workspaces) {
+    const group = document.createElement('div');
+    group.className = 'workspace-tab';
+    const tab = document.createElement('button');
+    tab.id = 'workspace-tab-' + key;
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-selected', key === selectedWorkspace);
+    tab.setAttribute('aria-controls', w.pane.id);
+    tab.textContent = CFG[key].name + ' · ' + w.state.conn;
+    tab.onclick = () => openWorkspace(key);
+    const close = document.createElement('button');
+    close.textContent = '×';
+    close.setAttribute('aria-label', 'Close ' + CFG[key].name);
+    close.onclick = () => closeWorkspace(key);
+    group.append(tab, close);
+    list.append(group);
+  }
+  const picker = document.createElement('select');
+  picker.setAttribute('aria-label', 'Open workspace');
+  picker.add(new Option('Open workspace…', ''));
+  for (const [id, p] of Object.entries(CFG)) picker.add(new Option(p.name, id));
+  picker.onchange = () => openWorkspace(picker.value);
+  nav.replaceChildren(list, picker);
+}
+
+function createWorkspace(root, key) {
+const $ = (s, r = root) => r.querySelector(s);
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fmtInt = n => n.toLocaleString('en-US');
 const enc = new TextEncoder();
@@ -353,14 +471,6 @@ function fmtAge(ms) { if (ms < 1000) return (ms / 1000).toFixed(1) + 's'; if (ms
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
-const PROFILES = {
-  'prod-eu': { host: 'mqtt.prod-eu.internal:8883', v5: true, ident: 'mTLS · prod-eu-client.pfx (alias explorer)',
-    subs: [{ f: 'plant/#', q: 1 }, { f: 'fleet/#', q: 0 }] },
-  'staging': { host: 'mqtt.staging.internal:8883', v5: false, ident: 'mTLS · explorer.crt + explorer.key',
-    subs: [{ f: 'plant/#', q: 1 }, { f: 'fleet/#', q: 0, fail: 'Refused by broker (SUBACK 0x80)' }] },
-  'localhost': { host: 'localhost:1883', v5: true, ident: 'No TLS', unenc: false, subs: [{ f: '#', q: 0 }] },
-  'lab-ws': { host: 'ws://lab.internal:8080/mqtt', v5: true, ident: 'No TLS', unenc: true, subs: [{ f: 'plant/#', q: 0 }] },
-};
 const LARGE_TOPIC = 'plant/line-2/press/dump';
 const LARGE_SIZE = 25_000_000;
 const WRAP = 100;
@@ -408,7 +518,7 @@ function largeRow(i) {
 
 // ---------- state ----------
 const S = {
-  profile: 'prod-eu', conn: 'Disconnected', gen: 0, root: null,
+  profile: key, conn: 'Disconnected', gen: 0, root: null,
   expanded: new Set(['plant', 'plant/line-2', 'plant/line-2/press']),
   sel: null, pinned: null, base: null, tab: 'inspect', view: 'formatted', search: '',
   subs: [], subsOpen: true, subErr: '',
@@ -435,7 +545,7 @@ function deliver(topic, rec) {
 }
 function makeRec(topic, retain) {
   const sub = activeSub(topic);
-  const v5 = PROFILES[S.profile].v5;
+  const v5 = activeProfile().v5;
   if (topic === LARGE_TOPIC) return { large: true, size: LARGE_SIZE, qos: sub.q, retain, props: v5 ? { ct: 'application/json', pfi: 'UTF-8 (1)', up: [['source', 'press-historian'], ['batch', 'B-2291']] } : null };
   const g = genPayload(KIND[topic], topic);
   let props = null;
@@ -449,10 +559,12 @@ function makeRec(topic, retain) {
 
 // ---------- connection lifecycle ----------
 let liveTimer = null;
-function setConn(c) { S.conn = c; renderTop(); renderPublishSummary(); if ($('#clrdlg').open) renderClearDialog(); }
+function setConn(c) { S.conn = c; if (c === 'Disconnected') S.attemptProfile = null; renderWorkspaceTabs(); renderTop(); renderPublishSummary(); if ($('#clrdlg').open) renderClearDialog(); }
+function activeProfile() { return S.attemptProfile || PROFILES[key]; }
 function connect() {
   const c = CFG[S.profile];
   if (c.sec === 'mtls' && c.idType === 'pfx' && !SESSION_PW[S.profile]) return askPassword(S.profile, () => connect());
+  S.attemptProfile = structuredClone(PROFILES[key]);
   const gen = S.gen;
   setConn('Connecting');
   setTimeout(() => {
@@ -493,19 +605,13 @@ function startLive() {
   }, 50);
 }
 function disconnect() { S.gen++; clearInterval(liveTimer); S.subs.forEach(s => { if (s.st !== 'err') s.st = 'idle'; }); setConn('Disconnecting'); setTimeout(() => { setConn('Disconnected'); renderSubs(); }, 300); }
-function switchProfile(p) {
-  S.gen++; clearInterval(liveTimer);
-  S.profile = p; $('#profile').value = p;
-  S.subs = PROFILES[p].subs.map(s => ({ ...s, st: 'idle' }));
-  resetWorkspace();
-  S.draft = blankDraft(); S.pubResult = null;
-  renderAll();
-  connect();
-}
-
 // ---------- top bar ----------
+function refreshProfilePicker() {
+  $('#profile').replaceChildren(...Object.entries(CFG).map(([id, p]) => new Option(p.name, id, false, id === key)));
+}
 function renderTop() {
-  const P = PROFILES[S.profile];
+  refreshProfilePicker();
+  const P = activeProfile();
   $('#host').textContent = P.host;
   $('#proto').textContent = P.v5 ? 'MQTT 5' : 'MQTT 3.1.1';
   $('#ident').textContent = P.ident;
@@ -518,8 +624,8 @@ function renderTop() {
   b.disabled = S.conn === 'Disconnecting';
 }
 $('#connbtn').onclick = () => S.conn === 'Disconnected' ? connect() : disconnect();
-$('#profile').onchange = e => switchProfile(e.target.value);
-$('#regions').onclick = e => { const on = document.body.classList.toggle('regions'); e.target.setAttribute('aria-pressed', on); e.target.textContent = on ? 'Hide regions' : 'Show regions'; };
+$('#profile').onchange = e => { const selected = e.target.value; e.target.value = key; openWorkspace(selected); };
+$('#regions').onclick = e => { const on = $('.app').classList.toggle('regions'); e.target.setAttribute('aria-pressed', on); e.target.textContent = on ? 'Hide regions' : 'Show regions'; };
 
 // ---------- subscriptions ----------
 function renderSubs() {
@@ -559,24 +665,43 @@ function renderSubs() {
 const cmp = (a, b) => a.localeCompare(b, 'en', { numeric: true });
 function visibleRows() {
   const out = [];
+  const query = $('#tree-query').value.toLowerCase();
+  let matches = 0;
+  if (query) {
+    function visit(node, depth) {
+      const start = out.length;
+      out.push([node, depth]);
+      const match = node.path.toLowerCase().includes(query);
+      if (match) matches++;
+      for (const name of [...node.kids.keys()].sort(cmp)) visit(node.kids.get(name), depth + 1);
+      if (!match && out.length === start + 1) out.pop();
+    }
+    for (const name of [...S.root.kids.keys()].sort(cmp)) visit(S.root.kids.get(name), 0);
+    $('#matches').textContent = matches === 1 ? '1 match' : fmtInt(matches) + ' matches';
+    return out;
+  }
+  $('#matches').textContent = '';
   (function walk(n, d) { for (const k of [...n.kids.keys()].sort(cmp)) { const c = n.kids.get(k); out.push([c, d]); if (c.kids.size && S.expanded.has(c.path)) walk(c, d + 1); } })(S.root, 0);
   return out;
 }
 function previewHtml(n) {
   const r = n.direct;
   if (!r) return '';
+  if (r.large && r.bytes) return `<span class="size">${fmtBytes(r.size)}</span> Original bytes`;
   if (r.large) return `<span class="size">${fmtBytes(r.size)}</span> ${esc(largeRow(0).slice(0, 60))}…`;
   if (r.size === 0) return '<em>0 bytes</em>';
   return esc(r.payload.slice(0, 140));
 }
 let flat = [];
 function renderTree() {
+  const filtering = !!$('#tree-query').value;
+  $('#collapse').disabled = filtering;
   flat = visibleRows();
   const now = Date.now();
   $('#rows').innerHTML = flat.map(([n, d], i) => {
     const age = now - n.last;
-    const tw = n.kids.size ? `<span class="twisty" data-tw="${esc(n.path)}">${S.expanded.has(n.path) ? '▼' : '▶'}</span>` : '<span class="twisty"></span>';
-    return `<div class="row cols${S.multi.has(n.path) ? ' sel' : ''}" role="treeitem" id="r${i}" aria-level="${d + 1}"${n.kids.size ? ` aria-expanded="${S.expanded.has(n.path)}"` : ''} aria-selected="${S.multi.has(n.path)}" data-p="${esc(n.path)}" title="${esc(n.path)}">
+    const tw = n.kids.size ? `<span class="twisty" data-tw="${esc(n.path)}">${filtering || S.expanded.has(n.path) ? '▼' : '▶'}</span>` : '<span class="twisty"></span>';
+    return `<div class="row cols${S.multi.has(n.path) ? ' sel' : ''}" role="treeitem" id="r${i}" aria-level="${d + 1}"${n.kids.size ? ` aria-expanded="${filtering || S.expanded.has(n.path)}"` : ''} aria-selected="${S.multi.has(n.path)}" data-p="${esc(n.path)}" title="${esc(n.path)}">
       <span class="seg" style="padding-left:${d * 14}px">${tw}${esc(n.name)}</span>
       <span class="num r${n.topics ? '' : ' zero'}">${n.topics ? fmtInt(n.topics) : '–'}</span>
       <span class="num r">${fmtInt(n.msgs)}</span>
@@ -588,7 +713,8 @@ function renderTree() {
   $('#treesum').textContent = `${fmtInt(S.root.topics)} topics · ${fmtInt(S.root.msgs)} messages`;
 }
 function select(path, keepMulti) { if (!keepMulti) S.multi = new Set([path]); if (S.sel !== path) { S.sel = path; S.pinned = null; S.base = null; S.search = ''; S.view = 'formatted'; } renderTree(); renderInspect(true); }
-function toggle(path) { S.expanded.has(path) ? S.expanded.delete(path) : S.expanded.add(path); renderTree(); }
+$('#tree-query').oninput = renderTree;
+function toggle(path) { if ($('#tree-query').value) return; S.expanded.has(path) ? S.expanded.delete(path) : S.expanded.add(path); renderTree(); }
 $('#rows').addEventListener('click', e => {
   const tw = e.target.closest('[data-tw]');
   if (tw) return toggle(tw.dataset.tw);
@@ -616,8 +742,8 @@ $('#rows').addEventListener('keydown', e => {
   if (e.key === 'ArrowDown') i = Math.min(flat.length - 1, i + 1);
   else if (e.key === 'ArrowUp') i = Math.max(0, i - 1);
   else if (e.key === 'Escape') { if (S.sel) { S.multi = new Set([S.sel]); renderTree(); } return; }
-  else if (e.key === 'ArrowRight' && n?.kids.size) { if (!S.expanded.has(n.path)) toggle(n.path); else i++; }
-  else if (e.key === 'ArrowLeft' && n) { if (S.expanded.has(n.path)) return toggle(n.path); if (n.parent?.path) return select(n.parent.path); }
+  else if (e.key === 'ArrowRight' && n?.kids.size) { if (!$('#tree-query').value && !S.expanded.has(n.path)) toggle(n.path); else i++; }
+  else if (e.key === 'ArrowLeft' && n) { if (!$('#tree-query').value && S.expanded.has(n.path)) return toggle(n.path); if (n.parent?.path) return select(n.parent.path); }
   else return;
   e.preventDefault();
   if (flat[i]) { select(flat[i][0].path); $('#r' + i)?.scrollIntoView({ block: 'nearest' }); }
@@ -634,7 +760,7 @@ function scopeOf(sel) {
 }
 // A selected node without children exports its own messages ("Export messages…"), not a subtree.
 function leafSelected() { const n = S.multi.size === 1 && find([...S.multi][0]); return !!n && n.kids.size === 0; }
-function closeMenu() { document.querySelector('.ctxmenu')?.remove(); }
+function closeMenu() { root.querySelector('.ctxmenu')?.remove(); }
 function openMenu(x, y) {
   closeMenu();
   const sc = scopeOf(S.multi);
@@ -646,7 +772,7 @@ function openMenu(x, y) {
     <button role="menuitem" data-m="copy"${sc.topics.length ? '' : ' disabled'}>Copy latest message</button>
     <button role="menuitem" data-m="export"${S.multi.size === 1 && sc.topics.length ? '' : ' disabled'}>${leafSelected() ? 'Export messages…' : 'Export subtree…'}</button>
     <div class="hint">${fmtInt(sc.topics.length)} ${sc.topics.length === 1 ? 'topic' : 'topics'} including those below${S.conn !== 'Connected' ? ' · not connected' : running ? ' · a clear is running' : ''}</div>`;
-  document.body.appendChild(m);
+  root.appendChild(m);
   m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + 'px';
   m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + 'px';
   m.onclick = e => {
@@ -657,19 +783,19 @@ function openMenu(x, y) {
     else copyLatest(sc.topics);
   };
 }
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.ctxmenu')) closeMenu(); });
+root.addEventListener('pointerdown', e => { if (!e.target.closest('.ctxmenu')) closeMenu(); });
 // History entry menu (D33): "Compare with…" makes the entry the base, held above the list.
 function openHistMenu(x, y, rec) {
   closeMenu();
   const m = document.createElement('div');
   m.className = 'ctxmenu'; m.setAttribute('role', 'menu');
   m.innerHTML = `<button role="menuitem" data-m="base">Compare with…</button>`;
-  document.body.appendChild(m);
+  root.appendChild(m);
   m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + 'px';
   m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + 'px';
   m.onclick = () => { closeMenu(); S.base = rec; S.view = 'changes'; renderInspect(true); };
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+root.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 
 function copyLatest(topics) {
   const text = topics.map(t => { const r = find(t).direct; return `## ${t}\n${r.large ? largeRow(0) + '…' : r.payload}\n`; }).join('');
@@ -740,7 +866,7 @@ function openExportDialog(kind, path) {
   $('#expdlg').showModal();
 }
 function renderExportDialog() {
-  const d = $('#expdlg'), P = PROFILES[S.profile];
+  const d = $('#expdlg'), P = activeProfile();
   const what = exp.kind === 'topic' ? 'topic' : 'subtree';
   d.innerHTML = `<div class="dlg-head" id="expdlg-title">Export history</div>
     <div class="clr-body">
@@ -811,7 +937,106 @@ function hl(s) {
 }
 function markSearch(s, q) { const out = esc(s); if (!q) return out; const eq = esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); return out.replace(new RegExp(eq, 'gi'), m => `<mark>${m}</mark>`); }
 
-function viewerModel(rec) {
+function formatName(fmt) {
+  return { json: 'JSON', text: 'Text', hex: 'Hex', base64: 'Base64' }[fmt];
+}
+
+function decodeDraft(d) {
+  const source = d.payload;
+  const encoded = d.fmt === 'hex' || d.fmt === 'base64';
+  const maximum = d.fmt === 'hex' ? EDIT_LIMIT * 2 : 4 * Math.ceil(EDIT_LIMIT / 3);
+  if (encoded && source.length > maximum + 16384) throw Error('Encoded payload exceeds the editor limit.');
+  const compact = encoded ? source.replace(/[ \t\r\n\f\v]/g, '') : source;
+  if (encoded && (source.length - compact.length > 16384 || compact.length > maximum)) throw Error('Encoded payload exceeds the editor limit.');
+  let bytes;
+  if (d.fmt === 'hex') {
+    if (!/^(?:[ \t\r\n\f\v]*[0-9a-f]{2})*[ \t\r\n\f\v]*$/i.test(source)) throw Error('Enter complete pairs of hexadecimal digits.');
+    bytes = new Uint8Array(compact.length / 2);
+    for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(compact.slice(i * 2, i * 2 + 2), 16);
+  } else if (d.fmt === 'base64') {
+    if (compact.length % 4 || !/^[a-zA-Z0-9+/]*={0,2}$/.test(compact)) throw Error('Enter standard Base64 with valid padding.');
+    const raw = atob(compact);
+    if (btoa(raw) !== compact) throw Error('Base64 contains invalid padding bits.');
+    bytes = Uint8Array.from(raw, c => c.charCodeAt(0));
+  } else {
+    bytes = enc.encode(source);
+  }
+  if (bytes.length > EDIT_LIMIT) throw Error('Editable payloads are limited to 1,000,000 decoded bytes.');
+  return bytes;
+}
+
+function safeDraftSize(d) {
+  try { return decodeDraft(d).length; } catch { return null; }
+}
+
+function encodeBytes(bytes, fmt) {
+  if (fmt === 'hex') return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  if (fmt === 'base64') {
+    const chunks = [];
+    for (let i = 0; i < bytes.length; i += 8192) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
+    return btoa(chunks.join(''));
+  }
+  try { return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }
+  catch { throw Error('These bytes are not valid UTF-8. Choose Hex or Base64.'); }
+}
+
+function receivedBytes(bytes) {
+  try { return { bytes, payload: encodeBytes(bytes, 'text') }; }
+  catch { return { bytes, payload: '[binary payload]', binary: true }; }
+}
+
+function byteSlice(rec, start, end) {
+  if (rec.bytes) return rec.bytes.subarray(start, end);
+  if (!rec.large) return enc.encode(rec.payload).subarray(start, end);
+  // The existing 25 MB sample is generated by row and never stored in full.
+  let sample = '';
+  for (let row = Math.floor(start / WRAP); row < Math.ceil(end / WRAP); row++) sample += largeRow(row).padEnd(WRAP).slice(0, WRAP);
+  return enc.encode(sample.slice(start % WRAP, start % WRAP + end - start));
+}
+
+function byteModel(rec, fmt) {
+  const width = fmt === 'hex' ? 16 : 48;
+  return { count: Math.ceil(rec.size / width), empty: !rec.size, binary: true, info: fmtBytes(rec.size), get(i) {
+    const bytes = byteSlice(rec, i * width, Math.min(rec.size, (i + 1) * width));
+    const text = encodeBytes(bytes, fmt);
+    return { g: fmtInt(i * width), s: fmt === 'hex' ? text.match(/../g).join(' ') : text };
+  }};
+}
+
+function saveOriginal(rec) {
+  const chunks = [];
+  for (let start = 0; start < rec.size; start += 65536) chunks.push(byteSlice(rec, start, Math.min(rec.size, start + 65536)));
+  const url = URL.createObjectURL(new Blob(chunks, { type: 'application/octet-stream' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = (rec.topic.split('/').pop() || 'payload') + '.bin';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+let draftRevision = 0;
+const publisher = $('#publish');
+for (const event of ['input', 'change', 'click']) publisher.addEventListener(event, e => {
+  if (e.target.closest('.form') && !['loadfile', 'rawfile'].includes(e.target.id)) draftRevision++;
+}, true);
+
+async function loadPayload(file) {
+  if (!file) return;
+  const d = S.draft, revision = ++draftRevision;
+  if (file.size > 26214400) return toast('Payload files are limited to 26,214,400 bytes.');
+  if (draftDirty() && !confirm('Replace the payload in this draft with the selected file?')) return;
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!root.host.isConnected || S.draft !== d || draftRevision !== revision) return;
+    if (bytes.length > 26214400) return toast('Payload files are limited to 26,214,400 bytes.');
+    d.large = bytes.length > EDIT_LIMIT ? { bytes, size: bytes.length, large: true } : null;
+    d.fmt = 'hex';
+    d.payload = d.large ? null : encodeBytes(bytes, 'hex');
+    renderPublish();
+  } catch { toast('Could not read the selected file.'); }
+}
+function viewerModel(rec, view = S.view) {
+  if (['hex', 'base64'].includes(view) || rec.binary || rec.bytes && rec.large) return byteModel(rec, view === 'base64' ? 'base64' : 'hex');
   if (rec.large) {
     const rows = Math.ceil(LARGE_SIZE / WRAP);
     return {
@@ -850,6 +1075,7 @@ function changesModel(rec, n) {
   const empty = msg => ({ empty: true, msg, info: '' });
   if (!other) return empty('No earlier message in history to compare with.');
   if (other === rec) return empty('This is the base.');
+  if (rec.binary || other.binary) return empty('Changes requires UTF-8 text. View the original bytes in Hex or Base64.');
   if (rec.large || other.large) return empty('Comparison isn’t available: a single line is longer than 10,000 characters.');
   const A = textFor(other), B = textFor(rec), json = A.json && B.json;
   const all = diffLines((json ? A.t : other.payload).split('\n'), (json ? B.t : rec.payload).split('\n'));
@@ -884,7 +1110,7 @@ function mountViewer(el, model) {
     let html = '';
     for (let i = a; i < b; i++) {
       const r = model.get(i);
-      const code = r.cls === 'gap' ? esc(r.s) : S.search && !model.diff ? markSearch(r.s, S.search) : model.json ? hl(r.s) : esc(r.s);
+      const code = r.cls === 'gap' ? esc(r.s) : S.search && !model.diff && !model.binary ? markSearch(r.s, S.search) : model.json ? hl(r.s) : esc(r.s);
       html += `<div class="vl ${r.cls || ''}" style="top:${i * RH}px"><span class="gut">${r.g}</span>${model.diff ? `<span class="mk">${r.m}</span>` : ''}<span class="code">${code}</span></div>`;
     }
     rows.innerHTML = html;
@@ -895,7 +1121,7 @@ function mountViewer(el, model) {
 }
 
 function propsMeta(rec) {
-  const P = PROFILES[S.profile];
+  const P = activeProfile();
   if (!P.v5) return `<div class="wide"><dt>MQTT 5 properties</dt><dd class="faint">Not available on an MQTT 3.1.1 connection</dd></div>`;
   // D24: properties dropped under memory pressure; Copy to publisher is disabled for such a record.
   if (rec.propsDropped) return `<div class="wide"><dt>MQTT 5 properties</dt><dd class="faint">MQTT 5 properties were not retained because of the memory limit.</dd></div>`;
@@ -919,6 +1145,7 @@ function renderInspect(force) {
   const rec = S.pinned || n.direct;
   if (!force && rec === S.shownRec) { updateInspectLive(n); return; }
   S.shownRec = rec;
+  if (rec.binary && ['raw', 'formatted'].includes(S.view)) S.view = 'hex';
   const changes = S.view === 'changes';
   const model = changes ? changesModel(rec, n) : viewerModel(rec);
   el.innerHTML = `
@@ -946,11 +1173,12 @@ function renderInspect(force) {
         <div id="pinbanner"></div>
         <div class="vtool">
           <span class="seg-ctl" role="group" aria-label="Payload view">
-            <button data-view="raw" aria-pressed="${S.view === 'raw'}">Raw</button><button data-view="formatted" aria-pressed="${S.view === 'formatted'}">Formatted</button><button data-view="changes" aria-pressed="${changes}">Changes</button>
+            <button data-view="raw" ${rec.binary ? 'disabled' : ''} aria-pressed="${S.view === 'raw'}">Raw</button><button data-view="formatted" ${rec.binary ? 'disabled' : ''} aria-pressed="${S.view === 'formatted'}">Formatted</button><button data-view="hex" aria-pressed="${S.view === 'hex'}">Hex</button><button data-view="base64" aria-pressed="${S.view === 'base64'}">Base64</button><button data-view="changes" aria-pressed="${changes}">Changes</button>
           </span>
-          ${changes ? '' : `<input type="search" id="vsearch" placeholder="Find in payload" value="${esc(S.search)}" aria-label="Find in payload">
+          ${changes || model.binary ? '' : `<input type="search" id="vsearch" placeholder="Find in payload" value="${esc(S.search)}" aria-label="Find in payload">
           <span class="faint" id="vsinfo"></span>`}
           <span class="spacer"></span>
+          <button data-act="saveraw">Save original payload…</button>
           <span class="faint">${model.info}</span>
           ${changes ? `<button data-act="copydiff" ${model.empty ? 'disabled' : ''}>Copy diff</button>` : `<button data-act="copyall" ${model.empty ? 'disabled' : ''}>Copy all</button>`}
         </div>
@@ -962,7 +1190,8 @@ function renderInspect(force) {
   updateSearchInfo(model);
   updateInspectLive(n);
   el.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { S.view = b.dataset.view; renderInspect(true); });
-  if (!changes) $('#vsearch').oninput = e => { S.search = e.target.value; redrawViewer?.(); updateSearchInfo(model); };
+  if ($('#vsearch')) $('#vsearch').oninput = e => { S.search = e.target.value; redrawViewer?.(); updateSearchInfo(model); };
+  el.querySelector('[data-act=saveraw]').onclick = () => saveOriginal(rec);
   el.querySelector('[data-act=copytopic]').onclick = () => { navigator.clipboard?.writeText(n.path); toast('Topic copied.'); };
   el.querySelector('[data-act=topub]').onclick = () => copyToPublisher(rec);
   el.querySelector('[data-act=clearret]').onclick = () => prepareClear(n.path);
@@ -970,7 +1199,14 @@ function renderInspect(force) {
   el.querySelector('[data-act=latest]').onclick = () => { S.pinned = null; renderInspect(true); };
   el.querySelector('[data-act=copydiff]')?.addEventListener('click', () => toast('Diff copied.'));
   const copyAll = el.querySelector('[data-act=copyall]');
-  if (copyAll) copyAll.onclick = () => { if (!rec.large) navigator.clipboard?.writeText(rec.payload); toast(`Copied ${fmtInt(rec.size)} bytes from the original payload.`); };
+  if (copyAll) {
+    copyAll.disabled = rec.large;
+    copyAll.onclick = () => {
+      const text = model.binary ? encodeBytes(byteSlice(rec, 0, rec.size), S.view) : rec.payload;
+      navigator.clipboard?.writeText(text);
+      toast('Payload copied.');
+    };
+  }
 }
 function updateSearchInfo(model) {
   const info = $('#vsinfo'); if (!info || model.diff) return;
@@ -1011,7 +1247,7 @@ S.draft = blankDraft();
 function copyToPublisher(rec) {
   const p = rec.props || {};
   let isJson = !!rec.large; if (!rec.large) { try { JSON.parse(rec.payload); isJson = true; } catch {} }
-  S.draft = { topic: rec.topic, payload: rec.large ? null : rec.payload, large: rec.large ? rec : null, fmt: isJson ? 'json' : 'text', qos: rec.qos, retain: false,
+  S.draft = { topic: rec.topic, payload: rec.large ? null : rec.binary ? encodeBytes(rec.bytes, 'hex') : rec.payload, large: rec.large ? rec : null, fmt: rec.binary ? 'hex' : isJson ? 'json' : 'text', qos: rec.qos, retain: false,
     props: { up: (p.up || []).map(x => [...x]), ct: p.ct || '', pfi: p.pfi === 'UTF-8 (1)' ? '1' : 'omit', expOn: p.exp != null, exp: p.exp ?? '', copiedExp: p.exp != null, rt: p.rt || '', corr: p.corr || '', corrEnc: 'utf8' } };
   S.pubResult = null;
   showTab('publish');
@@ -1021,9 +1257,10 @@ function prepareClear(topic) {
   S.pubResult = null;
   showTab('publish');
 }
-function draftBytes() { return S.draft.large ? S.draft.large.size : byteLen(S.draft.payload); }
+function draftBytes() { return S.draft.large ? S.draft.large.size : safeDraftSize(S.draft); }
 function validate() {
-  const d = S.draft, P = PROFILES[S.profile], e = {};
+  const d = S.draft, P = activeProfile(), e = {};
+  if (!d.large) { try { decodeDraft(d); } catch (error) { e.payload = error.message; } }
   if (!d.topic) e.topic = 'Enter a topic.';
   else if (/[+#]/.test(d.topic)) e.topic = 'Wildcards (+ and #) can’t be used in a publish topic.';
   if (!d.large && d.fmt === 'json' && d.payload.length) { try { JSON.parse(d.payload); } catch { e.payload = 'Payload isn’t valid JSON. Fix it, or switch the format to Text to send it as is.'; } }
@@ -1032,18 +1269,78 @@ function validate() {
   if (P.v5 && d.props.corrEnc === 'b64' && d.props.corr && !/^[A-Za-z0-9+/]*={0,2}$/.test(d.props.corr)) e.corr = 'Not valid Base64.';
   return e;
 }
+const recentSends = [];
+function draftDirty() {
+  return JSON.stringify({ ...S.draft, large: !!S.draft.large }) !== JSON.stringify({ ...blankDraft(), large: false });
+}
+function namedMessages() {
+  if (!savedMessages.has(key)) savedMessages.set(key, []);
+  return savedMessages.get(key);
+}
+function saveNamed() {
+  if (Object.keys(validate()).length || S.draft.large) return;
+  const name = prompt('Name this saved message')?.trim();
+  if (!name) return;
+  const entries = namedMessages();
+  if (entries.some(item => item.name === name)) return toast('A saved message already has this name.');
+  entries.push({ name, topic: S.draft.topic, size: draftBytes(), draft: structuredClone(S.draft) });
+  toast('Message saved for ' + CFG[key].name + '.');
+}
+function openLibrary(mode) {
+  const recent = mode === 'recent';
+  const entries = recent ? recentSends : namedMessages();
+  const dlg = $('#library');
+  dlg.innerHTML = '<div class="dlg-head" id="library-title"></div><div class="clr-body"></div><div class="dlg-foot"><span class="note"></span><button>Close</button></div>';
+  $('#library-title').textContent = (recent ? 'Recent sends' : 'Saved messages') + ' · ' + CFG[key].name;
+  const body = $('.clr-body', dlg);
+  if (!entries.length) body.textContent = recent ? 'Messages accepted by Send appear here during this workspace session.' : 'Use “Save draft as…” to keep a named message for this profile.';
+  entries.forEach((entry, i) => {
+    const row = document.createElement('div');
+    row.className = 'library-row';
+    row.innerHTML = '<div class="entry"><strong></strong><small></small></div><button>Load draft</button>';
+    $('strong', row).textContent = entry.name || entry.topic;
+    $('small', row).textContent = [recent ? entry.outcome : entry.topic, fmtBytes(entry.size), entry.draft ? 'QoS ' + entry.draft.qos : 'Content exceeds recall limit'].join(' · ');
+    const load = $('button', row);
+    load.disabled = !entry.draft;
+    load.onclick = () => {
+      if (draftDirty() && !confirm('Discard the current draft and load this message?')) return;
+      S.draft = structuredClone(entry.draft);
+      S.pubResult = null;
+      dlg.close();
+      showTab('publish');
+    };
+    if (!recent) {
+      const rename = document.createElement('button');
+      rename.textContent = 'Rename';
+      rename.onclick = () => {
+        const name = prompt('New message name', entry.name)?.trim();
+        if (!name || entries.some(other => other !== entry && other.name === name)) return;
+        entry.name = name;
+        openLibrary(mode);
+      };
+      const remove = document.createElement('button');
+      remove.textContent = 'Delete';
+      remove.onclick = () => { if (confirm('Delete this saved message?')) { entries.splice(i, 1); openLibrary(mode); } };
+      row.append(rename, remove);
+    }
+    body.append(row);
+  });
+  $('.dlg-foot button', dlg).onclick = () => dlg.close();
+  if (!dlg.open) dlg.showModal();
+}
 function renderPublish() {
-  const d = S.draft, P = PROFILES[S.profile], pr = d.props;
+  const d = S.draft, P = activeProfile(), pr = d.props;
   const tooBig = d.large;
   $('#publish').innerHTML = `
   <div class="pub">
-    <div class="envbar"><span class="dot ${S.conn === 'Connected' ? 'ok' : ''}"></span>Publishing to <strong>${S.profile}</strong> <span class="faint mono">${P.host}</span> <span class="chip">${P.v5 ? 'MQTT 5' : 'MQTT 3.1.1'}</span> <span class="faint">${S.conn}</span></div>
+    <div class="envbar"><span class="dot ${S.conn === 'Connected' ? 'ok' : ''}"></span>Publishing to <strong>${S.profile}</strong> <span class="faint mono">${esc(P.host)}</span> <span class="chip">${P.v5 ? 'MQTT 5' : 'MQTT 3.1.1'}</span> <span class="faint">${S.conn}</span></div>
+    <div class="library-tools"><button id="recent">Recent sends…</button><button id="saved">Saved messages…</button><button id="save-message">Save draft as…</button></div>
     <div class="form">
       <div class="field"><label for="ptopic">Topic</label><input type="text" id="ptopic" value="${esc(d.topic)}" placeholder="plant/line-2/press/cmd"><span class="err" id="e-topic"></span></div>
       <div class="field">
         <div class="inline"><span class="lbl">Payload</span>
-          ${tooBig ? '' : `<span class="seg-ctl" role="group" aria-label="Payload format"><button data-fmt="json" aria-pressed="${d.fmt === 'json'}">JSON</button><button data-fmt="text" aria-pressed="${d.fmt === 'text'}">Text</button></span>`}
-          <span class="spacer"></span>${d.payload === '' && !tooBig ? '' : '<button class="link" id="pclearpl">Empty payload</button>'}</div>
+          ${tooBig ? '' : `<span class="seg-ctl" role="group" aria-label="Payload format">${['json','text','hex','base64'].map(f => `<button data-fmt="${f}" aria-pressed="${d.fmt === f}">${formatName(f)}</button>`).join('')}</span>`}
+          <button id="loadfile">Load payload from file…</button><input type="file" id="rawfile" hidden><span class="spacer"></span>${d.payload === '' && !tooBig ? '' : '<button class="link" id="pclearpl">Empty payload</button>'}</div>
         ${tooBig ? `<div class="ro-payload"><div class="banner warn">${fmtBytes(d.large.size)} is above the ${fmtBytes(EDIT_LIMIT)} edit limit. The original bytes are sent unmodified.</div><div class="viewer" id="pviewer"></div></div>`
           : `<textarea id="ppayload" spellcheck="false" placeholder="Empty: sends 0 bytes">${esc(d.payload)}</textarea>${d.editRejected ? `<div class="err">Payload editing is limited to ${fmtInt(EDIT_LIMIT)} UTF-8 bytes.</div>` : ''}`}
         <span class="err" id="e-payload"></span>
@@ -1079,14 +1376,26 @@ function renderPublish() {
     ${S.pubResult ? `<div class="result ${S.pubResult[0]}">${S.pubResult[1]}</div>` : ''}
     <div class="sendbar"><span class="sum" id="psum"></span><button class="primary" id="psend">Send</button></div>
   </div>`;
-  if (tooBig) mountViewer($('#pviewer'), viewerModel(d.large));
+  $('#recent').onclick = () => openLibrary('recent');
+  $('#saved').onclick = () => openLibrary('saved');
+  $('#save-message').onclick = saveNamed;
+  $('#loadfile').onclick = () => $('#rawfile').click();
+  $('#rawfile').onchange = e => loadPayload(e.target.files[0]);
+  if (tooBig) mountViewer($('#pviewer'), viewerModel(d.large, 'hex'));
   const P5 = P.v5;
   const on = (id, ev, fn) => { const x = $(id); if (x) x.addEventListener(ev, fn); };
   on('#ptopic', 'input', e => { d.topic = e.target.value; renderPublishSummary(); });
-  on('#ppayload', 'input', e => { d.payload = e.target.value; renderPublishSummary(); });
+  on('#ppayload', 'input', e => { const previous = d.payload;
+    d.payload = e.target.value;
+    if (['text', 'json'].includes(d.fmt) && byteLen(d.payload) > EDIT_LIMIT) {
+      e.target.value = d.payload = previous;
+      renderPublishSummary();
+      $('#e-payload').textContent = 'Payload editing is limited to 1,000,000 UTF-8 bytes.';
+    } else renderPublishSummary(); });
   on('#pretain', 'change', e => { d.retain = e.target.checked; renderPublishSummary(); });
   on('#pclearpl', 'click', () => { d.payload = ''; d.large = null; renderPublish(); });
-  $('#publish').querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { d.fmt = b.dataset.fmt; renderPublish(); });
+  $('#publish').querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { try { const text = encodeBytes(decodeDraft(d), b.dataset.fmt); d.payload = text; d.fmt = b.dataset.fmt; renderPublish(); }
+    catch (error) { $('#e-payload').textContent = error.message; } });
   $('#publish').querySelectorAll('[data-qos]').forEach(b => b.onclick = () => { d.qos = +b.dataset.qos; renderPublish(); });
   if (P5) {
     $('#publish').querySelectorAll('[data-upk]').forEach(x => x.oninput = () => { pr.up[+x.dataset.upk][0] = x.value; });
@@ -1108,22 +1417,29 @@ function renderPublishSummary() {
   const sum = $('#psum'); if (!sum) return;
   const d = S.draft, e = validate(), n = draftBytes();
   for (const k of ['topic', 'payload', 'exp', 'rt', 'corr']) { const x = $('#e-' + k); if (x) x.textContent = e[k] || ''; }
+  $('#save-message').disabled = Object.keys(e).length > 0 || !!d.large;
   const hint = $('#retainhint');
   if (hint) hint.textContent = n === 0
     ? (d.retain ? 'Empty retained message: clears the retained value on this exact topic. Child topics and local history are not affected.' : 'Empty message without retain: an existing retained value on this topic is kept.')
     : (d.retain ? 'The broker keeps this as the retained value for this exact topic.' : '');
-  sum.innerHTML = `<strong>${fmtInt(n)} bytes</strong> · ${d.large ? 'original bytes, unmodified' : 'UTF-8'} · QoS ${d.qos}${d.retain ? ' · retain' : ''} → <strong>${S.profile}</strong>${S.conn !== 'Connected' ? ` <span style="color:var(--err)">· not connected</span>` : ''}`;
+  sum.innerHTML = `<strong>${n === null ? 'Invalid payload' : fmtInt(n) + ' bytes'}</strong> · ${d.large ? 'original bytes, unmodified' : formatName(d.fmt)} · QoS ${d.qos}${d.retain ? ' · retain' : ''} → <strong>${S.profile}</strong>${S.conn !== 'Connected' ? ` <span style="color:var(--err)">· not connected</span>` : ''}`;
   $('#psend').disabled = Object.keys(e).length > 0 || S.conn !== 'Connected';
 }
 function send() {
   const d = structuredClone({ ...S.draft, large: null }); d.large = S.draft.large;
   const gen = S.gen, env = S.profile, n = draftBytes();
-  S.pubResult = ['busy', `Sending ${fmtInt(n)} bytes to ${d.topic} on ${env}…`]; renderPublish();
+  const bytes = d.large ? null : decodeDraft(d);
+  const recent = { topic: d.topic, size: n, draft: d.large ? null : d, outcome: 'Sending' };
+  recentSends.unshift(recent);
+  recentSends.splice(50);
+  S.pubResult = ['busy', `Sending ${fmtInt(n)} bytes to ${esc(d.topic)} on ${env}…`]; renderPublish();
   setTimeout(() => {
-    if (gen !== S.gen) { S.pubResult = ['err', `Outcome unknown: the connection to ${env} closed while sending. The message was not resent to ${S.profile}.`]; return renderPublish(); }
-    const ack = d.qos === 0 ? 'handed to the connection (QoS 0 has no acknowledgment)' : d.qos === 1 ? 'PUBACK Success (0x00)' : 'PUBREC/PUBCOMP Success (0x00)';
+    if (!root.host.isConnected) return;
+    if (gen !== S.gen) { recent.outcome = 'Outcome unknown'; S.pubResult = ['err', `Outcome unknown: the connection to ${env} closed while sending. The message was not resent to ${S.profile}.`]; return renderPublish(); }
+    const ack = d.qos === 0 ? 'handed to the connection (QoS 0 has no acknowledgment)' : d.qos === 1 ? 'PUBACK Success (0x00)' : 'PUBREC Success (0x00)';
+    recent.outcome = ack;
     S.pubResult = ['ok', n === 0 && d.retain ? `Empty retained message published to ${esc(d.topic)} on ${env}: ${ack}. This clears the retained value on this exact topic.` : `Published to ${esc(d.topic)} on ${env}: ${ack}.`];
-    if (activeSub(d.topic)) deliver(d.topic, d.large ? { ...d.large, retain: false } : { payload: d.payload, size: n, qos: Math.min(d.qos, activeSub(d.topic).q), retain: false, props: PROFILES[env].v5 ? { ct: d.props.ct || null, pfi: d.props.pfi === '1' ? 'UTF-8 (1)' : d.props.pfi === '0' ? 'unspecified (0)' : null, up: d.props.up, exp: d.props.expOn ? +d.props.exp : null, rt: d.props.rt || null, corr: d.props.corr || null } : null });
+    if (activeSub(d.topic)) deliver(d.topic, d.large ? { ...d.large, retain: false } : { ...receivedBytes(bytes), size: n, qos: Math.min(d.qos, activeSub(d.topic).q), retain: false, props: activeProfile().v5 ? { ct: d.props.ct || null, pfi: d.props.pfi === '1' ? 'UTF-8 (1)' : d.props.pfi === '0' ? 'unspecified (0)' : null, up: d.props.up, exp: d.props.expOn ? +d.props.exp : null, rt: d.props.rt || null, corr: d.props.corr || null } : null });
     renderPublish();
   }, 450);
 }
@@ -1139,7 +1455,7 @@ $('#tab-publish').onclick = () => showTab('publish');
 function renderStatus() {
   let oldest = Infinity;
   (function walk(n) { for (const c of n.kids.values()) { const o = c.hist[c.hist.length - 1]; if (o && o.ts < oldest) oldest = o.ts; walk(c); } })(S.root);
-  const mem = 0.62e9 + S.histBytes * 1.7;
+  const mem = 0.62e9 + [...workspaces.values()].reduce((sum, w) => sum + w.state.histBytes * 1.7, 0);
   $('#status').innerHTML = `${exportHtml()}${batchHtml()}
     <span>${fmtInt(Math.round(S.rate))} msg/s</span>
     <span>Processed ${fmtInt(S.processed)}</span>
@@ -1147,13 +1463,14 @@ function renderStatus() {
     <span>History ${fmtInt(S.histCount)} msgs · ${fmtBytes(S.histBytes)}${oldest < Infinity ? ' · oldest ' + fmtTime(oldest).slice(0, 8) : ''}</span>
     <span>Evicted ${fmtInt(S.evicted)}</span>
     <span>Ingress loss 0</span>
-    <span>Memory ${fmtBytes(mem)} of 4.00 GB</span>
+    <span>App memory ${fmtBytes(mem)} of 4.00 GB</span>
     <span>Display lag ${Math.round(S.lag)} ms</span>
     <span class="flush"><span class="dot${S.flushFlag ? ' on' : ''}"></span>Update every 250 ms</span>`;
 }
 
 // ---------- periodic flush ----------
-setInterval(() => {
+const flushTimer = setInterval(() => {
+  if (root.host.hidden) return;
   const d = S.processed - S.lastProcessed; S.lastProcessed = S.processed;
   S.rate = S.rate * .6 + d * 4 * .4;
   S.lag = S.conn === 'Connected' ? rnd(140, 230) : 0;
@@ -1175,21 +1492,9 @@ setInterval(() => {
 })();
 
 let toastTimer;
-function toast(msg) { document.querySelector('.toast')?.remove(); const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.appendChild(t); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 2200); }
+function toast(msg) { root.querySelector('.toast')?.remove(); const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; root.appendChild(t); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 2200); }
 
 // ---------- profiles dialog ----------
-const CFG = {
-  'prod-eu': { name: 'prod-eu', host: 'mqtt.prod-eu.internal', port: '8883', clientId: 'mqtt-discover-prod-01', proto: '5', transport: 'tcp', path: '/mqtt', sec: 'mtls',
-    trust: 'file', ca: '~/certs/internal-root-ca.pem', idType: 'pfx', pfx: '~/certs/prod-eu-client.pfx', alias: 'explorer', aliases: ['explorer', 'ops-legacy'],
-    cert: '', key: '', user: '', subs: [{ f: 'plant/#', q: 1 }, { f: 'fleet/#', q: 0 }] },
-  'staging': { name: 'staging', host: 'mqtt.staging.internal', port: '8883', clientId: 'mqtt-discover-stg-01', proto: '3', transport: 'tcp', path: '/mqtt', sec: 'mtls',
-    trust: 'file', ca: '~/certs/internal-root-ca.pem', idType: 'pem', pfx: '', alias: '', aliases: [],
-    cert: '~/certs/explorer.crt', key: '~/certs/explorer.key', user: '', subs: [{ f: 'plant/#', q: 1 }, { f: 'fleet/#', q: 0 }] },
-  'localhost': { name: 'localhost', host: 'localhost', port: '1883', clientId: 'mqtt-discover-dev', proto: '5', transport: 'tcp', path: '/mqtt', sec: 'none',
-    trust: 'file', ca: '', idType: 'pem', pfx: '', alias: '', aliases: [], cert: '', key: '', user: '', subs: [{ f: '#', q: 0 }] },
-  'lab-ws': { name: 'lab-ws', host: 'lab.internal', port: '8080', clientId: 'mqtt-discover-lab', proto: '5', transport: 'ws', path: '/mqtt', sec: 'none',
-    trust: 'file', ca: '', idType: 'pem', pfx: '', alias: '', aliases: [], cert: '', key: '', user: '', subs: [{ f: 'plant/#', q: 0 }] },
-};
 const DEFAULT_PORTS = { tcp: { none: '1883', tls: '8883', mtls: '8883' }, ws: { none: '8080', tls: '8443', mtls: '8443' } };
 const isLocal = h => /^(localhost|::1|\[::1\]|127(\.\d{1,3}){3})$/i.test(h.trim());
 const fname = f => f.split('/').pop();
@@ -1201,7 +1506,7 @@ function identOf(p) {
 function addressOf(p) {
   return p.transport === 'ws' ? `${p.sec === 'none' ? 'ws' : 'wss'}://${p.host}:${p.port}${p.path}` : `${p.host}:${p.port}`;
 }
-const SESSION_PW = {};
+
 let D = null;
 function fileCheck(path, kind) {
   if (!path) return ['err', 'Choose a file.'];
@@ -1212,6 +1517,126 @@ function fileCheck(path, kind) {
     key: ['ok', '✓ Private key, PKCS#8, unencrypted · RSA 2048 · matches the certificate'],
     pfx: ['ok', '✓ PKCS#12 bundle · password is asked when connecting'],
   }[kind];
+}
+function advancedFields(c) {
+  const a = c.advanced || {}, v5 = c.proto === '5', props = c.will5 || {};
+  const number = (name, title, initial, min, max) => '<label>' + title + '<input type="number" step="1" min="' + min + '" max="' + max + '" data-adv="' + name + '" value="' + esc(a[name] ?? initial) + '"></label>';
+  const flag = (name, title, initial) => '<label><input type="checkbox" data-adv="' + name + '" ' + ((a[name] ?? initial) ? 'checked' : '') + '> ' + title + '</label>';
+  const text = (name, title) => '<label>' + title + '<input data-will5="' + name + '" value="' + esc(props[name] ?? '') + '"></label>';
+  const options = (values, selected) => values.map(([value, name]) => '<option value="' + value + '" ' + (value === selected ? 'selected' : '') + '>' + name + '</option>').join('');
+  return '<details class="advanced props"><summary>Advanced connection settings</summary><div class="pbody">' +
+    '<div class="advanced-grid">' + number('keepalive', 'Keepalive (s)', 30, 0, 65535) + number('timeout', 'Connection timeout (s)', 10, 1, 300) + '</div>' +
+    flag('reconnect', 'Automatic reconnect', true) + '<fieldset data-dependent="reconnect"><div class="advanced-grid">' +
+    number('attempts', 'Attempts', 10, 1, 100) + number('initial', 'Initial delay (s)', 1, 1, 300) + number('maximum', 'Maximum delay (s)', 30, 1, 300) + '</div></fieldset>' +
+    (v5 ? flag('cleanStart', 'Clean start', true) + '<div class="advanced-grid">' + number('expiry', 'Session expiry (s)', 0, 0, 4294967295) + '</div>' : flag('cleanSession', 'Clean session', true)) +
+    '</div></details><details class="advanced props"><summary>Last Will</summary><div class="pbody">' +
+    flag('will', 'Enable Last Will', false) + '<fieldset data-dependent="will"><div class="advanced-grid"><label>Will topic<input data-adv="willTopic" value="' + esc(a.willTopic || '') + '"></label>' +
+    '<label>Encoding<select data-adv="willFormat">' + options(['text','json','hex','base64'].map(f => [f, formatName(f)]), a.willFormat || 'text') + '</select></label></div>' +
+    '<label>Will payload<textarea data-adv="willPayload">' + esc(a.willPayload || '') + '</textarea></label><div class="advanced-grid">' +
+    number('willQos', 'Will QoS', 0, 0, 2) + '</div>' + flag('willRetain', 'Retain Will', false) +
+    (v5 ? '<details class="advanced"><summary>MQTT 5 Will properties</summary><div class="advanced-grid">' +
+      text('delay', 'Will delay (s)') + text('expiry', 'Message expiry (s)') + text('contentType', 'Content type') +
+      '<label>Payload format indicator<select data-will5="pfi">' + options([['','Omitted'],['0','0 · unspecified'],['1','1 · UTF-8']], props.pfi || '') + '</select></label>' +
+      text('response', 'Response topic') + text('correlation', 'Correlation data (Base64)') + '</div><label>User properties (one name=value pair per line)<textarea data-will5="user">' +
+      esc(props.user || '') + '</textarea></label></details>' : '') + '</fieldset></div></details>';
+}
+function bindAdvanced(dlg, c) {
+  const a = c.advanced ??= {};
+  function dependencies() {
+    for (const field of dlg.querySelectorAll('[data-dependent]')) field.disabled = !dlg.querySelector('[data-adv="' + field.dataset.dependent + '"]').checked;
+  }
+  dlg.querySelectorAll('[data-adv], [data-will5]').forEach(x => x.oninput = () => {
+    if (x.dataset.will5) (c.will5 ??= {})[x.dataset.will5] = x.value;
+    else if (x.dataset.adv === 'willFormat') {
+      try {
+        const bytes = decodeDraft({ fmt: a.willFormat || 'text', payload: a.willPayload || '' });
+        a.willPayload = encodeBytes(bytes, x.value);
+        dlg.querySelector('[data-adv=willPayload]').value = a.willPayload;
+        a.willFormat = x.value;
+      } catch (error) { x.value = a.willFormat || 'text'; toast(error.message); }
+    } else a[x.dataset.adv] = x.type === 'checkbox' ? x.checked : x.value;
+    dependencies();
+  });
+  dependencies();
+}
+function hasWill5(c) { return Object.values(c.will5 || {}).some(v => v !== ''); }
+function advancedError(c) {
+  const a = c.advanced || {};
+  const range = (v, min, max) => /^\d+$/.test(String(v)) && +v >= min && +v <= max;
+  if (!range(a.keepalive ?? 30, 0, 65535) || !range(a.timeout ?? 10, 1, 300)) return 'Check the keepalive and connection timeout.';
+  if ((a.reconnect ?? true) && (!range(a.attempts ?? 10, 1, 100) || !range(a.initial ?? 1, 1, 300) || !range(a.maximum ?? 30, +(a.initial ?? 1), 300))) return 'Check reconnect attempts and the initial and maximum delay.';
+  if (c.proto === '5' && !range(a.expiry ?? 0, 0, 4294967295)) return 'Session expiry must be an unsigned 32-bit interval.';
+  if (!a.will) return '';
+  if (!a.willTopic || /[+#\0]/.test(a.willTopic)) return 'Enter a Will topic without wildcards.';
+  if (!range(a.willQos ?? 0, 0, 2)) return 'Will QoS must be 0, 1 or 2.';
+  try {
+    decodeDraft({ fmt: a.willFormat || 'text', payload: a.willPayload || '' });
+    if (a.willFormat === 'json' && a.willPayload) JSON.parse(a.willPayload);
+    const p = c.will5 || {};
+    for (const interval of [p.delay, p.expiry]) if (interval && !range(interval, 0, 4294967295)) return 'Will delay and message expiry must be unsigned 32-bit intervals.';
+    if (p.response && /[+#\0]/.test(p.response)) return 'Enter a Will response topic without wildcards.';
+    if (p.correlation) decodeDraft({ fmt: 'base64', payload: p.correlation });
+    if (p.user && p.user.split('\n').some(line => !line.includes('='))) return 'Enter each Will user property as name=value.';
+  } catch (error) { return 'Will: ' + error.message; }
+  return '';
+}
+function transferPreview() {
+  const dlg = $('#transfer');
+  // The dialog uses two known sample records. No machine profile files are accessed.
+  const sample = [
+    ['staging', { ...structuredClone(CFG.staging || CFG[key]), name: 'staging', host: 'staging-v2.example.test' }],
+    ['plant-west', { ...structuredClone(CFG.localhost || CFG[key]), name: 'plant-west', host: 'west.example.test' }],
+  ];
+  dlg.innerHTML = '<div class="dlg-head" id="transfer-title">Preview profile import</div><div class="clr-body"><div class="hint">Sample file · plant-profiles.json · format version 1</div></div><div class="dlg-foot"><span class="note">Changes apply on Save. Connections continue with their current settings.</span><button data-back>Cancel</button><button class="primary" data-apply>Apply</button></div>';
+  const body = $('.clr-body', dlg);
+  for (const [id, p] of sample) {
+    const existing = D.cfg[id];
+    const row = document.createElement('label');
+    row.className = 'library-row';
+    row.innerHTML = '<span class="entry"><strong>' + esc(p.name) + '</strong><small>' + esc(p.host) + ' · ' + (existing ? 'Existing profile ID' : 'New profile') +
+      '</small></span><select data-id="' + id + '">' + (existing ? '<option value="keep">Keep existing</option><option value="replace">Replace existing</option><option value="copy">Import as copy</option>' : '<option value="add">Add profile</option><option value="keep">Skip</option>') + '</select>';
+    body.append(row);
+  }
+  const note = document.createElement('div');
+  note.className = 'hint';
+  note.textContent = 'Certificate and key paths refer to local files. Verify those files before connecting.';
+  body.append(note);
+  $('[data-back]', dlg).onclick = () => dlg.close();
+  $('[data-apply]', dlg).onclick = () => {
+    for (const [id, profile] of sample) {
+      const choice = $('select[data-id="' + id + '"]', dlg).value;
+      if (choice === 'keep') continue;
+      let destination = id;
+      if (choice === 'copy') {
+        let suffix = 1;
+        do {
+          destination = id + '-copy-' + suffix;
+          profile.name = id + ' (copy ' + suffix++ + ')';
+        } while (D.cfg[destination] || Object.values(D.cfg).some(p => p.name === profile.name));
+      }
+      D.cfg[destination] = profile;
+    }
+    dlg.close();
+    renderProfiles();
+  };
+  dlg.showModal();
+}
+
+function exportSelection() {
+  const dlg = $('#transfer');
+  dlg.innerHTML = '<div class="dlg-head" id="transfer-title">Export profiles</div><div class="clr-body"><div class="hint">Includes connection settings, usernames, Will payloads, subscription defaults and local certificate paths.</div></div><div class="dlg-foot"><span class="note">MQTT Discover JSON · format version 1</span><button data-back>Cancel</button><button class="primary" data-write>Save to file…</button></div>';
+  const body = $('.clr-body', dlg);
+  for (const [id, profile] of Object.entries(D.cfg)) {
+    const label = document.createElement('label'), box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = id === D.cur;
+    label.append(box, ' ' + profile.name);
+    body.append(label);
+  }
+  body.onchange = () => { $('[data-write]', dlg).disabled = !$('input:checked', body); };
+  $('[data-back]', dlg).onclick = () => dlg.close();
+  $('[data-write]', dlg).onclick = () => { dlg.close(); toast('The native save dialog opens here for the selected profiles.'); };
+  dlg.showModal();
 }
 function openProfiles() {
   D = { cur: S.profile, cfg: structuredClone(CFG), err: '' };
@@ -1229,7 +1654,7 @@ function renderProfiles() {
     <div class="dlg-body">
       <nav class="plist" aria-label="Profiles">
         <ul>${Object.entries(D.cfg).map(([k, p]) => `<li><button type="button" data-sel="${k}" class="${k === D.cur ? 'cur' : ''}"><span>${esc(p.name)}${k === S.profile ? ' <span class="faint">· active</span>' : ''}</span><small>${esc(p.host)}:${esc(p.port)}</small></button></li>`).join('')}</ul>
-        <div class="pbtns"><button type="button" id="pnew">New</button><button type="button" id="pdup">Duplicate</button><button type="button" id="pdel">Delete</button></div>
+        <div class="pbtns"><button type="button" id="pnew">New</button><button type="button" id="pdup">Duplicate</button><button type="button" id="pdel">Delete</button><button type="button" id="import">Import profiles…</button><button type="button" id="transfer-out">Export profiles…</button></div>
       </nav>
       <form class="pform" id="pform" autocomplete="off">
         ${D.err ? `<div class="err">${esc(D.err)}</div>` : ''}
@@ -1247,6 +1672,7 @@ function renderProfiles() {
             <div class="radios"><label><input type="radio" name="transport" value="tcp" ${c.transport === 'tcp' ? 'checked' : ''}> TCP</label><label><input type="radio" name="transport" value="ws" ${c.transport === 'ws' ? 'checked' : ''}> WebSocket</label></div></div>
           ${c.transport === 'ws' ? `<div class="field"><label for="pf-path">Path</label><input type="text" id="pf-path" data-k="path" value="${esc(c.path)}" class="mono"></div>` : ''}
         </fieldset>
+        ${advancedFields(c)}
         <fieldset><legend>Security</legend>
           <div class="radios"><label><input type="radio" name="sec" value="none" ${c.sec === 'none' ? 'checked' : ''}> None</label><label><input type="radio" name="sec" value="tls" ${c.sec === 'tls' ? 'checked' : ''}> TLS</label><label><input type="radio" name="sec" value="mtls" ${c.sec === 'mtls' ? 'checked' : ''}> mTLS (client certificate)</label></div>
           <span class="hint">${{ none: 'Unencrypted: anyone on the network can read the traffic.', tls: 'Encrypted; the broker proves its identity, the client does not use a certificate.', mtls: 'Encrypted; broker and client both prove their identity with certificates.' }[c.sec]}</span>
@@ -1269,13 +1695,16 @@ function renderProfiles() {
         <fieldset><legend>Subscriptions</legend>
           <div class="psubs">${c.subs.map((s, i) => `<input aria-label="Filter" data-sf="${i}" value="${esc(s.f)}"><select aria-label="QoS" data-sq="${i}">${[0, 1, 2].map(q => `<option ${s.q === q ? 'selected' : ''}>${q}</option>`).join('')}</select><button type="button" data-srm="${i}" aria-label="Remove filter">×</button>`).join('')}</div>
           <div><button type="button" id="psadd">Add filter</button></div>
-          <span class="hint">Subscribed automatically after each connect.</span>
+          <span class="hint">Desired filters are reconciled when the connection starts or resumes.</span>
         </fieldset>
       </form>
     </div>
-    <div class="dlg-foot"><span class="note">Saved to ~/.config/mqtt-discover/profiles.json. No messages, passwords, or keys are stored.</span><button type="button" id="pcancel">Cancel</button><button type="button" class="primary" id="psave">Save</button></div>`;
+    <div class="dlg-foot"><span class="note">Saved to ~/.config/mqtt-discover/profiles.json. Will payloads are saved with their profiles. Passwords and key contents are excluded.</span><button type="button" id="pcancel">Cancel</button><button type="button" class="primary" id="psave">Save</button></div>`;
 
   const dlg = $('#profdlg');
+  bindAdvanced(dlg, c);
+  $('#import').onclick = () => transferPreview();
+  $('#transfer-out').onclick = () => exportSelection();
   dlg.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => { D.cur = b.dataset.sel; D.err = ''; renderProfiles(); });
   dlg.querySelectorAll('[data-k]').forEach(x => x.addEventListener(x.tagName === 'SELECT' ? 'change' : 'input', () => {
     c[x.dataset.k] = x.value;
@@ -1283,6 +1712,9 @@ function renderProfiles() {
   }));
   dlg.querySelectorAll('input[type=radio]').forEach(r => r.onchange = () => {
     const wasDefault = c.port === DEFAULT_PORTS[c.transport][c.sec];
+    if (r.name === 'proto' && r.value === '3' && hasWill5(c) &&
+        !confirm('Switch to MQTT 3.1.1 and remove MQTT 5 Will properties and delay?')) return renderProfiles();
+    if (r.name === 'proto' && r.value === '3') delete c.will5;
     c[r.name] = r.value;
     // A port the user typed is kept; only a default port follows transport and security.
     if ((r.name === 'transport' || r.name === 'sec') && wasDefault) c.port = DEFAULT_PORTS[c.transport][c.sec];
@@ -1300,12 +1732,14 @@ function renderProfiles() {
   };
   $('#pdup').onclick = () => { const k = D.cur + '-copy'; D.cfg[k] = structuredClone(c); D.cfg[k].name = c.name + ' (copy)'; D.cur = k; D.err = ''; renderProfiles(); };
   $('#pdel').onclick = () => {
-    if (D.cur === S.profile) { D.err = 'This is the active profile. Switch to another profile before deleting it.'; return renderProfiles(); }
+    if (workspaces.has(D.cur)) { D.err = 'Close this profile’s workspace before deleting it.'; return renderProfiles(); }
     delete D.cfg[D.cur]; D.cur = Object.keys(D.cfg)[0]; D.err = ''; renderProfiles();
   };
   $('#pcancel').onclick = () => dlg.close();
   $('#psave').onclick = () => {
     for (const [k, p] of Object.entries(D.cfg)) {
+      const invalid = advancedError(p);
+      if (invalid) { D.cur = k; D.err = invalid; return renderProfiles(); }
       const dups = p.subs.map(s => s.f).filter((f, i, a) => f && a.indexOf(f) !== i);
       const missing = !p.host ? 'a broker host'
         : p.sec !== 'none' && p.trust === 'file' && !p.ca ? 'a CA certificate'
@@ -1321,6 +1755,7 @@ function renderProfiles() {
         subs: p.subs.filter(s => s.f).map(s => ({ ...s, fail: (PROFILES[k]?.subs || []).find(o => o.f === s.f)?.fail })) };
     }
     $('#profile').innerHTML = Object.entries(CFG).map(([k, p]) => `<option value="${k}" ${k === S.profile ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+    refreshWorkspaces();
     dlg.close();
     toast(activeChanged && S.conn !== 'Disconnected' ? `Profiles saved. Changes to ${CFG[S.profile].name} apply after you reconnect.` : 'Profiles saved.');
   };
@@ -1410,7 +1845,24 @@ function openLicenses() {
 }
 
 function renderAll() { renderTop(); renderSubs(); renderTree(); renderStatus(); S.tab === 'inspect' ? renderInspect(true) : renderPublish(); }
-switchProfile('prod-eu');
+S.subs = PROFILES[key].subs.map(s => ({ ...s, st: 'idle' }));
+resetWorkspace();
+renderAll();
+return {
+  pane: root.host, state: S, dirty: draftDirty, refreshPicker: refreshProfilePicker, refresh: renderAll,
+  dispose() {
+    S.gen++;
+    S.batch = null;
+    S.export = null;
+    clearInterval(liveTimer);
+    clearInterval(flushTimer);
+    root.host.remove();
+  },
+};
+}
+
+openWorkspace('staging');
+openWorkspace('localhost');
 </script>
 </body>
 </html>

@@ -58,18 +58,43 @@ A profile can include an optional username. When a password or key/bundle passwo
 the session. Profile files store connection settings and certificate/key **paths**, not passwords or key material.
 Keep the referenced files available on the machine where you run the app.
 
-## Subscriptions and reconnects
+## Connection settings
 
-Selecting a profile loads its saved subscription defaults. Session filter edits survive reconnects
-unless you change the saved defaults. Changes saved while connected apply on the next explicit
-connection; automatic recovery resends the current session list.
+**Advanced connection settings** in a profile set the keepalive (0–65,535 s), the connection timeout (1–300 s) and
+automatic reconnect (1–100 attempts, delays of 1–300 s). Profiles from older versions keep the previous behavior:
+keepalive 30 s, 10 s timeout, ten reconnect attempts between 1 and 30 s. When the broker chooses a different keepalive
+or session expiry, the connection bar shows both values. Changes apply on the next connection.
 
-The app starts clean sessions:
-MQTT 5 uses clean start with session expiry zero, and MQTT 3.1.1 uses a clean session.
-It resends the current desired subscriptions instead of relying on the broker to resume an old session.
+## Sessions and subscriptions
 
-After a connection loss, the app retries with increasing delays, up to ten attempts.
-Use **Disconnect** to stop the connection/reconnect cycle.
-Changes to a connected profile's settings apply on the next connection.
+By default the app starts clean sessions: MQTT 5 uses clean start with session expiry zero, MQTT 3.1.1 a clean
+session. To keep a broker session, give an MQTT 5 profile a session expiry above zero (or turn off clean start), or
+turn off clean session on MQTT 3.1.1. Then the broker queues QoS 1 and 2 messages while you are offline and delivers
+them when the session resumes. With clean start on, **Connect** starts fresh and only automatic recovery resumes.
+
+When a session resumes, subscriptions the app knows are already granted are kept, so unchanged filters are not sent
+again; filters you added, changed or removed in the meantime are applied. After the app restarts it cannot know the
+session's full subscription list, so it subscribes your current filters again; it never claims that unknown filters
+were removed. Start fresh to discard an old broker session. The app does not resend your own publishes after a
+reconnect.
+
+Session filter edits survive reconnects unless you change the saved defaults. Use **Disconnect** to stop the
+connection/reconnect cycle.
+
+## Last Will
+
+A profile can carry a **Last Will**: a topic, payload (Text, JSON, Hex or Base64), QoS and retain flag. The broker
+publishes it when the connection ends without a normal disconnect, for example after a network failure; **Disconnect**
+never triggers it. On MQTT 5 you can also set a Will delay, message expiry and the other publish properties. MQTT 3.1.1
+has none of these; switching a profile to MQTT 3.1.1 asks before removing them.
+
+## Export and import profiles
+
+**Export profiles…** writes selected profiles to a JSON file: connection and Will settings, usernames, subscriptions
+and certificate **paths**, never passwords, key contents or saved messages. **Import profiles…** previews each profile
+in a file. For a profile ID you already have, choose **Keep existing**, **Replace existing** or **Import as copy**;
+new profiles can be added or skipped. The result is applied to the dialog and written when you save. Importing never
+connects, and a replaced profile's open connection keeps its current settings until it reconnects. Certificate and
+key files must exist on this machine before you connect.
 
 For common failures, see [troubleshooting](/guides/troubleshooting/).

@@ -26,6 +26,7 @@ export default defineConfig({
           { label: 'Connections & security', slug: 'guides/connections' },
           { label: 'Topics & messages', slug: 'guides/topics-and-messages' },
           { label: 'Publishing', slug: 'guides/publishing' },
+          { label: 'Workspaces', slug: 'guides/workspaces' },
           { label: 'Troubleshooting', slug: 'guides/troubleshooting' },
         ] },
         { label: 'Downloads', link: '/downloads/' },

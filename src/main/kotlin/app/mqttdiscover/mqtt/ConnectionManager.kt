@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +34,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.jboss.logging.Logger
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Owns the single active broker connection. Every state transition runs as an operation serialized by [lock];
@@ -44,9 +46,8 @@ class ConnectionManager(
     private val tls: TlsMaterialLoader,
     private val secrets: SessionSecrets,
     private val scope: CoroutineScope,
-    private val backoff: BackoffPolicy = BackoffPolicy(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val connectTimeoutMs: Long = 10_000,
+    private val identity: IdentityGate? = null,
 ) {
     private val _state = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
     val state: StateFlow<ConnectionState> = _state.asStateFlow()
@@ -63,6 +64,25 @@ class ConnectionManager(
     val connection: StateFlow<MqttConnection?> = _connection.asStateFlow()
     val activeConnection: MqttConnection? get() = _connection.value
 
+    private val _session = MutableStateFlow<ActiveSession?>(null)
+
+    /**
+     * The usable connection together with its CONNACK session-present flag and session key, set in one step before
+     * [connection], so subscription reconciliation never pairs a connection with another attempt's CONNACK (§3.7).
+     */
+    val session: StateFlow<ActiveSession?> = _session.asStateFlow()
+
+    private var nextAttemptId = 0L
+
+    @Volatile private var currentLink: Link? = null
+
+    /** Identifies the usable transport; automatic recovery creates a new attempt in the same generation. */
+    val attemptId: Long? get() {
+        val link = currentLink ?: return null
+        val usable = activeConnection ?: return null
+        return link.id.takeIf { link.connection === usable }
+    }
+
     private val dropped = AtomicLong()
     val droppedLateMessages: Long get() = dropped.get()
 
@@ -70,12 +90,14 @@ class ConnectionManager(
     private val lock = Mutex()
 
     // Guarded by lock.
+    private var closed = false
     private var profile: EnvironmentProfile? = null
     private var sessionId = 0L
     private var sessionJob: Job? = null
     private var established: Established? = null
+    private var lease: AutoCloseable? = null
 
-    private class Established(val material: TlsMaterial?, val username: String?, val password: CharArray?)
+    private class Established(val material: TlsMaterial?, val username: String?, val password: CharArray?, val backoff: BackoffPolicy)
 
     fun addMessageSink(sink: (MessageRecord) -> Unit) {
         sinks += sink
@@ -91,38 +113,60 @@ class ConnectionManager(
     fun disconnect() = op {
         _state.value = ConnectionState.Disconnecting
         endSession()
-        _state.value = ConnectionState.Disconnected
+        settle(ConnectionState.Disconnected)
         profile?.let { LOG.infof("Disconnected from %s", it.name) }
+    }
+
+    /** Stops any pending connection or recovery before the workspace cancels and joins its child jobs. */
+    internal suspend fun close() {
+        val pending = lock.withLock {
+            closed = true
+            val pending = sessionJob
+            endSession()
+            sinks.clear()
+            settle(ConnectionState.Disconnected)
+            pending
+        }
+        pending?.join()
     }
 
     fun provideSecret(profileId: String, kind: SecretKind, value: CharArray) = op {
         val p = profile
         val s = _state.value
         if (p == null || p.id != profileId || s !is ConnectionState.SecretRequired || s.kind != kind) return@op
-        secrets.put(profileId, kind, value)
+        secrets.put(SecretIdentity.of(p), kind, value)
         start(p, newGeneration = false)
     }
 
     fun cancelSecretPrompt() = op {
         if (_state.value !is ConnectionState.SecretRequired) return@op
         endSession()
-        _state.value = ConnectionState.Disconnected
+        settle(ConnectionState.Disconnected)
     }
 
     // UNDISPATCHED keeps lock acquisition in call order; Mutex is fair, so operations apply FIFO.
     private fun op(block: suspend () -> Unit) {
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { lock.withLock { block() } }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { lock.withLock { if (!closed) block() } }
     }
 
     private fun start(p: EnvironmentProfile, newGeneration: Boolean) {
+        // The new claim comes first, so a repeated Connect never lets go of an identity it still uses.
+        val claim = identity?.acquire(p)
         endSession()
+        lease?.close()
+        lease = (claim as? IdentityClaim.Granted)?.lease
+        if (claim is IdentityClaim.Taken) {
+            profile = p
+            LOG.warnf("Connecting to %s refused: client ID already in use by another workspace", p.name)
+            settle(ConnectionState.Error(p.id, ConnectError.ClientIdInUse(claim.message)))
+            return
+        }
         if (newGeneration) {
             val next = _generation.value.next()
             _generation.value = next
             _workspaceResets.tryEmit(next)
         }
         profile = p
-        established = null
         LOG.infof("Connecting to %s:%d (%s, %s, generation %d)", p.host, p.port, p.name, p.version, _generation.value.value)
         _state.value = ConnectionState.Connecting(p.id)
         val sid = sessionId
@@ -131,15 +175,34 @@ class ConnectionManager(
     }
 
     private fun endSession() {
+        disposeCredentials()
         sessionId++
+        currentLink = null
         sessionJob?.cancel()
         sessionJob = null
         _connection.value?.let(::closeQuietly)
+        _session.value = null
         _connection.value = null
     }
 
+    /** Disconnected and Error end the attempt: the client identity is free for another workspace again. */
+    private fun settle(next: ConnectionState) {
+        if (next == ConnectionState.Disconnected || next is ConnectionState.Error) {
+            lease?.close()
+            lease = null
+        }
+        _state.value = next
+    }
+
+    private fun disposeCredentials() {
+        established?.password?.fill('\u0000')
+        established = null
+    }
+
     private fun closeQuietly(c: MqttConnection) {
-        scope.launch { runCatching { c.disconnect() } }
+        scope.launch(start = CoroutineStart.ATOMIC) {
+            withContext(NonCancellable) { withTimeoutOrNull(DISCONNECT_TIMEOUT_MS) { runCatching { c.disconnect() } } }
+        }
     }
 
     private suspend fun establishAndConnect(sid: Long, p: EnvironmentProfile, gen: Generation) {
@@ -153,7 +216,7 @@ class ConnectionManager(
                 }
 
                 is TlsError.WrongPassword -> {
-                    secrets.remove(p.id, secretKind)
+                    secrets.remove(SecretIdentity.of(p), secretKind)
                     LOG.warnf("Wrong password for %s (%s)", err.path, p.name)
                     ConnectionState.SecretRequired(p.id, secretKind, err.path, err.message)
                 }
@@ -162,36 +225,46 @@ class ConnectionManager(
                     LOG.warnf("TLS material for %s rejected: %s", p.name, err.message)
                 }
             }
-            post(sid) { _state.value = next }
+            post(sid) { settle(next) }
             return
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             LOG.warnf(e, "Connecting to %s failed", p.name)
-            post(sid) { _state.value = ConnectionState.Error(p.id, ConnectError.Other(e.message ?: e.javaClass.simpleName)) }
+            post(sid) { settle(ConnectionState.Error(p.id, ConnectError.Other(e.message ?: e.javaClass.simpleName))) }
             return
         }
         val password = p.username?.let {
-            secrets.get(p.id, SecretKind.USERNAME_PASSWORD) ?: run {
+            secrets.get(SecretIdentity.of(p), SecretKind.USERNAME_PASSWORD) ?: run {
                 post(sid) { _state.value = ConnectionState.SecretRequired(p.id, SecretKind.USERNAME_PASSWORD, null, null) }
                 return
             }
         }
-        attempt(sid, p, gen, Established(material, p.username, password), reconnectAttempt = 0)
+        val est = Established(material, p.username, password, BackoffPolicy.from(p.options))
+        post(sid, onStale = { password?.fill('\u0000') }) { established = est }
+        attempt(sid, p, gen, est, reconnectAttempt = 0)
     }
 
     private suspend fun loadTls(p: EnvironmentProfile, secretKind: SecretKind): TlsMaterial? {
         if (p.security == SecurityMode.NONE) return null
-        val secret = if (p.security == SecurityMode.MTLS) secrets.get(p.id, secretKind) else null
-        return withContext(ioDispatcher) { tls.load(p, secret) }
+        val secret = if (p.security == SecurityMode.MTLS) secrets.get(SecretIdentity.of(p), secretKind) else null
+        return try {
+            withContext(ioDispatcher) { tls.load(p, secret) }
+        } finally {
+            secret?.fill('\u0000')
+        }
     }
 
     private suspend fun attempt(sid: Long, p: EnvironmentProfile, gen: Generation, est: Established, reconnectAttempt: Int) {
-        val link = Link(gen)
+        val link = lock.withLock {
+            if (sid != sessionId) return
+            Link(gen, ++nextAttemptId).also { currentLink = it }
+        }
         val c = factory.create(p, est.material, gen, est.username, est.password, link)
         link.connection = c
         val result = try {
-            withTimeoutOrNull(connectTimeoutMs) { c.connect() } ?: ConnectResult.Failed(ConnectError.Timeout)
+            val mode = if (reconnectAttempt == 0) ConnectionAttemptMode.EXPLICIT else ConnectionAttemptMode.RECOVERY
+            withTimeoutOrNull(p.options.connectTimeoutSeconds.seconds) { c.connect(mode) } ?: ConnectResult.Failed(ConnectError.Timeout)
         } catch (e: CancellationException) {
             closeQuietly(c)
             throw e
@@ -199,12 +272,13 @@ class ConnectionManager(
         post(sid, onStale = { closeQuietly(c) }) {
             when (result) {
                 is ConnectResult.Connected -> {
-                    established = est
                     if (link.lost) {
+                        currentLink = null
                         // The loss arrived before this result was applied, so onLost could not recognise the connection.
                         closeQuietly(c)
-                        scheduleReconnect(p, gen, est, 1)
+                        scheduleReconnect(p, gen, est, reconnectAttempt + 1)
                     } else {
+                        _session.value = ActiveSession(c, result.sessionPresent, SessionKey.of(p.host, p.port, p.clientId))
                         _connection.value = c
                         _state.value =
                             ConnectionState.Connected(
@@ -213,31 +287,44 @@ class ConnectionManager(
                                 result.capabilities,
                                 unencryptedRemote =
                                 !p.encrypted && !isLocalHost(p.host),
-                                live = LiveConnectionInfo.of(p, c.version),
+                                live = LiveConnectionInfo.of(p, c.version, result),
+                                sessionPresent = result.sessionPresent,
                             )
                         LOG.infof("Connected to %s (%s:%d, %s, %s, %s)", p.name, p.host, p.port, c.version, transportName(p), p.security)
                     }
                 }
 
                 is ConnectResult.Failed -> {
+                    currentLink = null
                     closeQuietly(c)
-                    val error = result.error
-                    LOG.warnf("Connection to %s failed: %s", p.name, error.message)
-                    if (reconnectAttempt == 0 && p.username != null && error is ConnectError.Refused && error.credentialsRejected) {
-                        secrets.remove(p.id, SecretKind.USERNAME_PASSWORD)
-                        _state.value = ConnectionState.SecretRequired(p.id, SecretKind.USERNAME_PASSWORD, null, error.message)
-                    } else if (reconnectAttempt in 1 until backoff.maxAttempts) {
-                        scheduleReconnect(p, gen, est, reconnectAttempt + 1)
-                    } else {
-                        _state.value = ConnectionState.Error(p.id, result.error)
-                    }
+                    onFailed(p, gen, est, reconnectAttempt, result.error)
                 }
             }
         }
     }
 
+    /** Runs inside [post]: rejected credentials ask again, recovery continues within its budget, anything else ends the session. */
+    private fun onFailed(p: EnvironmentProfile, gen: Generation, est: Established, reconnectAttempt: Int, error: ConnectError) {
+        LOG.warnf("Connection to %s failed: %s", p.name, error.message)
+        if (reconnectAttempt == 0 && p.username != null && error is ConnectError.Refused && error.credentialsRejected) {
+            disposeCredentials()
+            secrets.remove(SecretIdentity.of(p), SecretKind.USERNAME_PASSWORD)
+            _state.value = ConnectionState.SecretRequired(p.id, SecretKind.USERNAME_PASSWORD, null, error.message)
+        } else if (reconnectAttempt in 1 until est.backoff.maxAttempts) {
+            scheduleReconnect(p, gen, est, reconnectAttempt + 1)
+        } else {
+            disposeCredentials()
+            settle(ConnectionState.Error(p.id, error))
+        }
+    }
+
     private fun scheduleReconnect(p: EnvironmentProfile, gen: Generation, est: Established, attemptNo: Int) {
-        val wait = backoff.delayFor(attemptNo)
+        if (!p.options.autoReconnect || attemptNo > est.backoff.maxAttempts) {
+            disposeCredentials()
+            settle(ConnectionState.Disconnected)
+            return
+        }
+        val wait = est.backoff.delayFor(attemptNo)
         LOG.infof("Reconnecting to %s: attempt %d in %d ms", p.name, attemptNo, wait)
         _state.value = ConnectionState.Reconnecting(p.id, attemptNo, wait)
         val sid = sessionId
@@ -249,6 +336,8 @@ class ConnectionManager(
 
     private fun onLost(c: MqttConnection) = op {
         if (_connection.value !== c) return@op
+        _session.value = null
+        currentLink = null
         _connection.value = null
         val p = profile ?: return@op
         LOG.warnf("Connection to %s lost", p.name)
@@ -258,11 +347,11 @@ class ConnectionManager(
     }
 
     /** Applies [block] under the lock only if session [sid] is still current; otherwise runs [onStale]. */
-    private fun post(sid: Long, onStale: () -> Unit = {}, block: () -> Unit) = op {
-        if (sid == sessionId) block() else onStale()
+    private suspend fun post(sid: Long, onStale: () -> Unit = {}, block: () -> Unit) = withContext(NonCancellable) {
+        lock.withLock { if (sid == sessionId) block() else onStale() }
     }
 
-    private inner class Link(private val gen: Generation) : ConnectionListener {
+    private inner class Link(private val gen: Generation, val id: Long) : ConnectionListener {
         @Volatile
         var connection: MqttConnection? = null
 
@@ -270,7 +359,7 @@ class ConnectionManager(
         var lost = false
 
         override fun onMessage(record: MessageRecord) {
-            if (gen == _generation.value && record.generation == gen) sinks.forEach { it(record) } else dropped.incrementAndGet()
+            if (this === currentLink && record.generation == gen) sinks.forEach { it(record) } else dropped.incrementAndGet()
         }
 
         override fun onConnectionLost(cause: Throwable?) {
@@ -280,6 +369,11 @@ class ConnectionManager(
     }
 }
 
+private const val DISCONNECT_TIMEOUT_MS = 2_000L
+
 private val LOG: Logger = Logger.getLogger(ConnectionManager::class.java)
 
 private fun transportName(p: EnvironmentProfile) = if (p.transport is Transport.WebSocket) "WebSocket" else "TCP"
+
+/** One established connection; identity-compared, so every reconnect is a new value. */
+class ActiveSession(val connection: MqttConnection, val sessionPresent: Boolean, val key: SessionKey)

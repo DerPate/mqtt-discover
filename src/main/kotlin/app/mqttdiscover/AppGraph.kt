@@ -1,93 +1,86 @@
 package app.mqttdiscover
 
-import app.mqttdiscover.compare.CompareJobs
 import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.diag.CallbackRateRecorder
 import app.mqttdiscover.diag.DiagnosticsReport
 import app.mqttdiscover.diag.FrameStallRecorder
 import app.mqttdiscover.diag.LatencyRecorder
-import app.mqttdiscover.export.JsonLinesExporter
-import app.mqttdiscover.mqtt.ConnectionManager
+import app.mqttdiscover.diag.ProcessMemorySampler
 import app.mqttdiscover.mqtt.HiveMqConnectionFactory
+import app.mqttdiscover.mqtt.MqttConnectionFactory
 import app.mqttdiscover.mqtt.SessionSecrets
-import app.mqttdiscover.mqtt.SubscriptionManager
-import app.mqttdiscover.payload.PayloadJobs
 import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.ProfileStore
-import app.mqttdiscover.publisher.DraftFactory
-import app.mqttdiscover.publisher.PublishService
-import app.mqttdiscover.publisher.RetainedClearService
-import app.mqttdiscover.runtime.IngressQueue
-import app.mqttdiscover.runtime.StateOwner
-import app.mqttdiscover.runtime.UiBridge
+import app.mqttdiscover.publisher.RecallPool
+import app.mqttdiscover.publisher.SavedMessageStore
+import app.mqttdiscover.runtime.StatusCounters
 import app.mqttdiscover.tls.TlsMaterialLoader
-import app.mqttdiscover.ui.publish.PublisherController
+import app.mqttdiscover.workspace.AppResourceBudget
+import app.mqttdiscover.workspace.ClientIdentityReservations
+import app.mqttdiscover.workspace.WorkspacePressureCoordinator
+import app.mqttdiscover.workspace.WorkspaceRegistry
+import app.mqttdiscover.workspace.WorkspaceRuntime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
 import java.nio.file.Path
+import java.util.concurrent.CopyOnWriteArrayList
 
-/** Composition root. Slices 2 and 3 add their components here. */
+/** Process-wide resources shared by the independent workspace lifetimes (D34). */
 class AppGraph(
     val limits: RuntimeLimits = RuntimeLimits(),
     configFile: Path = ConfigLocation.profilesFile(),
-    /** Diagnostics report target (`-Dmqttdiscover.report`); null disables the report and the frame loop. */
     val reportPath: Path? = System.getProperty("mqttdiscover.report")?.let(Path::of),
-    /** Load-test hook (`-Dmqttdiscover.autoconnect`): connect the last active profile on start. */
     val autoConnect: Boolean = System.getProperty("mqttdiscover.autoconnect") != null,
-    /** Shown in the status strip when the log directory isn't writable. */
+    /** Load runs only: rotate the selected workspace every N seconds, so switching happens without input automation. */
+    val cycleTabsSeconds: Long? = System.getProperty("mqttdiscover.cycleTabs")?.toLongOrNull(),
     val loggingWarning: String? = null,
+    private val connectionFactory: MqttConnectionFactory = HiveMqConnectionFactory(),
 ) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    val profileStore = ProfileStore(configFile)
-    val tlsLoader = TlsMaterialLoader()
     val secrets = SessionSecrets()
-    val connections = ConnectionManager(HiveMqConnectionFactory(), tlsLoader, secrets, appScope)
-    val subscriptions = SubscriptionManager(connections, appScope)
+    val profileStore = ProfileStore(configFile, secrets::retainProfiles)
+    val savedMessages = SavedMessageStore(ConfigLocation.savedMessagesFile(configFile))
+    val tlsLoader = TlsMaterialLoader()
     val latency = LatencyRecorder()
-    val ingress = IngressQueue(limits)
-    private val stateThread = newSingleThreadContext("state-owner")
-    val stateOwner = StateOwner(limits, ingress, stateThread, latency)
-    val uiBridge = UiBridge(stateOwner, limits, latency)
-    val payloadJobs = PayloadJobs(stateOwner, limits)
-    val compareJobs = CompareJobs(stateOwner, limits)
-    val exporter = JsonLinesExporter(stateOwner, appScope)
     val callbackRate = CallbackRateRecorder()
     val frames = FrameStallRecorder()
-    val diagnostics = DiagnosticsReport(latency, frames, callbackRate, { uiBridge.revisions.value.status })
+    val resourceBudget = AppResourceBudget(limits)
+    internal val pressure = WorkspacePressureCoordinator()
+    val recallPool = RecallPool(resourceBudget)
+    val identities = ClientIdentityReservations()
+    val memory = ProcessMemorySampler()
+    private val runtimes = CopyOnWriteArrayList<WorkspaceRuntime>()
+    val workspaces = WorkspaceRegistry(::createWorkspace)
 
-    /** Profile id → name, kept current by the UI so publish outcomes can name the environment. */
+    @Volatile private var finalStatus: StatusCounters? = null
+    val diagnostics = DiagnosticsReport(latency, frames, callbackRate, { finalStatus ?: workspaceStatus() }, workspaces = {
+        runtimes.associate { it.profileId to it.uiBridge.revisions.value.status }
+    })
+
+    private fun workspaceStatus() = runtimes.firstOrNull { it.id == workspaces.state.value.selected }?.uiBridge?.revisions?.value?.status
+        ?: runtimes.firstOrNull()?.uiBridge?.revisions?.value?.status ?: StatusCounters.ZERO
+
     @Volatile var profileNames: Map<String, String> = emptyMap()
-    val publishService = PublishService(connections, appScope, profileName = { profileNames[it] })
-    val publisher = PublisherController(DraftFactory(limits), publishService, stateOwner, appScope, limits)
-    val retainedClear = RetainedClearService(connections, appScope, DraftFactory(limits), { profileNames[it] })
 
     init {
-        stateOwner.start(appScope)
-        uiBridge.start(appScope)
-        connections.addMessageSink {
-            callbackRate.onDelivery()
-            ingress.offer(it)
-        }
         reportPath?.let { diagnostics.start(appScope, it) }
-        appScope.launch {
-            connections.workspaceResets.collect {
-                stateOwner.resetFor(it)
-                publisher.resetWorkspace()
-            }
-        }
     }
 
+    fun createWorkspace(profileId: String): WorkspaceRuntime =
+        WorkspaceRuntime(profileId, this, connectionFactory, runtimes::remove).also(runtimes::add)
+
     fun shutdown() {
-        runBlocking { withTimeoutOrNull(2_000) { connections.activeConnection?.disconnect() } }
-        secrets.clearAll()
-        appScope.cancel()
-        stateThread.close()
-        reportPath?.let(diagnostics::write)
+        // The JVM shutdown hook may write again after the state-owner thread and its history have been released.
+        if (finalStatus == null) finalStatus = workspaceStatus()
+        try {
+            reportPath?.let(diagnostics::write)
+        } finally {
+            runBlocking { runtimes.forEach { it.close() } }
+            secrets.clearAll()
+            appScope.cancel()
+        }
     }
 }

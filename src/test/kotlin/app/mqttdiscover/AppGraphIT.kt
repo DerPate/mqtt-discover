@@ -42,30 +42,31 @@ class AppGraphIT {
             )
             val report = dir.resolve("report.json")
             val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = report)
+            val workspace = graph.createWorkspace(profile.id)
             val inbox = Channel<MessageRecord>(Channel.UNLIMITED)
-            graph.connections.addMessageSink { inbox.trySend(it) }
-            suspend fun awaitState(p: (ConnectionState) -> Boolean) = withTimeout(15.seconds) { graph.connections.state.first(p) }
+            workspace.connections.addMessageSink { inbox.trySend(it) }
+            suspend fun awaitState(p: (ConnectionState) -> Boolean) = withTimeout(15.seconds) { workspace.connections.state.first(p) }
             try {
-                graph.subscriptions.load(profile.subscriptions)
-                graph.connections.connect(profile)
+                workspace.subscriptions.load(profile.subscriptions)
+                workspace.connections.connect(profile)
 
                 val ask = awaitState { it is ConnectionState.SecretRequired } as ConnectionState.SecretRequired
                 assertEquals(ConnectionState.SecretRequired("demo", SecretKind.BUNDLE_PASSWORD, bundle, null), ask)
 
-                graph.connections.provideSecret("demo", SecretKind.BUNDLE_PASSWORD, "wrong".toCharArray())
+                workspace.connections.provideSecret("demo", SecretKind.BUNDLE_PASSWORD, "wrong".toCharArray())
                 val again = awaitState { it is ConnectionState.SecretRequired && it.error != null } as ConnectionState.SecretRequired
                 assertEquals("Wrong password. The bundle could not be opened.", again.error)
 
-                graph.connections.provideSecret("demo", SecretKind.BUNDLE_PASSWORD, "s3cret".toCharArray())
+                workspace.connections.provideSecret("demo", SecretKind.BUNDLE_PASSWORD, "s3cret".toCharArray())
                 assertIs<ConnectionState.Connected>(awaitState { it is ConnectionState.Connected })
 
                 withTimeout(15.seconds) {
-                    graph.subscriptions.subscriptions.first { s -> s.all { it.status is SubscriptionStatus.Active } }
+                    workspace.subscriptions.subscriptions.first { s -> s.all { it.status is SubscriptionStatus.Active } }
                 }
-                assertEquals(null, graph.subscriptions.add(SubscriptionSpec("plant/#", Qos.AT_MOST_ONCE)))
-                assertEquals("plant/# is already in the list.", graph.subscriptions.add(SubscriptionSpec("plant/#", Qos.AT_LEAST_ONCE)))
+                assertEquals(null, workspace.subscriptions.add(SubscriptionSpec("plant/#", Qos.AT_MOST_ONCE)))
+                assertEquals("plant/# is already in the list.", workspace.subscriptions.add(SubscriptionSpec("plant/#", Qos.AT_LEAST_ONCE)))
                 withTimeout(15.seconds) {
-                    graph.subscriptions.subscriptions.first { s -> s.size == 2 && s.all { it.status is SubscriptionStatus.Active } }
+                    workspace.subscriptions.subscriptions.first { s -> s.size == 2 && s.all { it.status is SubscriptionStatus.Active } }
                 }
 
                 broker.helperClient().use { h ->
@@ -73,13 +74,13 @@ class AppGraphIT {
                 }
                 val r = withTimeout(15.seconds) { inbox.receive() }
                 assertEquals("plant/line1/press", r.topic)
-                assertEquals(graph.connections.generation.value, r.generation)
+                assertEquals(workspace.connections.generation.value, r.generation)
                 assertEquals(1, graph.callbackRate.snapshot().total)
 
-                graph.connections.disconnect()
+                workspace.connections.disconnect()
                 assertEquals(ConnectionState.Disconnected, awaitState { it == ConnectionState.Disconnected })
                 withTimeout(15.seconds) {
-                    graph.subscriptions.subscriptions.first { s ->
+                    workspace.subscriptions.subscriptions.first { s ->
                         s.all {
                             it.status ==
                                 SubscriptionStatus.NotSubscribed

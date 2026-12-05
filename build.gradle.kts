@@ -178,7 +178,14 @@ val appJvmArgs = listOfNotNull(
     "-Djava.util.logging.manager=org.jboss.logmanager.LogManager",
 )
 
-mapOf("loadNormal" to "normal", "loadBurst" to "retainedBurst", "loadLarge" to "largeMessage", "loadCardinality" to "cardinalityGrowth")
+mapOf(
+    "loadNormal" to "normal",
+    "loadBurst" to "retainedBurst",
+    "loadLarge" to "largeMessage",
+    "loadCardinality" to "cardinalityGrowth",
+    "loadWorkspaces" to "workspacesMixed",
+    "loadWorkspacesNormal" to "workspacesNormal",
+)
     .forEach { (taskName, scenario) ->
         tasks.register<JavaExec>(taskName) {
             description = "Runs the $scenario load scenario (docs/evidence/README.md)."
@@ -291,6 +298,18 @@ val stageArch by tasks.registering(Sync::class) {
     into("jars") { from(stageJars) }
     into("native") { from(skikoRuntime.map { jars -> jars.map { zipTree(it) } }) { include("*.so") } }
     into("bin") { from(archLauncher) { filePermissions { unix("rwxr-xr-x") } } }
+}
+
+tasks.register<JavaExec>("workspaceProbe") {
+    description = "Measures four workspaces with 25 MB messages, or 100 open/close cycles, in process (task 17)."
+    group = "verification"
+    classpath = loadtest.runtimeClasspath
+    mainClass = "app.mqttdiscover.load.WorkspaceProbeKt"
+    workingDir = projectDir
+    jvmArgs(appJvmArgs)
+    args(providers.gradleProperty("mode").getOrElse("large"))
+    providers.gradleProperty("cycles").orNull?.let { args(it) }
+    if (providers.gradleProperty("nmt").isPresent) jvmArgs("-XX:NativeMemoryTracking=summary")
 }
 
 tasks.register<JavaExec>("viewerProbe") {

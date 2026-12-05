@@ -5,7 +5,7 @@ description: Building, packaging and running MQTT Discover on Windows — the JD
 tags: [windows, packaging, msi, jpackage, wix, line-endings, hidpi, release, title-bar]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T16:57:28.618Z
+    at: 2026-12-05T15:08:58.181Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes

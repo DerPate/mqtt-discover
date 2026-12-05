@@ -26,9 +26,14 @@ class SubscriptionManager(private val connections: ConnectionManager, private va
 
     private val lock = Mutex()
 
+    /** Confirmed grants per broker session; survives reconnects, unlike the list's statuses (§3.7). */
+    private val ledger = SessionSubscriptionLedger()
+
+    @Volatile private var current: ActiveSession? = null
+
     init {
         scope.launch {
-            connections.connection.collect { c -> if (c == null) resetAll() else op { subscribeAll(c) } }
+            connections.session.collect { s -> if (s == null) resetAll() else op { establish(s) } }
         }
     }
 
@@ -124,6 +129,43 @@ class SubscriptionManager(private val connections: ConnectionManager, private va
         scope.launch(start = CoroutineStart.UNDISPATCHED) { lock.withLock { block() } }
     }
 
+    /** A new connection: reconcile the desired filters with what its broker session already holds. */
+    private suspend fun establish(session: ActiveSession) {
+        current = session
+        val c = session.connection
+        val knowledge = ledger.knowledge(session.key)
+        if (!session.sessionPresent) ledger.startFresh(session.key)
+        val delta = reconcile(_subscriptions.value.filter { !it.status.isLeaving }.map { it.spec }, session.sessionPresent, knowledge)
+        val kept = delta.unchanged.associateBy { it.spec.filter }
+        _subscriptions.update { list ->
+            list.map { s ->
+                when {
+                    s.status.isLeaving -> s
+                    s.spec.filter in kept -> s.copy(status = SubscriptionStatus.Active(kept.getValue(s.spec.filter).granted))
+                    s.spec in delta.subscribe -> s.copy(status = SubscriptionStatus.Pending)
+                    else -> s
+                }
+            }
+        }
+        val grants = (knowledge as? SubscriptionKnowledge.Known)?.grants.orEmpty()
+        for (filter in delta.unsubscribe) {
+            val failure = unsubscribe(c, filter) ?: continue
+            val grant = grants.getValue(filter)
+            // Still in effect on the broker: show it, with the reason, like any refused removal (D27).
+            _subscriptions.update { list ->
+                if (connections.activeConnection !== c || list.any { it.spec.filter == filter }) {
+                    list
+                } else {
+                    list + SubscriptionState(grant.spec, SubscriptionStatus.RemoveFailed(grant.granted, failure))
+                }
+            }
+        }
+        if (delta.subscribe.isNotEmpty()) subscribe(c, delta.subscribe)
+    }
+
+    /** The session key of [c] while it is the current connection. */
+    private fun keyOf(c: MqttConnection): SessionKey? = current?.takeIf { it.connection === c }?.key
+
     private suspend fun subscribeAll(c: MqttConnection) {
         val specs = _subscriptions.value.filter { !it.status.isLeaving }.map { it.spec }
         if (specs.isEmpty()) return
@@ -156,6 +198,7 @@ class SubscriptionManager(private val connections: ConnectionManager, private va
                 is SubscribeOutcome.Refused -> LOG.warnf("Subscription %s refused: %s", o.filter, o.reason)
             }
         }
+        record(c, specs, outcomes)
         val byFilter = outcomes.associateBy { it.filter }
         _subscriptions.update { list ->
             if (connections.activeConnection !== c) return@update list
@@ -167,6 +210,17 @@ class SubscriptionManager(private val connections: ConnectionManager, private va
                     o is SubscribeOutcome.Refused -> s.copy(status = SubscriptionStatus.Failed(o.reason))
                     else -> s
                 }
+            }
+        }
+    }
+
+    /** Remembers what the broker granted on [c]'s session, for the next resume (§3.7). */
+    private fun record(c: MqttConnection, specs: List<SubscriptionSpec>, outcomes: List<SubscribeOutcome>) {
+        val key = keyOf(c) ?: return
+        for (o in outcomes) {
+            when (o) {
+                is SubscribeOutcome.Granted -> specs.firstOrNull { it.filter == o.filter }?.let { ledger.granted(key, it, o.qos) }
+                is SubscribeOutcome.Refused -> ledger.removed(key, o.filter)
             }
         }
     }
@@ -183,7 +237,11 @@ class SubscriptionManager(private val connections: ConnectionManager, private va
         }
         return when (outcome) {
             is UnsubscribeOutcome.Refused -> outcome.reason.also { LOG.warnf("Unsubscribe %s refused: %s", filter, it) }
-            else -> null.also { LOG.infof("Unsubscribed %s", filter) }
+
+            else -> null.also {
+                LOG.infof("Unsubscribed %s", filter)
+                keyOf(c)?.let { key -> ledger.removed(key, filter) }
+            }
         }
     }
 

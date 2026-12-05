@@ -2,6 +2,9 @@ package app.mqttdiscover.runtime
 
 import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.RuntimeLimits
+import app.mqttdiscover.workspace.AppResourceBudget
+import app.mqttdiscover.workspace.ResourceKind
+import app.mqttdiscover.workspace.WorkspaceId
 import kotlinx.coroutines.channels.Channel
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicLong
@@ -47,9 +50,16 @@ class IngressCounters internal constructor() {
 
 /**
  * Bounded hand-off from MQTT callback threads to the state owner (spec §6, §15 step 1). [offer] never blocks:
- * when the count or byte bound is exceeded the oldest records are dropped and counted as ingress loss.
+ * when the count or byte bound is exceeded the oldest records are dropped and counted as ingress loss. Every queued
+ * record also holds its share of the application-wide queue envelope (D34); a full envelope displaces this queue's own
+ * oldest records, never another workspace's.
  */
-class IngressQueue(private val limits: RuntimeLimits, private val clock: () -> Instant = Instant::now) {
+class IngressQueue(
+    private val limits: RuntimeLimits,
+    private val budget: AppResourceBudget = AppResourceBudget(limits),
+    val workspaceId: WorkspaceId = WorkspaceId.fresh(),
+    private val clock: () -> Instant = Instant::now,
+) {
     private val lock = ReentrantLock()
     private val queue = ArrayDeque<MessageRecord>()
     private var bytes = 0L
@@ -70,19 +80,44 @@ class IngressQueue(private val limits: RuntimeLimits, private val clock: () -> I
                 countLoss(size)
                 return
             }
+            while (queue.size + 1 > limits.ingressMaxCount || bytes + size > limits.ingressMaxBytes) {
+                if (queue.isEmpty()) break
+                dropOldest(accepted)
+            }
+            while (!acquire(size)) {
+                if (queue.isEmpty()) {
+                    countLoss(size)
+                    publishSize()
+                    return
+                }
+                dropOldest(accepted)
+            }
             queue.addLast(accepted)
             bytes += size
-            while (queue.size > limits.ingressMaxCount || bytes > limits.ingressMaxBytes) {
-                val dropped = queue.removeFirst()
-                val droppedSize = estimatedBytes(dropped)
-                bytes -= droppedSize
-                // A record of an earlier environment would be discarded on drain anyway; its loss is not the new workspace's.
-                if (dropped.generation != accepted.generation) continue
-                countLoss(droppedSize)
-            }
             publishSize()
         }
         wakeUp.trySend(Unit)
+    }
+
+    private fun dropOldest(accepted: MessageRecord) {
+        val dropped = queue.removeFirst()
+        val droppedSize = estimatedBytes(dropped)
+        bytes -= droppedSize
+        release(1, droppedSize)
+        // A record of an earlier environment would be discarded on drain anyway; its loss is not the new workspace's.
+        if (dropped.generation == accepted.generation) countLoss(droppedSize)
+    }
+
+    private fun acquire(size: Long): Boolean {
+        if (!budget.tryAcquire(ResourceKind.INGRESS_COUNT, 1)) return false
+        if (budget.tryAcquire(ResourceKind.INGRESS_BYTES, size)) return true
+        budget.release(ResourceKind.INGRESS_COUNT, 1)
+        return false
+    }
+
+    private fun release(count: Int, size: Long) {
+        budget.release(ResourceKind.INGRESS_COUNT, count.toLong())
+        budget.release(ResourceKind.INGRESS_BYTES, size)
     }
 
     private fun countLoss(size: Long) {
@@ -93,12 +128,15 @@ class IngressQueue(private val limits: RuntimeLimits, private val clock: () -> I
 
     fun drainTo(out: MutableList<MessageRecord>, max: Int): Int = lock.withLock {
         var n = 0
+        var drained = 0L
         while (n < max) {
             val r = queue.removeFirstOrNull() ?: break
-            bytes -= estimatedBytes(r)
+            drained += estimatedBytes(r)
             out += r
             n++
         }
+        bytes -= drained
+        release(n, drained)
         publishSize()
         n
     }
@@ -108,6 +146,7 @@ class IngressQueue(private val limits: RuntimeLimits, private val clock: () -> I
     }
 
     fun clear() = lock.withLock {
+        release(queue.size, bytes)
         queue.clear()
         bytes = 0
         publishSize()

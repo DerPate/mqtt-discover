@@ -1,28 +1,35 @@
 package app.mqttdiscover.mqtt
 
-import java.util.concurrent.ConcurrentHashMap
+import app.mqttdiscover.profiles.EnvironmentProfile
 
 enum class SecretKind { BUNDLE_PASSWORD, KEY_PASSWORD, USERNAME_PASSWORD }
 
-/** In-memory secret cache for the app session; never persisted (spec §7). Removed arrays are zeroed. */
+/** Cache and caller own separate arrays. Evicting a saved identity cannot damage an established session's recovery. */
 class SessionSecrets {
-    private val values = ConcurrentHashMap<Pair<String, SecretKind>, CharArray>()
+    private val values = mutableMapOf<Pair<SecretIdentity, SecretKind>, CharArray>()
 
-    fun get(profileId: String, kind: SecretKind): CharArray? = values[profileId to kind]
+    @Synchronized
+    fun get(identity: SecretIdentity, kind: SecretKind): CharArray? = values[identity to kind]?.copyOf()
 
-    fun put(profileId: String, kind: SecretKind, value: CharArray) {
-        values.put(profileId to kind, value)?.takeIf { it !== value }?.fill('\u0000')
+    @Synchronized
+    fun put(identity: SecretIdentity, kind: SecretKind, value: CharArray) {
+        values.put(identity to kind, value.copyOf())?.fill('\u0000')
     }
 
-    fun remove(profileId: String, kind: SecretKind) {
-        values.remove(profileId to kind)?.fill('\u0000')
+    @Synchronized
+    fun remove(identity: SecretIdentity, kind: SecretKind) {
+        values.remove(identity to kind)?.fill('\u0000')
     }
 
-    fun forget(profileId: String) {
-        SecretKind.entries.forEach { remove(profileId, it) }
+    @Synchronized
+    fun retainProfiles(profiles: List<EnvironmentProfile>) {
+        val current = profiles.mapTo(mutableSetOf(), SecretIdentity::of)
+        values.keys.filter { it.first !in current }.forEach { (identity, kind) -> remove(identity, kind) }
     }
 
+    @Synchronized
     fun clearAll() {
-        values.keys.toList().forEach { values.remove(it)?.fill('\u0000') }
+        values.values.forEach { it.fill('\u0000') }
+        values.clear()
     }
 }

@@ -18,6 +18,9 @@ sealed interface CompareView {
     data class SameAsBase(override val compareRevision: Long) : CompareView
     data class Declined(override val compareRevision: Long, val reason: String) : CompareView
 
+    /** "Changes requires UTF-8 text. View the original bytes in Hex or Base64." */
+    data class NeedsText(override val compareRevision: Long) : CompareView
+
     data class Ready(
         override val compareRevision: Long,
         val against: CompareAgainst,

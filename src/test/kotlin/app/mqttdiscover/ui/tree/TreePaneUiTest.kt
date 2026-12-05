@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -26,6 +27,7 @@ import app.mqttdiscover.core.Generation
 import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.runtime.RowSummary
 import app.mqttdiscover.runtime.StatusCounters
+import app.mqttdiscover.runtime.TopicQuery
 import app.mqttdiscover.runtime.UiRevision
 import app.mqttdiscover.ui.theme.AppTheme
 import kotlin.test.Test
@@ -33,6 +35,29 @@ import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class TreePaneUiTest {
+    @Test
+    fun `typing and clearing a topic search keep its text and result count distinct`() = runComposeUiTest {
+        var query by mutableStateOf("")
+        setContent {
+            AppTheme {
+                TreePane(
+                    revision(collapsed).copy(topicQuery = TopicQuery(query, 1), matchCount = 0),
+                    null,
+                    0,
+                    { _, _ -> },
+                    {},
+                    {},
+                    {},
+                    onQueryChange = { query = it },
+                )
+            }
+        }
+        onNodeWithTag("topic-search").performTextInput("NOT PRESENT")
+        onNodeWithText("0 matches").assertExists()
+        onNodeWithText("Clear search").performClick()
+        assertEquals("", query)
+    }
+
     private fun row(
         path: String,
         depth: Int,

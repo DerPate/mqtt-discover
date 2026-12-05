@@ -5,7 +5,7 @@ description: How the Inspect pane's Changes view compares the shown message with
 tags: [compare, diff, changes-view, inspect, ledger, cancellation, slice-5]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T16:50:52.096Z
+    at: 2026-12-05T15:08:58.181Z
 sources:
   - id: openwiki-source-2cc3486bb0acf7feb537c94b
     resource: repo://src/main/kotlin/app/mqttdiscover/compare/CompareJobs.kt
@@ -23,7 +23,7 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/App.kt
   - id: openwiki-source-f552c63bf9529e884a3ba03b
     resource: repo://src/test/kotlin/app/mqttdiscover/runtime/SelectionBaseTest.kt
-generated: { by: "claude-code", at: "2026-11-28T16:50:52.096Z" }
+generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
 ---
 
 # Changes view and message diff
@@ -39,20 +39,22 @@ The comparison target is chosen on the state-owner thread, inside `Selection.sna
 
 `SelectionSnapshot` carries `base`, `compareWith` and a `compareRevision` that `trackCompared` bumps only when the shown record, the comparison target or the base change by identity, so new traffic on other topics does not restart a diff. Selecting another path, clearing the workspace and an environment reset release the base (`clearBase`), and pin/base share the history pin correctly: unpinning one does not unpin a record the other still holds.
 
-`ViewMode` gained `CHANGES`. In that mode `PayloadJobs` shows nothing and releases its formatted copy, and `App.kt` drives `CompareJobs` instead: leaving Changes (or changing path) calls `compareJobs.stop()`, and each new `compareRevision` in Changes calls `compareJobs.show(shown, compareWith, against, compareRevision)`.
+`ViewMode` gained `CHANGES`. In that mode `PayloadJobs` shows nothing and releases its formatted copy, and `App.kt` drives the selected workspace's `CompareJobs` instead: leaving Changes (or changing path) calls `compareJobs.stop()`, and each new `compareRevision` in Changes calls `compareJobs.show(shown, compareWith, against, compareRevision)`.
 
 ## CompareJobs: one job at a time
 
-`CompareJobs` runs on `Dispatchers.Default.limitedParallelism(1)` with its own supervisor scope and publishes a `StateFlow<CompareView>`. Every `show` or `stop` increments a token, cancels the previous job and launches a new one that first joins its predecessor and releases all holds the predecessor took, both under `NonCancellable`. The job is started `CoroutineStart.ATOMIC`, so a request cancelled before it is dispatched still joins and releases instead of overtaking a running job (a review finding fixed in `5cfca10`). A result is written to the view only while its token is still the latest one, so a stale diff never shows for a selection the user has left.
+Each workspace has its own `CompareJobs` (D34). It runs on `Dispatchers.Default.limitedParallelism(1)` in a supervisor scope that is a child of the workspace scope, and publishes a `StateFlow<CompareView>`. Every `show` or `stop` increments a token, cancels the previous job and launches a new one that first joins its predecessor and releases all holds the predecessor took, both under `NonCancellable`. The job is started `CoroutineStart.ATOMIC`, so a request cancelled before it is dispatched still joins and releases instead of overtaking a running job (a review finding fixed in `5cfca10`). A result is written to the view only while its token is still the latest one, so a stale diff never shows for a selection the user has left.
 
 A job:
 
 1. Answers trivial cases without work: no shown record (`None`), no target (`NoPredecessor`), same record (`SameAsBase`), and a side whose payload was not kept (`Declined` "the payload was not kept…").
-2. Publishes `Loading`, then holds both records as `Holder.COMPARE` through `owner.withState`.
-3. Formats both sides with `JsonStreamFormatter` within `RuntimeLimits.formatBudgetBytes`. If both are JSON, the formatted copies are compared (and held as `COMPARE`); otherwise, or when either side is over the budget, the raw payloads are compared.
-4. Runs `TextDiff.compare` and holds the resulting rows as ledger metadata (`retainMetadata` with the result's estimated size), then publishes `Ready`.
+2. Publishes `Loading`. If either side is not valid UTF-8 it returns `NeedsText` ("Changes requires UTF-8 text. View the original bytes in Hex or Base64.") without diffing.
+3. Takes one of the application's two heavy-work permits and reserves transient memory for the formatted copies and diff rows (`withTransient`, a multiple of both payload sizes); when the transient envelope is short the result is `Declined` for lack of memory. See [Shared resource budget](../workspaces/shared-resource-budget.md).
+4. Holds both records as `Holder.COMPARE` on the owner thread through `MemoryGovernor.hold`, which may evict history first and can refuse (then `Declined`).
+5. Formats both sides with `JsonStreamFormatter` within `RuntimeLimits.formatBudgetBytes`. If both are JSON, the formatted copies are compared (and held as `COMPARE`); otherwise, or when either side is over the budget, the raw payloads are compared.
+6. Runs `TextDiff.compare` and holds the resulting rows as `COMPARE` with the result's estimated size, then publishes `Ready`; a refused hold turns the result into `Declined`.
 
-All holds are released by the next request or by `stop()`, so the payload ledger accounts for everything the Changes view keeps alive. See [History, payload ledger and memory governor](../runtime/history-ledger-memory-governor.md).
+All holds are released by the next request, by `stop()` or when the workspace closes (`releaseAfterClose`), so the payload ledger accounts for everything the Changes view keeps alive. See [History, payload ledger and memory governor](../runtime/history-ledger-memory-governor.md).
 
 ## TextDiff: budgets around java-diff-utils
 
@@ -71,7 +73,7 @@ Input must be strict UTF-8 (otherwise "the payload is not UTF-8 text"); lines ar
 
 ## Showing and copying
 
-`CompareView` is `None`, `Loading`, `NoPredecessor`, `SameAsBase`, `Declined(reason)` or `Ready(against, from, to, formattedJson, result)`. `DiffViewer` paints `Ready` rows in a virtualized list like payload rows: a line-number gutter (left number for removed rows, right otherwise), a −/+ marker and JSON highlighting when both sides were formatted. Gap rows read "… N unchanged lines …"; a truncated result ends with "Showing the first N changes."
+`CompareView` is `None`, `Loading`, `NoPredecessor`, `SameAsBase`, `Declined(reason)`, `NeedsText` or `Ready(against, from, to, formattedJson, result)`. `DiffViewer` paints `Ready` rows in a virtualized list like payload rows: a line-number gutter (left number for removed rows, right otherwise), a −/+ marker and JSON highlighting when both sides were formatted. Gap rows read "… N unchanged lines …"; a truncated result ends with "Showing the first N changes."
 
 **Copy diff** renders `DiffText.render`: a heading `Changes HH:mm:ss.SSS → HH:mm:ss.SSS` (with "(vs base)" for a base) followed by `  `, `- ` and `+ ` prefixed rows, and is put on the clipboard off the UI thread.
 

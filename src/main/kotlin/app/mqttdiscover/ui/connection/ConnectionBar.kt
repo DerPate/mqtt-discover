@@ -54,7 +54,7 @@ fun ConnectionBar(
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
     onEditProfiles: () -> Unit,
-    onAbout: () -> Unit,
+    onAbout: (() -> Unit)?,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
@@ -99,7 +99,7 @@ fun ConnectionBar(
             enabled = active != null && state !is ConnectionState.Disconnecting,
         )
         ToolButton("Edit profiles…", onEditProfiles)
-        InfoButton(onAbout)
+        onAbout?.let { InfoButton(it) }
     }
 }
 
@@ -158,7 +158,11 @@ fun stateLabel(state: ConnectionState): Pair<Color, String> = when (state) {
     is ConnectionState.Connecting -> Tokens.warn to "Connecting"
 
     // Read from the live connection: an edited, not yet reconnected profile must not change this.
-    is ConnectionState.Connected -> if (state.unencryptedRemote) Tokens.warn to "Connected (unencrypted)" else Tokens.ok to "Connected"
+    is ConnectionState.Connected -> {
+        val label = if (state.unencryptedRemote) "Connected (unencrypted)" else "Connected"
+        val negotiated = state.live?.negotiatedSummary().orEmpty()
+        (if (state.unencryptedRemote) Tokens.warn else Tokens.ok) to (listOf(label) + negotiated).joinToString(" · ")
+    }
 
     is ConnectionState.Reconnecting ->
         Tokens.warn to

@@ -1,0 +1,192 @@
+package app.mqttdiscover.workspace
+
+import app.mqttdiscover.AppGraph
+import app.mqttdiscover.core.Generation
+import app.mqttdiscover.core.MqttVersion
+import app.mqttdiscover.core.RuntimeLimits
+import app.mqttdiscover.export.ExportScope
+import app.mqttdiscover.mqtt.ConnectionState
+import app.mqttdiscover.payload.ViewMode
+import app.mqttdiscover.profiles.EnvironmentProfile
+import app.mqttdiscover.profiles.SecurityMode
+import app.mqttdiscover.testing.FakeBroker
+import app.mqttdiscover.testing.FakeMqttConnection
+import app.mqttdiscover.ui.RightTab
+import app.mqttdiscover.ui.export.ExportUiState
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+
+class WorkspaceRuntimeTest {
+    @TempDir lateinit var dir: Path
+    private val broker = FakeBroker()
+
+    private fun graph() = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = broker)
+
+    private suspend fun connect(workspace: WorkspaceRuntime): FakeMqttConnection {
+        val id = workspace.profileId
+        val profile =
+            EnvironmentProfile(id, id, "localhost", 1883, id, MqttVersion.V5, null, null, null, emptyList(), security = SecurityMode.NONE)
+        workspace.connections.connect(profile)
+        withTimeout(5.seconds) { workspace.connections.state.first { it is ConnectionState.Connected } }
+        return broker.last
+    }
+
+    @Test
+    fun `four workspaces share one history and topology envelope and close releases it`(): Unit = runBlocking {
+        val graph = AppGraph(
+            limits = RuntimeLimits(historyMaxCount = 2, topologyMaxTopics = 3, topologyBudgetBytes = 2_100),
+            configFile = dir.resolve("profiles.json"),
+            reportPath = null,
+            connectionFactory = broker,
+        )
+        try {
+            val workspaces = (1..4).map { graph.createWorkspace("$it") }
+            val transports = workspaces.map { connect(it) }
+            for ((workspace, transport) in workspaces.zip(transports)) {
+                repeat(100) { transport.emit("${workspace.profileId}/topic") }
+                withTimeout(5.seconds) { workspace.uiBridge.revisions.first { it.status.processed == 100L } }
+            }
+            assertEquals(3L, graph.resourceBudget.used(ResourceKind.EXACT_TOPICS))
+            assertEquals(2L, graph.resourceBudget.used(ResourceKind.HISTORY_COUNT))
+            assertTrue(graph.resourceBudget.used(ResourceKind.STRUCTURE_BYTES) in 1..2_100)
+            assertEquals(100L, workspaces.last().uiBridge.revisions.value.status.untrackedDeliveries)
+            workspaces.forEach { it.close() }
+            ResourceKind.entries.forEach { assertEquals(0L, graph.resourceBudget.used(it), it.name) }
+        } finally {
+            graph.shutdown()
+        }
+    }
+
+    @Test
+    fun equalLocalIdsStayIsolatedAndCloseReleasesOnlyOneWorkspace(): Unit = runBlocking {
+        val graph = graph()
+        try {
+            val a = graph.createWorkspace("a")
+            val b = graph.createWorkspace("b")
+            val transportA = connect(a)
+            val transportB = connect(b)
+            transportA.emit("a/topic")
+            transportB.emit("b/topic")
+            for (w in listOf(a, b)) {
+                withTimeout(5.seconds) { w.uiBridge.revisions.first { it.totalMessages == 1L } }
+                val rows = w.stateOwner.withState { history.recordsUnder(w.profileId) }
+                assertEquals(
+                    listOf(Triple("${w.profileId}/topic", Generation(1), 1L)),
+                    rows.map {
+                        Triple(it.topic, it.generation, it.receiveId)
+                    },
+                )
+                assertEquals(setOf(w.profileId), w.stateOwner.withState { index.root.children.keys.toSet() })
+                w.publisher.edit { it.copy(topic = "${w.profileId}/draft") }
+            }
+            assertEquals("a/draft", a.publisher.draft.value.topic)
+            assertEquals("b/draft", b.publisher.draft.value.topic)
+
+            a.close()
+            assertTrue(transportA.disconnected)
+            assertFalse(a.scope.isActive)
+            assertTrue(b.scope.isActive)
+            assertFalse(transportB.disconnected)
+            transportB.emit("b/second")
+            withTimeout(5.seconds) { b.uiBridge.revisions.first { it.totalMessages == 2L } }
+        } finally {
+            graph.shutdown()
+        }
+    }
+
+    @Test
+    fun `a completion from a closed workspace cannot resolve against a reopened profile`(): Unit = runBlocking {
+        val graph = graph()
+        try {
+            val old = graph.createWorkspace("saved")
+            val late = old.localIntent()
+            old.close()
+            val reopened = graph.createWorkspace("saved")
+            assertNotEquals(old.id, reopened.id)
+            assertEquals(late.generation, reopened.connections.generation.value)
+            assertFalse(old.isCurrent(late))
+            assertFalse(reopened.isCurrent(late))
+        } finally {
+            graph.shutdown()
+        }
+    }
+
+    @Test
+    fun `clearing or replacing a connection invalidates its outstanding intents`(): Unit = runBlocking {
+        val graph = graph()
+        try {
+            val workspace = graph.createWorkspace("saved")
+            val first = workspace.localIntent()
+            val second = workspace.localIntent()
+            assertNull(second.attemptId)
+            assertTrue(second.revision > first.revision)
+            val transport = connect(workspace)
+            val tied = assertNotNull(workspace.transportIntent())
+            assertEquals(workspace.connections.attemptId, tied.attemptId)
+            transport.loseConnection()
+            withTimeout(5.seconds) { workspace.connections.state.first { it is ConnectionState.Connected } }
+            assertFalse(workspace.isCurrent(tied))
+            val replacement = assertNotNull(workspace.transportIntent())
+            assertTrue(assertNotNull(replacement.attemptId) > assertNotNull(tied.attemptId))
+            val local = workspace.localIntent()
+            workspace.clearWorkspace()
+            assertFalse(workspace.isCurrent(local))
+            assertTrue(workspace.localIntent().revision > local.revision)
+        } finally {
+            graph.shutdown()
+        }
+    }
+
+    @Test
+    fun `the shutdown hook retains the final process report after workspace disposal`(): Unit = runBlocking {
+        val graph = graph()
+        try {
+            val workspace = graph.createWorkspace("saved")
+            connect(workspace).emit("saved/topic")
+            withTimeout(5.seconds) { workspace.uiBridge.revisions.first { it.totalMessages == 1L } }
+        } finally {
+            graph.shutdown()
+        }
+        assertEquals(1L, graph.diagnostics.snapshot().counters.processed)
+    }
+
+    @Test
+    fun `inspection controls and export dialogs belong to their workspace`(): Unit = runBlocking {
+        val graph = graph()
+        try {
+            val a = graph.createWorkspace("a")
+            val b = graph.createWorkspace("b")
+            a.ui.onInspectionPath("a/topic")
+            a.ui.selection.rightClick("a/topic")
+            a.ui.query = "needle"
+            a.ui.viewMode = ViewMode.RAW
+            a.ui.rightTab = RightTab.PUBLISH
+            a.ui.notice = "copied"
+            a.ui.exports.open(ExportScope.Topic("a/topic"))
+            withTimeout(5.seconds) { a.ui.exports.state.first { it is ExportUiState.Dialog } }
+            a.ui.onInspectionPath("a/topic")
+            assertEquals("needle", a.ui.query)
+            assertEquals(ViewMode.RAW, a.ui.viewMode)
+            assertNull(b.ui.selection.anchor)
+            assertEquals("", b.ui.query)
+            assertEquals(ViewMode.FORMATTED, b.ui.viewMode)
+            assertEquals(RightTab.INSPECT, b.ui.rightTab)
+            assertNull(b.ui.notice)
+            assertEquals(ExportUiState.Idle, b.ui.exports.state.value)
+        } finally {
+            graph.shutdown()
+        }
+    }
+}

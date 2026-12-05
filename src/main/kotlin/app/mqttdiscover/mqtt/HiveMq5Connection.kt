@@ -5,8 +5,10 @@ import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.core.Payload
 import app.mqttdiscover.core.PayloadFormat
+import app.mqttdiscover.core.PublishProperties
 import app.mqttdiscover.core.SubscriptionSpec
 import app.mqttdiscover.profiles.EnvironmentProfile
+import app.mqttdiscover.profiles.WillMessage
 import com.hivemq.client.mqtt.MqttClient
 import com.hivemq.client.mqtt.MqttClientTransportConfig
 import com.hivemq.client.mqtt.MqttGlobalPublishFilter
@@ -20,7 +22,9 @@ import com.hivemq.client.mqtt.mqtt5.exceptions.Mqtt5SubAckException
 import com.hivemq.client.mqtt.mqtt5.exceptions.Mqtt5UnsubAckException
 import com.hivemq.client.mqtt.mqtt5.message.publish.Mqtt5PayloadFormatIndicator
 import com.hivemq.client.mqtt.mqtt5.message.publish.Mqtt5Publish
+import com.hivemq.client.mqtt.mqtt5.message.publish.Mqtt5PublishBuilderBase
 import com.hivemq.client.mqtt.mqtt5.message.publish.Mqtt5PublishResult
+import com.hivemq.client.mqtt.mqtt5.message.publish.Mqtt5WillPublish
 import com.hivemq.client.mqtt.mqtt5.message.subscribe.Mqtt5Subscription
 import com.hivemq.client.mqtt.mqtt5.message.subscribe.suback.Mqtt5SubAckReasonCode
 import com.hivemq.client.mqtt.mqtt5.message.unsubscribe.unsuback.Mqtt5UnsubAckReasonCode
@@ -83,16 +87,25 @@ internal class HiveMq5Connection(
         }
     }
 
-    override suspend fun connect(): ConnectResult = try {
-        val future = client.connectWith().cleanStart(true).sessionExpiryInterval(0).keepAlive(30)
+    override suspend fun connect(mode: ConnectionAttemptMode): ConnectResult = try {
+        val will = profile.will.toWill(MqttVersion.V5)
+        val future = client.connectWith().cleanStart(
+            profile.options.cleanStartFor(mode),
+        ).sessionExpiryInterval(profile.options.sessionExpirySeconds).keepAlive(profile.options.keepAliveSeconds)
             .apply { auth?.let(::simpleAuth) }
+            .apply { will?.let { willPublish(willPublish(it)) } }
             .send()
         pendingConnect = future
         // await() cancels the future it waits on, but not HiveMQ's handshake; awaiting a copy keeps `future` observable for disconnect().
         val ack = future.thenApply { it }.await()
         connected.set(true)
         val r = ack.restrictions
-        ConnectResult.Connected(BrokerCapabilities(PropertyMapping.qos(r.maximumQos), r.isRetainAvailable, r.maximumPacketSize.toLong()))
+        ConnectResult.Connected(
+            BrokerCapabilities(PropertyMapping.qos(r.maximumQos), r.isRetainAvailable, r.maximumPacketSize.toLong()),
+            ack.isSessionPresent,
+            ack.serverKeepAlive.let { if (it.isPresent) it.asInt else null },
+            ack.sessionExpiryInterval.let { if (it.isPresent) it.asLong else null },
+        )
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -149,28 +162,7 @@ internal class HiveMq5Connection(
             .qos(PropertyMapping.mqttQos(request.qos))
             .retain(request.retain)
             .payload(request.payload.copyBytes())
-            .apply {
-                if (props != null) {
-                    props.contentType?.let(::contentType)
-                    props.payloadFormat?.let {
-                        payloadFormatIndicator(
-                            if (it ==
-                                PayloadFormat.UTF_8
-                            ) {
-                                Mqtt5PayloadFormatIndicator.UTF_8
-                            } else {
-                                Mqtt5PayloadFormatIndicator.UNSPECIFIED
-                            },
-                        )
-                    }
-                    props.messageExpirySeconds?.let(::messageExpiryInterval) ?: noMessageExpiry()
-                    props.responseTopic?.let(::responseTopic)
-                    props.correlationData?.let { correlationData(it.copyBytes()) }
-                    if (props.userProperties.isNotEmpty()) {
-                        userProperties(Mqtt5UserProperties.of(props.userProperties.map { Mqtt5UserProperty.of(it.name, it.value) }))
-                    }
-                }
-            }
+            .withProperties(props)
             .build()
         val result = try {
             client.publish(publish).thenApply { it }.await()
@@ -208,4 +200,36 @@ internal class HiveMq5Connection(
             else -> PublishOutcome.Submitted
         }
     }
+}
+
+/** MQTT 5 publish properties on a PUBLISH or Will builder; omitted values stay omitted. */
+private fun <C : Mqtt5PublishBuilderBase.Complete<C>> C.withProperties(props: PublishProperties?): C {
+    if (props == null) return this
+    props.contentType?.let(::contentType)
+    props.payloadFormat?.let {
+        payloadFormatIndicator(
+            if (it ==
+                PayloadFormat.UTF_8
+            ) {
+                Mqtt5PayloadFormatIndicator.UTF_8
+            } else {
+                Mqtt5PayloadFormatIndicator.UNSPECIFIED
+            },
+        )
+    }
+    props.messageExpirySeconds?.let(::messageExpiryInterval) ?: noMessageExpiry()
+    props.responseTopic?.let(::responseTopic)
+    props.correlationData?.let { correlationData(it.copyBytes()) }
+    if (props.userProperties.isNotEmpty()) {
+        userProperties(Mqtt5UserProperties.of(props.userProperties.map { Mqtt5UserProperty.of(it.name, it.value) }))
+    }
+    return this
+}
+
+private fun willPublish(will: WillMessage): Mqtt5WillPublish {
+    val r = will.request
+    return Mqtt5WillPublish.builder().topic(r.topic).qos(PropertyMapping.mqttQos(r.qos)).retain(r.retain).payload(r.payload.copyBytes())
+        .withProperties(r.properties)
+        .apply { will.delaySeconds?.let(::delayInterval) }
+        .build()
 }

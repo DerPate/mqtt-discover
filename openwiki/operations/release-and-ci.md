@@ -5,12 +5,14 @@ description: How MQTT Discover is versioned and released — the single version 
 tags: [release, ci, onedev, github, versioning, windows, website]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-29T07:33:33.121Z
+    at: 2026-12-05T15:08:58.181Z
 sources:
   - id: openwiki-source-f6c01bc0451972b24ce76bf5
     resource: repo://.github/workflows/release-windows.yml
   - id: openwiki-source-c3d51c963bfe14d8abbc6545
     resource: repo://.onedev-buildspec.yml
+  - id: openwiki-source-ca6cb4b1a14fd7969dfae3ec
+    resource: repo://CHANGELOG.md
   - id: openwiki-source-61778266a72ab4ca2bdddd6a
     resource: repo://docs/release/README.md
   - id: openwiki-source-b68c69ba290f0fee793ec69b
@@ -19,7 +21,7 @@ sources:
     resource: repo://packaging/ci/github-mirror.sh
   - id: openwiki-source-ea7f3a3a293eef388cf0880a
     resource: repo://packaging/ci/release-tag.sh
-generated: { by: "claude-code", at: "2026-11-29T07:33:33.121Z" }
+generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
 ---
 
 # Versioning, release and CI
@@ -32,6 +34,10 @@ The release process is in `docs/release/README.md` (decision D17), CI hosting in
 - **Format.** Semantic Versioning 2.0.0, `MAJOR.MINOR.PATCH[-PRE][+BUILD]`, with MAJOR and MINOR ≤ 255 and PATCH ≤ 65535; the build fails on anything else rather than letting the MSI fail later on Windows.
 - **Installers** (MSI, DEB, RPM) get only the numeric core (`1.2.0-rc.1` → `1.2.0`), so installers should be built from final releases. The Arch package version drops build metadata and the hyphen and adds the commit count and hash, so pacman upgrades between commits.
 - **Commit.** Every build records its commit (`-dirty` when tracked files had uncommitted changes) and the commit date in `build-info.properties`; the diagnostics report carries the version, so load-run evidence can be tied to a build. See [Diagnostics and logging](diagnostics-and-logging.md).
+
+## Changelog
+
+`CHANGELOG.md` (Keep a Changelog format) lists the changes per version and keeps what is not released yet under "Unreleased". The website's release notes (`site/src/content/releases/<version>.md`) are written only for tagged releases, from the same entries; 0.1.0 and 0.1.1 (both 2026-11-28) have notes, and 0.1.1 changed only the release process. See [Website](../website/site.md).
 
 ## Repositories
 
@@ -62,7 +68,7 @@ Compose cannot cross-build, so `.github/workflows/release-windows.yml` builds th
 
 ## Releasing, in short
 
-1. Set `version=` and commit (`build: release X.Y.Z`).
+1. Set `version=`, move the "Unreleased" section of `CHANGELOG.md` under the new version and date, add the matching website release notes `site/src/content/releases/X.Y.Z.md`, and commit (`build: release X.Y.Z`).
 2. Run the gates on that commit (`./gradlew test integrationTest`, at least `loadBurst -PappDir`, the platform smoke checklist) and record them in `docs/evidence/release-gates.md`.
 3. Push an annotated `vX.Y.Z` tag to OneDev; CI does the rest.
 4. Check the artifact: `build-info.properties` in the jar shows the version and a commit without `-dirty`.

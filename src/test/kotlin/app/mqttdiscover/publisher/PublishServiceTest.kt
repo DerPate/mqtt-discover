@@ -53,7 +53,7 @@ class PublishServiceTest {
 
     private fun TestScope.rig(serializer: kotlinx.coroutines.CoroutineDispatcher = StandardTestDispatcher(testScheduler)): Rig {
         val d = StandardTestDispatcher(testScheduler)
-        val m = ConnectionManager(broker, TlsMaterialLoader(), SessionSecrets(), this, BackoffPolicy(), ioDispatcher = d)
+        val m = ConnectionManager(broker, TlsMaterialLoader(), SessionSecrets(), this, ioDispatcher = d)
         return Rig(m, PublishService(m, this, profileName = { names[it] }, serializer = serializer))
     }
 

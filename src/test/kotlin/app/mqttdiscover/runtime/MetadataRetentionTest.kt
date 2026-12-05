@@ -25,10 +25,12 @@ class MetadataRetentionTest {
         val governor = MemoryGovernor(ledger, history, index)
         val selection = Selection(history, ledger)
 
+        /** As StateOwner.apply: index and history take over the governor's admission hold. */
         fun ingest(r: MessageRecord): MessageRecord = governor.admit(r).also {
             index.apply(it)
             history.add(it)
             selection.onApplied(it)
+            ledger.releaseRecord(it, Holder.ADMISSION)
         }
 
         /** Property bytes actually reachable from history, latest values and the pin, each object once. */

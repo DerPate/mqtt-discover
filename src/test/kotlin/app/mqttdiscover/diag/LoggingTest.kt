@@ -1,6 +1,7 @@
 package app.mqttdiscover.diag
 
 import app.mqttdiscover.core.MqttVersion
+import app.mqttdiscover.core.Payload
 import app.mqttdiscover.core.Qos
 import app.mqttdiscover.core.SubscriptionSpec
 import app.mqttdiscover.core.UserProperty
@@ -14,13 +15,17 @@ import app.mqttdiscover.mqtt.SubscriptionManager
 import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.IdentityReference
 import app.mqttdiscover.profiles.ProfileStore
+import app.mqttdiscover.profiles.ProfileTransfer
 import app.mqttdiscover.profiles.ProfilesDocument
 import app.mqttdiscover.profiles.TrustConfig
+import app.mqttdiscover.profiles.WillOptions
 import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.publisher.DraftPayload
 import app.mqttdiscover.publisher.DraftProperties
 import app.mqttdiscover.publisher.PublishService
 import app.mqttdiscover.publisher.PublisherDraft
+import app.mqttdiscover.publisher.SavedMessage
+import app.mqttdiscover.publisher.SavedMessageStore
 import app.mqttdiscover.publisher.TextFormat
 import app.mqttdiscover.testing.FakeBroker
 import app.mqttdiscover.testing.KeyFormat
@@ -71,6 +76,43 @@ class LoggingTest {
     }
 
     @Test
+    fun `saved messages are logged by count, never by payload, name or property value`() {
+        val logFile = assertNotNull(Logging.init(dir.resolve("logs")))
+        val store = SavedMessageStore(dir.resolve("saved-messages.json"))
+        val saved = store.save(
+            SavedMessage(
+                "", "p1", "named-secret", "plant/cmd", Payload.utf8("payload-secret"), TextFormat.TEXT, Qos.AT_LEAST_ONCE, false,
+                DraftProperties(userProperties = listOf(UserProperty("k", "property-secret"))),
+            ),
+        )
+        assertNotNull(store.load(saved.id))
+        Logging.flush()
+        val log = logFile.readText()
+        assertTrue("Saved messages written: 1 messages" in log, log)
+        listOf("payload-secret", "property-secret", "named-secret", "cGF5bG9hZC1zZWNyZXQ").forEach { assertFalse(it in log, it) }
+    }
+
+    @Test
+    fun `profile import and export are logged by count, never by content`() {
+        val logFile = assertNotNull(Logging.init(dir.resolve("logs")))
+        val profile = sampleProfile().copy(
+            username = "user-secret",
+            will = WillOptions(enabled = true, topic = "plant/status", payload = "will-secret"),
+        )
+        val file = dir.resolve("export.json")
+        ProfileTransfer.write(file, listOf(profile))
+        ProfileTransfer.read(file)
+        dir.resolve("broken.json").also {
+            Files.writeString(it, "{\"format\":\"mqtt-discover-profiles\",\"formatVersion\":1,\"profiles\":[{\"user-secret\"")
+        }
+            .let(ProfileTransfer::read)
+        Logging.flush()
+        val log = logFile.readText()
+        assertTrue("Exported 1 profiles" in log && "Read 1 profiles for import" in log, log)
+        listOf("user-secret", "will-secret").forEach { assertFalse(it in log, it) }
+    }
+
+    @Test
     fun `a refused connect is logged with its message, not the error object`() = runTest {
         val logFile = assertNotNull(Logging.init(dir.resolve("logs")))
         val pki = TestPki(dir)
@@ -83,7 +125,6 @@ class LoggingTest {
                 TlsMaterialLoader(),
                 SessionSecrets(),
                 this,
-                BackoffPolicy(),
                 ioDispatcher = StandardTestDispatcher(testScheduler),
             )
 
@@ -110,7 +151,7 @@ class LoggingTest {
         val d = StandardTestDispatcher(testScheduler)
         val secrets = SessionSecrets()
         val broker = FakeBroker()
-        val manager = ConnectionManager(broker, TlsMaterialLoader(), secrets, this, BackoffPolicy(), ioDispatcher = d)
+        val manager = ConnectionManager(broker, TlsMaterialLoader(), secrets, this, ioDispatcher = d)
         val subscriptions = SubscriptionManager(manager, this)
         val publish = PublishService(manager, this, profileName = { "prod-eu" }, serializer = d)
 

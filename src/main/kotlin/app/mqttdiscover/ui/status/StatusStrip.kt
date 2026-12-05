@@ -59,8 +59,8 @@ object StatusSegments {
         add(
             StatusSegment(
                 s.residentBytes?.let {
-                    "Memory ${PreviewText.sizeLabel(it)} of ${PreviewText.sizeLabel(MEMORY_CEILING)}"
-                } ?: "Memory n/a",
+                    "App memory ${PreviewText.sizeLabel(it)} of ${PreviewText.sizeLabel(MEMORY_CEILING)}"
+                } ?: "App memory n/a",
             ),
         )
         add(StatusSegment("Display lag ${s.displayLagMs.grouped()} ms"))

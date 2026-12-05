@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:7123c63342d0bcb102e7daa9584ec017f2a54a993a0813e1a0816105c83b85f5",
+  "claims": [
+    {
+      "id": "claim_0d42a21c5c254186b4374b3552c52e02",
+      "statement": "RecallPool keeps accepted sends for the session with at most 50 entries per workspace and 200 overall, and keeps their content only within 16 MiB reserved from the application storage envelope, dropping the oldest content first while the rows remain.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/PublishRecall.kt#L11-L118",
+          "version": "repo-lines-v1:sha256:3090339037db8097692e50ba15a113033bdec370b6217e4e03001cdd76b3a7a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyOTQ4ZGVkZTdmNWY3ZWQyNTBhZmFmMDg1Y2ZhMzA1ZWQzYmNjYTJlMmVhZWRiYmEzMGMwN2ZjMGM5NDdjYWFmIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJkZTY1MjUzN2U0ZmFiYzNmZTNiMWE1MGU3YWMwNDgzYjlkYTQ4NDhlYjY3NjRhMjNmMDU3OGU3ZTg1MGQxYTkxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJmZTk1YTA0OWFmZTJmMmU0MjhkYTdjNTQ3ZGZmMzNkYTkyZWFhOTQ5ODcwNDFiM2FiMzg4ZjM3NzZmNWNmMTRhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIyMWU2ZGQzYjZhNzFlODViNjBjZGMwYWFiZjg5NmIxNzU0OTdmMmUxMGVhODMwNWE2NDkxYjIwMzEwMDM0YzUzIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_ca7252518db944afafa5e77e1958eeab",
+      "statement": "Saved messages of all profiles live in one versioned saved-messages.json next to profiles.json, size-checked (32 MiB file, 1,000,000-byte payloads) before parsing, written through a .tmp sibling and an atomic move, and never rewritten when malformed or from a newer version.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/ConfigLocation.kt#L32-L33",
+          "version": "repo-lines-v1:sha256:962863281e924818495a516e10269b4f3d1b99b664ef8c5dd9d79db9d32400eb:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmVhM2E2ZTk5MWZlYjc4YWY4ZmJiNjU5M2Q3NjgzY2UyYThiMzAzZmEzYTAwNmQ5ZmE2YjBhNTBmNjI2MjdkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWNiMDdkODlmNzdlNjlhNzEyZDU0YzVmNGZjNTNlODg4ZWEwNTdkZTI0YzFjNmFmNTBmYWY4MTIwMDJhNGJhMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjUwYjM5MTY1NGUxYzE3OTMxODNlNGVhMWU0NTE3ZGI4YjA1MDFiNTRhNGE5ZmM5OGFjMzAwODRjMDU0ZWM4MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTI2MjY0MjlmNzVmMzc5MjhmNGUwYTEzYWU5ODUzZWExZDMyOTQzZmYwZTZjYTlkOTA3NTliZmQ5Y2RlYjRkZCJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/SavedMessageStore.kt#L27-L186",
+          "version": "repo-lines-v1:sha256:0b1c1209f7224043a4f3130a82b315ea0df9c113332b8dcf349fc72ca569ed02:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlYWYyMmNmMDczMjU5MmMyNDcxNDFjYmU2MWVmYTExMDEyNjEyZjVhMzEyMmI5YWY5YmJhZjUyZjU3MjRkMTk0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmMDMwZWQxNjMxODNlZGQ4MzI1NDRhYjU1NzNiOTk3MTk5ZmEzOTFmYTgxNTM3OWNlNzdlYTY4NDQ3MDhmMTRiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwMjRjMjE2M2JlNzAwYzU4NzMzOWNkYzczZDBlOTgzNDk1MGQyNTNlYmM3YWEzNDBkOTM4ZjlmNTAyZDIyYWRmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJkNzk3ZmVkZmQ3YzNjODg0MzYyNjJhOWFhMTYxZmQwODI4YzdiMWY2NjE4OGU1Y2YzOTQ3NmQ5MzczN2ZlNmNjIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_bfd894cebd26449e8beb5d4928f3f51d",
+      "statement": "Saving the profile dialog deletes the saved messages of removed profiles after the profiles were written, one library write per profile, and reports a failure in the notice instead of throwing.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/SavedMessageStore.kt#L95-L103",
+          "version": "repo-lines-v1:sha256:7d94fccd0074b89c8055f59b667b5a746a1993b3f2cd0d776c8937d31c0d17d2:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODJlY2FiODJkNTE3Mzk1MTNmYWZjNzlkM2QzNTQ3MWU4MmViNDIyNjI2ODAzZWVjYmUxZDlkMzZkZTY2ZTgxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWVjYjQ5NGRhODdkNzFiYWFmOWEzNWRiOWJkYThmNzA5ZDFlZWRiYjJjOWE2ZGM5ZGE1MjhkODU5OTk0OTdiMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzA1ZGMyOGQ5MGIyMWQyMzhiMDIwZmNhNjRkYTVlMGViYWIyMDg4ZDM5ZDJhNTZkYzE1ZTdlMmEwYjkzYTE3MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDg5MTA0YjgzY2Y3OTI0MTM3NTgzMDdmNWRhMTQ2NGIxNmExY2VhZjVmMzgwOThmYzMyM2E4ZjhmOGMzMGJjOSJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/ProfilesEditing.kt#L52-L92",
+          "version": "repo-lines-v1:sha256:d2a94174421c8eb3e8b454c686cfc15fe639d98a7ee7ea0bce4eefdcd91608ee:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRhODQzMWVkZWU5OTM5MDhkZjQ3MDdkOTcwMWI4ZTZlZDZlMmZlMDY4OGZhY2ZiNTBkMTEzNTQ2ZWQxOGM3MWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjMTIyZjc5NWRkNTIwYzRhNDg2YzIwMDhhNzc3YzMwYTE4ZjQ5ZjUxMDFjYjcxMzQzN2JkNjdhOGRiMzg2MjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1c47b2aeefc64474a057bba1d6732a23",
+      "statement": "PayloadFiles loads at most the configured limit without truncating a growing file, reserving every buffer from the transient envelope, and saves through a .part sibling that is moved into place and deleted on cancellation or failure.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/PayloadFiles.kt#L31-L118",
+          "version": "repo-lines-v1:sha256:838b5dc4dfc5861964b286f579cd12b9101593673a3975f6e5832ab8f1e851dc:eyJzZWxlY3RlZExpbmVDb3VudCI6ODgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyYjM0NjQ4OGVlY2QxNjMxN2YxZjgyN2Q4NmQ1MzkxNWU1ZTgwY2Q0ZmJhMTU4OTAwYmQ3ZjRmOWFhOWYzN2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU0OTI0NmRlOThkMWExMGY4NmVjYTQ3ZTIzNzQxOWE3MDZmZjNjMjYzZWZlZTUzYzdlZGE5NTM1YmUwNGM5YTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_df92771077e74c8384be95bd75028767",
+      "statement": "A payload file load captures the workspace intent and the draft ticket before the chooser opens, discards a result whose workspace is no longer current, asks before replacing a non-empty draft, and puts the bytes in as Hex or as view-only original bytes above the edit limit.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PayloadFileController.kt",
+          "version": "repo-file-v1:sha256:d2f3845818ca4a999bd23d64c4770496498378ff49dc2c4113910208e012e4c5"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L350-L368",
+          "version": "repo-lines-v1:sha256:d04e312e3a1bbfec2bec061b8674a6566d038dad10f222ee97c043c4b22ad851:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1Y2FjNGM2ODdkNWMwMGQ5NGVjNTNkODA1YTE2M2E5Njc5MjJiNmI4YjY2OThkNWFhYmE3ZDAxMzZmZTMwNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjNmY1Yzk1MDFlMjMwNWRlNThiZTViM2ZlZmYxZTFiOWRmMmE3MDNkM2RmOWE5NzVmYmEyZGEzYjU4NDkwNDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-05T15:08:58.181Z"
+  }
+}

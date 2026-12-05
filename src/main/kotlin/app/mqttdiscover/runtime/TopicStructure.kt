@@ -1,7 +1,7 @@
 package app.mqttdiscover.runtime
 
 /**
- * Node allocation for [TopicIndex] under the structural budget (D25). [fits] preflights the nodes a path would add,
+ * Node allocation for [TopicIndex] under the structural budget (D25). [cost] preflights the nodes a path would add,
  * overflow-safe and without allocating; [create] adds them and accounts what it allocated. Owner thread only.
  */
 internal class TopicStructure(private val budgetBytes: Long) {
@@ -22,17 +22,16 @@ internal class TopicStructure(private val budgetBytes: Long) {
         return n to i
     }
 
-    /** Stops as soon as the estimate exceeds the remaining budget, so even a 65,535-level path costs O(levels). */
-    fun fits(levels: List<String>, deepest: TopicNode, matched: Int): Boolean {
-        val room = budgetBytes - bytes
+    /** What [create] would add, or `null` above [room]; stops at the limit, so even a 65,535-level path costs O(levels). */
+    fun cost(levels: List<String>, deepest: TopicNode, matched: Int, room: Long = budgetBytes - bytes): Long? {
         var cost = 0L
         var pathLength = deepest.path.length.toLong()
         for (i in matched until levels.size) {
             pathLength += levels[i].length + if (i == 0) 0 else 1
             cost += nodeBytes(levels[i].length.toLong(), pathLength)
-            if (cost > room) return false
+            if (cost > room) return null
         }
-        return true
+        return cost
     }
 
     /** Adds the missing nodes below [deepest]; the leaf reuses [topic] as its path. */

@@ -80,6 +80,12 @@ class DraftFactoryTest {
     }
 
     @Test
+    fun `copy keeps explicitly empty correlation data distinct from an omitted property`() {
+        val d = factory.copyFrom(record(props = PublishProperties(correlationData = Payload.EMPTY)), "prod")
+        assertEquals(Payload.EMPTY, DraftValidator.toRequest(d, app.mqttdiscover.core.MqttVersion.V5).properties!!.correlationData)
+    }
+
+    @Test
     fun `copy marks expiry as copied from received`() {
         val p = factory.copyFrom(record(props = PublishProperties(messageExpirySeconds = 42)), "prod").properties
         assertTrue(p.expiryEnabled && p.expiryCopiedFromReceived)

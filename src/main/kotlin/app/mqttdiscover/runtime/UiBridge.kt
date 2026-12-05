@@ -25,6 +25,7 @@ class UiBridge(
     private val memory: () -> Long? = ProcessMemory::residentBytes,
 ) {
     private lateinit var scope: CoroutineScope
+    private val filter = TopicFilter()
     private val _revisions = MutableStateFlow(UiRevision.EMPTY)
     val revisions: StateFlow<UiRevision> = _revisions.asStateFlow()
 
@@ -73,7 +74,15 @@ class UiBridge(
         index.drainDirty().forEach { it.cachedRow = null }
         val window = index.takePendingWindow()
         val rows = ArrayList<RowSummary>()
-        appendVisible(index.root, expanded, rows)
+        val filtered = filter.nodes(index, topicQuery)
+        if (topicQuery.text.isEmpty()) {
+            appendVisible(index.root, expanded, rows)
+        } else {
+            filtered.forEachIndexed { i, node ->
+                val hasVisibleChildren = filtered.getOrNull(i + 1)?.parent === node
+                rows += row(node, hasVisibleChildren, hasVisibleChildren)
+            }
+        }
 
         val handoff = clock()
         window?.let { latency.record(LatencyStage.PROCESSED_TO_HANDOFF, handoff - it.firstProcessedNanos) }
@@ -116,6 +125,8 @@ class UiBridge(
             generation, revision, rows, index.exactTopicCount, index.root.messageCount, index.inventoryComplete,
             status, window?.oldestReceiveNanos, handoff, selectionSnapshot(),
             topicCapacityReached = index.lastRejection == TopicAdmission.STRUCTURE_LIMIT,
+            topicQuery = topicQuery,
+            matchCount = filter.matchCount,
         )
     }
 
@@ -124,15 +135,17 @@ class UiBridge(
         for (c in children) {
             val isExpanded = c.path in expanded
             val hasChildren = c.children.isNotEmpty()
-            val row = c.cachedRow?.takeIf { it.expanded == isExpanded && it.hasChildren == hasChildren }
-                ?: RowSummary(
-                    c.path, c.segment, c.depth, hasChildren, isExpanded, c.descendantTopicCount, c.messageCount,
-                    c.lastActivityNanos, PreviewText.of(c.latest, limits),
-                ).also { c.cachedRow = it }
-            out += row
+            out += row(c, isExpanded, hasChildren)
             if (isExpanded && hasChildren) appendVisible(c, expanded, out)
         }
     }
+
+    private fun row(node: TopicNode, expanded: Boolean, hasChildren: Boolean): RowSummary =
+        node.cachedRow?.takeIf { it.expanded == expanded && it.hasChildren == hasChildren }
+            ?: RowSummary(
+                node.path, node.segment, node.depth, hasChildren, expanded, node.descendantTopicCount, node.messageCount,
+                node.lastActivityNanos, PreviewText.of(node.latest, limits),
+            ).also { node.cachedRow = it }
 
     companion object {
         private const val KEPT_HANDOFFS = 16

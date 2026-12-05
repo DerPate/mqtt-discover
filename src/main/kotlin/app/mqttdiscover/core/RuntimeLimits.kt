@@ -16,6 +16,7 @@ data class RuntimeLimits(
     val topologyBudgetBytes: Long = 67_108_864L,
     val previewBytes: Int = 2_048,
     val previewChars: Int = 140,
+    val transientBudgetBytes: Long = 134_217_728L,
 ) {
     init {
         require(flushIntervalMs in 1..1000) { "flushIntervalMs must be between 1 and 1000 ms (spec §6), was $flushIntervalMs" }

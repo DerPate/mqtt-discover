@@ -8,10 +8,12 @@ import app.mqttdiscover.core.SubscriptionSpec
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.tls.TlsMaterial
 
+enum class ConnectionAttemptMode { EXPLICIT, RECOVERY }
+
 interface MqttConnection {
     val version: MqttVersion
     val generation: Generation
-    suspend fun connect(): ConnectResult
+    suspend fun connect(mode: ConnectionAttemptMode = ConnectionAttemptMode.EXPLICIT): ConnectResult
     suspend fun disconnect()
     suspend fun subscribe(specs: List<SubscriptionSpec>): List<SubscribeOutcome>
     suspend fun unsubscribe(filters: List<String>): List<UnsubscribeOutcome>
@@ -37,7 +39,12 @@ interface ConnectionListener {
 }
 
 sealed interface ConnectResult {
-    data class Connected(val capabilities: BrokerCapabilities) : ConnectResult
+    data class Connected(
+        val capabilities: BrokerCapabilities,
+        val sessionPresent: Boolean = false,
+        val serverKeepAliveSeconds: Int? = null,
+        val serverSessionExpirySeconds: Long? = null,
+    ) : ConnectResult
     data class Failed(val error: ConnectError) : ConnectResult
 }
 

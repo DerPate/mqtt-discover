@@ -5,7 +5,7 @@ description: How the loadtest source set measures the spec §17 gates — scenar
 tags: [load-testing, release-gates, performance, memory, evidence]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T16:57:28.618Z
+    at: 2026-12-05T15:08:58.181Z
 sources:
   - id: openwiki-source-2a9daaac1604f238ef4c63fb
     resource: repo://build.gradle.kts
@@ -19,12 +19,14 @@ sources:
     resource: repo://src/loadtest/kotlin/app/mqttdiscover/load/Scenarios.kt
   - id: openwiki-source-a7e9448a67f1ef4898e152ca
     resource: repo://src/loadtest/kotlin/app/mqttdiscover/load/ViewerScrollProbe.kt
-generated: { by: "claude-code", at: "2026-11-28T16:57:28.618Z" }
+  - id: openwiki-source-43eec17d41d9d9e06fbb506d
+    resource: repo://src/loadtest/kotlin/app/mqttdiscover/load/WorkspaceProbe.kt
+generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
 ---
 
 # Load harness and release gates
 
-The `loadtest` Gradle source set (`src/loadtest/kotlin/app/mqttdiscover/load`) compiles against the main and test outputs, so it can reuse `HiveMqTlsBroker` and `TestPki` from the tests. Four `JavaExec` tasks run `ScenarioRunnerKt` with a scenario name: `loadNormal`, `loadBurst`, `loadLarge`, `loadCardinality`; they pass `-Pduration`, `-Pbroker`, `-Ptls` and the shared `appJvmArgs` through. A fifth task, `viewerProbe`, runs the off-screen scroll probe (below). How-to and options are in `docs/evidence/README.md`.
+The `loadtest` Gradle source set (`src/loadtest/kotlin/app/mqttdiscover/load`) compiles against the main and test outputs, so it can reuse `HiveMqTlsBroker` and `TestPki` from the tests. Six `JavaExec` tasks run `ScenarioRunnerKt` with a scenario name: `loadNormal`, `loadBurst`, `loadLarge`, `loadCardinality`, and for workspace tabs (D34) `loadWorkspaces` and `loadWorkspacesNormal`; they pass `-Pduration`, `-Pbroker`, `-Ptls` and the shared `appJvmArgs` through. Two in-process probes complete the set: `viewerProbe` (off-screen scroll, below) and `workspaceProbe` (four workspaces with 25 MB messages, or open/close cycles). How-to and options are in `docs/evidence/README.md`.
 
 ## Scenarios (`Scenarios`)
 
@@ -34,6 +36,8 @@ The `loadtest` Gradle source set (`src/loadtest/kotlin/app/mqttdiscover/load`) c
 | `retainedBurst` | 20,000 retained topics preloaded, then the app subscribes; the broker delivers the burst, no client-side throttle | 2 min |
 | `largeMessage` | normal traffic plus 25,000,000-byte text, pretty JSON and single-line minified JSON halfway through | 5 min |
 | `cardinalityGrowth` | 1,000 new topics/s, past the 100,000-topic limit | 130 s |
+| `workspacesMixed` | four workspace tabs, one receiving the 20,000-message retained burst, three the normal stream; tabs rotate every 10 s | 5 min |
+| `workspacesNormal` | four workspace tabs, each receiving the full normal stream (2,000 deliveries/s in total) | 5 min |
 
 `-Pduration=PT…` overrides the duration; `-Pbroker=host:port -Ptls=profiles.json` targets an external broker (last active profile, PEM key without password, no username); the runner then clears the retained probe and burst set it published, so the shared broker is left as it was found.
 
@@ -46,12 +50,12 @@ The `loadtest` Gradle source set (`src/loadtest/kotlin/app/mqttdiscover/load`) c
 ## Run lifecycle (`ScenarioRunner`)
 
 1. Create `build/loadtest/<scenario>-<timestamp>/`. Without `--broker`, start HiveMQ CE (`hivemq/hivemq-ce:2026.5`) with an mTLS listener for the app and a plain listener for the generator.
-2. Write a profiles document into the run directory (subscription `load/#`, QoS 1).
+2. Write a profiles document into the run directory (subscription `load/#`, QoS 1). For a workspace scenario it writes one profile per tab (`load-0` … `load-3`, each with its own client ID, subscribed to the burst or the normal subtree plus the probe) and stores the four tabs in the document, so the app restores them on start.
 3. Publish a retained probe on `load/probe`, plus the retained preload for the burst scenario, and wait for all acknowledgments.
-4. Start the app as a **child process**, with `-Dmqttdiscover.report=<run>/report.json` and `-Dmqttdiscover.autoconnect=true`: either a JVM on the runner's classpath with the shared `appJvmArgs`, or (with `-PappDir`) the packaged launcher, which takes the two properties through `JAVA_TOOL_OPTIONS`. `XDG_CONFIG_HOME`/`APPDATA` point at `<run>/config` and `XDG_STATE_HOME`/`LOCALAPPDATA` at `<run>/state`, so the run never reads or writes the user's own profiles or logs; app output goes to `<run>/app.log`. (A child process instead of `./gradlew run` so that SIGTERM reaches the app and its shutdown hook writes the final report.)
-5. Wait until the report shows the probe (and, for the burst, the whole retained set) as received: that means the app has subscribed.
-6. Drive the scenario, wait for all acknowledgments, then wait until the report's received count covers everything sent and processing has caught up.
-7. Stop the app (SIGTERM; forced after 30 s), read the final `report.json`, and write `run.json` (`RunRecord`): fixture, broker, client version, subscription, JVM args (for a packaged run, read from the launcher's `lib/app/mqtt-discover.cfg`), the app directory, exit code, generator counts and achieved send rate, and a summary.
+4. Start the app as a **child process**, with `-Dmqttdiscover.report=<run>/report.json` and `-Dmqttdiscover.autoconnect=true` (which connects every restored tab), plus `-Dmqttdiscover.cycleTabs=10` for workspace scenarios so the selected tab changes during the run without input automation: either a JVM on the runner's classpath with the shared `appJvmArgs`, or (with `-PappDir`) the packaged launcher, which takes the two properties through `JAVA_TOOL_OPTIONS`. `XDG_CONFIG_HOME`/`APPDATA` point at `<run>/config` and `XDG_STATE_HOME`/`LOCALAPPDATA` at `<run>/state`, so the run never reads or writes the user's own profiles or logs; app output goes to `<run>/app.log`. (A child process instead of `./gradlew run` so that SIGTERM reaches the app and its shutdown hook writes the final report.)
+5. Wait until the report shows the probe (and, for the burst, the whole retained set) as received: that means the app has subscribed. For workspace scenarios, every workspace in the report's `workspaces` list must have processed (or lost) its probe and, for the burst tab, the retained set.
+6. Drive the scenario, wait for all acknowledgments, then wait until the report's received count covers everything sent and processing has caught up — per workspace for workspace scenarios.
+7. Stop the app (SIGTERM; forced after 30 s), read the final `report.json`, and write `run.json` (`RunRecord`): fixture, broker, client version, subscription, JVM args (for a packaged run, read from the launcher's `lib/app/mqtt-discover.cfg`), the app directory, exit code, generator counts and achieved send rate, the per-workspace counters of a workspace run, and a summary.
 
 The app window opens during a run; interaction checks in the release gates are done by hand in that window.
 
@@ -72,11 +76,18 @@ Exit code 143 in `run.json` is the expected SIGTERM on Linux. On Windows `Proces
 
 ## Viewer scroll probe
 
-`./gradlew viewerProbe [-Pvariant=styled|plain] [-Pframes=6000]` renders the real `PayloadRows` off-screen (`ImageComposeScene`, Skia raster, 1200×900 at density 1.5) over a 25,000,000-byte single-line minified JSON and scrolls it with in-scene wheel events, one per frame, with the shipped JVM settings. It samples resident memory (OSHI) and used heap every 250 frames and prints the peak. It uses no OS input injection, so it is safe on Wayland; it scrolls much faster than a hand and is a harsher stand-in for the manual large-payload scroll. Its numbers before and after `PaintedRowText` are in `docs/evidence/memory.md`.
+`./gradlew viewerProbe [-Pvariant=styled|plain|hex|base64] [-Pframes=6000]` renders the real `PayloadRows` (or, for `hex` and `base64`, the `EncodedPayloadViewer` over `EncodedPayloadRows`) off-screen (`ImageComposeScene`, Skia raster, 1200×900 at density 1.5) over a 25,000,000-byte single-line minified JSON and scrolls it with in-scene wheel events, one per frame, with the shipped JVM settings. It samples resident memory (OSHI) and used heap every 250 frames and prints the peak. It uses no OS input injection, so it is safe on Wayland; it scrolls much faster than a hand and is a harsher stand-in for the manual large-payload scroll. Its numbers before and after `PaintedRowText` are in `docs/evidence/memory.md`.
+
+## Workspace probe
+
+`./gradlew workspaceProbe -Pmode=large|cycles [-Pcycles=N] [-Pnmt]` runs an `AppGraph` in process against a HiveMQ CE container, with temporary configuration:
+
+- `large`: four workspaces on their own topic subtrees, each receiving small JSON traffic and one 25,000,000-byte message; in each one a message is pinned, the 25 MB message is copied into the draft, the subtree is exported and two messages are compared; then the visible workspace's 25 MB payload is scrolled as Hex and Base64 through the real viewer. It reports export lines, comparisons, pins, payload storage in use and peak RSS.
+- `cycles`: N (default 100) cycles of open, connect, receive 50 messages, close; it checks that no tab, client-ID lease or shared reservation is left and records threads and RSS per cycle. `-Pnmt` adds Native Memory Tracking to separate heap growth from native growth.
 
 ## Evidence
 
-Per-slice evidence lives in `docs/evidence/slice-N.md` (slice 5's open item is a `loadBurst` comparison with the Changes view closed); slice 4 adds `docs/evidence/memory.md` (memory envelope runs) and `docs/evidence/release-gates.md` (the §17 table and the §9 acceptance list). Platform checks are in `docs/release/platform-smoke.md` (see [Packaging](packaging.md)). Evidence files are history: new runs get new sections, old numbers and the former `mqtt-explorer` names stay as recorded.
+Per-slice evidence lives in `docs/evidence/slice-N.md` (slice 5's open item is a `loadBurst` comparison with the Changes view closed); slice 4 adds `docs/evidence/memory.md` (memory envelope runs) and `docs/evidence/release-gates.md` (the §17 table and the §9 acceptance list). Slice 6 (everyday tools and workspace tabs) has `docs/evidence/2026-12-05-binary-views/`, `2026-12-05-topic-search/` and `2026-12-05-workspaces/` (four-workspace runs, the 25 MB probe, 300 close/reopen cycles with NMT showing no native growth, and single-workspace reruns). Platform checks are in `docs/release/platform-smoke.md` (see [Packaging](packaging.md)). Evidence files are history: new runs get new sections, old numbers and the former `mqtt-explorer` names stay as recorded.
 
 ## Related pages
 

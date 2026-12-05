@@ -14,6 +14,7 @@ import app.mqttdiscover.testing.HiveMqTlsBroker
 import app.mqttdiscover.testing.TestPki
 import app.mqttdiscover.testing.use
 import app.mqttdiscover.ui.publish.PublishTarget
+import app.mqttdiscover.workspace.WorkspaceRuntime
 import com.hivemq.client.mqtt.datatypes.MqttQos
 import com.hivemq.client.mqtt.mqtt5.Mqtt5BlockingClient
 import kotlinx.coroutines.CoroutineScope
@@ -71,14 +72,14 @@ class IsolationIT {
 
     private fun graph() = AppGraph(configFile = dir.resolve("profiles-${System.nanoTime()}.json"), reportPath = null, autoConnect = false)
 
-    private suspend fun AppGraph.awaitState(timeout: Duration = 20.seconds, p: (ConnectionState) -> Boolean) =
+    private suspend fun WorkspaceRuntime.awaitState(timeout: Duration = 20.seconds, p: (ConnectionState) -> Boolean) =
         withTimeout(timeout) { connections.state.first(p) }
 
-    private suspend fun AppGraph.awaitActiveSubscriptions(timeout: Duration = 20.seconds) = withTimeout(timeout) {
+    private suspend fun WorkspaceRuntime.awaitActiveSubscriptions(timeout: Duration = 20.seconds) = withTimeout(timeout) {
         subscriptions.subscriptions.first { s -> s.isNotEmpty() && s.all { it.status is SubscriptionStatus.Active } }
     }
 
-    private suspend fun AppGraph.connectTo(p: EnvironmentProfile) {
+    private suspend fun WorkspaceRuntime.connectTo(p: EnvironmentProfile) {
         subscriptions.load(p.subscriptions)
         connections.connect(p)
         awaitState { it is ConnectionState.Connected && it.profileId == p.id }
@@ -96,7 +97,7 @@ class IsolationIT {
         }
     }
 
-    private fun topLevel(g: AppGraph): Set<String> = runBlocking { g.stateOwner.withState { index.root.children.keys.toSet() } }
+    private fun topLevel(g: WorkspaceRuntime): Set<String> = runBlocking { g.stateOwner.withState { index.root.children.keys.toSet() } }
 
     @Test
     fun `rapid profile switching never mixes trees, history or callbacks`(): Unit = runBlocking {
@@ -105,7 +106,8 @@ class IsolationIT {
         val done = java.util.concurrent.atomic.AtomicBoolean()
         val ta = traffic(brokerA, "a") { done.get() }
         val tb = traffic(brokerB, "b") { done.get() }
-        val g = graph()
+        val app = graph()
+        val g = app.createWorkspace(a.id)
         val violations = Collections.synchronizedList(mutableListOf<String>())
         val byGeneration = Collections.synchronizedMap(mutableMapOf<Generation, MutableSet<String>>())
         val watcher = CoroutineScope(Dispatchers.Default)
@@ -148,7 +150,7 @@ class IsolationIT {
         } finally {
             done.set(true)
             watcher.coroutineContext[kotlinx.coroutines.Job]?.cancel()
-            g.shutdown()
+            app.shutdown()
             ta.join(5_000)
             tb.join(5_000)
         }
@@ -158,9 +160,10 @@ class IsolationIT {
     fun `draft from A is never published to B`(): Unit = runBlocking {
         val a = profile("a", brokerA, "a/#")
         val b = profile("b", brokerB, "b/#")
-        val g = graph()
+        val app = graph()
+        val g = app.createWorkspace(a.id)
         val received = Collections.synchronizedList(mutableListOf<String>())
-        g.profileNames = mapOf("a" to "env-a", "b" to "env-b")
+        app.profileNames = mapOf("a" to "env-a", "b" to "env-b")
         val spy: Mqtt5BlockingClient = brokerB.helperClient()
         try {
             spy.subscribeWith().topicFilter("#").send()
@@ -205,7 +208,7 @@ class IsolationIT {
             reader.interrupt()
         } finally {
             spy.disconnect()
-            g.shutdown()
+            app.shutdown()
         }
     }
 
@@ -217,7 +220,8 @@ class IsolationIT {
                 h.publishWith().topic("a/r/$it").retain(true).qos(MqttQos.AT_LEAST_ONCE).payload("r$it".toByteArray()).send()
             }
         }
-        val g = graph()
+        val app = graph()
+        val g = app.createWorkspace(a.id)
         val states = Collections.synchronizedList(mutableListOf<ConnectionState>())
         val watcher = CoroutineScope(Dispatchers.Default).launch { g.connections.state.collect { states += it } }
         try {
@@ -243,7 +247,7 @@ class IsolationIT {
             assertTrue(attempts.size <= 10)
         } finally {
             watcher.cancel()
-            g.shutdown()
+            app.shutdown()
         }
     }
 
@@ -264,14 +268,15 @@ class IsolationIT {
                     ).retain(true).qos(MqttQos.AT_LEAST_ONCE).payload(ByteArray(256)).send()
                 }.forEach { it.join() }
             }
-            val g = graph()
+            val app = graph()
+            val g = app.createWorkspace(p.id)
             try {
                 g.subscriptions.load(p.subscriptions)
                 g.connections.connect(p)
-                withTimeout(30.seconds) { while (g.callbackRate.snapshot().total < 2_000) delay(1) }
+                withTimeout(30.seconds) { while (app.callbackRate.snapshot().total < 2_000) delay(1) }
                 broker.crash()
                 g.awaitState(30.seconds) { it is ConnectionState.Reconnecting }
-                val atDrop = g.callbackRate.snapshot().total
+                val atDrop = app.callbackRate.snapshot().total
                 assertTrue(atDrop < 20_000, "the crash must cut the first burst short, but $atDrop deliveries had arrived")
                 g.awaitState(90.seconds) { it is ConnectionState.Connected }
                 g.awaitActiveSubscriptions(30.seconds)
@@ -287,17 +292,17 @@ class IsolationIT {
                 }
                 withTimeout(60.seconds) { while (g.uiBridge.revisions.value.totalTopics < topicsBefore + 1_000) delay(100) }
                 withTimeout(30.seconds) {
-                    while (g.stateOwner.processedCount < g.callbackRate.snapshot().total) delay(100)
+                    while (g.stateOwner.processedCount < app.callbackRate.snapshot().total) delay(100)
                 }
                 g.uiBridge.tickNow()
                 val rev = g.uiBridge.revisions.value
                 assertEquals(topicsBefore + 1_000, rev.totalTopics, "pre-crash topics stay, and each new one appears once")
                 assertEquals(0, rev.status.ingressLoss)
                 assertNull(rev.status.countsIncompleteSince)
-                assertEquals(g.callbackRate.snapshot().total, rev.status.processed, "every callback delivery was processed once")
+                assertEquals(app.callbackRate.snapshot().total, rev.status.processed, "every callback delivery was processed once")
                 assertEquals(rev.status.processed, rev.totalMessages, "tree counts match processed deliveries")
             } finally {
-                g.shutdown()
+                app.shutdown()
             }
         }
     }
@@ -305,7 +310,8 @@ class IsolationIT {
     @Test
     fun `user disconnect during reconnect stops retries`(): Unit = runBlocking {
         val b = profile("b", brokerB, "b/#")
-        val g = graph()
+        val app = graph()
+        val g = app.createWorkspace(b.id)
         val states = Collections.synchronizedList(mutableListOf<ConnectionState>())
         try {
             g.connectTo(b)
@@ -323,7 +329,7 @@ class IsolationIT {
             assertEquals(listOf<ConnectionState>(ConnectionState.Disconnected), states.distinct())
             assertNull(g.connections.activeConnection)
         } finally {
-            g.shutdown()
+            app.shutdown()
         }
     }
 }

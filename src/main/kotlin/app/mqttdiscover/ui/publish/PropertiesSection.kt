@@ -34,7 +34,7 @@ import app.mqttdiscover.ui.theme.Tokens
 @Composable
 fun PropertiesSection(p: DraftProperties, errors: Map<DraftField, String>, onChange: (DraftProperties) -> Unit) {
     val hasAny = p.userProperties.isNotEmpty() || p.contentType.isNotEmpty() || p.payloadFormat != PayloadFormatChoice.OMITTED ||
-        p.expiryEnabled || p.responseTopic.isNotEmpty() || p.correlationText.isNotEmpty()
+        p.expiryEnabled || p.responseTopic.isNotEmpty() || p.hasCorrelationData
     var open by remember { mutableStateOf(hasAny) }
     if (hasAny && !open) open = true
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -105,7 +105,9 @@ fun PropertiesSection(p: DraftProperties, errors: Map<DraftField, String>, onCha
 
         Label("Correlation data")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextInput(p.correlationText, { onChange(p.copy(correlationText = it)) }, Modifier.weight(1f), mono = true, tag = "correlation")
+            TextInput(p.correlationText, {
+                onChange(p.copy(correlationText = it, copiedEmptyCorrelation = false))
+            }, Modifier.weight(1f), mono = true, tag = "correlation")
             Select(p.correlationEncoding, listOf(CorrelationEncoding.UTF8 to "UTF-8 text", CorrelationEncoding.BASE64 to "Base64 bytes")) {
                 onChange(p.copy(correlationEncoding = it))
             }

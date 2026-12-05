@@ -22,6 +22,16 @@ class HiveMqConnectionFactoryTest {
         HiveMqConnectionFactory.transport(sampleProfile().copy(transport = t, security = s), tls)
 
     @Test
+    fun `profile timeout applies to the socket MQTT TLS and WebSocket handshakes`() {
+        val p = sampleProfile().copy(transport = Transport.WebSocket("/ws"))
+        val config = HiveMqConnectionFactory.transport(p.copy(options = p.options.copy(connectTimeoutSeconds = 17)), TlsMaterial(kmf, tmf))
+        assertEquals(17000, config.socketConnectTimeoutMs)
+        assertEquals(17000, config.mqttConnectTimeoutMs)
+        assertEquals(17000L, config.sslConfig.get().handshakeTimeoutMs)
+        assertEquals(17000, config.webSocketConfig.get().handshakeTimeoutMs)
+    }
+
+    @Test
     fun `plain tcp has neither tls nor websocket`() {
         val c = transport(Transport.Tcp, SecurityMode.NONE, null)
         assertFalse(c.sslConfig.isPresent)

@@ -39,14 +39,13 @@ import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.ProfileLoadResult
 import app.mqttdiscover.profiles.ProfilesDocument
 import app.mqttdiscover.publisher.ClearBatch
-import app.mqttdiscover.publisher.PublisherDraft
+import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.ui.about.AboutDialogContent
 import app.mqttdiscover.ui.about.AboutInfo
 import app.mqttdiscover.ui.about.LicenseEntry
 import app.mqttdiscover.ui.about.LicensesContent
 import app.mqttdiscover.ui.about.ThirdPartyLicenses
 import app.mqttdiscover.ui.connection.ConnectionBar
-import app.mqttdiscover.ui.export.ExportController
 import app.mqttdiscover.ui.export.ExportDialogContent
 import app.mqttdiscover.ui.export.ExportStatusLine
 import app.mqttdiscover.ui.export.ExportUiState
@@ -58,9 +57,14 @@ import app.mqttdiscover.ui.profiles.FileField
 import app.mqttdiscover.ui.profiles.PasswordPromptContent
 import app.mqttdiscover.ui.profiles.ProfilesDialogContent
 import app.mqttdiscover.ui.profiles.ProfilesDialogState
+import app.mqttdiscover.ui.publish.LibraryMode
+import app.mqttdiscover.ui.publish.LibraryRow
+import app.mqttdiscover.ui.publish.MessageLibraryContent
+import app.mqttdiscover.ui.publish.NamePromptContent
 import app.mqttdiscover.ui.publish.PublishActions
 import app.mqttdiscover.ui.publish.PublishPane
 import app.mqttdiscover.ui.publish.PublishUiState
+import app.mqttdiscover.ui.publish.loadDraft
 import app.mqttdiscover.ui.status.BatchSegment
 import app.mqttdiscover.ui.status.StatusStrip
 import app.mqttdiscover.ui.subscriptions.SubscriptionStrip
@@ -70,7 +74,7 @@ import app.mqttdiscover.ui.tree.TreeActions
 import app.mqttdiscover.ui.tree.TreeExportEntry
 import app.mqttdiscover.ui.tree.TreeMenu
 import app.mqttdiscover.ui.tree.TreePane
-import app.mqttdiscover.ui.tree.TreeSelection
+import app.mqttdiscover.workspace.WorkspaceRuntime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -90,15 +94,24 @@ class AppDocument(initial: ProfileLoadResult) {
     var doc by mutableStateOf(
         (initial as? ProfileLoadResult.Loaded)?.doc ?: ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null),
     )
-    val writable: Boolean get() = loadResult !is ProfileLoadResult.Malformed
+    val writable: Boolean get() = loadResult is ProfileLoadResult.Loaded || loadResult == ProfileLoadResult.NotFound
 }
 
 @Composable
-fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFractionChange: (Float) -> Unit) {
-    val state by graph.connections.state.collectAsState()
-    val subs by graph.subscriptions.subscriptions.collectAsState()
-    val revision by graph.uiBridge.revisions.collectAsState()
-    val selection = remember { TreeSelection() }
+fun App(
+    graph: AppGraph,
+    workspace: WorkspaceRuntime,
+    document: AppDocument,
+    treeFraction: Float,
+    onTreeFractionChange: (Float) -> Unit,
+    /** Choosing a profile opens or focuses that profile's workspace (design §3.4, mockup). */
+    onOpenProfile: (EnvironmentProfile) -> Unit,
+) {
+    val state by workspace.connections.state.collectAsState()
+    val subs by workspace.subscriptions.subscriptions.collectAsState()
+    val revision by workspace.uiBridge.revisions.collectAsState()
+    val ui = workspace.ui
+    val selection = ui.selection
     val nowNanos by produceState(System.nanoTime()) {
         while (true) {
             delay(100)
@@ -108,7 +121,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     var flushed by remember { mutableStateOf(false) }
     LaunchedEffect(revision.revision) {
         withFrameNanos { }
-        graph.uiBridge.reportDisplayed(revision.revision, System.nanoTime())
+        workspace.uiBridge.reportDisplayed(revision.revision, System.nanoTime())
         flushed = true
         withFrameNanos { }
         flushed = false
@@ -116,100 +129,87 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     if (graph.reportPath != null) {
         LaunchedEffect(Unit) { while (true) withFrameNanos { graph.frames.onFrame() } }
     }
-    var notice by remember { mutableStateOf<String?>(null) }
-    val payloadView by graph.payloadJobs.view.collectAsState()
-    val payloadSearch by graph.payloadJobs.search.collectAsState()
-    val compareView by graph.compareJobs.view.collectAsState()
+    val payloadView by workspace.payloadJobs.view.collectAsState()
+    val payloadSearch by workspace.payloadJobs.search.collectAsState()
+    val compareView by workspace.compareJobs.view.collectAsState()
     val inspected = revision.selection
-    var viewMode by remember { mutableStateOf(ViewMode.FORMATTED) }
-    var rightTab by remember { mutableStateOf(RightTab.INSPECT) }
     val uiScope = rememberCoroutineScope()
-    val treeActions = remember(graph) { TreeActions(graph.stateOwner, graph.retainedClear, uiScope) { notice = it } }
-    val clearBatch by graph.retainedClear.batch.collectAsState()
-    val exports = remember(graph) {
-        ExportController(
-            startExport = graph.exporter::start,
-            scope = uiScope,
-            count = { s ->
-                graph.stateOwner.withState {
-                    when (s) {
-                        is ExportScope.Topic -> history.forTopic(s.path).size
-                        is ExportScope.Subtree -> history.recordsUnder(s.path).size
-                    }
-                }
-            },
-            chooseFile = ::saveFile,
-        )
-    }
+    val treeActions = remember(workspace) { TreeActions(workspace.stateOwner, workspace.retainedClear, uiScope) { ui.notice = it } }
+    val clearBatch by workspace.retainedClear.batch.collectAsState()
+    val exports = ui.exports
     val exportState by exports.state.collectAsState()
     // Unknown while the menu's scope is still being computed; both entries stay disabled until it is known.
     val hasTopics = (treeActions.menuTopics ?: 0) > 0
-    LaunchedEffect(revision.generation) { selection.clear() }
     LaunchedEffect(inspected?.path) {
-        viewMode = ViewMode.FORMATTED
-        graph.payloadJobs.find("")
+        ui.onInspectionPath(inspected?.path)
+        workspace.payloadJobs.find(ui.query)
     }
-    LaunchedEffect(inspected?.path, inspected?.selectionRevision, viewMode) {
-        graph.payloadJobs.show(inspected?.shown, viewMode, inspected?.selectionRevision ?: 0)
+    LaunchedEffect(inspected?.path, inspected?.selectionRevision, ui.viewMode) {
+        workspace.payloadJobs.show(inspected?.shown, ui.viewMode, inspected?.selectionRevision ?: 0)
     }
-    LaunchedEffect(inspected?.path, viewMode) { if (viewMode != ViewMode.CHANGES) graph.compareJobs.stop() }
-    LaunchedEffect(inspected?.path, inspected?.compareRevision, viewMode) {
-        if (viewMode != ViewMode.CHANGES) return@LaunchedEffect
+    LaunchedEffect(inspected?.path, ui.viewMode) { if (ui.viewMode != ViewMode.CHANGES) workspace.compareJobs.stop() }
+    LaunchedEffect(inspected?.path, inspected?.compareRevision, ui.viewMode) {
+        if (ui.viewMode != ViewMode.CHANGES) return@LaunchedEffect
         val s = inspected
         val against = if (s?.base != null) CompareAgainst.BASE else CompareAgainst.PREVIOUS
-        graph.compareJobs.show(s?.shown, s?.compareWith, against, s?.compareRevision ?: 0)
+        workspace.compareJobs.show(s?.shown, s?.compareWith, against, s?.compareRevision ?: 0)
     }
-    val inspectActions = remember(graph) {
+    val inspectActions = remember(workspace) {
         object : InspectActions {
             override fun copyTopic() {
-                val path = graph.uiBridge.revisions.value.selection?.path ?: return
+                val path = workspace.uiBridge.revisions.value.selection?.path ?: return
                 Clipboard.setText(path)
-                notice = "Topic copied."
+                ui.notice = "Topic copied."
             }
             override fun copyToPublisher(r: MessageRecord) {
-                graph.publisher.copyFrom(r)
-                rightTab = RightTab.PUBLISH
+                workspace.publisher.copyFrom(r, editBinary = true)
+                ui.rightTab = RightTab.PUBLISH
             }
             override fun prepareRetainedClear(topic: String) {
-                graph.publisher.prepareRetainedClear(topic)
-                rightTab = RightTab.PUBLISH
+                workspace.publisher.prepareRetainedClear(topic)
+                ui.rightTab = RightTab.PUBLISH
             }
             override fun pin(id: Long) {
-                graph.stateOwner.pin(id)
-                graph.uiBridge.refresh()
+                workspace.stateOwner.pin(id)
+                workspace.uiBridge.refresh()
             }
             override fun followLatest() {
-                graph.stateOwner.followLatest()
-                graph.uiBridge.refresh()
+                workspace.stateOwner.followLatest()
+                workspace.uiBridge.refresh()
             }
             override fun setMode(m: ViewMode) {
-                viewMode = m
+                ui.viewMode = m
             }
-            override fun find(q: String) = graph.payloadJobs.find(q)
+            override fun find(q: String) {
+                ui.query = q
+                workspace.payloadJobs.find(q)
+            }
             override fun setBase(id: Long) {
-                graph.stateOwner.setBase(id)
-                graph.uiBridge.refresh()
+                workspace.stateOwner.setBase(id)
+                workspace.uiBridge.refresh()
             }
             override fun clearBase() {
-                graph.stateOwner.clearBase()
-                graph.uiBridge.refresh()
+                workspace.stateOwner.clearBase()
+                workspace.uiBridge.refresh()
             }
             override fun export() {
-                val path = graph.uiBridge.revisions.value.selection?.path ?: return
+                val path = workspace.uiBridge.revisions.value.selection?.path ?: return
                 exports.open(ExportScope.Topic(path))
             }
             override fun copyDiff() {
-                val v = graph.compareJobs.view.value as? CompareView.Ready ?: return
+                val v = workspace.compareJobs.view.value as? CompareView.Ready ?: return
                 uiScope.launch {
                     withContext(Dispatchers.IO) { Clipboard.setText(DiffText.render(v, java.time.ZoneId.systemDefault())) }
-                    notice = "Diff copied."
+                    ui.notice = "Diff copied."
                 }
             }
+            override fun saveOriginal(r: MessageRecord) = ui.payloadFiles.saveOriginal(r)
+
             override fun copyAll() {
-                val payload = graph.uiBridge.revisions.value.selection?.shown?.payload ?: return
+                val payload = workspace.uiBridge.revisions.value.selection?.shown?.payload ?: return
                 uiScope.launch {
                     withContext(Dispatchers.IO) { Clipboard.setText(payload.copyBytes().decodeToString()) }
-                    notice = "Copied ${payload.size.grouped()} bytes from the original payload."
+                    ui.notice = "Copied ${payload.size.grouped()} bytes from the original payload."
                 }
             }
         }
@@ -219,69 +219,36 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     var aboutNote by remember { mutableStateOf<String?>(null) }
     var licensesOpen by remember { mutableStateOf(false) }
     val doc = document.doc
-    val active = doc.profiles.firstOrNull { it.id == doc.lastActiveProfileId } ?: doc.profiles.firstOrNull()
+    val active = doc.profiles.firstOrNull { it.id == workspace.profileId }
 
-    val session = remember(graph) { ProfileSessionController(graph.subscriptions::load) }
+    val session = ui.session
     LaunchedEffect(active?.id) {
         session.onActiveProfileChanged(active?.id)
-        graph.subscriptions.load(active?.subscriptions.orEmpty())
+        // Once per workspace: coming back to its tab must not reload subscriptions or connect again.
+        active?.let { workspace.initializeProfile(it, connect = graph.autoConnect) }
     }
-    LaunchedEffect(Unit) { if (graph.autoConnect) active?.let(graph.connections::connect) }
     LaunchedEffect(doc.profiles) { graph.profileNames = doc.profiles.associate { it.id to it.name } }
     val publishTarget = publishTarget(active, state)
-    LaunchedEffect(publishTarget) { graph.publisher.setTarget(publishTarget) }
-    val publishActions = remember(graph) {
-        object : PublishActions {
-            override fun edit(transform: (PublisherDraft) -> PublisherDraft) = graph.publisher.edit(transform)
-            override fun send() = graph.publisher.send()
-        }
-    }
-    LaunchedEffect(notice) {
-        if (notice != null) {
+    LaunchedEffect(publishTarget) { workspace.publisher.setTarget(publishTarget) }
+
+    LaunchedEffect(ui.notice) {
+        if (ui.notice != null) {
             delay(NOTICE_DURATION)
-            notice = null
+            ui.notice = null
         }
-    }
-
-    fun select(p: EnvironmentProfile) {
-        if (p.id == active?.id) return
-        if (state !is ConnectionState.Disconnected && state !is ConnectionState.Error) graph.connections.switchTo(p)
-        document.doc = doc.copy(lastActiveProfileId = p.id)
-    }
-
-    fun save(profiles: List<EnvironmentProfile>) {
-        val activeId = active?.id?.takeIf { id -> profiles.any { it.id == id } } ?: profiles.firstOrNull()?.id
-        val next = doc.copy(profiles = profiles, lastActiveProfileId = activeId)
-        try {
-            if (!document.writable) {
-                graph.profileStore.quarantineBrokenFile()
-                document.loadResult = ProfileLoadResult.NotFound
-            }
-            graph.profileStore.save(next)
-        } catch (e: IOException) {
-            notice = "Profiles could not be saved: ${e.message}"
-            return
-        }
-        document.doc = next
-        editingProfiles = false
-        val edited = profiles.firstOrNull { it.id == active?.id }
-        notice = if (active != null && edited != active && state !is ConnectionState.Disconnected) {
-            "Profiles saved. Changes to ${edited?.name ?: active.name} apply after you reconnect."
-        } else {
-            "Profiles saved."
-        }
-        session.onSaved(active, edited, idle = state is ConnectionState.Disconnected || state is ConnectionState.Error)
     }
 
     Column(Modifier.fillMaxSize()) {
+        (document.loadResult as? ProfileLoadResult.Unsupported)?.let { Text(it.message, color = Tokens.err) }
         (document.loadResult as? ProfileLoadResult.Malformed)?.let { bad ->
             ConfigErrorBanner(bad.message) {
                 try {
                     graph.profileStore.quarantineBrokenFile()
                     document.loadResult = ProfileLoadResult.NotFound
+                    workspace.associateProfile("")
                     document.doc = ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null)
                 } catch (e: IOException) {
-                    notice = "The file could not be moved: ${e.message}"
+                    ui.notice = "The file could not be moved: ${e.message}"
                 }
             }
         }
@@ -291,41 +258,43 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                     profiles = doc.profiles,
                     active = active,
                     state = state,
-                    onSelectProfile = ::select,
+                    onSelectProfile = onOpenProfile,
                     onConnect = {
                         active?.let {
                             session.beforeExplicitConnect(it)
-                            graph.connections.connect(it)
+                            workspace.connections.connect(it)
                         }
                     },
-                    onDisconnect = graph.connections::disconnect,
-                    onEditProfiles = { editingProfiles = true },
+                    onDisconnect = workspace.connections::disconnect,
+                    onEditProfiles = { editingProfiles = document.loadResult !is ProfileLoadResult.Unsupported },
                     onAbout = { aboutOpen = true },
                 )
             },
-            subscriptions = { SubscriptionStrip(subs, graph.subscriptions::add, graph.subscriptions::remove) },
+            subscriptions = { SubscriptionStrip(subs, workspace.subscriptions::add, workspace.subscriptions::remove) },
             left = {
                 TreePane(
                     revision = revision,
                     selectedPath = selection.anchor,
+                    onQueryChange = {
+                        workspace.stateOwner.setTopicQuery(it)
+                        workspace.uiBridge.refresh()
+                    },
                     nowNanos = nowNanos,
                     onToggle = { path, expand ->
-                        graph.stateOwner.setExpanded(path, expand)
-                        graph.uiBridge.refresh()
+                        workspace.stateOwner.setExpanded(path, expand)
+                        workspace.uiBridge.refresh()
                     },
                     onSelect = {
-                        graph.stateOwner.select(it)
-                        graph.uiBridge.refresh()
+                        workspace.stateOwner.select(it)
+                        workspace.uiBridge.refresh()
                     },
                     onCollapseAll = {
-                        graph.stateOwner.collapseAll()
-                        graph.uiBridge.refresh()
+                        workspace.stateOwner.collapseAll()
+                        workspace.uiBridge.refresh()
                     },
                     onClear = {
-                        graph.stateOwner.clearWorkspace()
-                        selection.clear()
-                        graph.uiBridge.refresh()
-                        notice = "Workspace cleared. Counters and history start from zero."
+                        workspace.clearWorkspace()
+                        ui.notice = "Workspace cleared. Counters and history start from zero."
                     },
                     menu = TreeMenu(
                         selection = selection,
@@ -344,8 +313,8 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
             },
             right = {
                 RightPane(
-                    tab = rightTab,
-                    onTab = { rightTab = it },
+                    tab = ui.rightTab,
+                    onTab = { ui.rightTab = it },
                     inspect = {
                         InspectPane(
                             selection = inspected,
@@ -355,11 +324,12 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                             connected = state is ConnectionState.Connected,
                             actions = inspectActions,
                             compare = compareView,
-                            mode = viewMode,
+                            mode = ui.viewMode,
+                            query = ui.query,
                         )
                     },
                     publish = {
-                        val p = graph.publisher
+                        val p = workspace.publisher
                         PublishPane(
                             PublishUiState(
                                 draft = p.draft.collectAsState().value,
@@ -371,8 +341,22 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                                 original = p.original.collectAsState().value,
                                 editLimitBytes = graph.limits.editLimitBytes,
                                 editRejected = p.editRejected.collectAsState().value,
+                                decodedBytes = p.decodedBytes.collectAsState().value,
+                                conversionError = p.conversionError.collectAsState().value,
+                                pendingFile = ui.payloadFiles.pendingReplace.collectAsState().value,
                             ),
-                            publishActions,
+                            remember(workspace) {
+                                object : PublishActions by p {
+                                    override fun loadPayloadFile() = ui.payloadFiles.load()
+                                    override fun confirmPayloadFile() = ui.payloadFiles.confirmReplace()
+                                    override fun cancelPayloadFile() = ui.payloadFiles.cancelReplace()
+                                    override fun openLibrary(mode: LibraryMode) {
+                                        if (mode == LibraryMode.SAVED) ui.savedMessages.refresh()
+                                        ui.library = mode
+                                    }
+                                    override fun saveDraftAs() = ui.savedMessages.openSave()
+                                }
+                            },
                         )
                     },
                 )
@@ -387,7 +371,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                         ExportStatusLine(
                             exportState,
                             onCancel = exports::cancel,
-                            onShowFolder = { (exportState as? ExportUiState.Finished)?.file?.let { showInFolder(it) { notice = it } } },
+                            onShowFolder = { (exportState as? ExportUiState.Finished)?.file?.let { showInFolder(it) { ui.notice = it } } },
                             onDismiss = exports::dismiss,
                         )
                     },
@@ -397,15 +381,15 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                         }
                         BatchSegment(
                             b,
-                            graph.retainedClear::stop,
+                            workspace.retainedClear::stop,
                             retry?.let { f ->
                                 { treeActions.retry(f) }
                             },
-                            graph.retainedClear::dismiss,
+                            workspace.retainedClear::dismiss,
                         )
                     },
                 )
-                notice?.let {
+                ui.notice?.let {
                     Text(
                         it,
                         color = Tokens.text,
@@ -420,6 +404,70 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
         )
     }
 
+    if (ui.library == LibraryMode.RECENT) {
+        val entries = graph.recallPool.all.collectAsState().value.filter { it.workspaceId == workspace.id }
+        DialogWindow(onCloseRequest = {
+            ui.library = null
+        }, title = "Recent sends", state = rememberDialogState(size = DpSize(640.dp, 520.dp))) {
+            MessageLibraryContent(
+                title = "Recent sends · ${active?.name.orEmpty()}",
+                empty = "Messages accepted by Send appear here during this workspace session.",
+                rows = entries.map { e ->
+                    val content = if (e.draft != null) "QoS ${e.qos.code}" else "Content exceeds recall limit"
+                    LibraryRow(
+                        e.id.toString(),
+                        e.topic,
+                        "${e.outcome} · ${PreviewText.sizeLabel(e.bytes.toLong())} · $content",
+                        e.draft != null,
+                    )
+                },
+                dirty = workspace.publisher.isDirty,
+                onLoad = { id ->
+                    val draft = workspace.recall.get(id.toLong())?.draft
+                    if (draft != null &&
+                        workspace.publisher.loadDraft(draft, workspace.publisher.payloadTicket)
+                    ) {
+                        ui.rightTab = RightTab.PUBLISH
+                    }
+                    ui.library = null
+                },
+                onClose = { ui.library = null },
+            )
+        }
+    }
+
+    if (ui.library == LibraryMode.SAVED) {
+        val saved = ui.savedMessages
+        DialogWindow(onCloseRequest = {
+            ui.library = null
+        }, title = "Saved messages", state = rememberDialogState(size = DpSize(640.dp, 520.dp))) {
+            MessageLibraryContent(
+                title = "Saved messages · ${active?.name.orEmpty()}",
+                empty = "Use “Save draft as…” to keep a named message for this profile.",
+                rows = saved.messages.collectAsState().value,
+                dirty = workspace.publisher.isDirty,
+                onLoad = { id ->
+                    saved.load(id)
+                    ui.library = null
+                    ui.rightTab = RightTab.PUBLISH
+                },
+                onClose = { ui.library = null },
+                onRename = { id -> saved.openRename(id, saved.messages.value.firstOrNull { it.id == id }?.title.orEmpty()) },
+                onDelete = saved::delete,
+            )
+        }
+    }
+
+    ui.savedMessages.prompt.collectAsState().value?.let { prompt ->
+        DialogWindow(
+            onCloseRequest = ui.savedMessages::cancel,
+            title = prompt.title,
+            state = rememberDialogState(size = DpSize(420.dp, 200.dp)),
+        ) {
+            NamePromptContent(prompt, onSubmit = ui.savedMessages::submit, onCancel = ui.savedMessages::cancel)
+        }
+    }
+
     (exportState as? ExportUiState.Dialog)?.let { d ->
         val source = active?.let(ExportSource::of)
         DialogWindow(
@@ -431,21 +479,14 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                 d,
                 source,
                 fileName = { mode -> exports.fileName(mode, source).orEmpty() },
-                onSave = { mode -> exports.start(mode, source, graph.uiBridge.revisions.value.status) },
+                onSave = { mode -> exports.start(mode, source, workspace.uiBridge.revisions.value.status) },
                 onCancel = exports::dismiss,
             )
         }
     }
 
     if (editingProfiles) {
-        DialogWindow(
-            onCloseRequest = { editingProfiles = false },
-            title = "Environment profiles",
-            state = rememberDialogState(size = DpSize(900.dp, 760.dp)),
-        ) {
-            val dialogState = remember { ProfilesDialogState(doc.profiles, active?.id, graph.tlsLoader) }
-            ProfilesDialogContent(dialogState, graph.profileStore.file, ::pickFile, onCancel = { editingProfiles = false }, onSave = ::save)
-        }
+        ProfilesDialogWindow(graph, document, active?.id, onClose = { editingProfiles = false }, onNotice = { ui.notice = it })
     }
 
     if (aboutOpen) {
@@ -494,7 +535,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
             state = rememberDialogState(size = DpSize(560.dp, 480.dp)),
         ) {
             // Reads `state`, so the dialog re-evaluates when the connection changes while it is open.
-            val current = state is ConnectionState.Connected && graph.retainedClear.isCurrent(d.target)
+            val current = state is ConnectionState.Connected && workspace.retainedClear.isCurrent(d.target)
             ClearRetainedDialogContent(d.topics, d.belowSelected, d.target.profileName, current, treeActions::confirm, treeActions::cancel)
         }
     }
@@ -513,7 +554,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     (state as? ConnectionState.SecretRequired)?.let { prompt ->
         val profile = doc.profiles.firstOrNull { it.id == prompt.profileId }
         DialogWindow(
-            onCloseRequest = graph.connections::cancelSecretPrompt,
+            onCloseRequest = workspace.connections::cancelSecretPrompt,
             title = "Password",
             state = rememberDialogState(size = DpSize(440.dp, 240.dp)),
             resizable = false,
@@ -522,8 +563,8 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                 fileName = prompt.file?.fileName?.toString() ?: profile?.username.orEmpty(),
                 profileName = profile?.name.orEmpty(),
                 error = prompt.error,
-                onSubmit = { graph.connections.provideSecret(prompt.profileId, prompt.kind, it) },
-                onCancel = graph.connections::cancelSecretPrompt,
+                onSubmit = { workspace.connections.provideSecret(prompt.profileId, prompt.kind, it) },
+                onCancel = workspace.connections::cancelSecretPrompt,
                 emptyMessage = when (prompt.kind) {
                     SecretKind.BUNDLE_PASSWORD -> "Enter the bundle password."
                     SecretKind.KEY_PASSWORD -> "Enter the key password."
@@ -534,12 +575,23 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     }
 }
 
-/** Native save dialog for an export (D33); null when it is closed without a file. */
-private fun saveFile(suggested: String): Path? {
-    val dialog = FileDialog(null as Frame?, "Save export", FileDialog.SAVE).apply {
+/** Native save dialog for an export (D33) or a raw payload; null when it is closed without a file. */
+internal fun saveFile(suggested: String, title: String = "Save export"): Path? {
+    val dialog = FileDialog(null as Frame?, title, FileDialog.SAVE).apply {
         file = suggested
         isVisible = true
     }
+    val dir = dialog.directory ?: return null
+    val file = dialog.file ?: return null
+    return Path.of(dir, file)
+}
+
+/** Native open dialog for "Load payload from file…"; null when it is closed without a file. */
+internal fun openPayloadFile(): Path? = openFile("Load payload from file")
+
+/** Native open dialog; null when it is closed without a file. */
+internal fun openFile(title: String): Path? {
+    val dialog = FileDialog(null as Frame?, title, FileDialog.LOAD).apply { isVisible = true }
     val dir = dialog.directory ?: return null
     val file = dialog.file ?: return null
     return Path.of(dir, file)
@@ -554,7 +606,7 @@ private fun showInFolder(file: Path, onError: (String) -> Unit) {
     }
 }
 
-private fun pickFile(field: FileField): Path? {
+internal fun pickFile(field: FileField): Path? {
     val title = when (field) {
         FileField.CA -> "Choose the CA certificate"
         FileField.CERT -> "Choose the client certificate"

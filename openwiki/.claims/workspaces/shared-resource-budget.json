@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f9dc3ab39cfd752924b6707a81a80a6988307f78250f1f2f0904140dd65e36a1",
+  "claims": [
+    {
+      "id": "claim_75e3315f4f7a4a7687e8bdc5dd90654f",
+      "statement": "AppResourceBudget holds one nonblocking envelope per resource kind (storage, ingress bytes and count, history count, exact topics, structure bytes, transient bytes) with caps taken from RuntimeLimits; tryAcquire succeeds only when the whole amount fits and release fails if more is returned than reserved.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/AppResourceBudget.kt#L9-L56",
+          "version": "repo-lines-v1:sha256:1e07ea7f05e6d834a02d4d8f0ee0e042eb93f09ebe97df2cfa44b85a6d4efff1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxZjA0MzI3MDhkZjVkY2U0ZjRjZWI2YzJmMmI5Y2NhZjMzNjM0MDkxYTMzZmYxZjdlZjJjZWFjZDA2NTU4YzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3ZmVhZGE3M2RhMmM4ZWVhNzRiYjczZGVkODRkNGQxNjMyN2IyODI3ZDliMGRiMWIwZjQyMWJlMzVhZWJhYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmZGM4OTNiYzQxZGQ1Njg5NmUyZjhlODgwN2U3OTFmM2EyMDdhM2ZjMTlhY2JiYTkzMTNmZDAxNWY1MzZjYTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d42a4ae21d81432a93a7b68ad47fb3c4",
+      "statement": "Heavy work of all workspaces shares a two-permit semaphore, and withTransient reserves transient bytes around a block, releasing them however it ends and returning null without running it when the envelope is short.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/AppResourceBudget.kt#L58-L89",
+          "version": "repo-lines-v1:sha256:008c7e028edfb74db24dd5fa4c19a8610c7859169b4ba9ab1c049d66b286b015:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3MmI3NWRlMWZiZmI4OWM2ZmFhYTJmNWI2YTRkNmVjMTljNTI3MTAwZTc3ZGViNGY1YWVjYmZlOTgzYmRmYWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2ZWNlMzEzYWFhNzE4NjNjMDZkMDRkMTEwODg4ZjY0OGFiOWJjZWJjNDc2ZWNjZWI5MTYxNWI3ODkyMDQyZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7bd2c22d8c064deb81232eda7f1802ca",
+      "statement": "WorkspacePressureCoordinator offers a reclaim request, capped at 25 MiB, to the other registered workspaces in rotation over conflated channels, and each target runs it on its own state-owner dispatcher; registration ends when the workspace closes.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/StateOwner.kt#L78-L80",
+          "version": "repo-lines-v1:sha256:7c3a195b89e51d4d080b58ed3f81b5cffeaeb64b660e3fc30a344f07d003ed51:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2E4YmRhMGZlOTIyMDFkMTczYzI0NzY5ZTc1YmI5NzZlODRkOGY2OTk3ZmQ3MjhiYjcwYWZhMDJhYzBjMWZhOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDA5MDZmNjI2NWM1MGRiN2Q1NWE4YzlkNjIwZGU5OWJjMzMxZGQwYzc3YTJhZjg0NTBiNjQ0ZmU1NWFhZjNhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzA3ZTljMDYzY2FjMDVkMTVmN2U4MzIyMTdjNDc0NmNiODY1ODc5N2U5YWM1MjcyMmJkYjA4NGMyYWI2NzI2MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmVkZjgyZDc3NmYwZTJmMGU2MzYxZDEwOTdkMWU4ODgxYTg2N2Q1ZDQ2MjhiOTdhMzQ2MzllMzY4MTE4Y2IyMiJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspacePressureCoordinator.kt",
+          "version": "repo-file-v1:sha256:b19995c96ea2f9a3586e081810199254c0f00d539f8fcd9cdf9444dcb064c7c0"
+        }
+      ]
+    },
+    {
+      "id": "claim_6b0b4a93b9a54cfb9b1d9a8c2302f04d",
+      "statement": "When the application ingress envelope is full, a workspace's ingress queue displaces only its own oldest records and counts the new record as loss if its own queue is empty.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/IngressQueue.kt#L83-L121",
+          "version": "repo-lines-v1:sha256:934fc4b83583902ef243137496ca3f71e7aad737aec3074021ff7aa509fd4fa7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwNjZlMjNmZDM1MDg4MzQ3ZjQ2M2Q3Zjc5ZDgwYzY5ZjY0NGMxOTdlMjFiZjE4Zjc5MDNiZTY1M2ViZTBiMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiMGE1ZmQwZmI2MTBlNzk2ZjBhM2JiOTBmZWE2NDA0ZTE4ZWQyMGUyMDE0OWFjYTE4OWUyMjBkNDYzOThlOGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmODg5ZDg1Nzk3NGU5MmYyNDA0MDljZjU3Y2NmOGNiNTRkYTVmN2Y2OTdjODg4NGIwMzc2ODRmZWUxMTdmMmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_aac4e4375b254ea0a232747551087f6a",
+      "statement": "The recent-sends pool reserves kept content from the application storage envelope, and the payload ledger takes an object's bytes from that envelope on its first hold and returns them on its last release.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/PublishRecall.kt#L46-L62",
+          "version": "repo-lines-v1:sha256:1264ca393486c84f2c5e7aafdc8fa598f64fef751d587cf365c9dada2ab6ac12:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjM2VmYjY0ODdlZTczNDllNmMyMGVhOGY4NmFkMGJlMjQ0YzM5ZWFlYWM2YzVkODZhOTkzOWZiOTExMGUzZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkMjhkNGUwZmE1OWQ3ZGY2MWE2NzhmMDJkYmFjYWViYjc4YTY0ZGVmMzgwOWQxZjBjN2ZiMzJiZGMxNGZjZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzMGNjNDVkOGY1MjRjNDk1YTg1MzkxMTA5MGI4MmY1NGE4NWYzYmI0NzUwYWRhNzI2M2EwMzM2OGRlZTMyN2UifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/PayloadLedger.kt#L34-L86",
+          "version": "repo-lines-v1:sha256:08dfcddaf9b80d1d221c54302eeb8bdb4579d23d494c2ac37413d133cd9aafec:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkZGIwNzJlMzMwMjdjMzVjMjVjNjM4Mjk5ODE2NzgyNGIyZmYxZWRmZmZkMmU1ZTkxZmIyZWU3NGNiYzYzOWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0MzE1OTlkMjQ0ZmM5MzU0ZTUwMDAxMGI1MDQ5MDYyZjVhZTNmMjBiZjAzYzg2OWEwODUxZmRjMWFkMjEyZGQifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-05T15:08:58.181Z"
+  }
+}

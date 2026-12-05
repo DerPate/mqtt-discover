@@ -51,7 +51,7 @@ class TreeActionsFlowTest {
         val limits = RuntimeLimits()
         val ingress = IngressQueue(limits)
         val owner = StateOwner(limits, ingress, d).also { it.start(backgroundScope) }
-        val m = ConnectionManager(broker, TlsMaterialLoader(), SessionSecrets(), this, BackoffPolicy(), ioDispatcher = d)
+        val m = ConnectionManager(broker, TlsMaterialLoader(), SessionSecrets(), this, ioDispatcher = d)
         val clear = RetainedClearService(m, this, DraftFactory(limits), { names[it] }, dispatcher = d)
         val notices = mutableListOf<String>()
         m.connect(profile("1"))

@@ -4,9 +4,14 @@ import app.mqttdiscover.core.ByteSource
 import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.core.grouped
+import app.mqttdiscover.core.isValidUtf8
 import app.mqttdiscover.runtime.Holder
 import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.runtime.StateOwner
+import app.mqttdiscover.runtime.release
+import app.mqttdiscover.workspace.AppResourceBudget
+import app.mqttdiscover.workspace.heavyWork
+import app.mqttdiscover.workspace.withTransient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -33,8 +38,10 @@ class PayloadJobs(
     private val owner: StateOwner,
     private val limits: RuntimeLimits,
     dispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(2),
+    parent: Job? = null,
+    private val budget: AppResourceBudget? = null,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
+    private val scope = CoroutineScope(SupervisorJob(parent) + dispatcher)
     private val lock = Any()
     private val _view = MutableStateFlow<PayloadView>(PayloadView.None(0))
     val view: StateFlow<PayloadView> = _view.asStateFlow()
@@ -74,6 +81,12 @@ class PayloadJobs(
                 if (publish && result is PayloadView.Ready) startSearchIfQueried(token)
             }.also(::countCancellation)
         }
+    }
+
+    internal suspend fun releaseAfterClose() {
+        releaseFormatted()
+        _view.value = PayloadView.None(0)
+        _search.value = SearchState.Idle
     }
 
     fun find(query: String) {
@@ -117,6 +130,7 @@ class PayloadJobs(
         val payload = record.payload ?: return if (record.payloadSize == 0) PayloadView.Empty(rev) else PayloadView.NotRetained(rev)
         if (payload.size == 0) return PayloadView.Empty(rev)
         synchronized(lock) { if (token == viewToken && _view.value.selectionRevision != rev) _view.value = PayloadView.Loading(rev) }
+        byteView(record, payload, mode, rev)?.let { return it }
         val job = currentCoroutineContext().job
         val isActive = { job.isActive }
 
@@ -124,11 +138,19 @@ class PayloadJobs(
         var json = looksLikeJson(payload)
         var notice: Notice? = null
         if (mode == ViewMode.FORMATTED) {
-            when (val f = JsonStreamFormatter.format(payload, limits.formatBudgetBytes, isActive)) {
-                is FormatResult.Formatted -> {
-                    hold(f.output)
+            // The formatter's buffers are transient until the result is held as FORMATTED storage (D34).
+            val reserve = minOf(limits.formatBudgetBytes.toLong(), FORMAT_GROWTH * payload.size)
+            val formatted = budget.heavyWork {
+                budget.withTransient(reserve) { JsonStreamFormatter.format(payload, limits.formatBudgetBytes, isActive) }
+            }
+            when (val f = formatted) {
+                null -> notice = NO_MEMORY
+
+                is FormatResult.Formatted -> if (hold(f.output)) {
                     src = f.output
                     json = true
+                } else {
+                    notice = NO_MEMORY
                 }
 
                 is FormatResult.TooLarge -> notice = Notice(
@@ -168,9 +190,9 @@ class PayloadJobs(
         return PayloadView.Ready(rev, record, src, index, mode, json, gutter, notice)
     }
 
-    private suspend fun hold(formatted: ByteSource) = withContext(NonCancellable) {
-        owner.withState { ledger.retain(formatted, Holder.FORMATTED) }
-        heldFormatted = formatted
+    /** The formatted copy is new bytes; the governor makes room for it or refuses (D34). */
+    private suspend fun hold(formatted: ByteSource): Boolean = withContext(NonCancellable) {
+        owner.withState { governor.hold(formatted, formatted.size.toLong(), Holder.FORMATTED) }.also { if (it) heldFormatted = formatted }
     }
 
     private suspend fun releaseFormatted() {
@@ -192,3 +214,22 @@ class PayloadJobs(
         return false
     }
 }
+
+/** Hex/Base64 rows when asked for, or when the payload is not UTF-8 and a text view would be lossy (design §3.5). */
+private fun byteView(record: MessageRecord, payload: ByteSource, mode: ViewMode, rev: Long): PayloadView.Bytes? {
+    val binary = !payload.isValidUtf8()
+    val encoding = when {
+        mode == ViewMode.BASE64 -> PayloadEncoding.BASE64
+        mode == ViewMode.HEX || binary -> PayloadEncoding.HEX
+        else -> return null
+    }
+    return PayloadView.Bytes(rev, record, EncodedPayloadRows(payload, encoding), binary)
+}
+
+/** Indentation grows JSON; four times the input bounds the formatter's working buffers. */
+private const val FORMAT_GROWTH = 4L
+
+private val NO_MEMORY = Notice(
+    NoticeKind.WARN,
+    "Formatted view isn’t available: there isn’t enough memory for it right now. The raw view below is complete.",
+)

@@ -6,19 +6,29 @@ import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.core.Payload
 import app.mqttdiscover.core.Qos
 import app.mqttdiscover.core.RuntimeLimits
+import app.mqttdiscover.core.UserProperty
 import app.mqttdiscover.mqtt.BrokerCapabilities
+import app.mqttdiscover.payload.PayloadEncoding
+import app.mqttdiscover.publisher.CorrelationEncoding
 import app.mqttdiscover.publisher.DraftFactory
 import app.mqttdiscover.publisher.DraftField
 import app.mqttdiscover.publisher.DraftPayload
+import app.mqttdiscover.publisher.DraftValidator
 import app.mqttdiscover.publisher.OperationStatus
+import app.mqttdiscover.publisher.OriginalReason
 import app.mqttdiscover.publisher.PublishOperation
+import app.mqttdiscover.publisher.PublishRecall
 import app.mqttdiscover.publisher.PublishSink
 import app.mqttdiscover.publisher.PublisherDraft
+import app.mqttdiscover.publisher.RecallPool
 import app.mqttdiscover.publisher.SendResult
 import app.mqttdiscover.publisher.TextFormat
 import app.mqttdiscover.runtime.Holder
 import app.mqttdiscover.runtime.IngressQueue
 import app.mqttdiscover.runtime.StateOwner
+import app.mqttdiscover.workspace.AppResourceBudget
+import app.mqttdiscover.workspace.ResourceKind
+import app.mqttdiscover.workspace.WorkspaceId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -27,8 +37,11 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import java.time.Instant
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -243,6 +256,18 @@ class PublisherControllerTest {
     }
 
     @Test
+    fun `copying to the editor opens small binary messages in Hex and keeps large messages original`() = runTest {
+        val r = rig()
+        r.c.copyFrom(record(byteArrayOf(0, -1)), editBinary = true)
+        runCurrent()
+        assertEquals(DraftPayload.Text("00ff", PayloadEncoding.HEX), r.c.draft.value.payload)
+        r.c.copyFrom(record(ByteArray(1_000_001)), editBinary = true)
+        runCurrent()
+        assertIs<DraftPayload.Original>(r.c.draft.value.payload)
+        assertTrue(r.sink.sent.isEmpty())
+    }
+
+    @Test
     fun `an environment switch discards the queued copy`() = runTest {
         val r = rig()
         r.c.copyFrom(recordOn("plant/a", "{}"))
@@ -260,6 +285,184 @@ class PublisherControllerTest {
         runCurrent()
         assertEquals("plant/a", r.c.draft.value.topic)
         assertEquals("1", r.c.draft.value.profileId)
+    }
+
+    @Test
+    fun `accepted sends are recalled, blocked ones are not, and loading one never sends`() = runTest {
+        val pool = RecallPool(AppResourceBudget(limits))
+        val recall = PublishRecall(pool, WorkspaceId("w"))
+        val d = StandardTestDispatcher(testScheduler)
+        val sink = Sink()
+        val c =
+            PublisherController(DraftFactory(limits), sink, StateOwner(limits, IngressQueue(limits), d), backgroundScope, limits, d, recall)
+        c.setTarget(prod)
+        runCurrent()
+        c.edit { it.copy(topic = "a/b", payload = DraftPayload.Text("on", PayloadEncoding.TEXT), qos = Qos.EXACTLY_ONCE) }
+        runCurrent()
+        c.send()
+        runCurrent()
+        val sent = recall.entries().single()
+        assertEquals("a/b", sent.topic)
+
+        sink.result = { SendResult.Blocked("blocked") }
+        c.send()
+        runCurrent()
+        assertEquals(1, recall.entries().size)
+
+        c.edit { it.copy(topic = "other", payload = DraftPayload.Text("changed", PayloadEncoding.TEXT)) }
+        c.setTarget(prod.copy(profileId = "2", profileName = "staging"))
+        runCurrent()
+        assertTrue(c.loadDraft(sent.draft!!, c.payloadTicket))
+        runCurrent()
+        assertEquals("a/b", c.draft.value.topic)
+        assertEquals(Qos.EXACTLY_ONCE, c.draft.value.qos)
+        assertEquals("2", c.draft.value.profileId, "the current destination, not the recalled one")
+        assertEquals(2, sink.sent.size, "only the two Send calls")
+    }
+
+    @Test
+    fun `only a draft with content counts as dirty`() = runTest {
+        val r = rig()
+        assertFalse(r.c.isDirty)
+        r.c.edit { it.copy(topic = "t") }
+        assertTrue(r.c.isDirty)
+    }
+
+    @Test
+    fun `editor text and conversions are reserved, and a refused one keeps the previous draft`() = runTest {
+        val budget = AppResourceBudget(RuntimeLimits(transientBudgetBytes = 100))
+        val d = StandardTestDispatcher(testScheduler)
+        val c =
+            PublisherController(
+                DraftFactory(limits),
+                Sink(),
+                StateOwner(limits, IngressQueue(limits), d),
+                backgroundScope,
+                limits,
+                d,
+                budget = budget,
+            )
+        c.setTarget(prod)
+        runCurrent()
+        c.edit { it.copy(topic = "t", payload = DraftPayload.Text("x".repeat(50), PayloadEncoding.TEXT)) }
+        assertEquals(100L, budget.used(ResourceKind.TRANSIENT_BYTES), "UTF-16 editor text")
+        val before = c.draft.value
+        c.edit { it.copy(payload = DraftPayload.Text("x".repeat(51), PayloadEncoding.TEXT)) }
+        assertTrue(c.editRejected.value)
+        assertEquals(before, c.draft.value)
+
+        c.switchEncoding(PayloadEncoding.HEX)
+        runCurrent()
+        assertEquals("There isn’t enough memory to convert this payload right now.", c.conversionError.value)
+        assertEquals(before, c.draft.value)
+
+        c.edit { it.copy(payload = DraftPayload.Text("", PayloadEncoding.TEXT)) }
+        assertEquals(0L, budget.used(ResourceKind.TRANSIENT_BYTES))
+    }
+
+    @Test
+    fun staleFileLoadAfterDraftEditDoesNotReplaceDraft() = runTest {
+        val r = rig()
+        r.c.edit { it.copy(topic = "t", payload = DraftPayload.Text("before", PayloadEncoding.TEXT)) }
+        val ticket = r.c.payloadTicket
+        r.c.edit { it.copy(payload = DraftPayload.Text("typed while the chooser was open", PayloadEncoding.TEXT)) }
+        val draftBeforeCompletion = r.c.draft.value
+        assertFalse(r.c.replacePayload(Payload.takeOwnership(byteArrayOf(1, 2)), PayloadEncoding.HEX, ticket))
+        runCurrent()
+        val draftAfterCompletion = r.c.draft.value
+        assertEquals(draftBeforeCompletion, draftAfterCompletion)
+        assertEquals(0, r.sink.sent.size)
+    }
+
+    @Test
+    fun `a loaded file opens as Hex text, or as original bytes above the edit limit, and is never sent`() = runTest {
+        val r = rig()
+        r.c.edit { it.copy(topic = "t", qos = Qos.EXACTLY_ONCE) }
+        assertTrue(r.c.replacePayload(Payload.takeOwnership(byteArrayOf(0, -1, 127)), PayloadEncoding.HEX, r.c.payloadTicket))
+        runCurrent()
+        assertEquals(DraftPayload.Text("00ff7f", PayloadEncoding.HEX, limits.editLimitBytes), r.c.draft.value.payload)
+        assertEquals(Qos.EXACTLY_ONCE, r.c.draft.value.qos, "only the payload is replaced")
+        assertEquals(3, r.c.decodedBytes.value)
+
+        val big = Payload.takeOwnership(ByteArray(limits.editLimitBytes + 1))
+        assertTrue(r.c.replacePayload(big, PayloadEncoding.HEX, r.c.payloadTicket))
+        runCurrent()
+        val original = assertIs<DraftPayload.Original>(r.c.draft.value.payload)
+        assertSame(big, original.payload)
+        assertEquals(OriginalReason.ABOVE_EDIT_LIMIT, original.reason)
+        assertEquals(0, r.sink.sent.size)
+    }
+
+    @Test
+    fun invalidNewEncodingDisablesSendWithoutReusingOldBytes() = runTest {
+        val r = rig()
+        r.c.edit { it.copy(topic = "t", payload = DraftPayload.Text("00 ff", PayloadEncoding.HEX)) }
+        runCurrent()
+        assertTrue(r.c.canSend.value)
+        r.c.send() // Queued validation of the old revision must also lose to the edit.
+        r.c.edit { it.copy(payload = DraftPayload.Text("00 f", PayloadEncoding.HEX)) }
+        assertFalse(r.c.canSend.value)
+        r.c.send()
+        runCurrent()
+        assertTrue(DraftField.PAYLOAD in r.c.errors.value)
+        assertFalse(r.c.canSend.value)
+        assertTrue(r.sink.sent.isEmpty())
+    }
+
+    @Test
+    fun `conversion preserves binary payload properties and leaves an unrepresentable draft untouched`() = runTest {
+        val r = rig()
+        r.c.copyFrom(record(byteArrayOf(0, -1, 127)))
+        runCurrent()
+        val users = listOf(UserProperty("k", "1"), UserProperty("k", "2"))
+        r.c.edit {
+            it.copy(
+                properties = it.properties.copy(
+                    userProperties = users,
+                    correlationText = "/w==",
+                    correlationEncoding = CorrelationEncoding.BASE64,
+                ),
+            )
+        }
+        r.c.switchEncoding(PayloadEncoding.HEX)
+        runCurrent()
+        assertEquals("00ff7f", r.c.text())
+        val before = r.c.draft.value
+        r.c.switchEncoding(PayloadEncoding.TEXT)
+        runCurrent()
+        assertEquals(before, r.c.draft.value)
+        r.c.switchEncoding(PayloadEncoding.BASE64)
+        runCurrent()
+        assertEquals("AP9/", r.c.text())
+        assertTrue(r.c.summary.value.startsWith("3 bytes"))
+        assertTrue(r.sink.sent.isEmpty())
+        r.c.send()
+        runCurrent()
+        val (draft, version) = r.sink.sent.single()
+        val request = DraftValidator.toRequest(draft, version)
+        assertContentEquals(byteArrayOf(0, -1, 127), request.payload.copyBytes())
+        assertEquals(users, request.properties!!.userProperties)
+        assertContentEquals(byteArrayOf(-1), request.properties!!.correlationData!!.copyBytes())
+    }
+
+    @Test
+    fun `a newer edit wins over queued representation conversion`() = runTest {
+        val r = rig()
+        r.c.setText("abc")
+        r.c.switchEncoding(PayloadEncoding.HEX)
+        r.c.setText("xyz")
+        runCurrent()
+        assertEquals(DraftPayload.Text("xyz", TextFormat.TEXT), r.c.draft.value.payload)
+    }
+
+    @Test
+    fun `choosing the current representation cancels a pending switch`() = runTest {
+        val r = rig()
+        r.c.setText("abc")
+        r.c.switchEncoding(PayloadEncoding.HEX)
+        r.c.switchEncoding(PayloadEncoding.TEXT)
+        runCurrent()
+        assertEquals(DraftPayload.Text("abc", TextFormat.TEXT), r.c.draft.value.payload)
     }
 
     private fun PublisherController.setText(text: String) = edit { it.copy(payload = DraftPayload.Text(text, TextFormat.TEXT)) }

@@ -6,6 +6,8 @@ import app.mqttdiscover.runtime.Holder
 import app.mqttdiscover.runtime.IngressQueue
 import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.runtime.rec
+import app.mqttdiscover.workspace.AppResourceBudget
+import app.mqttdiscover.workspace.ResourceKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -44,6 +46,54 @@ class PayloadJobsTest {
         out[out.size - 2] = '0'.code.toByte()
         out[out.size - 1] = ']'.code.toByte()
         return out
+    }
+
+    private suspend fun bytes(rev: Long): PayloadView.Bytes =
+        withTimeout(20_000) { jobs.view.first { it.selectionRevision == rev && it is PayloadView.Bytes } } as PayloadView.Bytes
+
+    @Test
+    fun `binary payloads open as Hex rows and text can be shown as Base64`() = runBlocking<Unit> {
+        val binary = rec("bin", payload = byteArrayOf(0, -1, 127))
+        jobs.show(binary, ViewMode.RAW, 1)
+        val hex = bytes(1)
+        assertTrue(hex.binary)
+        assertEquals(PayloadEncoding.HEX, hex.rows.encoding)
+        assertEquals("00 ff 7f", hex.rows.rowText(0))
+        jobs.show(binary, ViewMode.BASE64, 2)
+        assertEquals("AP9/", bytes(2).rows.rowText(0))
+
+        val text = rec("text", payload = "ab".encodeToByteArray())
+        jobs.show(text, ViewMode.BASE64, 3)
+        val b64 = bytes(3)
+        assertEquals(false, b64.binary)
+        assertEquals("YWI=", b64.rows.rowText(0))
+        jobs.show(text, ViewMode.RAW, 4)
+        ready(4)
+    }
+
+    @Test
+    fun `a stale Hex selection is never published over a newer one`() = runBlocking<Unit> {
+        val seen = Collections.synchronizedList(ArrayList<PayloadView>())
+        watcher.launch { jobs.view.collect { seen += it } }
+        val big = rec("big", payload = ByteArray(25_000_000) { -1 })
+        jobs.show(big, ViewMode.RAW, 1)
+        jobs.show(rec("small", payload = "x".encodeToByteArray()), ViewMode.HEX, 2)
+        assertEquals("78", bytes(2).rows.rowText(0))
+        assertTrue(seen.none { it.selectionRevision == 1L && it is PayloadView.Bytes }, seen.toString())
+    }
+
+    @Test
+    fun `formatting that cannot reserve its buffers keeps the complete raw view`() = runBlocking<Unit> {
+        val budget = AppResourceBudget(RuntimeLimits(transientBudgetBytes = 10))
+        val tight = PayloadJobs(owner, limits, budget = budget)
+        tight.show(rec("j", payload = """{"a":1}""".encodeToByteArray()), ViewMode.FORMATTED, 1)
+        val v = withTimeout(20_000) { tight.view.first { it.selectionRevision == 1L && it is PayloadView.Ready } } as PayloadView.Ready
+        assertEquals("""{"a":1}""", v.src.copyRange(0, v.src.size).decodeToString())
+        assertEquals(
+            "Formatted view isn’t available: there isn’t enough memory for it right now. The raw view below is complete.",
+            v.notice?.text,
+        )
+        assertEquals(0L, budget.used(ResourceKind.TRANSIENT_BYTES))
     }
 
     @Test
