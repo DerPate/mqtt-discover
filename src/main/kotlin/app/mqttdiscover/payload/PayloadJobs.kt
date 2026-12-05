@@ -7,6 +7,9 @@ import app.mqttdiscover.core.grouped
 import app.mqttdiscover.runtime.Holder
 import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.runtime.StateOwner
+import app.mqttdiscover.runtime.release
+import app.mqttdiscover.workspace.AppResourceBudget
+import app.mqttdiscover.workspace.heavyWork
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -34,6 +37,7 @@ class PayloadJobs(
     private val limits: RuntimeLimits,
     dispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(2),
     parent: Job? = null,
+    private val budget: AppResourceBudget? = null,
 ) {
     private val scope = CoroutineScope(SupervisorJob(parent) + dispatcher)
     private val lock = Any()
@@ -131,11 +135,15 @@ class PayloadJobs(
         var json = looksLikeJson(payload)
         var notice: Notice? = null
         if (mode == ViewMode.FORMATTED) {
-            when (val f = JsonStreamFormatter.format(payload, limits.formatBudgetBytes, isActive)) {
-                is FormatResult.Formatted -> {
-                    hold(f.output)
+            when (val f = budget.heavyWork { JsonStreamFormatter.format(payload, limits.formatBudgetBytes, isActive) }) {
+                is FormatResult.Formatted -> if (hold(f.output)) {
                     src = f.output
                     json = true
+                } else {
+                    notice = Notice(
+                        NoticeKind.WARN,
+                        "Formatted view isn’t available: there isn’t enough memory for it right now. The raw view below is complete.",
+                    )
                 }
 
                 is FormatResult.TooLarge -> notice = Notice(
@@ -175,9 +183,9 @@ class PayloadJobs(
         return PayloadView.Ready(rev, record, src, index, mode, json, gutter, notice)
     }
 
-    private suspend fun hold(formatted: ByteSource) = withContext(NonCancellable) {
-        owner.withState { ledger.retain(formatted, Holder.FORMATTED) }
-        heldFormatted = formatted
+    /** The formatted copy is new bytes; the governor makes room for it or refuses (D34). */
+    private suspend fun hold(formatted: ByteSource): Boolean = withContext(NonCancellable) {
+        owner.withState { governor.hold(formatted, formatted.size.toLong(), Holder.FORMATTED) }.also { if (it) heldFormatted = formatted }
     }
 
     private suspend fun releaseFormatted() {

@@ -3,6 +3,9 @@ package app.mqttdiscover.runtime
 import app.mqttdiscover.core.Generation
 import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.RuntimeLimits
+import app.mqttdiscover.workspace.AppResourceBudget
+import app.mqttdiscover.workspace.ResourceKind
+import app.mqttdiscover.workspace.WorkspaceId
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -15,6 +18,25 @@ import kotlin.time.Duration.Companion.seconds
 
 class IngressQueueTest {
     private fun IngressQueue.drainAll() = mutableListOf<MessageRecord>().also { drainTo(it, Int.MAX_VALUE) }
+
+    @Test
+    fun `a second workspace cannot use the first workspace queue's reservations`() {
+        val limits = RuntimeLimits(ingressMaxCount = 1, ingressMaxBytes = 1_000)
+        val budget = AppResourceBudget(limits)
+        val a = IngressQueue(limits, budget, WorkspaceId("a"))
+        val b = IngressQueue(limits, budget, WorkspaceId("b"))
+        a.offer(rec())
+        b.offer(rec())
+        assertEquals(1, b.counters.snapshot().droppedCount)
+        assertEquals(a.counters.snapshot().queuedBytes, budget.used(ResourceKind.INGRESS_BYTES))
+        assertEquals(1, a.drainAll().size)
+        assertEquals(0L, budget.used(ResourceKind.INGRESS_COUNT))
+        b.offer(rec())
+        assertEquals(1L, b.counters.snapshot().queuedCount)
+        b.clear()
+        assertEquals(0L, budget.used(ResourceKind.INGRESS_BYTES))
+        assertEquals(0L, budget.used(ResourceKind.INGRESS_COUNT))
+    }
 
     @Test
     fun `drops oldest when count is exceeded and counts the loss`() {

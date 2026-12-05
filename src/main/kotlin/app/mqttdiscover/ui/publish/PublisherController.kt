@@ -20,6 +20,7 @@ import app.mqttdiscover.publisher.PublishSink
 import app.mqttdiscover.publisher.PublisherDraft
 import app.mqttdiscover.runtime.Holder
 import app.mqttdiscover.runtime.StateOwner
+import app.mqttdiscover.runtime.release
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -86,6 +87,7 @@ class PublisherController(
 
     // Only touched by the hold collector, which handles drafts one at a time.
     private var held: ByteSource? = null
+    private var heldDraft: PublisherDraft? = null
 
     /** Bumped by every draft replacement or edit; a queued copy applies only if nothing happened since it was asked for. */
     private var intent = 0L
@@ -121,11 +123,22 @@ class PublisherController(
             _draft.collect { d ->
                 val payload = (d.payload as? DraftPayload.Original)?.payload
                 if (payload !== held) {
-                    withContext(NonCancellable) {
+                    val kept = withContext(NonCancellable) {
                         owner.withState {
-                            held?.let { ledger.release(it, Holder.DRAFT) }
-                            payload?.let { ledger.retain(it, Holder.DRAFT) }
+                            (payload == null || governor.hold(payload, payload.size.toLong(), Holder.DRAFT)).also { ok ->
+                                if (ok) held?.let { ledger.release(it, Holder.DRAFT) }
+                            }
                         }
+                    }
+                    if (!kept) {
+                        // No memory for the original bytes (D34): back to the last kept draft, unless the user moved on.
+                        synchronized(lock) {
+                            if (_draft.value === d) {
+                                heldDraft?.let(::applyDraft)
+                                _conversionError.value = "There isn’t enough memory to keep this payload in the publisher right now."
+                            }
+                        }
+                        return@collect
                     }
                     held = payload
                     _original.value = null
@@ -135,6 +148,7 @@ class PublisherController(
                         _original.value = ReadOnlyPayload(payload, index, gutter)
                     }
                 }
+                heldDraft = d
             }
         }
     }

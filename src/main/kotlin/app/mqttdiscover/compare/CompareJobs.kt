@@ -6,10 +6,11 @@ import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.payload.FormatResult
 import app.mqttdiscover.payload.JsonStreamFormatter
 import app.mqttdiscover.runtime.Holder
-import app.mqttdiscover.runtime.PayloadLedger
+import app.mqttdiscover.runtime.RecordFootprint
+import app.mqttdiscover.runtime.StateAccess
 import app.mqttdiscover.runtime.StateOwner
-import app.mqttdiscover.runtime.releaseRecord
-import app.mqttdiscover.runtime.retainRecord
+import app.mqttdiscover.workspace.AppResourceBudget
+import app.mqttdiscover.workspace.heavyWork
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -26,6 +27,8 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private const val NO_MEMORY = "there isn’t enough memory for it right now"
+
 /**
  * Runs the Changes-view diff as a cancellable job (design §5). One job at a time: a new request cancels and joins the
  * previous one, releases its ledger holds, and publishes only while it is still the latest request, so a stale diff
@@ -38,6 +41,7 @@ class CompareJobs(
     private val diffLimits: DiffLimits = DiffLimits(),
     dispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1),
     parent: Job? = null,
+    private val budget: AppResourceBudget? = null,
 ) {
     private val scope = CoroutineScope(SupervisorJob(parent) + dispatcher)
     private val lock = Any()
@@ -94,26 +98,40 @@ class CompareJobs(
         val right = shown.payload ?: return notKept(rev)
         val left = other.payload ?: return notKept(rev)
         synchronized(lock) { if (t == token) _view.value = CompareView.Loading(rev) }
-        held.records(shown, other)
+        if (!held.records(shown, other)) return notKept(rev)
         val job = currentCoroutineContext().job
         val isActive = { job.isActive }
+        return budget.heavyWork { diff(shown, other, against, left, right, rev, isActive) }
+    }
 
+    private suspend fun diff(
+        shown: MessageRecord,
+        other: MessageRecord,
+        against: CompareAgainst,
+        left: ByteSource,
+        right: ByteSource,
+        rev: Long,
+        isActive: () -> Boolean,
+    ): CompareView? {
         val formatting = formatBoth(left, right, isActive)
         if (formatting == Formatting.Cancelled) return null
         val json = formatting as? Formatting.Json
         val l = json?.left ?: left
         val r = json?.right ?: right
         currentCoroutineContext().ensureActive()
-        if (json != null) held.sources(l, r)
-        return when (val d = TextDiff.compare(l, r, diffLimits, isActive)) {
+        val d = if (json == null || held.sources(l, r)) TextDiff.compare(l, r, diffLimits, isActive) else DiffResult.Declined(NO_MEMORY)
+        return when (d) {
             DiffResult.Cancelled -> null
 
             is DiffResult.Declined -> CompareView.Declined(rev, d.reason)
 
             is DiffResult.Rows -> {
                 currentCoroutineContext().ensureActive()
-                held.result(d)
-                CompareView.Ready(rev, against, other.receivedAt, shown.receivedAt, json != null, d)
+                if (held.result(d)) {
+                    CompareView.Ready(rev, against, other.receivedAt, shown.receivedAt, json != null, d)
+                } else {
+                    CompareView.Declined(rev, NO_MEMORY)
+                }
             }
         }
     }
@@ -139,38 +157,32 @@ class CompareJobs(
         }
     }
 
-    /** The ledger holds of the current job; each is retained and released on the owner thread. */
+    /**
+     * The ledger holds of the current job; each is retained and released on the owner thread. Records the inspector
+     * shows are normally held already; anything new goes through the governor and can be refused (D34).
+     */
     private inner class Held {
-        private val records = ArrayList<MessageRecord>()
-        private val sources = ArrayList<ByteSource>()
-        private var result: DiffResult.Rows? = null
+        private val identities = ArrayList<Any>()
 
         suspend fun records(vararg r: MessageRecord) = onOwner {
-            r.forEach { retainRecord(it, Holder.COMPARE) }
-            records += r
+            r.all { rec ->
+                (rec.payload?.let { hold(it, it.size.toLong()) } ?: true) &&
+                    (rec.properties?.let { hold(it, RecordFootprint.propertiesBytes(it)) } ?: true)
+            }
         }
 
-        suspend fun sources(vararg s: ByteSource) = onOwner {
-            s.forEach { retain(it, Holder.COMPARE) }
-            sources += s
-        }
+        suspend fun sources(vararg s: ByteSource) = onOwner { s.all { hold(it, it.size.toLong()) } }
 
-        suspend fun result(d: DiffResult.Rows) = onOwner {
-            retainMetadata(d, d.estimatedBytes, Holder.COMPARE)
-            result = d
-        }
+        suspend fun result(d: DiffResult.Rows) = onOwner { hold(d, d.estimatedBytes) }
 
         suspend fun releaseAll() = onOwner {
-            records.forEach { releaseRecord(it, Holder.COMPARE) }
-            sources.forEach { release(it, Holder.COMPARE) }
-            result?.let { releaseMetadata(it, Holder.COMPARE) }
-            records.clear()
-            sources.clear()
-            result = null
+            identities.forEach { ledger.releaseMetadata(it, Holder.COMPARE) }
+            identities.clear()
         }
 
-        private suspend fun onOwner(block: PayloadLedger.() -> Unit) = withContext(NonCancellable) {
-            owner.withState { ledger.block() }
-        }
+        private fun StateAccess.hold(identity: Any, bytes: Long): Boolean =
+            governor.hold(identity, bytes, Holder.COMPARE).also { if (it) identities += identity }
+
+        private suspend fun <T> onOwner(block: StateAccess.() -> T): T = withContext(NonCancellable) { owner.withState(block) }
     }
 }

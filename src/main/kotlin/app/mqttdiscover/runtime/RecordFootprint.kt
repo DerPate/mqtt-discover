@@ -35,10 +35,22 @@ object RecordFootprint {
     private fun string(s: String?): Long = if (s == null) 0 else STRING_BYTES + 2L * s.length
 }
 
-/** Payload and MQTT 5 properties of [r], each counted once by identity. */
+/** Payload and MQTT 5 properties of [r], each counted once by identity; for records that were admitted already. */
 fun PayloadLedger.retainRecord(r: MessageRecord, h: Holder) {
     r.payload?.let { retain(it, h) }
     r.properties?.let { retainMetadata(it, RecordFootprint.propertiesBytes(it), h) }
+}
+
+/** Like [retainRecord], but all or nothing when payload or properties don't fit. */
+fun PayloadLedger.tryRetainRecord(r: MessageRecord, h: Holder): Boolean {
+    val payload = r.payload
+    if (payload != null && !tryRetain(payload, h)) return false
+    val properties = r.properties
+    if (properties != null && !tryRetainMetadata(properties, RecordFootprint.propertiesBytes(properties), h)) {
+        payload?.let { release(it, h) }
+        return false
+    }
+    return true
 }
 
 fun PayloadLedger.releaseRecord(r: MessageRecord, h: Holder) {

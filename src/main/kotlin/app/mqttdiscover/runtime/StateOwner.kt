@@ -5,6 +5,8 @@ import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.diag.LatencyRecorder
 import app.mqttdiscover.diag.LatencyStage
+import app.mqttdiscover.workspace.AppResourceBudget
+import app.mqttdiscover.workspace.WorkspacePressureCoordinator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -37,11 +39,14 @@ class StateOwner(
     private val ingress: IngressQueue,
     private val context: CoroutineContext = newSingleThreadContext("state-owner"),
     private val latency: LatencyRecorder? = null,
+    budget: AppResourceBudget = AppResourceBudget(limits),
+    private val pressure: WorkspacePressureCoordinator? = null,
 ) {
-    private val ledger = PayloadLedger(limits.payloadBudgetBytes)
+    private val ledger = PayloadLedger(limits.payloadBudgetBytes, budget)
     private val index = TopicIndex(limits, ledger)
     private val history = HistoryStore(limits, ledger)
-    private val governor = MemoryGovernor(ledger, history, index)
+    private val governor = MemoryGovernor(ledger, history, index) { pressure?.requestReclaim(ingress.workspaceId, it) }
+    private var reclaimRegistration: AutoCloseable? = null
     private val selection = Selection(history, ledger)
     private val expanded = HashSet<String>()
     private var topicQuery = TopicQuery()
@@ -72,6 +77,7 @@ class StateOwner(
 
     fun start(scope: CoroutineScope) {
         this.scope = scope
+        reclaimRegistration = pressure?.register(ingress.workspaceId, scope, context) { governor.reclaim(it) }
         scope.launch(context) {
             val buf = ArrayList<MessageRecord>(BATCH)
             while (isActive) {
@@ -123,6 +129,8 @@ class StateOwner(
     }
 
     internal suspend fun releaseAfterClose() = withContext(context) {
+        reclaimRegistration?.close()
+        reclaimRegistration = null
         ingress.clear()
         expanded.clear()
         clearState()
@@ -147,11 +155,13 @@ class StateOwner(
         if (received.generation != generation) return
         val r = index.canonical(received)
         // Topology admission comes first, so an untracked delivery can never evict useful history (Review Focus 2).
-        val admitted = if (index.wouldTrack(r.topic)) governor.admit(r) else r
+        val tracked = index.wouldTrack(r.topic)
+        val admitted = if (tracked) governor.admit(r) else r
         if (index.apply(admitted) != ApplyResult.UNTRACKED) {
             history.add(admitted)
             selection.onApplied(admitted)
         }
+        if (tracked) ledger.releaseRecord(admitted, Holder.ADMISSION)
         processedCount++
         onApply?.invoke()
         latency?.record(LatencyStage.CALLBACK_TO_PROCESSED, System.nanoTime() - received.receivedNanos)

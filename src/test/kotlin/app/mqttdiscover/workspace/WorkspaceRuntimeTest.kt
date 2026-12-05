@@ -3,6 +3,7 @@ package app.mqttdiscover.workspace
 import app.mqttdiscover.AppGraph
 import app.mqttdiscover.core.Generation
 import app.mqttdiscover.core.MqttVersion
+import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.export.ExportScope
 import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.payload.ViewMode
@@ -40,6 +41,32 @@ class WorkspaceRuntimeTest {
         workspace.connections.connect(profile)
         withTimeout(5.seconds) { workspace.connections.state.first { it is ConnectionState.Connected } }
         return broker.last
+    }
+
+    @Test
+    fun `four workspaces share one history and topology envelope and close releases it`(): Unit = runBlocking {
+        val graph = AppGraph(
+            limits = RuntimeLimits(historyMaxCount = 2, topologyMaxTopics = 3, topologyBudgetBytes = 2_100),
+            configFile = dir.resolve("profiles.json"),
+            reportPath = null,
+            connectionFactory = broker,
+        )
+        try {
+            val workspaces = (1..4).map { graph.createWorkspace("$it") }
+            val transports = workspaces.map { connect(it) }
+            for ((workspace, transport) in workspaces.zip(transports)) {
+                repeat(100) { transport.emit("${workspace.profileId}/topic") }
+                withTimeout(5.seconds) { workspace.uiBridge.revisions.first { it.status.processed == 100L } }
+            }
+            assertEquals(3L, graph.resourceBudget.used(ResourceKind.EXACT_TOPICS))
+            assertEquals(2L, graph.resourceBudget.used(ResourceKind.HISTORY_COUNT))
+            assertTrue(graph.resourceBudget.used(ResourceKind.STRUCTURE_BYTES) in 1..2_100)
+            assertEquals(100L, workspaces.last().uiBridge.revisions.value.status.untrackedDeliveries)
+            workspaces.forEach { it.close() }
+            ResourceKind.entries.forEach { assertEquals(0L, graph.resourceBudget.used(it), it.name) }
+        } finally {
+            graph.shutdown()
+        }
     }
 
     @Test

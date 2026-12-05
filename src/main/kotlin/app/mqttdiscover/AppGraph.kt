@@ -12,6 +12,8 @@ import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.ProfileStore
 import app.mqttdiscover.runtime.StatusCounters
 import app.mqttdiscover.tls.TlsMaterialLoader
+import app.mqttdiscover.workspace.AppResourceBudget
+import app.mqttdiscover.workspace.WorkspacePressureCoordinator
 import app.mqttdiscover.workspace.WorkspaceRegistry
 import app.mqttdiscover.workspace.WorkspaceRuntime
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +40,8 @@ class AppGraph(
     val latency = LatencyRecorder()
     val callbackRate = CallbackRateRecorder()
     val frames = FrameStallRecorder()
+    val resourceBudget = AppResourceBudget(limits)
+    internal val pressure = WorkspacePressureCoordinator()
     private val runtimes = CopyOnWriteArrayList<WorkspaceRuntime>()
     val workspaces = WorkspaceRegistry(::createWorkspace)
 

@@ -2,14 +2,16 @@ package app.mqttdiscover.runtime
 
 import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.RuntimeLimits
+import app.mqttdiscover.workspace.ResourceKind
 import java.time.Instant
 import java.util.Collections
 import java.util.IdentityHashMap
 
 /**
  * Session history bounded by [RuntimeLimits.historyMaxCount] (oldest first, pinned or not) and, through
- * [MemoryGovernor], by the shared payload budget (oldest unpinned first). Per-topic lists hold the same record
- * instances as the global FIFO (spec §5). Owner thread only.
+ * [MemoryGovernor], by the shared payload budget (oldest unpinned first). Every entry also counts against the
+ * application-wide history envelope (D34); when that is full the oldest entry of this workspace makes room. Per-topic
+ * lists hold the same record instances as the global FIFO (spec §5). Owner thread only.
  */
 class HistoryStore(private val limits: RuntimeLimits, private val ledger: PayloadLedger) {
     private val all = ArrayDeque<MessageRecord>()
@@ -26,6 +28,13 @@ class HistoryStore(private val limits: RuntimeLimits, private val ledger: Payloa
         private set
 
     fun add(r: MessageRecord) {
+        while (!ledger.budget.tryAcquire(ResourceKind.HISTORY_COUNT, 1)) {
+            if (all.isEmpty()) {
+                evicted++
+                return
+            }
+            remove(0)
+        }
         all.addLast(r)
         byTopic.getOrPut(r.topic) { ArrayDeque() }.addLast(r)
         ledger.retainRecord(r, Holder.HISTORY)
@@ -61,6 +70,7 @@ class HistoryStore(private val limits: RuntimeLimits, private val ledger: Payloa
     }
 
     fun clear() {
+        ledger.budget.release(ResourceKind.HISTORY_COUNT, all.size.toLong())
         all.clear()
         byTopic.clear()
         pinned.clear()
@@ -76,6 +86,7 @@ class HistoryStore(private val limits: RuntimeLimits, private val ledger: Payloa
         if (list.isEmpty()) byTopic.remove(r.topic)
         pinned -= r
         ledger.releaseRecord(r, Holder.HISTORY)
+        ledger.budget.release(ResourceKind.HISTORY_COUNT, 1)
         bytes -= storedBytes(r)
         evicted++
     }

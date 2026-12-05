@@ -1,18 +1,39 @@
 package app.mqttdiscover.runtime
 
 import app.mqttdiscover.core.Payload
+import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.runtime.Holder.DRAFT
 import app.mqttdiscover.runtime.Holder.HISTORY
 import app.mqttdiscover.runtime.Holder.LATEST
 import app.mqttdiscover.runtime.Holder.PINNED
+import app.mqttdiscover.workspace.AppResourceBudget
+import app.mqttdiscover.workspace.ResourceKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PayloadLedgerTest {
     private val l = PayloadLedger(1_000)
     private val p100 = Payload.takeOwnership(ByteArray(100))
     private val p40 = Payload.takeOwnership(ByteArray(40))
+
+    @Test
+    fun `failed property admission restores the first payload hold`() {
+        val budget = AppResourceBudget(RuntimeLimits(payloadBudgetBytes = 120))
+        val ledger = PayloadLedger(120, budget)
+        val record = rec(payload = ByteArray(100), props = heavyProps(chars = 20))
+        assertFalse(ledger.tryRetainRecord(record, HISTORY))
+        assertEquals(0L, budget.used(ResourceKind.STORAGE_BYTES))
+        assertEquals(0L, ledger.usedBytes)
+        assertTrue(ledger.tryRetain(p100, LATEST))
+        assertTrue(ledger.tryRetain(p100, PINNED))
+        assertEquals(100L, budget.used(ResourceKind.STORAGE_BYTES))
+        ledger.releaseAll(LATEST)
+        assertEquals(100L, budget.used(ResourceKind.STORAGE_BYTES))
+        ledger.releaseAll(PINNED)
+        assertEquals(0L, budget.used(ResourceKind.STORAGE_BYTES))
+    }
 
     @Test
     fun `shared payload is counted once`() {
