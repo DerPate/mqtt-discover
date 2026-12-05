@@ -70,10 +70,9 @@ source and tests. Update the download checks if Windows binaries become publicly
 
 ## Publish release notes
 
-The initial release collection is intentionally empty. Available artifacts are not enough
-to establish release dates or release-note history.
-
-Once a release is verified, create `src/content/releases/<version>.md` with:
+Release notes are written for tagged releases only; changes that are not released yet stay
+in the repository's [`CHANGELOG.md`](../CHANGELOG.md) under "Unreleased". When a release is
+verified, move its section there under the new version and create `src/content/releases/<version>.md` with:
 
 ```md
 ---

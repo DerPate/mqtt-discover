@@ -67,6 +67,7 @@ desktop app; the intended address is `mqtt-discover.dominikbreu.dev`.
 | [Master plan](docs/superpowers/plans/2026-11-03-mqtt-discover-master.md) | Status board, decision log (D1–D37), backlog |
 | [BUILDING.md](BUILDING.md) | Build, run, test, package |
 | [CODING_STANDARDS.md](CODING_STANDARDS.md) | Code conventions, formatting, static analysis |
+| [CHANGELOG.md](CHANGELOG.md) | Changes per version, and what is not released yet |
 | [docs/release/README.md](docs/release/README.md) | Versioning and release process |
 | [docs/evidence/](docs/evidence/README.md) | Load scenarios, measurements, release gates |
 | [AGENTS.md](AGENTS.md) | Working rules for coding agents |
