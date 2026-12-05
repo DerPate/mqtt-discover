@@ -297,8 +297,8 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
                     revision = revision,
                     selectedPath = selection.anchor,
                     onQueryChange = {
-                        graph.stateOwner.setTopicQuery(it)
-                        graph.uiBridge.refresh()
+                        workspace.stateOwner.setTopicQuery(it)
+                        workspace.uiBridge.refresh()
                     },
                     nowNanos = nowNanos,
                     onToggle = { path, expand ->
