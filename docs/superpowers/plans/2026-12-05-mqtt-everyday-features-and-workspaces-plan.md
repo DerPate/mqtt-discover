@@ -308,24 +308,24 @@ assertNull(newIdentityCachedSecret); assertContentEquals(originalSecret, liveRec
 
 **Interfaces:** `SessionSubscriptionLedger` records known successful grants/removals by broker identity and client ID within a workspace. `SubscriptionKnowledge` contains known grants and pending removals, or explicitly Unknown; `reconcile(desired: List<SubscriptionSpec>, sessionPresent: Boolean, knowledge: SubscriptionKnowledge): SubscriptionDelta` returns subscribes, unsubscribes, and unchanged known grants. `SubscriptionDelta` never treats unknown server filters as confirmed removed. Deliver CONNACK context and the usable connection together to SubscriptionManager, rather than racing independent connection/state flows; resetAll must not erase the ledger needed for recovery.
 
-- [ ] **Step 1: Write the failing behavioral tests**, including `resumedKnownSessionDoesNotResubscribeUnchangedFilters` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
+- [x] **Step 1: Write the failing behavioral tests**, including `resumedKnownSessionDoesNotResubscribeUnchangedFilters` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
 
 ```kotlin
 assertEquals(emptyList(), subscribeCallsAfterResume); assertEquals(expectedKnownGrants, visibleActiveGrants)
 ```
 
-- [ ] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*SessionSubscriptionLedgerTest*' --tests '*SubscriptionManagerTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
+- [x] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*SessionSubscriptionLedgerTest*' --tests '*SubscriptionManagerTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
 
-- [ ] **Step 3: Implement the interfaces above and these behaviors.**
+- [x] **Step 3: Implement the interfaces above and these behaviors.**
 
-- [ ] **Implement/verify:** Test all four policies in section 3.7. Preserve D27 refusal handling and pending removals across automatic reconnect.
-- [ ] Broker tests: persistent client disconnects, publisher sends QoS 1 while it is offline, resume receives it; fresh-session control does not receive that offline queue; server restart/expiry returns to full subscription establishment; unchanged resumed filters are not resubscribed.
-- [ ] Verify explicit fresh start versus automatic recovery with nonzero expiry. Test both MQTT 5 and 3.1.1. Do not count local history preservation as proof of broker persistence.
-- [ ] Run `./gradlew test --tests '*SubscriptionManagerTest*' --tests '*SessionSubscriptionLedgerTest*'` and `./gradlew integrationTest --tests '*PersistentSessionIT*'`.
+- [x] **Implement/verify:** Test all four policies in section 3.7. Preserve D27 refusal handling and pending removals across automatic reconnect.
+- [x] Broker tests: persistent client disconnects, publisher sends QoS 1 while it is offline, resume receives it; fresh-session control does not receive that offline queue; server restart/expiry returns to full subscription establishment; unchanged resumed filters are not resubscribed.
+- [x] Verify explicit fresh start versus automatic recovery with nonzero expiry. Test both MQTT 5 and 3.1.1. Do not count local history preservation as proof of broker persistence.
+- [x] Run `./gradlew test --tests '*SubscriptionManagerTest*' --tests '*SessionSubscriptionLedgerTest*'` and `./gradlew integrationTest --tests '*PersistentSessionIT*'`.
 
-- [ ] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*SessionSubscriptionLedgerTest*' --tests '*SubscriptionManagerTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
+- [x] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*SessionSubscriptionLedgerTest*' --tests '*SubscriptionManagerTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
 
-- [ ] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
+- [x] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
 
 **Exit:** Persistent broker sessions work without implying a durable outbound queue or complete server subscription inventory.
 

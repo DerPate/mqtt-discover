@@ -63,6 +63,14 @@ class ConnectionManager(
     val connection: StateFlow<MqttConnection?> = _connection.asStateFlow()
     val activeConnection: MqttConnection? get() = _connection.value
 
+    private val _session = MutableStateFlow<ActiveSession?>(null)
+
+    /**
+     * The usable connection together with its CONNACK session-present flag and session key, set in one step before
+     * [connection], so subscription reconciliation never pairs a connection with another attempt's CONNACK (§3.7).
+     */
+    val session: StateFlow<ActiveSession?> = _session.asStateFlow()
+
     private var nextAttemptId = 0L
 
     @Volatile private var currentLink: Link? = null
@@ -161,6 +169,7 @@ class ConnectionManager(
         sessionJob?.cancel()
         sessionJob = null
         _connection.value?.let(::closeQuietly)
+        _session.value = null
         _connection.value = null
     }
 
@@ -248,6 +257,7 @@ class ConnectionManager(
                         closeQuietly(c)
                         scheduleReconnect(p, gen, est, reconnectAttempt + 1)
                     } else {
+                        _session.value = ActiveSession(c, result.sessionPresent, SessionKey.of(p.host, p.port, p.clientId))
                         _connection.value = c
                         _state.value =
                             ConnectionState.Connected(
@@ -305,6 +315,7 @@ class ConnectionManager(
 
     private fun onLost(c: MqttConnection) = op {
         if (_connection.value !== c) return@op
+        _session.value = null
         currentLink = null
         _connection.value = null
         val p = profile ?: return@op
@@ -342,3 +353,6 @@ private const val DISCONNECT_TIMEOUT_MS = 2_000L
 private val LOG: Logger = Logger.getLogger(ConnectionManager::class.java)
 
 private fun transportName(p: EnvironmentProfile) = if (p.transport is Transport.WebSocket) "WebSocket" else "TCP"
+
+/** One established connection; identity-compared, so every reconnect is a new value. */
+class ActiveSession(val connection: MqttConnection, val sessionPresent: Boolean, val key: SessionKey)

@@ -54,6 +54,73 @@ class SubscriptionManagerTest {
 
     private fun SubscriptionManager.status(filter: String) = subscriptions.value.single { it.spec.filter == filter }.status
 
+    private fun resumed() = ConnectResult.Connected(BrokerCapabilities(Qos.EXACTLY_ONCE, true, null), sessionPresent = true)
+
+    private fun persistent() = profile().let { it.copy(options = it.options.copy(sessionExpirySeconds = 300)) }
+
+    @Test
+    fun resumedKnownSessionDoesNotResubscribeUnchangedFilters() = runTest {
+        val f = fixture()
+        f.subs.load(listOf(plant, fleet))
+        f.connections.connect(persistent())
+        settle()
+        assertEquals(listOf(listOf(plant, fleet)), broker.last.subscribeCalls)
+        val first = broker.last
+        broker.connectResults.addLast(resumed())
+        first.loseConnection()
+        settle()
+        val subscribeCallsAfterResume = broker.last.subscribeCalls
+        assertTrue(broker.last !== first)
+        assertEquals(emptyList(), subscribeCallsAfterResume)
+        assertEquals(SubscriptionStatus.Active(Qos.AT_LEAST_ONCE), f.subs.status("plant/#"))
+        assertEquals(SubscriptionStatus.Active(Qos.AT_MOST_ONCE), f.subs.status("fleet/#"))
+    }
+
+    @Test
+    fun `a filter removed while reconnecting is unsubscribed when the session resumes`() = runTest {
+        val f = fixture()
+        f.subs.load(listOf(plant, fleet))
+        f.connections.connect(persistent())
+        settle()
+        broker.connectResults.addLast(resumed())
+        broker.last.loseConnection()
+        runCurrent() // reconnecting: the next attempt waits for its backoff delay
+        f.subs.remove("fleet/#")
+        settle()
+        assertEquals(listOf(listOf("fleet/#")), broker.last.unsubscribeCalls)
+        assertEquals(emptyList(), broker.last.subscribeCalls)
+        assertEquals(listOf("plant/#"), f.subs.subscriptions.value.map { it.spec.filter })
+    }
+
+    @Test
+    fun `a refused removal on resume stays visible and in effect`() = runTest {
+        val f = fixture()
+        f.subs.load(listOf(plant, fleet))
+        f.connections.connect(persistent())
+        settle()
+        broker.connectResults.addLast(resumed())
+        broker.last.loseConnection()
+        runCurrent()
+        f.subs.remove("fleet/#")
+        broker.unsubscribeResponder = { UnsubscribeOutcome.Refused(it, "Not authorized (0x87)") }
+        settle()
+        assertEquals(SubscriptionStatus.RemoveFailed(Qos.AT_MOST_ONCE, "Not authorized (0x87)"), f.subs.status("fleet/#"))
+        assertTrue(f.subs.matchesActive("fleet/a"))
+    }
+
+    @Test
+    fun `an unknown or expired session subscribes every desired filter`() = runTest {
+        val f = fixture()
+        f.subs.load(listOf(plant))
+        broker.connectResults.addLast(resumed())
+        f.connections.connect(persistent())
+        settle()
+        assertEquals(listOf(listOf(plant)), broker.last.subscribeCalls, "after a restart the old inventory is unknown")
+        broker.last.loseConnection()
+        settle()
+        assertEquals(listOf(listOf(plant)), broker.last.subscribeCalls, "the broker reported no session")
+    }
+
     @Test
     fun `duplicate and invalid filters are refused with mockup copy`() = runTest {
         val f = fixture()
