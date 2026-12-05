@@ -6,10 +6,6 @@ and versions follow [Semantic Versioning](https://semver.org/) (D17). The versio
 
 ## Unreleased
 
-### Fixed
-
-- A finished or cancelled export reports its end only after it has released the exported messages from memory.
-
 ## [0.2.0] - 2026-12-05
 
 ### Added
@@ -41,6 +37,7 @@ and versions follow [Semantic Versioning](https://semver.org/) (D17). The versio
 
 - Saving profiles no longer fails when a deleted profile's saved messages can't be removed; the notice reports it.
 - A temporary file that can't be removed no longer hides the real error when saving messages or exporting profiles.
+- A finished or cancelled export reports its end only after it has released the exported messages from memory.
 
 ## [0.1.1] - 2026-11-28
 
