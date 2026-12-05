@@ -7,6 +7,7 @@ data class FieldError(val field: String, val message: String)
 
 object ProfileValidator {
     fun validate(all: List<EnvironmentProfile>, p: EnvironmentProfile): List<FieldError> = buildList {
+        addAll(p.options.validationErrors())
         if (p.name.isBlank()) {
             add(FieldError("name", "Enter a name."))
         } else if (all.any { it.id != p.id && it.name.trim() == p.name.trim() }) {

@@ -23,6 +23,7 @@ data class EnvironmentProfile(
     // Defaults keep version-1 documents (written before D22) meaning TCP + mTLS.
     val transport: Transport = Transport.Tcp,
     val security: SecurityMode = SecurityMode.MTLS,
+    val options: ConnectionOptions = ConnectionOptions(),
 )
 
 enum class SecurityMode { NONE, TLS, MTLS }

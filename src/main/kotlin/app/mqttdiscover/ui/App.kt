@@ -87,7 +87,7 @@ class AppDocument(initial: ProfileLoadResult) {
     var doc by mutableStateOf(
         (initial as? ProfileLoadResult.Loaded)?.doc ?: ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null),
     )
-    val writable: Boolean get() = loadResult !is ProfileLoadResult.Malformed
+    val writable: Boolean get() = loadResult is ProfileLoadResult.Loaded || loadResult == ProfileLoadResult.NotFound
 }
 
 @Composable
@@ -232,6 +232,7 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
         val activeId = active?.id?.takeIf { id -> profiles.any { it.id == id } } ?: profiles.firstOrNull()?.id
         val next = doc.copy(profiles = profiles, lastActiveProfileId = activeId)
         try {
+            if (document.loadResult is ProfileLoadResult.Unsupported) return
             if (!document.writable) {
                 graph.profileStore.quarantineBrokenFile()
                 document.loadResult = ProfileLoadResult.NotFound
@@ -254,6 +255,7 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
     }
 
     Column(Modifier.fillMaxSize()) {
+        (document.loadResult as? ProfileLoadResult.Unsupported)?.let { Text(it.message, color = Tokens.err) }
         (document.loadResult as? ProfileLoadResult.Malformed)?.let { bad ->
             ConfigErrorBanner(bad.message) {
                 try {
@@ -280,7 +282,7 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
                         }
                     },
                     onDisconnect = workspace.connections::disconnect,
-                    onEditProfiles = { editingProfiles = true },
+                    onEditProfiles = { editingProfiles = document.loadResult !is ProfileLoadResult.Unsupported },
                     onAbout = { aboutOpen = true },
                 )
             },

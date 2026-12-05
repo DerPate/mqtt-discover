@@ -9,6 +9,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -23,6 +24,24 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class ProfilesDialogUiTest {
     private val configFile = Path("/home/u/.config/mqtt-discover/profiles.json")
+
+    @Test
+    fun `advanced settings expose the saved protocol fields`() = runComposeUiTest {
+        val state = ProfilesDialogState(listOf(sampleProfile()), "1", TlsMaterialLoader())
+        setContent { AppTheme { ProfilesDialogContent(state, configFile, { null }, {}, {}) } }
+        onNodeWithText("Advanced connection settings").performScrollTo().performClick()
+        listOf(
+            "Keepalive (s)",
+            "Connection timeout (s)",
+            "Automatic reconnect",
+            "Attempts",
+            "Initial delay (s)",
+            "Maximum delay (s)",
+            "Clean start",
+            "Session expiry (s)",
+        ).forEach { onNodeWithText(it, substring = true).assertExists() }
+        onNodeWithText("Clean session", substring = true).assertDoesNotExist()
+    }
 
     @Test
     fun `password prompt shows wrong-password error and stays open`() = runComposeUiTest {

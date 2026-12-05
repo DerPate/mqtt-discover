@@ -27,7 +27,7 @@ class ProfileStoreTest {
         assertEquals(WindowSettings(1600, 900, 0.56f), loaded.window)
         val json = store.file.readText()
         assertFalse(json.contains("password", ignoreCase = true))
-        assertTrue(Regex("\"schemaVersion\"\\s*:\\s*2").containsMatchIn(json))
+        assertTrue(Regex("\"schemaVersion\"\\s*:\\s*3").containsMatchIn(json))
         assertEquals(listOf("profiles.json"), dir.listDirectoryEntries().map { it.name })
     }
 
@@ -61,7 +61,7 @@ class ProfileStoreTest {
         assertEquals(Transport.Tcp, p.transport)
         assertEquals(SecurityMode.MTLS, p.security)
         ProfileStore(f).save(doc.copy(lastActiveProfileId = null))
-        assertTrue(Regex("\"schemaVersion\"\\s*:\\s*2").containsMatchIn(f.readText()))
+        assertTrue(Regex("\"schemaVersion\"\\s*:\\s*3").containsMatchIn(f.readText()))
     }
 
     @Test
@@ -75,8 +75,22 @@ class ProfileStoreTest {
         store.save(ProfilesDocument(profiles = profiles, lastActiveProfileId = null))
         val loaded = (store.load() as ProfileLoadResult.Loaded).doc
         assertEquals(profiles, loaded.profiles)
-        assertEquals(2, loaded.schemaVersion)
+        assertEquals(3, loaded.schemaVersion)
         assertEquals(null, loaded.profiles.first { it.security == SecurityMode.NONE }.trust)
+    }
+
+    @Test
+    fun `version two gains the original settings and future files cannot be overwritten`(@TempDir dir: Path) {
+        val store = ProfileStore(dir.resolve("profiles.json"))
+        val old = """{"schemaVersion":2,"profiles":[],"lastActiveProfileId":null}"""
+        store.file.writeText(old)
+        val loaded = assertIs<ProfileLoadResult.Loaded>(store.load()).doc
+        assertEquals(3, loaded.schemaVersion)
+        val future = old.replace(":2,", ":4,")
+        store.file.writeText(future)
+        assertIs<ProfileLoadResult.Unsupported>(store.load())
+        kotlin.test.assertFailsWith<java.io.IOException> { store.save(loaded) }
+        assertEquals(future, store.file.readText())
     }
 
     @Test

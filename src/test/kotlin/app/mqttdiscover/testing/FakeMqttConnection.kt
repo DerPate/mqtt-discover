@@ -84,7 +84,7 @@ class FakeMqttConnection(
     val publishThreads = CopyOnWriteArrayList<String>()
     private var nextId = 0L
 
-    override suspend fun connect(): ConnectResult {
+    override suspend fun connect(mode: app.mqttdiscover.mqtt.ConnectionAttemptMode): ConnectResult {
         broker.connectGate?.await()
         if (broker.loseOnNextConnect) {
             broker.loseOnNextConnect = false

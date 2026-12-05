@@ -15,6 +15,7 @@ sealed interface ConnectionState {
         val capabilities: BrokerCapabilities,
         val unencryptedRemote: Boolean = false,
         val live: LiveConnectionInfo? = null,
+        val sessionPresent: Boolean = false,
     ) : ConnectionState
     data class Reconnecting(val profileId: String, val attempt: Int, val nextAttemptInMs: Long) : ConnectionState
     data object Disconnecting : ConnectionState

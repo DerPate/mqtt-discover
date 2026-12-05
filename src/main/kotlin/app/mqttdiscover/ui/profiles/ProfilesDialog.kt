@@ -236,6 +236,7 @@ private fun ProfileForm(state: ProfilesDialogState, onPickFile: (FileField) -> P
         }, Modifier.fillMaxWidth(), placeholder = "Leave empty if the broker needs no login")
         if (p.username != null) Hint("The password is asked when connecting.")
     }
+    AdvancedConnectionSettings(state)
     Section("Subscriptions") {
         p.subscriptions.forEachIndexed { i, s ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -83,7 +83,6 @@ class LoggingTest {
                 TlsMaterialLoader(),
                 SessionSecrets(),
                 this,
-                BackoffPolicy(),
                 ioDispatcher = StandardTestDispatcher(testScheduler),
             )
 
@@ -110,7 +109,7 @@ class LoggingTest {
         val d = StandardTestDispatcher(testScheduler)
         val secrets = SessionSecrets()
         val broker = FakeBroker()
-        val manager = ConnectionManager(broker, TlsMaterialLoader(), secrets, this, BackoffPolicy(), ioDispatcher = d)
+        val manager = ConnectionManager(broker, TlsMaterialLoader(), secrets, this, ioDispatcher = d)
         val subscriptions = SubscriptionManager(manager, this)
         val publish = PublishService(manager, this, profileName = { "prod-eu" }, serializer = d)
 

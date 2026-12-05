@@ -83,8 +83,10 @@ internal class HiveMq5Connection(
         }
     }
 
-    override suspend fun connect(): ConnectResult = try {
-        val future = client.connectWith().cleanStart(true).sessionExpiryInterval(0).keepAlive(30)
+    override suspend fun connect(mode: ConnectionAttemptMode): ConnectResult = try {
+        val future = client.connectWith().cleanStart(
+            profile.options.cleanStartFor(mode),
+        ).sessionExpiryInterval(profile.options.sessionExpirySeconds).keepAlive(profile.options.keepAliveSeconds)
             .apply { auth?.let(::simpleAuth) }
             .send()
         pendingConnect = future
@@ -92,7 +94,12 @@ internal class HiveMq5Connection(
         val ack = future.thenApply { it }.await()
         connected.set(true)
         val r = ack.restrictions
-        ConnectResult.Connected(BrokerCapabilities(PropertyMapping.qos(r.maximumQos), r.isRetainAvailable, r.maximumPacketSize.toLong()))
+        ConnectResult.Connected(
+            BrokerCapabilities(PropertyMapping.qos(r.maximumQos), r.isRetainAvailable, r.maximumPacketSize.toLong()),
+            ack.isSessionPresent,
+            ack.serverKeepAlive.let { if (it.isPresent) it.asInt else null },
+            ack.sessionExpiryInterval.let { if (it.isPresent) it.asLong else null },
+        )
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

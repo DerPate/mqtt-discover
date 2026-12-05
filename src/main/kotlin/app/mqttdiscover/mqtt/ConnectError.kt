@@ -36,7 +36,7 @@ sealed interface ConnectError {
             "The server at $host:$port answered HTTP $status instead of opening a WebSocket. Check the port and path."
     }
     data object Timeout : ConnectError {
-        override val message get() = "The broker didn’t answer within 10 seconds."
+        override val message get() = "The broker didn’t answer within the configured connection timeout."
     }
     data class Tls(val error: TlsError) : ConnectError {
         override val message get() = error.message

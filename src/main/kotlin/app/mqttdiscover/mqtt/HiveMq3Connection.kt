@@ -77,13 +77,15 @@ internal class HiveMq3Connection(
         }
     }
 
-    override suspend fun connect(): ConnectResult = try {
-        val future = client.connectWith().cleanSession(true).keepAlive(30).apply { auth?.let(::simpleAuth) }.send()
+    override suspend fun connect(mode: ConnectionAttemptMode): ConnectResult = try {
+        val future = client.connectWith().cleanSession(profile.options.cleanSession).keepAlive(profile.options.keepAliveSeconds).apply {
+            auth?.let(::simpleAuth)
+        }.send()
         pendingConnect = future
         // await() cancels the future it waits on, but not HiveMQ's handshake; awaiting a copy keeps `future` observable for disconnect().
-        future.thenApply { it }.await()
+        val ack = future.thenApply { it }.await()
         connected.set(true)
-        ConnectResult.Connected(BrokerCapabilities(null, null, null))
+        ConnectResult.Connected(BrokerCapabilities(null, null, null), sessionPresent = ack.isSessionPresent)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

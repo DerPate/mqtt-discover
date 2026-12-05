@@ -54,7 +54,7 @@ class RetainedClearServiceTest {
 
     private fun TestScope.connected(): Rig {
         val d = StandardTestDispatcher(testScheduler)
-        val m = ConnectionManager(broker, TlsMaterialLoader(), SessionSecrets(), this, BackoffPolicy(), ioDispatcher = d)
+        val m = ConnectionManager(broker, TlsMaterialLoader(), SessionSecrets(), this, ioDispatcher = d)
         val s = RetainedClearService(m, this, factory, { names[it] }, dispatcher = d)
         m.connect(profile("1"))
         advanceUntilIdle()
@@ -209,7 +209,7 @@ class RetainedClearServiceTest {
     @Test
     fun `captureTarget is null when not connected`() = runTest {
         val d = StandardTestDispatcher(testScheduler)
-        val m = ConnectionManager(broker, TlsMaterialLoader(), SessionSecrets(), this, BackoffPolicy(), ioDispatcher = d)
+        val m = ConnectionManager(broker, TlsMaterialLoader(), SessionSecrets(), this, ioDispatcher = d)
         assertNull(RetainedClearService(m, this, factory, { names[it] }, dispatcher = d).captureTarget())
     }
 
@@ -235,7 +235,7 @@ class RetainedClearServiceTest {
     @Test
     fun `an unexpected throw still finishes the batch`() = runTest {
         val d = StandardTestDispatcher(testScheduler)
-        val m = ConnectionManager(broker, TlsMaterialLoader(), SessionSecrets(), this, BackoffPolicy(), ioDispatcher = d)
+        val m = ConnectionManager(broker, TlsMaterialLoader(), SessionSecrets(), this, ioDispatcher = d)
         val errors = mutableListOf<Throwable>()
         val isolated = CoroutineScope(coroutineContext + SupervisorJob() + CoroutineExceptionHandler { _, e -> errors += e })
         val s = RetainedClearService(m, isolated, factory, { names[it] }, dispatcher = d)

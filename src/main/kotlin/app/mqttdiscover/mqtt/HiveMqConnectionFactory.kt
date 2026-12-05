@@ -28,28 +28,27 @@ class HiveMqConnectionFactory(private val receiveIds: AtomicLong = AtomicLong())
     }
 
     companion object {
-        const val TIMEOUT_SECONDS = 10L
-
         // Host name verification is left to the client's default endpoint identification;
         // HiveMqConnectionIT "wrong host name is reported" pins that behavior.
         fun transport(profile: EnvironmentProfile, tls: TlsMaterial?): MqttClientTransportConfig {
+            val timeout = profile.options.connectTimeoutSeconds.toLong()
             val ssl = tls?.let {
                 MqttClientSslConfig.builder()
                     .apply { it.keyManagerFactory?.let(::keyManagerFactory) }
                     .apply { it.trustManagerFactory?.let(::trustManagerFactory) }
-                    .handshakeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .handshakeTimeout(timeout, TimeUnit.SECONDS)
                     .build()
             }
             val webSocket = (profile.transport as? Transport.WebSocket)?.let {
-                MqttWebSocketConfig.builder().serverPath(it.path).handshakeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS).build()
+                MqttWebSocketConfig.builder().serverPath(it.path).handshakeTimeout(timeout, TimeUnit.SECONDS).build()
             }
             return MqttClientTransportConfig.builder()
                 .serverHost(profile.host)
                 .serverPort(profile.port)
                 .sslConfig(ssl)
                 .webSocketConfig(webSocket)
-                .socketConnectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                .mqttConnectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .socketConnectTimeout(timeout, TimeUnit.SECONDS)
+                .mqttConnectTimeout(timeout, TimeUnit.SECONDS)
                 .build()
         }
     }

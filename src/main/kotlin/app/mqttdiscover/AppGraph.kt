@@ -32,9 +32,9 @@ class AppGraph(
     private val connectionFactory: MqttConnectionFactory = HiveMqConnectionFactory(),
 ) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    val profileStore = ProfileStore(configFile)
-    val tlsLoader = TlsMaterialLoader()
     val secrets = SessionSecrets()
+    val profileStore = ProfileStore(configFile, secrets::retainProfiles)
+    val tlsLoader = TlsMaterialLoader()
     val latency = LatencyRecorder()
     val callbackRate = CallbackRateRecorder()
     val frames = FrameStallRecorder()
