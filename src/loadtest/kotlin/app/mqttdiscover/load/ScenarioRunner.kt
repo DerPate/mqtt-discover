@@ -13,6 +13,8 @@ import app.mqttdiscover.profiles.TrustConfig
 import app.mqttdiscover.testing.HiveMqTlsBroker
 import app.mqttdiscover.testing.TestPki
 import app.mqttdiscover.tls.TlsMaterialLoader
+import app.mqttdiscover.workspace.WorkspaceDescriptor
+import app.mqttdiscover.workspace.WorkspaceId
 import com.fasterxml.jackson.databind.SerializationFeature
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
@@ -88,8 +90,8 @@ private fun launcherJvmArgs(appDir: Path): List<String> = Files.readAllLines(app
 }.map { it.removePrefix("java-options=") }
 
 /** Starts the app from the runner's classpath with [jvmArgs] or, with [appDir], through the packaged launcher and its bundled runtime. */
-private fun launchApp(runDir: Path, jvmArgs: List<String>, appDir: Path?): Process {
-    val runProps = listOf("-Dmqttdiscover.report=${runDir.resolve("report.json")}", "-Dmqttdiscover.autoconnect=true")
+private fun launchApp(runDir: Path, jvmArgs: List<String>, appDir: Path?, extraProps: List<String> = emptyList()): Process {
+    val runProps = listOf("-Dmqttdiscover.report=${runDir.resolve("report.json")}", "-Dmqttdiscover.autoconnect=true") + extraProps
     val command = if (appDir != null) {
         listOf(appDir.resolve(if (windows) "mqtt-discover.exe" else "bin/mqtt-discover").toString())
     } else {
@@ -132,6 +134,24 @@ private suspend fun LoadGenerator.clearRetained(retainedPreload: Int) {
 
 private fun burstTopic(i: Int) = "load/burst/b-${i / 100}/t-$i"
 
+/** Profile [i] of a multi-workspace run: its own client ID, and burst or normal traffic plus the readiness probe. */
+private fun workspaceProfile(base: EnvironmentProfile, s: Scenario, i: Int): EnvironmentProfile {
+    val traffic = if (s.burstWorkspace && i == 0) "load/burst/#" else "load/normal/#"
+    return base.copy(
+        id = "load-$i",
+        name = "load-$i",
+        clientId = "load-app-$i",
+        subscriptions = listOf(SubscriptionSpec(traffic, Qos.AT_LEAST_ONCE), SubscriptionSpec(PROBE_TOPIC, Qos.AT_LEAST_ONCE)),
+    )
+}
+
+/** What workspace [profileId] must have processed: the probe, plus the burst or the normal messages sent after readiness. */
+private fun expectedFor(s: Scenario, profileId: String, normalSent: Long): Long =
+    if (s.burstWorkspace && profileId == "load-0") 1L + s.retainedPreload else 1L + normalSent
+
+private fun ReportDocument.allCaughtUp(s: Scenario, normalSent: Long) =
+    workspaces.size == s.workspaces && workspaces.all { it.processed + it.ingressLoss >= expectedFor(s, it.profileId, normalSent) }
+
 private fun text(size: Int): ByteArray {
     val line = "2026-11-04T10:15:30.123Z INFO line-controller pressure=4.2 bar temperature=71.3 C state=RUNNING\n".encodeToByteArray()
     return ByteArray(size) { line[it % line.size] }
@@ -164,10 +184,21 @@ fun main(argv: Array<String>) = runBlocking {
     var exitCode: Int? = null
     val payload = ByteArray(s.payloadBytes) { ('a'.code + it % 26).toByte() }
     try {
-        val profile = target.profile.copy(subscriptions = listOf(SubscriptionSpec(FILTER, Qos.AT_LEAST_ONCE)))
-        ProfileStore(
-            runDir.resolve("config/mqtt-discover/profiles.json"),
-        ).save(ProfilesDocument(profiles = listOf(profile), lastActiveProfileId = profile.id))
+        val multi = s.workspaces > 1
+        val profiles = if (multi) {
+            (0 until s.workspaces).map { workspaceProfile(target.profile, s, it) }
+        } else {
+            listOf(target.profile.copy(subscriptions = listOf(SubscriptionSpec(FILTER, Qos.AT_LEAST_ONCE))))
+        }
+        val tabs = profiles.takeIf { multi }?.map { WorkspaceDescriptor(WorkspaceId("tab-${it.id}"), it.id) }
+        ProfileStore(runDir.resolve("config/mqtt-discover/profiles.json")).save(
+            ProfilesDocument(
+                profiles = profiles,
+                lastActiveProfileId = profiles.first().id,
+                workspaces = tabs,
+                selectedWorkspaceId = tabs?.first()?.id,
+            ),
+        )
         LoadGenerator(target.generatorEndpoint).use { gen ->
             try {
                 // A retained probe tells the runner the app has subscribed: its first callback delivery.
@@ -178,11 +209,14 @@ fun main(argv: Array<String>) = runBlocking {
                 gen.awaitAcknowledged()
                 println("preloaded ${gen.sent.get()} retained messages (${gen.failed.get()} failed)")
 
-                app = launchApp(runDir, args.appJvmArgs, args.appDir)
+                app = launchApp(runDir, args.appJvmArgs, args.appDir, if (multi) listOf("-Dmqttdiscover.cycleTabs=10") else emptyList())
                 val expectedRetained = 1L + s.retainedPreload
                 val ready = awaitReport(runDir, Duration.ofSeconds(90)) {
-                    it.counters.received >=
-                        if (s.retainedPreload > 0) expectedRetained else 1
+                    if (multi) {
+                        it.allCaughtUp(s, 0)
+                    } else {
+                        it.counters.received >= if (s.retainedPreload > 0) expectedRetained else 1
+                    }
                 }
                 println("app subscribed; callback deliveries so far: ${ready?.counters?.received}")
                 val sentBefore = gen.sent.get()
@@ -218,9 +252,14 @@ fun main(argv: Array<String>) = runBlocking {
                 gen.awaitAcknowledged()
                 val genSeconds = (System.nanoTime() - genStart) / 1e9
                 val expected = (ready?.counters?.received ?: 0) + (gen.sent.get() - sentBefore)
+                val normalSent = gen.sent.get() - sentBefore
                 awaitReport(runDir, Duration.ofSeconds(60)) {
-                    it.counters.received >= expected &&
-                        it.counters.processed >= it.counters.received - it.counters.ingressLoss
+                    if (multi) {
+                        it.allCaughtUp(s, normalSent)
+                    } else {
+                        it.counters.received >= expected &&
+                            it.counters.processed >= it.counters.received - it.counters.ingressLoss
+                    }
                 }
 
                 app.destroy()
@@ -232,7 +271,7 @@ fun main(argv: Array<String>) = runBlocking {
                     endedAt = Instant.now().toString(),
                     broker = target.description,
                     clientVersion = com.hivemq.client.mqtt.MqttClient::class.java.`package`?.implementationVersion,
-                    subscription = FILTER,
+                    subscription = if (multi) profiles.joinToString(" | ") { p -> p.subscriptions.joinToString { it.filter } } else FILTER,
                     subscriptionQos = 1,
                     appJvmArgs = args.appDir?.let(::launcherJvmArgs) ?: args.appJvmArgs,
                     appDir = args.appDir?.toString(),
@@ -244,6 +283,7 @@ fun main(argv: Array<String>) = runBlocking {
                         actualSendRatePerSecond = if (genSeconds > 0) (gen.sent.get() - sentBefore) / genSeconds else 0.0,
                     ),
                     summary = report?.let(RunRecord::summarize),
+                    workspaces = report?.workspaces.orEmpty(),
                 )
                 mapper.writeValue(runDir.resolve("run.json").toFile(), record)
                 println(mapper.writeValueAsString(record.summary))

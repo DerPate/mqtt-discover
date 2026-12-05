@@ -48,6 +48,18 @@ data class ReportCounters(
     val displayLagMs: Long,
 )
 
+/** One workspace's own counters in a multi-workspace run; [ReportDocument.counters] stays the selected workspace. */
+data class WorkspaceCounters(
+    val profileId: String,
+    val processed: Long,
+    val ingressLoss: Long,
+    val payloadsRejected: Long,
+    val untrackedDeliveries: Long,
+    val historyCount: Long,
+    val queuedCount: Long,
+    val displayLagMs: Long,
+)
+
 data class MemorySample(val at: String, val residentBytes: Long)
 
 data class MemoryReport(val peakResidentBytes: Long?, val currentResidentBytes: Long?, val samples: List<MemorySample>)
@@ -61,6 +73,7 @@ data class ReportDocument(
     val callbackRate: CallbackRate,
     val counters: ReportCounters,
     val memory: MemoryReport,
+    val workspaces: List<WorkspaceCounters> = emptyList(),
 )
 
 /**
@@ -74,6 +87,8 @@ class DiagnosticsReport(
     private val status: () -> StatusCounters,
     private val memory: () -> Long? = ProcessMemory::residentBytes,
     private val clock: () -> Instant = Instant::now,
+    /** Status per open workspace, keyed by profile ID (D34). */
+    private val workspaces: () -> Map<String, StatusCounters> = { emptyMap() },
 ) {
     private val environment by lazy(::environmentInfo)
     private val samples = ArrayDeque<MemorySample>()
@@ -114,6 +129,18 @@ class DiagnosticsReport(
             callbackRate = callbacks.snapshot(),
             counters = counters,
             memory = mem,
+            workspaces = workspaces().map { (id, w) ->
+                WorkspaceCounters(
+                    id,
+                    w.processed,
+                    w.ingressLoss,
+                    w.payloadsRejected,
+                    w.untrackedDeliveries,
+                    w.historyCount,
+                    w.queuedCount,
+                    w.displayLagMs,
+                )
+            },
         )
     }
 

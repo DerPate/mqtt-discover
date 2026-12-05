@@ -34,6 +34,8 @@ class AppGraph(
     configFile: Path = ConfigLocation.profilesFile(),
     val reportPath: Path? = System.getProperty("mqttdiscover.report")?.let(Path::of),
     val autoConnect: Boolean = System.getProperty("mqttdiscover.autoconnect") != null,
+    /** Load runs only: rotate the selected workspace every N seconds, so switching happens without input automation. */
+    val cycleTabsSeconds: Long? = System.getProperty("mqttdiscover.cycleTabs")?.toLongOrNull(),
     val loggingWarning: String? = null,
     private val connectionFactory: MqttConnectionFactory = HiveMqConnectionFactory(),
 ) {
@@ -54,7 +56,9 @@ class AppGraph(
     val workspaces = WorkspaceRegistry(::createWorkspace)
 
     @Volatile private var finalStatus: StatusCounters? = null
-    val diagnostics = DiagnosticsReport(latency, frames, callbackRate, { finalStatus ?: workspaceStatus() })
+    val diagnostics = DiagnosticsReport(latency, frames, callbackRate, { finalStatus ?: workspaceStatus() }, workspaces = {
+        runtimes.associate { it.profileId to it.uiBridge.revisions.value.status }
+    })
 
     private fun workspaceStatus() = runtimes.firstOrNull { it.id == workspaces.state.value.selected }?.uiBridge?.revisions?.value?.status
         ?: runtimes.firstOrNull()?.uiBridge?.revisions?.value?.status ?: StatusCounters.ZERO

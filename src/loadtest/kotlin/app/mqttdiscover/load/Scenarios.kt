@@ -12,6 +12,10 @@ data class Scenario(
     val retainedPreload: Int = 0,
     val largePayloadBytes: Int = 0,
     val newTopicsPerSecond: Int = 0,
+    /** Open workspaces, each with its own connection (D34, task 17). */
+    val workspaces: Int = 1,
+    /** With several workspaces: the first one receives the retained burst, the others the normal traffic. */
+    val burstWorkspace: Boolean = false,
 )
 
 object Scenarios {
@@ -42,5 +46,17 @@ object Scenarios {
             newTopicsPerSecond = 1_000,
         )
 
-    val all = listOf(normal, retainedBurst, largeMessage, cardinalityGrowth).associateBy { it.name }
+    /** One workspace takes a 20,000-message retained burst while three receive normal traffic; tabs rotate every 10 s. */
+    val workspacesMixed = normal.copy(
+        name = "workspacesMixed",
+        duration = Duration.ofMinutes(5),
+        retainedPreload = 20_000,
+        workspaces = 4,
+        burstWorkspace = true,
+    )
+
+    /** Four workspaces, each receiving the full normal stream. */
+    val workspacesNormal = normal.copy(name = "workspacesNormal", duration = Duration.ofMinutes(5), workspaces = 4)
+
+    val all = listOf(normal, retainedBurst, largeMessage, cardinalityGrowth, workspacesMixed, workspacesNormal).associateBy { it.name }
 }

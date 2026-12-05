@@ -87,6 +87,7 @@ fun WorkspaceHost(
         graph.profileNames = profiles.associate { it.id to it.name }
     }
     LaunchedEffect(Unit) { store() }
+    LoadRunEffects(graph, profiles, ::store)
     LaunchedEffect(notice) {
         delay(NOTICE_MILLIS)
         notice = null
@@ -138,6 +139,34 @@ private fun CloseConfirm(message: String, onCancel: () -> Unit, onClose: () -> U
         ToolButton("Close", onClose, primary = true)
     }
 }
+
+/** Load runs only (`-Dmqttdiscover.autoconnect`, `-Dmqttdiscover.cycleTabs`): connect every tab and rotate the selection. */
+@Composable
+private fun LoadRunEffects(graph: AppGraph, profiles: List<EnvironmentProfile>, store: () -> Unit) {
+    if (graph.autoConnect) LaunchedEffect(Unit) { connectAll(graph, profiles) }
+    graph.cycleTabsSeconds?.let { seconds -> LaunchedEffect(seconds) { cycleTabs(graph, seconds, store) } }
+}
+
+private fun connectAll(graph: AppGraph, profiles: List<EnvironmentProfile>) {
+    for (d in graph.workspaces.state.value.descriptors) {
+        val profile = profiles.firstOrNull { it.id == d.profileId } ?: continue
+        graph.workspaces.get(d.id)?.initializeProfile(profile, connect = true)
+    }
+}
+
+private suspend fun cycleTabs(graph: AppGraph, seconds: Long, store: () -> Unit) {
+    while (true) {
+        delay(seconds * MILLIS_PER_SECOND)
+        val state = graph.workspaces.state.value
+        val ids = state.descriptors.map { it.id }
+        if (ids.size > 1) {
+            graph.workspaces.select(ids[(ids.indexOf(state.selected) + 1) % ids.size])
+            store()
+        }
+    }
+}
+
+private const val MILLIS_PER_SECOND = 1_000L
 
 /** Remembers which tabs are open and selected, so they come back on the next start (D34). */
 private fun AppDocument.storeTabs(registry: WorkspaceRegistry) {

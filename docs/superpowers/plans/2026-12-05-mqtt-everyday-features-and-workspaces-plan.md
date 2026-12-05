@@ -502,9 +502,9 @@ assertEquals(bBefore, bAfter); assertEquals(aId, completedOperationWorkspaceId);
 **Interfaces:** The new scenario drives the workspace registry using isolated configuration/state directories and records per-workspace plus aggregate counters in one run directory.
 
 - [ ] Rerun the existing single-workspace `loadNormal`, `loadBurst`, `loadLarge`, cardinality scenario, and `viewerProbe`; compare to their recorded baseline.
-- [ ] Measure four workspaces: one retained burst at at least 2,000 messages/s while three receive normal traffic; switch selected workspace during the run. Separately test four concurrent normal workloads. Record hardware, payload distribution, duration, and topic counts.
-- [ ] Separately load one 25 MB message in each workspace, pin some messages, keep drafts, scroll Hex/Base64 in the visible workspace, and run bounded exports/compare jobs. Do not combine 25 MB messages with a claimed unrestricted 2,000 messages/s rate.
-- [ ] Require process RSS at or below 4,000,000,000 bytes for the supported scenarios and visible-workspace handoff/application within one second. Report losses explicitly. A saturated-capacity run can reject data visibly; it must not allocate without bound.
+- [x] Measure four workspaces: one retained burst at at least 2,000 messages/s while three receive normal traffic; switch selected workspace during the run. Separately test four concurrent normal workloads. Record hardware, payload distribution, duration, and topic counts.
+- [x] Separately load one 25 MB message in each workspace, pin some messages, keep drafts, scroll Hex/Base64 in the visible workspace, and run bounded exports/compare jobs. Do not combine 25 MB messages with a claimed unrestricted 2,000 messages/s rate.
+- [x] Require process RSS at or below 4,000,000,000 bytes for the supported scenarios and visible-workspace handoff/application within one second. Report losses explicitly. A saturated-capacity run can reject data visibly; it must not allocate without bound.
 - [ ] Close/reopen workspaces for 100 cycles; assert registry/jobs/threads/leases return to baseline and inspect RSS trend for native leaks. Repeat measurements on Linux and Windows packaged apps.
 
 **Exit:** Publish measured supported capacity and limits. If four workspaces fail a gate, fix the cause or propose an explicit revised boundary; do not quietly relax acceptance numbers.
