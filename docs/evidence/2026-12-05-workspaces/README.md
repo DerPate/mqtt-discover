@@ -44,11 +44,17 @@ Same machine and settings; one workspace, as in [release-gates.md](../release-ga
 | `largeMessage-20261205-135833` (5 min) | 150,003 received and processed including the three 25 MB messages, loss 0; display p95 52 ms (max 258); peak RSS 1.40 GB | Linux 30-min run: peak RSS 1.29 GB; no Windows run | **Pass** |
 | `cardinalityGrowth-20261205-140412` | 129,999 received, 29,999 untracked at the 100,000-topic limit, loss 0; peak RSS 1.24 GB | Linux: 129,998 received, 29,998 untracked, RSS 828 MB; no Windows run | **Pass** |
 
-The 30-minute `loadNormal` soak (`normal-20261205-140652`) and the text `viewerProbe` rerun were stopped by the agent environment, which ended the background job when the machine ran low on memory; they were not repeated. The soak is open.
+The first 30-minute `loadNormal` soak (`normal-20261205-140652`) and the text `viewerProbe` rerun were stopped by the agent environment, which ended the background job when the machine ran low on memory. The soak was repeated after memory was freed:
+
+| Run | Result | Baseline | Gate |
+| --- | --- | --- | --- |
+| `normal-20261205-160747` (30 min) | 900,000 sent, received and processed (500 msg/s achieved), ingress loss 0, nothing rejected or untracked. Callback→processed p95 1 ms, handoff p95 252 ms (the flush interval), display p95 43 ms (max 239); frame p95 18 ms, 3 frames over 250 ms. Peak RSS 1.23 GB, slope +0.58 MB/min over the last 10 min | Linux 30-min soak inside `loadLarge`: peak RSS 1.29 GB, slope −14.2 MB/min; no Windows soak | **Pass** |
+
+App exit code 1 is `Process.destroy()` on Windows, which ends the app without its shutdown hook; the last periodic report is the final one.
 
 ## Open
 
-- The 30-minute normal soak and the text-viewer probe rerun on this branch.
+- The text-viewer probe rerun on this branch (`./gradlew viewerProbe`).
 - Linux runs, and packaged-app runs (`-PappDir`) on Linux and Windows: need the Linux machine and the packaged app directories.
 - Interaction latency while typing or scrolling during load stays a manual check (no input automation).
 - O1 (real payload distribution) and O2 (benchmark machine) remain open as for the single-workspace gates.
