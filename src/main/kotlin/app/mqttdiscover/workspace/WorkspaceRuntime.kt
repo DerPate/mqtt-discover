@@ -1,0 +1,138 @@
+package app.mqttdiscover.workspace
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import app.mqttdiscover.AppGraph
+import app.mqttdiscover.compare.CompareJobs
+import app.mqttdiscover.export.JsonLinesExporter
+import app.mqttdiscover.mqtt.ConnectionManager
+import app.mqttdiscover.mqtt.MqttConnectionFactory
+import app.mqttdiscover.mqtt.SubscriptionManager
+import app.mqttdiscover.payload.PayloadJobs
+import app.mqttdiscover.publisher.DraftFactory
+import app.mqttdiscover.publisher.PublishService
+import app.mqttdiscover.publisher.RetainedClearService
+import app.mqttdiscover.runtime.IngressQueue
+import app.mqttdiscover.runtime.StateOwner
+import app.mqttdiscover.runtime.UiBridge
+import app.mqttdiscover.ui.publish.PublisherController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.newSingleThreadContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/** One investigation's connection, incoming records, editor state and asynchronous work (D34). */
+class WorkspaceRuntime internal constructor(
+    profileId: String,
+    app: AppGraph,
+    factory: MqttConnectionFactory,
+    private val onClosed: (WorkspaceRuntime) -> Unit,
+) {
+    val id = WorkspaceId.fresh()
+    var profileId by mutableStateOf(profileId)
+        private set
+    val scope = CoroutineScope(app.appScope.coroutineContext + SupervisorJob(app.appScope.coroutineContext.job))
+    val connections = ConnectionManager(factory, app.tlsLoader, app.secrets, scope)
+    val subscriptions = SubscriptionManager(connections, scope)
+    private val ingress = IngressQueue(app.limits)
+    private val stateThread = newSingleThreadContext("state-owner-${id.value}")
+    val stateOwner = StateOwner(app.limits, ingress, stateThread, app.latency)
+    val uiBridge = UiBridge(stateOwner, app.limits, app.latency)
+    val payloadJobs = PayloadJobs(stateOwner, app.limits, parent = scope.coroutineContext.job)
+    val compareJobs = CompareJobs(stateOwner, app.limits, parent = scope.coroutineContext.job)
+    val exporter = JsonLinesExporter(stateOwner, scope)
+    val publishService = PublishService(connections, scope, profileName = { app.profileNames[it] })
+    val publisher = PublisherController(DraftFactory(app.limits), publishService, stateOwner, scope, app.limits)
+    val retainedClear = RetainedClearService(connections, scope, DraftFactory(app.limits), { app.profileNames[it] })
+    val ui = WorkspaceUiState(this)
+
+    private val closeLock = Mutex()
+    private var revision = 0L
+    private var invalidThrough = 0L
+
+    @Volatile private var closing = false
+
+    init {
+        stateOwner.start(scope)
+        uiBridge.start(scope)
+        connections.addMessageSink {
+            app.callbackRate.onDelivery()
+            ingress.offer(it)
+        }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            connections.workspaceResets.collect {
+                invalidateIntents()
+                stateOwner.resetFor(it)
+                publisher.resetWorkspace()
+                ui.selection.clear()
+            }
+        }
+    }
+
+    /** During single-workspace operation the profile selector reuses the visible workspace. */
+    @Synchronized
+    internal fun associateProfile(id: String) {
+        if (profileId != id) {
+            invalidateIntents()
+            profileId = id
+        }
+    }
+
+    @Synchronized
+    fun localIntent(): WorkspaceIntent {
+        check(!closing)
+        return WorkspaceIntent(id, connections.generation.value, null, ++revision)
+    }
+
+    @Synchronized
+    fun transportIntent(): WorkspaceIntent? {
+        if (closing) return null
+        val attempt = connections.attemptId ?: return null
+        return WorkspaceIntent(id, connections.generation.value, attempt, ++revision)
+    }
+
+    @Synchronized
+    fun isCurrent(intent: WorkspaceIntent): Boolean {
+        if (closing || intent.workspaceId != id || intent.generation != connections.generation.value) return false
+        return intent.revision > invalidThrough && (intent.attemptId == null || intent.attemptId == connections.attemptId)
+    }
+
+    @Synchronized
+    private fun invalidateIntents() {
+        invalidThrough = ++revision
+    }
+
+    fun clearWorkspace() {
+        invalidateIntents()
+        stateOwner.clearWorkspace()
+        ui.selection.clear()
+        uiBridge.refresh()
+    }
+
+    suspend fun close() = withContext(NonCancellable) {
+        closeLock.withLock {
+            if (closing) return@withLock
+            closing = true
+            try {
+                connections.close()
+                scope.coroutineContext.job.cancelAndJoin()
+                payloadJobs.releaseAfterClose()
+                compareJobs.releaseAfterClose()
+                publisher.releaseAfterClose()
+                stateOwner.releaseAfterClose()
+                uiBridge.tickNow()
+            } finally {
+                stateThread.close()
+                onClosed(this@WorkspaceRuntime)
+            }
+        }
+    }
+}

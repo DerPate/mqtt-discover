@@ -148,6 +148,13 @@ class PublisherController(
         }
     }
 
+    internal suspend fun releaseAfterClose() {
+        held?.let { owner.withState { ledger.release(it, Holder.DRAFT) } }
+        held = null
+        _original.value = null
+        resetWorkspace()
+    }
+
     fun setTarget(t: PublishTarget?) {
         val previous = target.value
         target.value = t

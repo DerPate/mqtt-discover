@@ -49,19 +49,20 @@ class TreeIT {
                 listOf(SubscriptionSpec("load/#", Qos.AT_LEAST_ONCE)),
             )
             val graph = AppGraph(configFile = dir.resolve("profiles.json"))
+            val workspace = graph.createWorkspace(profile.id)
             try {
-                graph.subscriptions.load(profile.subscriptions)
-                graph.connections.connect(profile)
-                withTimeout(15.seconds) { graph.connections.state.first { it is ConnectionState.Connected } }
+                workspace.subscriptions.load(profile.subscriptions)
+                workspace.connections.connect(profile)
+                withTimeout(15.seconds) { workspace.connections.state.first { it is ConnectionState.Connected } }
                 withTimeout(15.seconds) {
-                    graph.subscriptions.subscriptions.first { s -> s.all { it.status is SubscriptionStatus.Active } }
+                    workspace.subscriptions.subscriptions.first { s -> s.all { it.status is SubscriptionStatus.Active } }
                 }
 
                 val publishing = AtomicBoolean(true)
                 val gaps = mutableListOf<Long>()
                 val watcher = launch {
                     var last = System.nanoTime()
-                    graph.uiBridge.revisions.takeWhile { publishing.get() }.collect {
+                    workspace.uiBridge.revisions.takeWhile { publishing.get() }.collect {
                         val now = System.nanoTime()
                         gaps += (now - last) / 1_000_000
                         last = now
@@ -85,7 +86,7 @@ class TreeIT {
                 publishing.set(false)
                 watcher.join()
 
-                val final = withTimeout(15.seconds) { graph.uiBridge.revisions.first { it.totalMessages >= sent } }
+                val final = withTimeout(15.seconds) { workspace.uiBridge.revisions.first { it.totalMessages >= sent } }
                 assertEquals(sent.toLong(), final.totalMessages)
                 assertEquals(topics, final.totalTopics)
                 assertEquals(0, final.status.ingressLoss)

@@ -83,6 +83,7 @@ fun InspectPane(
     compare: CompareView = CompareView.None(0),
     /** The payload view, owned by the caller so it survives leaving Inspect (Publish tab) and coming back. */
     mode: ViewMode = ViewMode.FORMATTED,
+    query: String = "",
 ) {
     if (selection == null) {
         Message(
@@ -153,7 +154,7 @@ fun InspectPane(
             } else {
                 PayloadView.Loading(selection.selectionRevision)
             }
-            ViewerColumn(selection, shown, current, search, actions, zone, mode, compare)
+            ViewerColumn(selection, shown, current, search, actions, zone, mode, compare, query)
         }
     }
 }
@@ -168,8 +169,8 @@ private fun ViewerColumn(
     zone: ZoneId,
     mode: ViewMode,
     compare: CompareView,
+    query: String,
 ) {
-    var query by remember(selection.path) { mutableStateOf("") }
     Column(Modifier.fillMaxHeight()) {
         if (selection.pinned) PinBanner(selection, shown, mode, zone, actions)
         Row(
@@ -182,10 +183,7 @@ private fun ViewerColumn(
                 ChangesToolbar(compare, zone, actions)
                 return@Row
             }
-            TextInput(query, {
-                query = it
-                actions.find(it)
-            }, Modifier.width(130.dp), placeholder = "Find in payload", tag = "find")
+            TextInput(query, actions::find, Modifier.width(130.dp), placeholder = "Find in payload", tag = "find")
             searchInfo(search, query)?.let {
                 Text(it, color = Tokens.faint, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont, maxLines = 1)
             }

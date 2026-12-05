@@ -113,6 +113,12 @@ class StateOwner(
         clearState()
     }
 
+    internal suspend fun releaseAfterClose() = withContext(context) {
+        ingress.clear()
+        expanded.clear()
+        clearState()
+    }
+
     private fun clearState() {
         selection.clear()
         index.clear()

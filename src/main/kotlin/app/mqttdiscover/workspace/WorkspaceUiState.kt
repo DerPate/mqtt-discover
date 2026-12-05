@@ -1,0 +1,46 @@
+package app.mqttdiscover.workspace
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import app.mqttdiscover.export.ExportScope
+import app.mqttdiscover.payload.ViewMode
+import app.mqttdiscover.ui.ProfileSessionController
+import app.mqttdiscover.ui.RightTab
+import app.mqttdiscover.ui.export.ExportController
+import app.mqttdiscover.ui.saveFile
+import app.mqttdiscover.ui.tree.TreeSelection
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Screen state retained while this workspace's composables are absent. */
+class WorkspaceUiState internal constructor(workspace: WorkspaceRuntime) {
+    val selection = TreeSelection()
+    var query by mutableStateOf("")
+    var viewMode by mutableStateOf(ViewMode.FORMATTED)
+    var rightTab by mutableStateOf(RightTab.INSPECT)
+    var notice by mutableStateOf<String?>(null)
+    val session = ProfileSessionController(workspace.subscriptions::load)
+    val exports = ExportController(
+        startExport = workspace.exporter::start,
+        scope = workspace.scope,
+        count = { target ->
+            workspace.stateOwner.withState {
+                when (target) {
+                    is ExportScope.Topic -> history.forTopic(target.path).size
+                    is ExportScope.Subtree -> history.recordsUnder(target.path).size
+                }
+            }
+        },
+        chooseFile = { withContext(Dispatchers.Main) { saveFile(it) } },
+    )
+    private var inspectedPath: String? = null
+
+    /** Re-entering the same topic after a tab change preserves its search and view mode. */
+    fun onInspectionPath(path: String?) {
+        if (inspectedPath == path) return
+        inspectedPath = path
+        query = ""
+        viewMode = ViewMode.FORMATTED
+    }
+}

@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,6 +64,17 @@ class ConnectionManager(
     val connection: StateFlow<MqttConnection?> = _connection.asStateFlow()
     val activeConnection: MqttConnection? get() = _connection.value
 
+    private var nextAttemptId = 0L
+
+    @Volatile private var currentLink: Link? = null
+
+    /** Identifies the usable transport; automatic recovery creates a new attempt in the same generation. */
+    val attemptId: Long? get() {
+        val link = currentLink ?: return null
+        val usable = activeConnection ?: return null
+        return link.id.takeIf { link.connection === usable }
+    }
+
     private val dropped = AtomicLong()
     val droppedLateMessages: Long get() = dropped.get()
 
@@ -70,6 +82,7 @@ class ConnectionManager(
     private val lock = Mutex()
 
     // Guarded by lock.
+    private var closed = false
     private var profile: EnvironmentProfile? = null
     private var sessionId = 0L
     private var sessionJob: Job? = null
@@ -95,6 +108,20 @@ class ConnectionManager(
         profile?.let { LOG.infof("Disconnected from %s", it.name) }
     }
 
+    /** Stops any pending connection or recovery before the workspace cancels and joins its child jobs. */
+    internal suspend fun close() {
+        val pending = lock.withLock {
+            closed = true
+            val pending = sessionJob
+            endSession()
+            established = null
+            sinks.clear()
+            _state.value = ConnectionState.Disconnected
+            pending
+        }
+        pending?.join()
+    }
+
     fun provideSecret(profileId: String, kind: SecretKind, value: CharArray) = op {
         val p = profile
         val s = _state.value
@@ -111,7 +138,7 @@ class ConnectionManager(
 
     // UNDISPATCHED keeps lock acquisition in call order; Mutex is fair, so operations apply FIFO.
     private fun op(block: suspend () -> Unit) {
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { lock.withLock { block() } }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { lock.withLock { if (!closed) block() } }
     }
 
     private fun start(p: EnvironmentProfile, newGeneration: Boolean) {
@@ -132,6 +159,7 @@ class ConnectionManager(
 
     private fun endSession() {
         sessionId++
+        currentLink = null
         sessionJob?.cancel()
         sessionJob = null
         _connection.value?.let(::closeQuietly)
@@ -139,7 +167,9 @@ class ConnectionManager(
     }
 
     private fun closeQuietly(c: MqttConnection) {
-        scope.launch { runCatching { c.disconnect() } }
+        scope.launch(start = CoroutineStart.ATOMIC) {
+            withContext(NonCancellable) { withTimeoutOrNull(DISCONNECT_TIMEOUT_MS) { runCatching { c.disconnect() } } }
+        }
     }
 
     private suspend fun establishAndConnect(sid: Long, p: EnvironmentProfile, gen: Generation) {
@@ -187,7 +217,10 @@ class ConnectionManager(
     }
 
     private suspend fun attempt(sid: Long, p: EnvironmentProfile, gen: Generation, est: Established, reconnectAttempt: Int) {
-        val link = Link(gen)
+        val link = lock.withLock {
+            if (sid != sessionId) return
+            Link(gen, ++nextAttemptId).also { currentLink = it }
+        }
         val c = factory.create(p, est.material, gen, est.username, est.password, link)
         link.connection = c
         val result = try {
@@ -201,6 +234,7 @@ class ConnectionManager(
                 is ConnectResult.Connected -> {
                     established = est
                     if (link.lost) {
+                        currentLink = null
                         // The loss arrived before this result was applied, so onLost could not recognise the connection.
                         closeQuietly(c)
                         scheduleReconnect(p, gen, est, 1)
@@ -220,6 +254,7 @@ class ConnectionManager(
                 }
 
                 is ConnectResult.Failed -> {
+                    currentLink = null
                     closeQuietly(c)
                     val error = result.error
                     LOG.warnf("Connection to %s failed: %s", p.name, error.message)
@@ -249,6 +284,7 @@ class ConnectionManager(
 
     private fun onLost(c: MqttConnection) = op {
         if (_connection.value !== c) return@op
+        currentLink = null
         _connection.value = null
         val p = profile ?: return@op
         LOG.warnf("Connection to %s lost", p.name)
@@ -258,11 +294,11 @@ class ConnectionManager(
     }
 
     /** Applies [block] under the lock only if session [sid] is still current; otherwise runs [onStale]. */
-    private fun post(sid: Long, onStale: () -> Unit = {}, block: () -> Unit) = op {
-        if (sid == sessionId) block() else onStale()
+    private suspend fun post(sid: Long, onStale: () -> Unit = {}, block: () -> Unit) = withContext(NonCancellable) {
+        lock.withLock { if (sid == sessionId) block() else onStale() }
     }
 
-    private inner class Link(private val gen: Generation) : ConnectionListener {
+    private inner class Link(private val gen: Generation, val id: Long) : ConnectionListener {
         @Volatile
         var connection: MqttConnection? = null
 
@@ -270,7 +306,7 @@ class ConnectionManager(
         var lost = false
 
         override fun onMessage(record: MessageRecord) {
-            if (gen == _generation.value && record.generation == gen) sinks.forEach { it(record) } else dropped.incrementAndGet()
+            if (this === currentLink && record.generation == gen) sinks.forEach { it(record) } else dropped.incrementAndGet()
         }
 
         override fun onConnectionLost(cause: Throwable?) {
@@ -279,6 +315,8 @@ class ConnectionManager(
         }
     }
 }
+
+private const val DISCONNECT_TIMEOUT_MS = 2_000L
 
 private val LOG: Logger = Logger.getLogger(ConnectionManager::class.java)
 

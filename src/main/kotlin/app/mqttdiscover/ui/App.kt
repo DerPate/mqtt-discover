@@ -46,7 +46,6 @@ import app.mqttdiscover.ui.about.LicenseEntry
 import app.mqttdiscover.ui.about.LicensesContent
 import app.mqttdiscover.ui.about.ThirdPartyLicenses
 import app.mqttdiscover.ui.connection.ConnectionBar
-import app.mqttdiscover.ui.export.ExportController
 import app.mqttdiscover.ui.export.ExportDialogContent
 import app.mqttdiscover.ui.export.ExportStatusLine
 import app.mqttdiscover.ui.export.ExportUiState
@@ -70,7 +69,7 @@ import app.mqttdiscover.ui.tree.TreeActions
 import app.mqttdiscover.ui.tree.TreeExportEntry
 import app.mqttdiscover.ui.tree.TreeMenu
 import app.mqttdiscover.ui.tree.TreePane
-import app.mqttdiscover.ui.tree.TreeSelection
+import app.mqttdiscover.workspace.WorkspaceRuntime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -94,11 +93,12 @@ class AppDocument(initial: ProfileLoadResult) {
 }
 
 @Composable
-fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFractionChange: (Float) -> Unit) {
-    val state by graph.connections.state.collectAsState()
-    val subs by graph.subscriptions.subscriptions.collectAsState()
-    val revision by graph.uiBridge.revisions.collectAsState()
-    val selection = remember { TreeSelection() }
+fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, treeFraction: Float, onTreeFractionChange: (Float) -> Unit) {
+    val state by workspace.connections.state.collectAsState()
+    val subs by workspace.subscriptions.subscriptions.collectAsState()
+    val revision by workspace.uiBridge.revisions.collectAsState()
+    val ui = workspace.ui
+    val selection = ui.selection
     val nowNanos by produceState(System.nanoTime()) {
         while (true) {
             delay(100)
@@ -108,7 +108,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     var flushed by remember { mutableStateOf(false) }
     LaunchedEffect(revision.revision) {
         withFrameNanos { }
-        graph.uiBridge.reportDisplayed(revision.revision, System.nanoTime())
+        workspace.uiBridge.reportDisplayed(revision.revision, System.nanoTime())
         flushed = true
         withFrameNanos { }
         flushed = false
@@ -116,100 +116,85 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     if (graph.reportPath != null) {
         LaunchedEffect(Unit) { while (true) withFrameNanos { graph.frames.onFrame() } }
     }
-    var notice by remember { mutableStateOf<String?>(null) }
-    val payloadView by graph.payloadJobs.view.collectAsState()
-    val payloadSearch by graph.payloadJobs.search.collectAsState()
-    val compareView by graph.compareJobs.view.collectAsState()
+    val payloadView by workspace.payloadJobs.view.collectAsState()
+    val payloadSearch by workspace.payloadJobs.search.collectAsState()
+    val compareView by workspace.compareJobs.view.collectAsState()
     val inspected = revision.selection
-    var viewMode by remember { mutableStateOf(ViewMode.FORMATTED) }
-    var rightTab by remember { mutableStateOf(RightTab.INSPECT) }
     val uiScope = rememberCoroutineScope()
-    val treeActions = remember(graph) { TreeActions(graph.stateOwner, graph.retainedClear, uiScope) { notice = it } }
-    val clearBatch by graph.retainedClear.batch.collectAsState()
-    val exports = remember(graph) {
-        ExportController(
-            startExport = graph.exporter::start,
-            scope = uiScope,
-            count = { s ->
-                graph.stateOwner.withState {
-                    when (s) {
-                        is ExportScope.Topic -> history.forTopic(s.path).size
-                        is ExportScope.Subtree -> history.recordsUnder(s.path).size
-                    }
-                }
-            },
-            chooseFile = ::saveFile,
-        )
-    }
+    val treeActions = remember(workspace) { TreeActions(workspace.stateOwner, workspace.retainedClear, uiScope) { ui.notice = it } }
+    val clearBatch by workspace.retainedClear.batch.collectAsState()
+    val exports = ui.exports
     val exportState by exports.state.collectAsState()
     // Unknown while the menu's scope is still being computed; both entries stay disabled until it is known.
     val hasTopics = (treeActions.menuTopics ?: 0) > 0
-    LaunchedEffect(revision.generation) { selection.clear() }
     LaunchedEffect(inspected?.path) {
-        viewMode = ViewMode.FORMATTED
-        graph.payloadJobs.find("")
+        ui.onInspectionPath(inspected?.path)
+        workspace.payloadJobs.find(ui.query)
     }
-    LaunchedEffect(inspected?.path, inspected?.selectionRevision, viewMode) {
-        graph.payloadJobs.show(inspected?.shown, viewMode, inspected?.selectionRevision ?: 0)
+    LaunchedEffect(inspected?.path, inspected?.selectionRevision, ui.viewMode) {
+        workspace.payloadJobs.show(inspected?.shown, ui.viewMode, inspected?.selectionRevision ?: 0)
     }
-    LaunchedEffect(inspected?.path, viewMode) { if (viewMode != ViewMode.CHANGES) graph.compareJobs.stop() }
-    LaunchedEffect(inspected?.path, inspected?.compareRevision, viewMode) {
-        if (viewMode != ViewMode.CHANGES) return@LaunchedEffect
+    LaunchedEffect(inspected?.path, ui.viewMode) { if (ui.viewMode != ViewMode.CHANGES) workspace.compareJobs.stop() }
+    LaunchedEffect(inspected?.path, inspected?.compareRevision, ui.viewMode) {
+        if (ui.viewMode != ViewMode.CHANGES) return@LaunchedEffect
         val s = inspected
         val against = if (s?.base != null) CompareAgainst.BASE else CompareAgainst.PREVIOUS
-        graph.compareJobs.show(s?.shown, s?.compareWith, against, s?.compareRevision ?: 0)
+        workspace.compareJobs.show(s?.shown, s?.compareWith, against, s?.compareRevision ?: 0)
     }
-    val inspectActions = remember(graph) {
+    val inspectActions = remember(workspace) {
         object : InspectActions {
             override fun copyTopic() {
-                val path = graph.uiBridge.revisions.value.selection?.path ?: return
+                val path = workspace.uiBridge.revisions.value.selection?.path ?: return
                 Clipboard.setText(path)
-                notice = "Topic copied."
+                ui.notice = "Topic copied."
             }
             override fun copyToPublisher(r: MessageRecord) {
-                graph.publisher.copyFrom(r)
-                rightTab = RightTab.PUBLISH
+                workspace.publisher.copyFrom(r)
+                ui.rightTab = RightTab.PUBLISH
             }
             override fun prepareRetainedClear(topic: String) {
-                graph.publisher.prepareRetainedClear(topic)
-                rightTab = RightTab.PUBLISH
+                workspace.publisher.prepareRetainedClear(topic)
+                ui.rightTab = RightTab.PUBLISH
             }
             override fun pin(id: Long) {
-                graph.stateOwner.pin(id)
-                graph.uiBridge.refresh()
+                workspace.stateOwner.pin(id)
+                workspace.uiBridge.refresh()
             }
             override fun followLatest() {
-                graph.stateOwner.followLatest()
-                graph.uiBridge.refresh()
+                workspace.stateOwner.followLatest()
+                workspace.uiBridge.refresh()
             }
             override fun setMode(m: ViewMode) {
-                viewMode = m
+                ui.viewMode = m
             }
-            override fun find(q: String) = graph.payloadJobs.find(q)
+            override fun find(q: String) {
+                ui.query = q
+                workspace.payloadJobs.find(q)
+            }
             override fun setBase(id: Long) {
-                graph.stateOwner.setBase(id)
-                graph.uiBridge.refresh()
+                workspace.stateOwner.setBase(id)
+                workspace.uiBridge.refresh()
             }
             override fun clearBase() {
-                graph.stateOwner.clearBase()
-                graph.uiBridge.refresh()
+                workspace.stateOwner.clearBase()
+                workspace.uiBridge.refresh()
             }
             override fun export() {
-                val path = graph.uiBridge.revisions.value.selection?.path ?: return
+                val path = workspace.uiBridge.revisions.value.selection?.path ?: return
                 exports.open(ExportScope.Topic(path))
             }
             override fun copyDiff() {
-                val v = graph.compareJobs.view.value as? CompareView.Ready ?: return
+                val v = workspace.compareJobs.view.value as? CompareView.Ready ?: return
                 uiScope.launch {
                     withContext(Dispatchers.IO) { Clipboard.setText(DiffText.render(v, java.time.ZoneId.systemDefault())) }
-                    notice = "Diff copied."
+                    ui.notice = "Diff copied."
                 }
             }
             override fun copyAll() {
-                val payload = graph.uiBridge.revisions.value.selection?.shown?.payload ?: return
+                val payload = workspace.uiBridge.revisions.value.selection?.shown?.payload ?: return
                 uiScope.launch {
                     withContext(Dispatchers.IO) { Clipboard.setText(payload.copyBytes().decodeToString()) }
-                    notice = "Copied ${payload.size.grouped()} bytes from the original payload."
+                    ui.notice = "Copied ${payload.size.grouped()} bytes from the original payload."
                 }
             }
         }
@@ -219,33 +204,34 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     var aboutNote by remember { mutableStateOf<String?>(null) }
     var licensesOpen by remember { mutableStateOf(false) }
     val doc = document.doc
-    val active = doc.profiles.firstOrNull { it.id == doc.lastActiveProfileId } ?: doc.profiles.firstOrNull()
+    val active = doc.profiles.firstOrNull { it.id == workspace.profileId }
 
-    val session = remember(graph) { ProfileSessionController(graph.subscriptions::load) }
+    val session = ui.session
     LaunchedEffect(active?.id) {
         session.onActiveProfileChanged(active?.id)
-        graph.subscriptions.load(active?.subscriptions.orEmpty())
+        workspace.subscriptions.load(active?.subscriptions.orEmpty())
     }
-    LaunchedEffect(Unit) { if (graph.autoConnect) active?.let(graph.connections::connect) }
+    LaunchedEffect(Unit) { if (graph.autoConnect) active?.let(workspace.connections::connect) }
     LaunchedEffect(doc.profiles) { graph.profileNames = doc.profiles.associate { it.id to it.name } }
     val publishTarget = publishTarget(active, state)
-    LaunchedEffect(publishTarget) { graph.publisher.setTarget(publishTarget) }
-    val publishActions = remember(graph) {
+    LaunchedEffect(publishTarget) { workspace.publisher.setTarget(publishTarget) }
+    val publishActions = remember(workspace) {
         object : PublishActions {
-            override fun edit(transform: (PublisherDraft) -> PublisherDraft) = graph.publisher.edit(transform)
-            override fun send() = graph.publisher.send()
+            override fun edit(transform: (PublisherDraft) -> PublisherDraft) = workspace.publisher.edit(transform)
+            override fun send() = workspace.publisher.send()
         }
     }
-    LaunchedEffect(notice) {
-        if (notice != null) {
+    LaunchedEffect(ui.notice) {
+        if (ui.notice != null) {
             delay(NOTICE_DURATION)
-            notice = null
+            ui.notice = null
         }
     }
 
     fun select(p: EnvironmentProfile) {
         if (p.id == active?.id) return
-        if (state !is ConnectionState.Disconnected && state !is ConnectionState.Error) graph.connections.switchTo(p)
+        if (state !is ConnectionState.Disconnected && state !is ConnectionState.Error) workspace.connections.switchTo(p)
+        workspace.associateProfile(p.id)
         document.doc = doc.copy(lastActiveProfileId = p.id)
     }
 
@@ -259,13 +245,14 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
             }
             graph.profileStore.save(next)
         } catch (e: IOException) {
-            notice = "Profiles could not be saved: ${e.message}"
+            ui.notice = "Profiles could not be saved: ${e.message}"
             return
         }
+        workspace.associateProfile(activeId.orEmpty())
         document.doc = next
         editingProfiles = false
         val edited = profiles.firstOrNull { it.id == active?.id }
-        notice = if (active != null && edited != active && state !is ConnectionState.Disconnected) {
+        ui.notice = if (active != null && edited != active && state !is ConnectionState.Disconnected) {
             "Profiles saved. Changes to ${edited?.name ?: active.name} apply after you reconnect."
         } else {
             "Profiles saved."
@@ -279,9 +266,10 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                 try {
                     graph.profileStore.quarantineBrokenFile()
                     document.loadResult = ProfileLoadResult.NotFound
+                    workspace.associateProfile("")
                     document.doc = ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null)
                 } catch (e: IOException) {
-                    notice = "The file could not be moved: ${e.message}"
+                    ui.notice = "The file could not be moved: ${e.message}"
                 }
             }
         }
@@ -295,37 +283,35 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                     onConnect = {
                         active?.let {
                             session.beforeExplicitConnect(it)
-                            graph.connections.connect(it)
+                            workspace.connections.connect(it)
                         }
                     },
-                    onDisconnect = graph.connections::disconnect,
+                    onDisconnect = workspace.connections::disconnect,
                     onEditProfiles = { editingProfiles = true },
                     onAbout = { aboutOpen = true },
                 )
             },
-            subscriptions = { SubscriptionStrip(subs, graph.subscriptions::add, graph.subscriptions::remove) },
+            subscriptions = { SubscriptionStrip(subs, workspace.subscriptions::add, workspace.subscriptions::remove) },
             left = {
                 TreePane(
                     revision = revision,
                     selectedPath = selection.anchor,
                     nowNanos = nowNanos,
                     onToggle = { path, expand ->
-                        graph.stateOwner.setExpanded(path, expand)
-                        graph.uiBridge.refresh()
+                        workspace.stateOwner.setExpanded(path, expand)
+                        workspace.uiBridge.refresh()
                     },
                     onSelect = {
-                        graph.stateOwner.select(it)
-                        graph.uiBridge.refresh()
+                        workspace.stateOwner.select(it)
+                        workspace.uiBridge.refresh()
                     },
                     onCollapseAll = {
-                        graph.stateOwner.collapseAll()
-                        graph.uiBridge.refresh()
+                        workspace.stateOwner.collapseAll()
+                        workspace.uiBridge.refresh()
                     },
                     onClear = {
-                        graph.stateOwner.clearWorkspace()
-                        selection.clear()
-                        graph.uiBridge.refresh()
-                        notice = "Workspace cleared. Counters and history start from zero."
+                        workspace.clearWorkspace()
+                        ui.notice = "Workspace cleared. Counters and history start from zero."
                     },
                     menu = TreeMenu(
                         selection = selection,
@@ -344,8 +330,8 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
             },
             right = {
                 RightPane(
-                    tab = rightTab,
-                    onTab = { rightTab = it },
+                    tab = ui.rightTab,
+                    onTab = { ui.rightTab = it },
                     inspect = {
                         InspectPane(
                             selection = inspected,
@@ -355,11 +341,12 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                             connected = state is ConnectionState.Connected,
                             actions = inspectActions,
                             compare = compareView,
-                            mode = viewMode,
+                            mode = ui.viewMode,
+                            query = ui.query,
                         )
                     },
                     publish = {
-                        val p = graph.publisher
+                        val p = workspace.publisher
                         PublishPane(
                             PublishUiState(
                                 draft = p.draft.collectAsState().value,
@@ -387,7 +374,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                         ExportStatusLine(
                             exportState,
                             onCancel = exports::cancel,
-                            onShowFolder = { (exportState as? ExportUiState.Finished)?.file?.let { showInFolder(it) { notice = it } } },
+                            onShowFolder = { (exportState as? ExportUiState.Finished)?.file?.let { showInFolder(it) { ui.notice = it } } },
                             onDismiss = exports::dismiss,
                         )
                     },
@@ -397,15 +384,15 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                         }
                         BatchSegment(
                             b,
-                            graph.retainedClear::stop,
+                            workspace.retainedClear::stop,
                             retry?.let { f ->
                                 { treeActions.retry(f) }
                             },
-                            graph.retainedClear::dismiss,
+                            workspace.retainedClear::dismiss,
                         )
                     },
                 )
-                notice?.let {
+                ui.notice?.let {
                     Text(
                         it,
                         color = Tokens.text,
@@ -431,7 +418,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                 d,
                 source,
                 fileName = { mode -> exports.fileName(mode, source).orEmpty() },
-                onSave = { mode -> exports.start(mode, source, graph.uiBridge.revisions.value.status) },
+                onSave = { mode -> exports.start(mode, source, workspace.uiBridge.revisions.value.status) },
                 onCancel = exports::dismiss,
             )
         }
@@ -494,7 +481,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
             state = rememberDialogState(size = DpSize(560.dp, 480.dp)),
         ) {
             // Reads `state`, so the dialog re-evaluates when the connection changes while it is open.
-            val current = state is ConnectionState.Connected && graph.retainedClear.isCurrent(d.target)
+            val current = state is ConnectionState.Connected && workspace.retainedClear.isCurrent(d.target)
             ClearRetainedDialogContent(d.topics, d.belowSelected, d.target.profileName, current, treeActions::confirm, treeActions::cancel)
         }
     }
@@ -513,7 +500,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
     (state as? ConnectionState.SecretRequired)?.let { prompt ->
         val profile = doc.profiles.firstOrNull { it.id == prompt.profileId }
         DialogWindow(
-            onCloseRequest = graph.connections::cancelSecretPrompt,
+            onCloseRequest = workspace.connections::cancelSecretPrompt,
             title = "Password",
             state = rememberDialogState(size = DpSize(440.dp, 240.dp)),
             resizable = false,
@@ -522,8 +509,8 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
                 fileName = prompt.file?.fileName?.toString() ?: profile?.username.orEmpty(),
                 profileName = profile?.name.orEmpty(),
                 error = prompt.error,
-                onSubmit = { graph.connections.provideSecret(prompt.profileId, prompt.kind, it) },
-                onCancel = graph.connections::cancelSecretPrompt,
+                onSubmit = { workspace.connections.provideSecret(prompt.profileId, prompt.kind, it) },
+                onCancel = workspace.connections::cancelSecretPrompt,
                 emptyMessage = when (prompt.kind) {
                     SecretKind.BUNDLE_PASSWORD -> "Enter the bundle password."
                     SecretKind.KEY_PASSWORD -> "Enter the key password."
@@ -535,7 +522,7 @@ fun App(graph: AppGraph, document: AppDocument, treeFraction: Float, onTreeFract
 }
 
 /** Native save dialog for an export (D33); null when it is closed without a file. */
-private fun saveFile(suggested: String): Path? {
+internal fun saveFile(suggested: String): Path? {
     val dialog = FileDialog(null as Frame?, "Save export", FileDialog.SAVE).apply {
         file = suggested
         isVisible = true

@@ -33,8 +33,9 @@ class PayloadJobs(
     private val owner: StateOwner,
     private val limits: RuntimeLimits,
     dispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(2),
+    parent: Job? = null,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
+    private val scope = CoroutineScope(SupervisorJob(parent) + dispatcher)
     private val lock = Any()
     private val _view = MutableStateFlow<PayloadView>(PayloadView.None(0))
     val view: StateFlow<PayloadView> = _view.asStateFlow()
@@ -74,6 +75,12 @@ class PayloadJobs(
                 if (publish && result is PayloadView.Ready) startSearchIfQueried(token)
             }.also(::countCancellation)
         }
+    }
+
+    internal suspend fun releaseAfterClose() {
+        releaseFormatted()
+        _view.value = PayloadView.None(0)
+        _search.value = SearchState.Idle
     }
 
     fun find(query: String) {

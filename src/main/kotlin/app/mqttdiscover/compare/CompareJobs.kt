@@ -37,8 +37,9 @@ class CompareJobs(
     private val limits: RuntimeLimits,
     private val diffLimits: DiffLimits = DiffLimits(),
     dispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1),
+    parent: Job? = null,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
+    private val scope = CoroutineScope(SupervisorJob(parent) + dispatcher)
     private val lock = Any()
     private val _view = MutableStateFlow<CompareView>(CompareView.None(0))
     val view: StateFlow<CompareView> = _view.asStateFlow()
@@ -60,6 +61,11 @@ class CompareJobs(
     /** Leaves the Changes view: cancels any running diff and releases every hold. */
     fun stop() {
         launchNext { t -> synchronized(lock) { if (t == token) _view.value = CompareView.None(0) } }
+    }
+
+    internal suspend fun releaseAfterClose() {
+        held.releaseAll()
+        _view.value = CompareView.None(0)
     }
 
     private fun launchNext(block: suspend (Long) -> Unit) {

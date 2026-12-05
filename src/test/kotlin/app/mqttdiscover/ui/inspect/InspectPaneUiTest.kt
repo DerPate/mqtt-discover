@@ -66,6 +66,7 @@ class InspectPaneUiTest {
     )
 
     private class Recorder : InspectActions {
+        var query by androidx.compose.runtime.mutableStateOf("")
         val calls = mutableListOf<String>()
         override fun copyTopic() {
             calls += "copyTopic"
@@ -86,6 +87,7 @@ class InspectPaneUiTest {
             calls += "mode:$m"
         }
         override fun find(q: String) {
+            query = q
             calls += "find:$q"
         }
         override fun copyAll() {
@@ -116,10 +118,12 @@ class InspectPaneUiTest {
         search: SearchState = SearchState.Idle,
         version: MqttVersion = MqttVersion.V5,
         connected: Boolean = true,
-        actions: InspectActions = Recorder(),
+        actions: Recorder = Recorder(),
     ) = setContent {
         AppTheme {
-            Box(Modifier.size(1_000.dp, 800.dp)) { InspectPane(selection, view, search, version, connected, actions, ZoneOffset.UTC) }
+            Box(Modifier.size(1_000.dp, 800.dp)) {
+                InspectPane(selection, view, search, version, connected, actions, ZoneOffset.UTC, query = actions.query)
+            }
         }
     }
 

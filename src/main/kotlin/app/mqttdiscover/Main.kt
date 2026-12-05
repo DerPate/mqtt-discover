@@ -3,7 +3,9 @@ package app.mqttdiscover
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.decodeToImageBitmap
@@ -23,6 +25,9 @@ import app.mqttdiscover.ui.WindowsTitleBar
 import app.mqttdiscover.ui.initialWindowSize
 import app.mqttdiscover.ui.primaryScreenArea
 import app.mqttdiscover.ui.theme.AppTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jboss.logging.Logger
 import java.io.IOException
 
@@ -42,6 +47,9 @@ fun main() {
     }
     val graph = AppGraph(loggingWarning = if (logFile == null) Logging.warning(logDir) else null)
     val document = AppDocument(graph.profileStore.load())
+    val initialProfile =
+        document.doc.profiles.firstOrNull { it.id == document.doc.lastActiveProfileId } ?: document.doc.profiles.firstOrNull()
+    val workspace = graph.createWorkspace(initialProfile?.id.orEmpty())
     graph.reportPath?.let { path ->
         // A load run ends the app with SIGTERM / taskkill, which skips the window close path.
         Runtime.getRuntime().addShutdownHook(Thread { graph.diagnostics.write(path) })
@@ -53,8 +61,12 @@ fun main() {
             size = initialWindowSize(saved?.let { DpSize(it.width.dp, it.height.dp) }, primaryScreenArea()),
         )
         var treeFraction by remember { mutableFloatStateOf(saved?.treeWidthFraction ?: 0.56f) }
+        val scope = rememberCoroutineScope()
+        var closing by remember { mutableStateOf(false) }
         Window(
             onCloseRequest = {
+                if (closing) return@Window
+                closing = true
                 if (document.writable) {
                     val window = WindowSettings(windowState.size.width.value.toInt(), windowState.size.height.value.toInt(), treeFraction)
                     try {
@@ -63,15 +75,20 @@ fun main() {
                         // Window size is a convenience; failing to store it must not block closing the app.
                     }
                 }
-                graph.shutdown()
-                exitApplication()
+                scope.launch {
+                    try {
+                        withContext(Dispatchers.IO) { graph.shutdown() }
+                    } finally {
+                        exitApplication()
+                    }
+                }
             },
             title = "MQTT Discover",
             icon = remember { appIcon() },
             state = windowState,
         ) {
             LaunchedEffect(window) { WindowsTitleBar.applyDark(window) }
-            AppTheme { App(graph, document, treeFraction) { treeFraction = it } }
+            AppTheme { App(graph, workspace, document, treeFraction) { treeFraction = it } }
         }
     }
 }
