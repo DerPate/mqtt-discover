@@ -19,6 +19,7 @@ Update this table when a slice starts, finishes, or is blocked. "Done" means eve
 | 3 | [slice-3-inspect-publish](2026-11-03-slice-3-inspect-publish.md) | Bounded history, payload memory ledger, large-payload viewer, JSON formatting and search, publisher with MQTT 5 properties and retained clear | 2 | Exit gate: automated suite passed (docs/evidence/slice-3.md); manual Linux/Windows checks open for the user |
 | 4 | [slice-4-hardening-release](2026-11-03-slice-4-hardening-release.md) | Latency/memory instrumentation, load harness, overload and isolation checks, logging, Linux/Windows distributables, repository wiki (OpenWiki), release gates | 3 | Implemented — release candidate; Linux gates measured ([release gates](../../evidence/release-gates.md)); Windows runs, O1/O2 and manual checks open for the user |
 | 5 | [slice-5-diff-export](2026-11-03-slice-5-diff-export.md) | Optional text diff and JSON Lines export | 3 (4 recommended) | Implemented on `feat/slice-5-diff-export`; check and integration suites pass ([evidence](../../evidence/slice-5.md)); load run, wiki update and manual Linux/Windows checks open |
+| 6 | [Everyday MQTT tools and simultaneous workspaces](2026-12-05-mqtt-everyday-features-and-workspaces-plan.md) | Five P1 workstreams and independently connected tabs | 1–5 | Started. Mockup, workspace ownership and regression coverage come first. [Deferred items](2026-12-05-mqtt-follow-up-backlog.md) |
 
 First usable release = slices 1–3. Release candidate = slices 1–4. Slice 5 is optional (spec §2, §9).
 
@@ -175,6 +176,16 @@ Copied from the spec or decided here; `RuntimeLimits` holds the configurable one
 | O1 | Typical payload distribution and retained-burst duration/cardinality (spec §10) | Open — user input | Slice 4 exit gate |
 | O2 | Benchmark machines, supported Linux distributions and Windows versions | Open — user input | Slice 4 exit gate |
 | O3 | Final memory split and topology pruning behavior, from measurements | Topology: **provisional** (slice 4 task 3, user confirmation open) — keep the slice 2 policy: at the topology limit new topics are not added, their deliveries count as untracked, and the tree header says "Topic limit reached: N deliveries to new topics are not shown." No pruning. Evidence: cardinality run 2026-11-04 (130,000 deliveries, 100,000 topics, 29,997 untracked, no ingress loss, peak RSS 730 MB). Ingress-loss marker copy in the tree header: "Counts incomplete since HH:MM:SS: N messages were dropped before processing.", reset by Clear workspace and environment switch. Memory split: **decided** (D15, measured in docs/evidence/memory.md) — heap `-Xmx2g` with a 1 GB soft target (payload budget 512 MiB, ingress 128 MiB), direct 512 MiB, native the rest; peak RSS 1.29 GB in the 30-min soak, 2.6 GB while hand-scrolling a 25 MB JSON payload | Slice 4 exit gate |
+
+### December 2026 extension in progress
+
+The branch follows the [everyday features design](../specs/2026-12-05-mqtt-everyday-features-and-workspaces-design.md). The following entries distinguish implementation targets from shipped behavior. Existing profiles must continue to connect with their previous defaults.
+
+| ID | Target | Verification before release |
+| --- | --- | --- |
+| D34 | Lift the single-environment restriction with a workspace per open profile. Each owns its connection, state owner, tree, history, and draft. Hold the broker/client-ID reservation through recovery. Enforce existing memory limits across the whole application. | Independent traffic and teardown, background-tab isolation, conflicting client IDs, and measured combined load. |
+| D35 | Extend D7/D8 with opt-in session and recovery settings. Preserve the existing clean, expiring-immediately behavior and reconnect defaults for old profiles. Reconcile desired subscriptions against the session actually reported by CONNACK. | MQTT 3.1.1 and MQTT 5 broker cases, clean and resumed connections, absent sessions and rejected subscription changes. |
+| D36 | Add observed-topic search, explicit message reuse, byte-preserving payload formats and raw files, opt-in Will, and selected-profile transfer. D14 continues to govern send feedback, including recalled attempts. | Workstream-specific tests and the release gates in the implementation plan. |
 
 ## 7. Requirement traceability
 

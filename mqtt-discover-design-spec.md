@@ -379,6 +379,30 @@ The clickable mockup `mockup/layout-mockup.html` is the agreed reference for lay
 
 The acceptance criterion remains that tree monitoring, stable inspection, and publishing remain usable during traffic bursts.
 
+### Everyday tools and workspace tabs (December 2026 implementation target)
+
+The [implementation design](docs/superpowers/specs/2026-12-05-mqtt-everyday-features-and-workspaces-design.md) specifies default settings, limits, and error handling. These controls describe the target for the feature branch. The November layout above records the released behavior.
+
+| Where | Interaction |
+| --- | --- |
+| Workspace tabs | Open a saved profile to create a disconnected workspace or focus its existing tab. Switching tabs preserves both connections and each tab's selection, history, and draft. Closing a connected or edited workspace explains which connection or draft will be lost. Restart restores tab descriptors disconnected. |
+| Topic tree | Search matches a literal substring of an observed path, including collapsed descendants. Show matching paths with their ancestors. Clearing the search restores the normal expansion state. |
+| Inspect and Publish | Hex and Base64 represent the original bytes. Inspect can save the raw bytes of the shown record. Publish can load a file into the draft. Invalid edits disable Send. Existing Changes, MQTT properties, and size limits still apply. |
+| Publish | Recent lists this workspace's send attempts with their outcomes. Saved lists named messages retained for the profile. Recalling a message replaces the draft after resolving unsaved changes. Sending requires a separate action. |
+| Profile connection settings | Keepalive, connection timeout, reconnect policy, and clean session/start are explicit. MQTT 5 additionally offers expiry and Will properties. The Will is optional. Profile edits take effect on the next explicit connection. |
+| Profile transfer | Export selected profiles. Preview import conflicts with Keep, Replace or Copy, show unavailable certificate paths, and apply the accepted changes in one save. Importing never initiates a broker connection. |
+
+The profile chooser operates on saved settings. Workspace tabs own live connections. A persistent broker session belongs to the broker and client ID. The detailed interaction and acceptance cases for each are in the [workstream plan](docs/superpowers/plans/2026-12-05-mqtt-everyday-features-and-workspaces-plan.md).
+
+Workstream acceptance scenarios and implementation order follow.
+
+- [Find an observed topic](docs/superpowers/specs/2026-12-05-topic-search.md)
+- [Inspect, edit and move original bytes](docs/superpowers/specs/2026-12-05-payload-tools.md)
+- [Recall sends and save named messages](docs/superpowers/specs/2026-12-05-reusable-publishes.md)
+- [Configure a connection, resume a session and set a Will](docs/superpowers/specs/2026-12-05-connection-settings.md)
+- [Move selected profiles between installations](docs/superpowers/specs/2026-12-05-profile-transfer.md)
+- [Work with two live brokers](docs/superpowers/specs/2026-12-05-simultaneous-workspaces.md)
+
 ## 15. Technical contracts and state ownership
 
 ### Proposed internal data model
