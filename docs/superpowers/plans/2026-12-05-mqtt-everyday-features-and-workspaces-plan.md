@@ -12,7 +12,7 @@
 
 **Spec basis:** The user's December 5 request selects all five P1 groups plus simultaneous workspaces. Existing behavior is grounded in the local checkout at commit `7dba95a`, version `0.1.1`. The November specification and decision log provide constraints; the proposed extensions below require their corresponding design/mockup updates before implementation.
 
-**Status:** Implementation started on December 5, 2026. New settings and limits are branch targets. Acceptance and measured capacity remain open until the end-of-plan review.
+**Status:** Implementation started on December 5, 2026. Checkboxes record finished items on `feat/everyday-workspaces`. New settings and limits are branch targets. Acceptance and measured capacity remain open until the end-of-plan review.
 
 ## 1. Scope and delivery order
 
@@ -92,25 +92,25 @@ All source paths below are absolute. Existing tests are extended rather than rep
 
 **Interfaces:** `WorkspaceId(value: String)`; `WorkspaceIntent(workspaceId: WorkspaceId, generation: Generation, attemptId: Long?, revision: Long)`; `WorkspaceRuntime(id: WorkspaceId, profileId: String, ...)` owns the current connection/subscription/runtime/publisher/compare/export objects, a child scope, and `suspend fun close()`. ConnectionManager exposes a read-only attempt ID. `AppGraph` retains profile storage, shared secrets, process diagnostics, and application resources. The UI receives an explicit workspace instead of resolving a global active connection. All later deferred controllers consume WorkspaceIntent from this task; attemptId is null only for actions such as local draft/file editing that are not tied to a transport.
 
-- [ ] **Step 1: Write the failing behavioral tests**, including `equalLocalIdsStayIsolatedAndCloseReleasesOnlyOneWorkspace` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
+- [x] **Step 1: Write the failing behavioral tests**, including `equalLocalIdsStayIsolatedAndCloseReleasesOnlyOneWorkspace` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
 
 ```kotlin
 assertEquals(listOf("a/topic"), aTopics); assertEquals(listOf("b/topic"), bTopics); assertTrue(bScope.isActive)
 ```
 
-- [ ] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*WorkspaceRuntimeTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
+- [x] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*WorkspaceRuntimeTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
 
-- [ ] **Step 3: Implement the interfaces above and these behaviors.**
+- [x] **Step 3: Implement the interfaces above and these behaviors.**
 
-- [ ] **Implement/verify:** Tests: two constructed runtimes with equal `Generation(1)` and receive ID `1` keep separate trees/drafts; cancelling one leaves the other's job active. Use injected fake connections and temporary config.
-- [ ] Move wiring without changing the existing one-workspace UX; do not enable multiple tabs yet.
-- [ ] Mint a fresh WorkspaceId for every runtime lifetime; never reuse it after close. Intent revisions increase monotonically and clear/reset invalidates existing intents without recycling a revision. Test close/reopen of the same profile with a late completion from its former workspace.
-- [ ] Move selection, payload query/view mode, tab choice, notices, and export dialog controller into workspace-owned UI state so they survive later tab changes.
-- [ ] Run `./gradlew test --tests '*WorkspaceRuntimeTest*'` and `./gradlew integrationTest --tests '*AppGraphIT*'` separately: the regular test task excludes integration-tagged tests. Run the existing full unit/UI suite before the refactor commit.
+- [x] **Implement/verify:** Tests: two constructed runtimes with equal `Generation(1)` and receive ID `1` keep separate trees/drafts; cancelling one leaves the other's job active. Use injected fake connections and temporary config.
+- [x] Move wiring without changing the existing one-workspace UX; do not enable multiple tabs yet.
+- [x] Mint a fresh WorkspaceId for every runtime lifetime; never reuse it after close. Intent revisions increase monotonically and clear/reset invalidates existing intents without recycling a revision. Test close/reopen of the same profile with a late completion from its former workspace.
+- [x] Move selection, payload query/view mode, tab choice, notices, and export dialog controller into workspace-owned UI state so they survive later tab changes.
+- [x] Run `./gradlew test --tests '*WorkspaceRuntimeTest*'` and `./gradlew integrationTest --tests '*AppGraphIT*'` separately: the regular test task excludes integration-tagged tests. Run the existing full unit/UI suite before the refactor commit.
 
-- [ ] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*WorkspaceRuntimeTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
+- [x] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*WorkspaceRuntimeTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
 
-- [ ] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
+- [x] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
 
 **Exit:** Existing features behave as before, with explicit workspace ownership and complete close cleanup.
 
@@ -120,24 +120,24 @@ assertEquals(listOf("a/topic"), aTopics); assertEquals(listOf("b/topic"), bTopic
 
 **Interfaces:** `TopicQuery(text: String, revision: Long)`; `StateOwner.setTopicQuery(text: String)`; `TopicFilter.matches(path: String, query: String): Boolean`; `UiRevision` gains query revision and match count. Use topology changes, rather than every payload update, to invalidate path matches.
 
-- [ ] **Step 1: Write the failing behavioral tests**, including `matchingCollapsedDescendantAppearsWithoutChangingExpansion` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
+- [x] **Step 1: Write the failing behavioral tests**, including `matchingCollapsedDescendantAppearsWithoutChangingExpansion` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
 
 ```kotlin
 assertTrue(filteredPaths.contains("plant/line/temperature")); assertEquals(originalExpanded, expandedAfterClear)
 ```
 
-- [ ] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*TopicFilterTest*' --tests '*TreePaneUiTest*' --tests '*UiBridgeTest*' --tests '*TreeActions*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
+- [x] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*TopicFilterTest*' --tests '*TreePaneUiTest*' --tests '*UiBridgeTest*' --tests '*TreeActions*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
 
-- [ ] **Step 3: Implement the interfaces above and these behaviors.**
+- [x] **Step 3: Implement the interfaces above and these behaviors.**
 
-- [ ] **Implement/verify:** Tests: collapsed descendant matches; mixed case; empty topic levels and literal `+/#` characters in query; ancestor context; zero results; arriving matching topic; obsolete query result; clear query restores expansion and inspector selection.
-- [ ] Keep search a projection. Counters, export scope, and retained-clear scope continue to use real topic paths, not a filtered-row count or an inferred broker namespace.
-- [ ] Run `./gradlew test --tests '*TopicFilterTest*' --tests '*TreePaneUiTest*' --tests '*UiBridgeTest*' --tests '*TreeActions*'`.
-- [ ] Measure search over 100,000 topics while receiving traffic. Record handoff latency and allocations; use chunked owner scans if a full scan delays the next handoff beyond one second.
+- [x] **Implement/verify:** Tests: collapsed descendant matches; mixed case; empty topic levels and literal `+/#` characters in query; ancestor context; zero results; arriving matching topic; obsolete query result; clear query restores expansion and inspector selection.
+- [x] Keep search a projection. Counters, export scope, and retained-clear scope continue to use real topic paths, not a filtered-row count or an inferred broker namespace.
+- [x] Run `./gradlew test --tests '*TopicFilterTest*' --tests '*TreePaneUiTest*' --tests '*UiBridgeTest*' --tests '*TreeActions*'`.
+- [x] Measure search over 100,000 topics while receiving traffic. Record handoff latency and allocations; use chunked owner scans if a full scan delays the next handoff beyond one second.
 
-- [ ] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*TopicFilterTest*' --tests '*TreePaneUiTest*' --tests '*UiBridgeTest*' --tests '*TreeActions*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
+- [x] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*TopicFilterTest*' --tests '*TreePaneUiTest*' --tests '*UiBridgeTest*' --tests '*TreeActions*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
 
-- [ ] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
+- [x] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
 
 **Exit:** A user can find an observed topic without expanding its ancestors manually; clearing search restores navigation.
 
@@ -147,25 +147,25 @@ assertTrue(filteredPaths.contains("plant/line/temperature")); assertEquals(origi
 
 **Interfaces:** `PayloadEncoding { JSON, TEXT, HEX, BASE64 }`; `PayloadCodec.decode(text: String, encoding: PayloadEncoding, maxBytes: Int): DecodeResult`, returning immutable `Payload` or a field error; `PayloadCodec.encode(payload: Payload, encoding: PayloadEncoding): EncodeResult`, declining invalid UTF-8 for Text/JSON. Drafts track display representation separately from authoritative decoded bytes.
 
-- [ ] **Step 1: Write the failing behavioral tests**, including `invalidNewEncodingDisablesSendWithoutReusingOldBytes` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
+- [x] **Step 1: Write the failing behavioral tests**, including `invalidNewEncodingDisablesSendWithoutReusingOldBytes` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
 
 ```kotlin
 assertFalse(canSendAfterInvalidEdit); assertEquals(0, networkPublishCalls)
 ```
 
-- [ ] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*PayloadCodecTest*' --tests '*DraftValidatorTest*' --tests '*DraftFactoryTest*' --tests '*PublisherControllerTest*' --tests '*PublishPaneUiTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
+- [x] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*PayloadCodecTest*' --tests '*DraftValidatorTest*' --tests '*DraftFactoryTest*' --tests '*PublisherControllerTest*' --tests '*PublishPaneUiTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
 
-- [ ] **Step 3: Implement the interfaces above and these behaviors.**
+- [x] **Step 3: Implement the interfaces above and these behaviors.**
 
-- [ ] **Implement/verify:** Assertions include `decode("00 ff 7f", HEX) == bytes(0,255,127)`, `decode("AP9/", BASE64)` yields the same bytes, and empty input yields size zero. These denote byte-content equality, not object equality.
-- [ ] Reject odd Hex digits, bad padding, URL-safe Base64, invalid UTF-8 conversion, and decoded payloads of 1,000,001 bytes; accept exactly 1,000,000. Validate before allocating an unbounded decoded buffer. Editing a valid draft into invalid Hex must set canSend=false and must never send the previous decoded content.
-- [ ] Switching representations is an explicit conversion; unsuccessful conversion leaves the draft unchanged. Preserve property bytes and duplicate user properties.
-- [ ] Generate compact Hex and standard padded Base64 in editors; accept bounded whitespace on input without inserting enough whitespace during conversion to exceed the editor's own maximum-size limit.
-- [ ] Run `./gradlew test --tests '*PayloadCodecTest*' --tests '*DraftValidatorTest*' --tests '*DraftFactoryTest*' --tests '*PublisherControllerTest*' --tests '*PublishPaneUiTest*'`.
+- [x] **Implement/verify:** Assertions include `decode("00 ff 7f", HEX) == bytes(0,255,127)`, `decode("AP9/", BASE64)` yields the same bytes, and empty input yields size zero. These denote byte-content equality, not object equality.
+- [x] Reject odd Hex digits, bad padding, URL-safe Base64, invalid UTF-8 conversion, and decoded payloads of 1,000,001 bytes; accept exactly 1,000,000. Validate before allocating an unbounded decoded buffer. Editing a valid draft into invalid Hex must set canSend=false and must never send the previous decoded content.
+- [x] Switching representations is an explicit conversion; unsuccessful conversion leaves the draft unchanged. Preserve property bytes and duplicate user properties.
+- [x] Generate compact Hex and standard padded Base64 in editors; accept bounded whitespace on input without inserting enough whitespace during conversion to exceed the editor's own maximum-size limit.
+- [x] Run `./gradlew test --tests '*PayloadCodecTest*' --tests '*DraftValidatorTest*' --tests '*DraftFactoryTest*' --tests '*PublisherControllerTest*' --tests '*PublishPaneUiTest*'`.
 
-- [ ] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*PayloadCodecTest*' --tests '*DraftValidatorTest*' --tests '*DraftFactoryTest*' --tests '*PublisherControllerTest*' --tests '*PublishPaneUiTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
+- [x] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*PayloadCodecTest*' --tests '*DraftValidatorTest*' --tests '*DraftFactoryTest*' --tests '*PublisherControllerTest*' --tests '*PublishPaneUiTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
 
-- [ ] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
+- [x] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
 
 **Exit:** Editing Hex/Base64 sends decoded bytes, with correct byte counts and existing zero-byte/retain semantics.
 
@@ -280,25 +280,25 @@ assertContentEquals(savedBytes, loadedBytes); assertEquals(orderedDuplicatePrope
 
 **Interfaces:** `ConnectionOptions` carries section 3.7 fields; defaults preserve today's behavior. `ConnectionAttemptMode { EXPLICIT, RECOVERY }` derives attempt-time clean-start semantics. `BackoffPolicy` is constructed from the frozen options of the connected profile. `ConnectResult.Connected` adds `sessionPresent: Boolean` and supported effective negotiated values.
 
-- [ ] **Step 1: Write the failing behavioral tests**, including `profileIdentityChangeInvalidatesFutureSecretsButKeepsRecoveryCopy` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
+- [x] **Step 1: Write the failing behavioral tests**, including `profileIdentityChangeInvalidatesFutureSecretsButKeepsRecoveryCopy` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
 
 ```kotlin
 assertNull(newIdentityCachedSecret); assertContentEquals(originalSecret, liveRecoveryCopy); assertTrue(disposedAttemptCopy.all { it == '\u0000' })
 ```
 
-- [ ] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*ConnectionOptionsTest*' --tests '*SecretIdentityTest*' --tests '*ProfileStoreTest*' --tests '*HiveMqConnectionFactoryTest*' --tests '*ConnectionManagerTest*' --tests '*ProfilesDialogUiTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
+- [x] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*ConnectionOptionsTest*' --tests '*SecretIdentityTest*' --tests '*ProfileStoreTest*' --tests '*HiveMqConnectionFactoryTest*' --tests '*ConnectionManagerTest*' --tests '*ProfilesDialogUiTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
 
-- [ ] **Step 3: Implement the interfaces above and these behaviors.**
+- [x] **Step 3: Implement the interfaces above and these behaviors.**
 
-- [ ] **Implement/verify:** Tests: v1/v2 migration into schema 3; future internal schema rejected without overwrite; default values unchanged; every numeric lower/upper boundary; invalid max delay; reconnect disabled; exact retry count/backoff; option edits do not mutate a live/recovering attempt.
-- [ ] Add SecretIdentity-derived cache entries and defensively owned attempt-secret copies. Test endpoint/username/key-reference replacement under the same profile ID: the next explicit connect prompts for new credentials, the old recovering attempt keeps its old owned copies, and final disposal zeroes only those owned copies. Display-only profile renaming does not invalidate authentication identity.
-- [ ] Map every setting to the pinned adapter API; remove all remaining hardcoded conflicting keepalive/timeout values. Propagate timeout to the manager as well as transport builders.
-- [ ] Add UI summaries that distinguish configured values and negotiated values when they differ.
-- [ ] Run focused profile/factory/manager/UI tests, then `./gradlew integrationTest --tests '*HiveMqConnectionIT*'`.
+- [x] **Implement/verify:** Tests: v1/v2 migration into schema 3; future internal schema rejected without overwrite; default values unchanged; every numeric lower/upper boundary; invalid max delay; reconnect disabled; exact retry count/backoff; option edits do not mutate a live/recovering attempt.
+- [x] Add SecretIdentity-derived cache entries and defensively owned attempt-secret copies. Test endpoint/username/key-reference replacement under the same profile ID: the next explicit connect prompts for new credentials, the old recovering attempt keeps its old owned copies, and final disposal zeroes only those owned copies. Display-only profile renaming does not invalidate authentication identity.
+- [x] Map every setting to the pinned adapter API; remove all remaining hardcoded conflicting keepalive/timeout values. Propagate timeout to the manager as well as transport builders.
+- [x] Add UI summaries that distinguish configured values and negotiated values when they differ.
+- [x] Run focused profile/factory/manager/UI tests, then `./gradlew integrationTest --tests '*HiveMqConnectionIT*'`.
 
-- [ ] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*ConnectionOptionsTest*' --tests '*SecretIdentityTest*' --tests '*ProfileStoreTest*' --tests '*HiveMqConnectionFactoryTest*' --tests '*ConnectionManagerTest*' --tests '*ProfilesDialogUiTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
+- [x] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*ConnectionOptionsTest*' --tests '*SecretIdentityTest*' --tests '*ProfileStoreTest*' --tests '*HiveMqConnectionFactoryTest*' --tests '*ConnectionManagerTest*' --tests '*ProfilesDialogUiTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
 
-- [ ] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
+- [x] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
 
 **Exit:** Saved advanced settings affect the intended attempt while migrated profiles retain their behavior.
 
@@ -390,24 +390,24 @@ assertEquals(0, connectionFactoryCalls); assertNull(replacementIdentityCachedSec
 
 **Interfaces:** `WorkspaceRegistry.open(profileId): OpenResult`, `select(id)`, `suspend close(id)`, `get(id)`, and observable descriptors/selected ID. `OpenResult` is Opened, AlreadyOpen, CapacityReached, or MissingProfile. `WorkspaceDescriptor` stores only workspace ID and profile association; no live runtime objects or messages.
 
-- [ ] **Step 1: Write the failing behavioral tests**, including `openingAndSelectingBDoesNotDisconnectA` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
+- [x] **Step 1: Write the failing behavioral tests**, including `openingAndSelectingBDoesNotDisconnectA` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
 
 ```kotlin
 assertFalse(aConnection.disconnected); assertTrue(bExists); assertEquals(bId, selectedWorkspaceId)
 ```
 
-- [ ] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*WorkspaceRegistryTest*' --tests '*WorkspaceRuntimeTest*' --tests '*ProfileStoreTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
+- [x] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*WorkspaceRegistryTest*' --tests '*WorkspaceRuntimeTest*' --tests '*ProfileStoreTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
 
-- [ ] **Step 3: Implement the interfaces above and these behaviors.**
+- [x] **Step 3: Implement the interfaces above and these behaviors.**
 
-- [ ] **Implement/verify:** Tests: open A/open B/select A leaves B alive; opening A again focuses it; fifth open is refused at the proposed cap; closing selected tab chooses the adjacent remaining one; last close yields the empty state.
-- [ ] Migrate `lastActiveProfileId` into a single restored disconnected workspace. New descriptors restore disconnected with zero history; ignore missing profile references with a recoverable notice.
-- [ ] Add lifecycle ordering: mark Closing, reject new intents, cancel jobs, disconnect, release owner state, stop the owner thread, remove descriptor. Closing is idempotent.
-- [ ] Run registry/runtime/profile-store tests before exposing the registry through visible tabs.
+- [x] **Implement/verify:** Tests: open A/open B/select A leaves B alive; opening A again focuses it; fifth open is refused at the proposed cap; closing selected tab chooses the adjacent remaining one; last close yields the empty state.
+- [x] Migrate `lastActiveProfileId` into a single restored disconnected workspace. New descriptors restore disconnected with zero history; ignore missing profile references with a recoverable notice.
+- [x] Add lifecycle ordering: mark Closing, reject new intents, cancel jobs, disconnect, release owner state, stop the owner thread, remove descriptor. Closing is idempotent.
+- [x] Run registry/runtime/profile-store tests before exposing the registry through visible tabs.
 
-- [ ] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*WorkspaceRegistryTest*' --tests '*WorkspaceRuntimeTest*' --tests '*ProfileStoreTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
+- [x] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*WorkspaceRegistryTest*' --tests '*WorkspaceRuntimeTest*' --tests '*ProfileStoreTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
 
-- [ ] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
+- [x] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
 
 **Exit:** Multiple runtimes can coexist with deterministic lifecycle and backward-compatible startup.
 
@@ -417,25 +417,25 @@ assertFalse(aConnection.disconnected); assertTrue(bExists); assertEquals(bId, se
 
 **Interfaces:** `ResourceKind` covers storage bytes, ingress bytes/count, history count, exact-topic count, structure bytes, and transient bytes. `AppResourceBudget.tryReserve(workspaceId, kind, amount): Reservation?`; `Reservation.close()` releases once. `WorkspacePressureCoordinator.requestReclaim(requester, bytes)` posts bounded reclaim requests to other owners. `PayloadLedger` uses `tryRetain...` for first holds and returns failure without partial accounting; existing holds add references at zero additional byte cost.
 
-- [ ] **Step 1: Write the failing behavioral tests**, including `parallelReservationsNeverExceedOneProcessBudget` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
+- [x] **Step 1: Write the failing behavioral tests**, including `parallelReservationsNeverExceedOneProcessBudget` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
 
 ```kotlin
 assertTrue(peakReservedBytes <= 536_870_912L); assertEquals(0L, reservedBytesAfterAllClose)
 ```
 
-- [ ] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*AppResourceBudgetTest*' --tests '*WorkspacePressureCoordinatorTest*' --tests '*PayloadLedgerTest*' --tests '*MemoryGovernorTest*' --tests '*IngressQueueTest*' --tests '*OverloadOutcomesTest*' --tests '*PublisherControllerTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
+- [x] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*AppResourceBudgetTest*' --tests '*WorkspacePressureCoordinatorTest*' --tests '*PayloadLedgerTest*' --tests '*MemoryGovernorTest*' --tests '*IngressQueueTest*' --tests '*OverloadOutcomesTest*' --tests '*PublisherControllerTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
 
-- [ ] **Step 3: Implement the interfaces above and these behaviors.**
+- [x] **Step 3: Implement the interfaces above and these behaviors.**
 
-- [ ] **Implement/verify:** Tests: concurrent reservations cannot exceed each global cap; shared local objects charge once; failed multi-property admission rolls back all partial leases; drain/reset/close release every reservation; all four busy workspaces stay within one envelope.
+- [x] **Implement/verify:** Tests: concurrent reservations cannot exceed each global cap; shared local objects charge once; failed multi-property admission rolls back all partial leases; drain/reset/close release every reservation; all four busy workspaces stay within one envelope.
 - [ ] Add explicit handling for failed reservations in every holder path, including draft text replacement, formatted output, compare output, export snapshots, codec conversion, and file read. Keep the previous draft/view on a rejected user action.
-- [ ] Under global pressure, reclaim locally before dropping payloads. Cross-workspace reclaim is asynchronous and fair; protected holds remain intact. MQTT callback admission never waits for another state owner.
-- [ ] Add a shared two-job worker limiter. Cancellation of a queued or running job returns its slot and transient allocations.
-- [ ] Run focused ledger/budget/governor/ingress/overload/controller tests, including adversarial concurrent allocate/release and workspace shutdown.
+- [x] Under global pressure, reclaim locally before dropping payloads. Cross-workspace reclaim is asynchronous and fair; protected holds remain intact. MQTT callback admission never waits for another state owner.
+- [x] Add a shared two-job worker limiter. Cancellation of a queued or running job returns its slot and transient allocations.
+- [x] Run focused ledger/budget/governor/ingress/overload/controller tests, including adversarial concurrent allocate/release and workspace shutdown.
 
-- [ ] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*AppResourceBudgetTest*' --tests '*WorkspacePressureCoordinatorTest*' --tests '*PayloadLedgerTest*' --tests '*MemoryGovernorTest*' --tests '*IngressQueueTest*' --tests '*OverloadOutcomesTest*' --tests '*PublisherControllerTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
+- [x] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*AppResourceBudgetTest*' --tests '*WorkspacePressureCoordinatorTest*' --tests '*PayloadLedgerTest*' --tests '*MemoryGovernorTest*' --tests '*IngressQueueTest*' --tests '*OverloadOutcomesTest*' --tests '*PublisherControllerTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
 
-- [ ] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
+- [x] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
 
 **Exit:** Enabling multiple runtimes cannot multiply the previous storage/queue/topology limits silently.
 
