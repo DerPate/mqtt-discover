@@ -55,6 +55,15 @@ class CompareJobsTest {
     }
 
     @Test
+    fun `binary input needs a byte view instead of a text comparison`() = runBlocking<Unit> {
+        jobs.show(rec("t", payload = byteArrayOf(0, -1)), rec("t", "on"), CompareAgainst.PREVIOUS, 1)
+        assertIs<CompareView.NeedsText>(settled(1))
+        jobs.show(rec("t", "on"), rec("t", payload = byteArrayOf(-61)), CompareAgainst.PREVIOUS, 2)
+        assertIs<CompareView.NeedsText>(settled(2))
+        assertEquals(0, compareHolds())
+    }
+
+    @Test
     fun `plain text is compared raw`() = runBlocking<Unit> {
         jobs.show(rec("t", "on"), rec("t", "off"), CompareAgainst.PREVIOUS, 1)
         val v = assertIs<CompareView.Ready>(settled(1))

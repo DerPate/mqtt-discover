@@ -178,32 +178,21 @@ private fun ViewerColumn(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Segmented(mode, actions::setMode)
+            val binary = (view as? PayloadView.Bytes)?.binary == true
+            Segmented(mode, binary, actions::setMode)
             if (mode == ViewMode.CHANGES) {
                 ChangesToolbar(compare, zone, actions)
                 return@Row
             }
-            TextInput(query, actions::find, Modifier.width(130.dp), placeholder = "Find in payload", tag = "find")
-            searchInfo(search, query)?.let {
-                Text(it, color = Tokens.faint, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont, maxLines = 1)
+            // Search reads text; binary-pattern search is follow-up scope (design §3.5).
+            if (view !is PayloadView.Bytes) {
+                TextInput(query, actions::find, Modifier.width(130.dp), placeholder = "Find in payload", tag = "find")
+                searchInfo(search, query)?.let {
+                    Text(it, color = Tokens.faint, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont, maxLines = 1)
+                }
             }
             Spacer(Modifier.weight(1f))
-            (view as? PayloadView.Ready)?.let { v ->
-                val unit = if (v.gutter ==
-                    GutterMode.BYTE_OFFSETS
-                ) {
-                    "${v.index.rowCount.grouped()} rows"
-                } else {
-                    "${v.index.lineCount.grouped()} ${plural(v.index.lineCount.toLong(), "line", "lines")}"
-                }
-                Text(
-                    "${PreviewText.sizeLabel(shown.payloadSize.toLong())} · $unit",
-                    color = Tokens.faint,
-                    fontSize = Tokens.hintSize,
-                    fontFamily = Tokens.uiFont,
-                    maxLines = 1,
-                )
-            }
+            SizeInfo(view, shown)
             ToolButton("Copy all", actions::copyAll, enabled = view is PayloadView.Ready)
         }
         HorizontalDivider(color = Tokens.line)
@@ -229,11 +218,35 @@ private fun ViewerColumn(
         }
         when (view) {
             is PayloadView.Ready -> PayloadViewer(view, search, query, Modifier.weight(1f))
+            is PayloadView.Bytes -> EncodedPayloadViewer(view, Modifier.weight(1f))
             is PayloadView.Empty -> Message("Empty payload (0 bytes).")
             is PayloadView.NotRetained -> Message("Payload not kept (over the size or memory limit).")
             is PayloadView.Loading, is PayloadView.None -> Box(Modifier.weight(1f))
         }
     }
+}
+
+/** "25.0 MB · 1,562,493 rows" or "120 B · 3 lines" for whatever the viewer currently shows. */
+@Composable
+private fun SizeInfo(view: PayloadView, shown: MessageRecord) {
+    val unit = when (view) {
+        is PayloadView.Bytes -> "${view.rows.rowCount.grouped()} rows"
+
+        is PayloadView.Ready -> if (view.gutter == GutterMode.BYTE_OFFSETS) {
+            "${view.index.rowCount.grouped()} rows"
+        } else {
+            "${view.index.lineCount.grouped()} ${plural(view.index.lineCount.toLong(), "line", "lines")}"
+        }
+
+        else -> return
+    }
+    Text(
+        "${PreviewText.sizeLabel(shown.payloadSize.toLong())} · $unit",
+        color = Tokens.faint,
+        fontSize = Tokens.hintSize,
+        fontFamily = Tokens.uiFont,
+        maxLines = 1,
+    )
 }
 
 private fun searchInfo(search: SearchState, query: String): String? {
@@ -254,29 +267,35 @@ private fun searchInfo(search: SearchState, query: String): String? {
     }
 }
 
+/** Raw and Formatted would be lossy for a [binary] payload: they are disabled, and its Hex rows count as Hex. */
 @Composable
-private fun Segmented(mode: ViewMode, onChange: (ViewMode) -> Unit) {
+private fun Segmented(mode: ViewMode, binary: Boolean, onChange: (ViewMode) -> Unit) {
     val shape = RoundedCornerShape(4.dp)
+    val textView = mode == ViewMode.RAW || mode == ViewMode.FORMATTED
+    val shown = if (binary && textView) ViewMode.HEX else mode
     Row(Modifier.border(1.dp, Tokens.line, shape)) {
-        for ((m, label) in listOf(ViewMode.RAW to "Raw", ViewMode.FORMATTED to "Formatted", ViewMode.CHANGES to "Changes")) {
+        for ((m, label) in VIEW_MODES) {
+            val enabled = !binary || (m != ViewMode.RAW && m != ViewMode.FORMATTED)
             Text(
                 label,
-                color = Tokens.text,
+                color = if (enabled) Tokens.text else Tokens.faint,
                 fontSize = Tokens.uiSize,
                 fontFamily = Tokens.uiFont,
-                modifier = Modifier.background(
-                    if (m ==
-                        mode
-                    ) {
-                        Tokens.accentSoft
-                    } else {
-                        Tokens.hover
-                    },
-                ).clickable(role = Role.Tab) { onChange(m) }.padding(horizontal = 10.dp, vertical = 4.dp),
+                modifier = Modifier.background(if (m == shown) Tokens.accentSoft else Tokens.hover)
+                    .clickable(enabled = enabled, role = Role.Tab) { onChange(m) }
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
     }
 }
+
+private val VIEW_MODES = listOf(
+    ViewMode.RAW to "Raw",
+    ViewMode.FORMATTED to "Formatted",
+    ViewMode.HEX to "Hex",
+    ViewMode.BASE64 to "Base64",
+    ViewMode.CHANGES to "Changes",
+)
 
 /** "Pinned message from …" (or, with a base in the Changes view, "Comparing with base from …") and Back to latest. */
 @Composable
@@ -343,6 +362,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.ChangesBody(compare: 
         is CompareView.SameAsBase -> Message("This is the base.")
 
         is CompareView.Declined -> Message("Comparison isn’t available: ${compare.reason}.")
+
+        is CompareView.NeedsText -> Message("Changes requires UTF-8 text. View the original bytes in Hex or Base64.")
 
         is CompareView.Loading, is CompareView.None -> Box(Modifier.weight(1f))
     }

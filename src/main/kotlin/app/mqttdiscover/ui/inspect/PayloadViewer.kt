@@ -42,6 +42,30 @@ fun PayloadViewer(view: PayloadView.Ready, search: SearchState, query: String, m
     PayloadRows(view.src, view.index, view.json, view.gutter, view.record to view.mode, firstMatch, query, modifier)
 }
 
+/** Hex or Base64 rows of the original bytes; each visible row is encoded when drawn (design §3.5). */
+@Composable
+fun EncodedPayloadViewer(view: PayloadView.Bytes, modifier: Modifier = Modifier) {
+    val rows = view.rows
+    val listState = remember(view.record, rows.encoding) { LazyListState() }
+    Box(modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState) {
+            items(rows.rowCount) { row ->
+                val text = remember(rows, row) { AnnotatedString(rows.rowText(row)) }
+                Row(Modifier.fillMaxWidth().height(18.dp)) {
+                    PaintedRowText(
+                        AnnotatedString(rows.rowStart(row).grouped()),
+                        Modifier.width(92.dp).padding(end = 12.dp).testTag("gutter"),
+                        color = Tokens.faint,
+                        alignEnd = true,
+                    )
+                    PaintedRowText(text, Modifier.weight(1f).testTag("payload-row"))
+                }
+            }
+        }
+        VerticalScrollbar(rememberScrollbarAdapter(listState), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+    }
+}
+
 /** Rows of [src]; [key] identifies the content so the scroll position resets when it changes. */
 @Composable
 fun PayloadRows(

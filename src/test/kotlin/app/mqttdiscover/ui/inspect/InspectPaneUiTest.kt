@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import app.mqttdiscover.compare.CompareView
 import app.mqttdiscover.core.ByteArraySource
 import app.mqttdiscover.core.Generation
 import app.mqttdiscover.core.MessageRecord
@@ -27,7 +28,9 @@ import app.mqttdiscover.core.PayloadFormat
 import app.mqttdiscover.core.PublishProperties
 import app.mqttdiscover.core.Qos
 import app.mqttdiscover.core.UserProperty
+import app.mqttdiscover.payload.EncodedPayloadRows
 import app.mqttdiscover.payload.GutterMode
+import app.mqttdiscover.payload.PayloadEncoding
 import app.mqttdiscover.payload.PayloadView
 import app.mqttdiscover.payload.RowIndex
 import app.mqttdiscover.payload.SearchResult
@@ -129,6 +132,39 @@ class InspectPaneUiTest {
 
     private fun SemanticsNodeInteractionsProvider.texts(tag: String): List<String> =
         onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().map { n -> n.config[SemanticsProperties.Text].joinToString("") { it.text } }
+
+    @Test
+    fun `binary payload shows Hex rows with byte offsets and disables text views`() = runComposeUiTest {
+        val actions = Recorder()
+        val bin = record.copy(payload = Payload.takeOwnership(ByteArray(20) { it.toByte() }), payloadSize = 20)
+        val rows = EncodedPayloadRows(bin.payload!!, PayloadEncoding.HEX)
+        pane(snapshot(shown = bin), PayloadView.Bytes(1, bin, rows, binary = true), actions = actions)
+        assertEquals(listOf("00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f", "10 11 12 13"), texts("payload-row"))
+        assertEquals(listOf("0", "16"), texts("gutter"))
+        onNodeWithText("Raw").assertIsNotEnabled()
+        onNodeWithText("Formatted").assertIsNotEnabled()
+        onNodeWithText("Find in payload").assertDoesNotExist()
+        onNodeWithText("Copy all").assertIsNotEnabled()
+        onNodeWithText("20 B · 2 rows").assertExists()
+        onNodeWithText("Base64").performClick()
+        onNodeWithText("Raw").performClick()
+        assertEquals(listOf("mode:BASE64"), actions.calls)
+    }
+
+    @Test
+    fun `Changes explains that binary payloads need a byte view`() = runComposeUiTest {
+        setContent {
+            AppTheme {
+                Box(Modifier.size(1_000.dp, 800.dp)) {
+                    InspectPane(
+                        snapshot(), PayloadView.None(1), SearchState.Idle, MqttVersion.V5, true, Recorder(), ZoneOffset.UTC,
+                        compare = CompareView.NeedsText(1), mode = ViewMode.CHANGES,
+                    )
+                }
+            }
+        }
+        onNodeWithText("Changes requires UTF-8 text. View the original bytes in Hex or Base64.").assertExists()
+    }
 
     @Test
     fun `structural selection shows grouping text`() = runComposeUiTest {

@@ -46,6 +46,40 @@ class PayloadJobsTest {
         return out
     }
 
+    private suspend fun bytes(rev: Long): PayloadView.Bytes =
+        withTimeout(20_000) { jobs.view.first { it.selectionRevision == rev && it is PayloadView.Bytes } } as PayloadView.Bytes
+
+    @Test
+    fun `binary payloads open as Hex rows and text can be shown as Base64`() = runBlocking<Unit> {
+        val binary = rec("bin", payload = byteArrayOf(0, -1, 127))
+        jobs.show(binary, ViewMode.RAW, 1)
+        val hex = bytes(1)
+        assertTrue(hex.binary)
+        assertEquals(PayloadEncoding.HEX, hex.rows.encoding)
+        assertEquals("00 ff 7f", hex.rows.rowText(0))
+        jobs.show(binary, ViewMode.BASE64, 2)
+        assertEquals("AP9/", bytes(2).rows.rowText(0))
+
+        val text = rec("text", payload = "ab".encodeToByteArray())
+        jobs.show(text, ViewMode.BASE64, 3)
+        val b64 = bytes(3)
+        assertEquals(false, b64.binary)
+        assertEquals("YWI=", b64.rows.rowText(0))
+        jobs.show(text, ViewMode.RAW, 4)
+        ready(4)
+    }
+
+    @Test
+    fun `a stale Hex selection is never published over a newer one`() = runBlocking<Unit> {
+        val seen = Collections.synchronizedList(ArrayList<PayloadView>())
+        watcher.launch { jobs.view.collect { seen += it } }
+        val big = rec("big", payload = ByteArray(25_000_000) { -1 })
+        jobs.show(big, ViewMode.RAW, 1)
+        jobs.show(rec("small", payload = "x".encodeToByteArray()), ViewMode.HEX, 2)
+        assertEquals("78", bytes(2).rows.rowText(0))
+        assertTrue(seen.none { it.selectionRevision == 1L && it is PayloadView.Bytes }, seen.toString())
+    }
+
     @Test
     fun `new selection cancels the running job and stale results are dropped`() = runBlocking<Unit> {
         val seen = Collections.synchronizedList(ArrayList<PayloadView>())

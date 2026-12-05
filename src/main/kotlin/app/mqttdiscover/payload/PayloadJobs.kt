@@ -4,6 +4,7 @@ import app.mqttdiscover.core.ByteSource
 import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.core.grouped
+import app.mqttdiscover.core.isValidUtf8
 import app.mqttdiscover.runtime.Holder
 import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.runtime.StateOwner
@@ -128,6 +129,7 @@ class PayloadJobs(
         val payload = record.payload ?: return if (record.payloadSize == 0) PayloadView.Empty(rev) else PayloadView.NotRetained(rev)
         if (payload.size == 0) return PayloadView.Empty(rev)
         synchronized(lock) { if (token == viewToken && _view.value.selectionRevision != rev) _view.value = PayloadView.Loading(rev) }
+        byteView(record, payload, mode, rev)?.let { return it }
         val job = currentCoroutineContext().job
         val isActive = { job.isActive }
 
@@ -206,4 +208,15 @@ class PayloadJobs(
         }
         return false
     }
+}
+
+/** Hex/Base64 rows when asked for, or when the payload is not UTF-8 and a text view would be lossy (design §3.5). */
+private fun byteView(record: MessageRecord, payload: ByteSource, mode: ViewMode, rev: Long): PayloadView.Bytes? {
+    val binary = !payload.isValidUtf8()
+    val encoding = when {
+        mode == ViewMode.BASE64 -> PayloadEncoding.BASE64
+        mode == ViewMode.HEX || binary -> PayloadEncoding.HEX
+        else -> return null
+    }
+    return PayloadView.Bytes(rev, record, EncodedPayloadRows(payload, encoding), binary)
 }

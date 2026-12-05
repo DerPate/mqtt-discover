@@ -3,8 +3,11 @@ package app.mqttdiscover.payload
 import app.mqttdiscover.core.ByteSource
 import app.mqttdiscover.core.MessageRecord
 
-/** [CHANGES] is drawn from `CompareJobs`; [PayloadJobs] shows nothing for it and releases its formatted copy. */
-enum class ViewMode { RAW, FORMATTED, CHANGES }
+/**
+ * [HEX] and [BASE64] show the original bytes; [CHANGES] is drawn from `CompareJobs`, and [PayloadJobs] shows nothing
+ * for it and releases its formatted copy.
+ */
+enum class ViewMode { RAW, FORMATTED, HEX, BASE64, CHANGES }
 
 enum class GutterMode { LINE_NUMBERS, BYTE_OFFSETS }
 
@@ -34,6 +37,13 @@ sealed interface PayloadView {
         val gutter: GutterMode,
         val notice: Notice?,
     ) : PayloadView
+
+    /**
+     * The original bytes as Hex or Base64 rows. [binary] means the payload is not UTF-8 text, so Raw and Formatted
+     * would be lossy and show these rows instead (design §3.5).
+     */
+    data class Bytes(override val selectionRevision: Long, val record: MessageRecord, val rows: EncodedPayloadRows, val binary: Boolean) :
+        PayloadView
 }
 
 sealed interface SearchState {

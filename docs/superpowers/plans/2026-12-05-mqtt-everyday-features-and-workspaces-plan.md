@@ -175,23 +175,23 @@ assertFalse(canSendAfterInvalidEdit); assertEquals(0, networkPublishCalls)
 
 **Interfaces:** `EncodedPayloadRows(source: ByteSource, encoding: PayloadEncoding)` exposes `rowCount: Int`, `fun rowText(index: Int): String`, and raw-byte offset per row. It supports Hex/Base64 only and uses the existing painter.
 
-- [ ] **Step 1: Write the failing behavioral tests**, including `base64FinalRowPadsCorrectlyWithoutWholePayloadExpansion` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
+- [x] **Step 1: Write the failing behavioral tests**, including `base64FinalRowPadsCorrectlyWithoutWholePayloadExpansion` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
 
 ```kotlin
 assertEquals("AQ==", finalEncodedRow); assertTrue(largestInputSliceBytes <= 48)
 ```
 
-- [ ] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*EncodedPayloadRowsTest*' --tests '*InspectPaneUiTest*' --tests '*RowPainterTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
+- [x] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*EncodedPayloadRowsTest*' --tests '*InspectPaneUiTest*' --tests '*RowPainterTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
 
-- [ ] **Step 3: Implement the interfaces above and these behaviors.**
+- [x] **Step 3: Implement the interfaces above and these behaviors.**
 
-- [ ] **Implement/verify:** Tests: every byte value 0–255; input lengths 0,1,2,3,47,48,49; correct final Base64 padding; no full payload-size representation allocation; stale selection rejected.
-- [ ] Add representation choices without conflating them with the existing Raw/Formatted/Changes comparison mode. Changes remains a text-comparison feature and explains unsupported binary input.
-- [ ] Run `./gradlew test --tests '*EncodedPayloadRowsTest*' --tests '*InspectPaneUiTest*' --tests '*RowPainterTest*'`; extend `viewerProbe` to scroll both representations of a 25 MB payload.
+- [x] **Implement/verify:** Tests: every byte value 0–255; input lengths 0,1,2,3,47,48,49; correct final Base64 padding; no full payload-size representation allocation; stale selection rejected.
+- [x] Add representation choices without conflating them with the existing Raw/Formatted/Changes comparison mode. Changes remains a text-comparison feature and explains unsupported binary input.
+- [x] Run `./gradlew test --tests '*EncodedPayloadRowsTest*' --tests '*InspectPaneUiTest*' --tests '*RowPainterTest*'`; extend `viewerProbe` to scroll both representations of a 25 MB payload.
 
-- [ ] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*EncodedPayloadRowsTest*' --tests '*InspectPaneUiTest*' --tests '*RowPainterTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
+- [x] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*EncodedPayloadRowsTest*' --tests '*InspectPaneUiTest*' --tests '*RowPainterTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
 
-- [ ] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
+- [x] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
 
 **Exit:** Binary content can be inspected at the current maximum payload size without whole-payload text expansion or painter regressions.
 

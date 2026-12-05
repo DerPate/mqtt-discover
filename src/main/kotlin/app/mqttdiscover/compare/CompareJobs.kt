@@ -3,6 +3,7 @@ package app.mqttdiscover.compare
 import app.mqttdiscover.core.ByteSource
 import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.RuntimeLimits
+import app.mqttdiscover.core.isValidUtf8
 import app.mqttdiscover.payload.FormatResult
 import app.mqttdiscover.payload.JsonStreamFormatter
 import app.mqttdiscover.runtime.Holder
@@ -98,10 +99,13 @@ class CompareJobs(
         val right = shown.payload ?: return notKept(rev)
         val left = other.payload ?: return notKept(rev)
         synchronized(lock) { if (t == token) _view.value = CompareView.Loading(rev) }
-        if (!held.records(shown, other)) return notKept(rev)
         val job = currentCoroutineContext().job
         val isActive = { job.isActive }
-        return budget.heavyWork { diff(shown, other, against, left, right, rev, isActive) }
+        return when {
+            !right.isValidUtf8() || !left.isValidUtf8() -> CompareView.NeedsText(rev)
+            !held.records(shown, other) -> notKept(rev)
+            else -> budget.heavyWork { diff(shown, other, against, left, right, rev, isActive) }
+        }
     }
 
     private suspend fun diff(
