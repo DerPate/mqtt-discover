@@ -6,6 +6,8 @@ and versions follow [Semantic Versioning](https://semver.org/) (D17). The versio
 
 ## Unreleased
 
+## [0.2.0] - 2026-12-05
+
 ### Added
 
 - Workspace tabs: open up to four profiles side by side. Each tab has its own connection, topic tree, history,
@@ -62,5 +64,6 @@ First release, for Linux (AppImage, tar.gz, DEB, RPM, Arch package) and Windows 
 - A publisher that can start from any received message, with MQTT 5 properties, zero-byte payloads and clearing
   of retained messages.
 
+[0.2.0]: https://github.com/DerPate/mqtt-discover/releases/tag/v0.2.0
 [0.1.1]: https://github.com/DerPate/mqtt-discover/releases/tag/v0.1.1
 [0.1.0]: https://github.com/DerPate/mqtt-discover/releases/tag/v0.1.0

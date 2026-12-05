@@ -1,6 +1,6 @@
 # Releasing
 
-Proposed process (D17 in the master plan); artifacts are built in CI (D31). Tagged releases so far: `v0.1.0` and `v0.1.1`, both on 2026-11-28.
+Proposed process (D17 in the master plan); artifacts are built in CI (D31). Tagged releases so far: `v0.1.0` and `v0.1.1` (both 2026-11-28) and `v0.2.0` (2026-12-05).
 
 ## Version
 
