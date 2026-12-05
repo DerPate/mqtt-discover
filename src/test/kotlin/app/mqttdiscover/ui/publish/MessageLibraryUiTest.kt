@@ -3,8 +3,10 @@ package app.mqttdiscover.ui.publish
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import app.mqttdiscover.ui.theme.AppTheme
 import kotlin.test.Test
@@ -45,6 +47,52 @@ class MessageLibraryUiTest {
         assertEquals(listOf("2"), loaded)
         onNodeWithText("Close").performClick()
         assertEquals(1, closed)
+    }
+
+    @Test
+    fun `saved messages can be renamed, and deleting asks first`() = runComposeUiTest {
+        val calls = mutableListOf<String>()
+        setContent {
+            AppTheme {
+                MessageLibraryContent(
+                    "Saved messages · prod",
+                    "Use “Save draft as…” to keep a named message for this profile.",
+                    listOf(LibraryRow("a", "Start", "plant/cmd · 2 B · QoS 1", loadable = true)),
+                    dirty = false,
+                    onLoad = { calls += "load:$it" },
+                    onClose = {},
+                    onRename = { calls += "rename:$it" },
+                    onDelete = { calls += "delete:$it" },
+                )
+            }
+        }
+        onNodeWithText("Rename").performClick()
+        onNodeWithText("Delete").performClick()
+        onNodeWithText("Delete this saved message?").assertExists()
+        onNodeWithText("Cancel").performClick()
+        onNodeWithText("Delete").performClick()
+        onNodeWithText("Delete message").performClick()
+        onNodeWithText("Load draft").performClick()
+        assertEquals(listOf("rename:a", "delete:a", "load:a"), calls)
+    }
+
+    @Test
+    fun `the name prompt submits the typed name and shows a refusal`() = runComposeUiTest {
+        val submitted = mutableListOf<String>()
+        setContent {
+            AppTheme {
+                NamePromptContent(
+                    NamePrompt("Name this saved message", "", error = "A saved message already has this name."),
+                    onSubmit = { submitted += it },
+                    onCancel = {},
+                )
+            }
+        }
+        onNodeWithText("Name this saved message").assertExists()
+        onNodeWithText("A saved message already has this name.").assertExists()
+        onNodeWithTag("message-name").performTextInput("Start")
+        onNodeWithText("Save").performClick()
+        assertEquals(listOf("Start"), submitted)
     }
 
     @Test

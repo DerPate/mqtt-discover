@@ -29,6 +29,9 @@ object ConfigLocation {
         (env["XDG_STATE_HOME"]?.takeIf { it.isNotBlank() }?.let(::Path) ?: home.resolve(".local/state")).resolve(APP_DIR)
     }
 
+    /** Named messages live next to the profiles, in their own file (design §3.6). */
+    fun savedMessagesFile(profilesFile: Path): Path = profilesFile.resolveSibling("saved-messages.json")
+
     fun legacyProfilesFile(
         osName: String = System.getProperty("os.name"),
         env: Map<String, String> = System.getenv(),

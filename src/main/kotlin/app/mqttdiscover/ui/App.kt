@@ -60,6 +60,7 @@ import app.mqttdiscover.ui.profiles.ProfilesDialogState
 import app.mqttdiscover.ui.publish.LibraryMode
 import app.mqttdiscover.ui.publish.LibraryRow
 import app.mqttdiscover.ui.publish.MessageLibraryContent
+import app.mqttdiscover.ui.publish.NamePromptContent
 import app.mqttdiscover.ui.publish.PublishActions
 import app.mqttdiscover.ui.publish.PublishPane
 import app.mqttdiscover.ui.publish.PublishUiState
@@ -375,8 +376,10 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
                                     override fun confirmPayloadFile() = ui.payloadFiles.confirmReplace()
                                     override fun cancelPayloadFile() = ui.payloadFiles.cancelReplace()
                                     override fun openLibrary(mode: LibraryMode) {
+                                        if (mode == LibraryMode.SAVED) ui.savedMessages.refresh()
                                         ui.library = mode
                                     }
+                                    override fun saveDraftAs() = ui.savedMessages.openSave()
                                 }
                             },
                         )
@@ -455,6 +458,38 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
                 },
                 onClose = { ui.library = null },
             )
+        }
+    }
+
+    if (ui.library == LibraryMode.SAVED) {
+        val saved = ui.savedMessages
+        DialogWindow(onCloseRequest = {
+            ui.library = null
+        }, title = "Saved messages", state = rememberDialogState(size = DpSize(640.dp, 520.dp))) {
+            MessageLibraryContent(
+                title = "Saved messages · ${active?.name.orEmpty()}",
+                empty = "Use “Save draft as…” to keep a named message for this profile.",
+                rows = saved.messages.collectAsState().value,
+                dirty = workspace.publisher.isDirty,
+                onLoad = { id ->
+                    saved.load(id)
+                    ui.library = null
+                    ui.rightTab = RightTab.PUBLISH
+                },
+                onClose = { ui.library = null },
+                onRename = { id -> saved.openRename(id, saved.messages.value.firstOrNull { it.id == id }?.title.orEmpty()) },
+                onDelete = saved::delete,
+            )
+        }
+    }
+
+    ui.savedMessages.prompt.collectAsState().value?.let { prompt ->
+        DialogWindow(
+            onCloseRequest = ui.savedMessages::cancel,
+            title = prompt.title,
+            state = rememberDialogState(size = DpSize(420.dp, 200.dp)),
+        ) {
+            NamePromptContent(prompt, onSubmit = ui.savedMessages::submit, onCancel = ui.savedMessages::cancel)
         }
     }
 

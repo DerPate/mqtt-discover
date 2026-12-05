@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.mqttdiscover.ui.TextInput
 import app.mqttdiscover.ui.ToolButton
 import app.mqttdiscover.ui.theme.Tokens
 
@@ -46,6 +47,7 @@ fun MessageLibraryContent(
     onDelete: ((String) -> Unit)? = null,
 ) {
     var confirming by remember { mutableStateOf<String?>(null) }
+    var deleting by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().background(Tokens.panel).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(title, color = Tokens.text, fontWeight = FontWeight.SemiBold, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
         val shape = RoundedCornerShape(4.dp)
@@ -55,25 +57,26 @@ fun MessageLibraryContent(
             }
             LazyColumn {
                 items(rows, key = { it.id }) { row ->
-                    LibraryRowView(row, onLoad = { if (dirty) confirming = row.id else onLoad(row.id) }, onRename, onDelete)
+                    LibraryRowView(
+                        row,
+                        onLoad = { if (dirty) confirming = row.id else onLoad(row.id) },
+                        onRename,
+                        onDelete?.let { { id: String -> deleting = id } },
+                    )
                 }
             }
         }
         confirming?.let { id ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "Discard the current draft and load this message?",
-                    color = Tokens.text,
-                    fontSize = Tokens.uiSize,
-                    fontFamily = Tokens.uiFont,
-                    modifier = Modifier.weight(1f),
-                )
-                ToolButton("Discard and load", {
-                    confirming = null
-                    onLoad(id)
-                }, primary = true)
-                ToolButton("Cancel", { confirming = null })
-            }
+            Confirm("Discard the current draft and load this message?", "Discard and load", onConfirm = {
+                confirming = null
+                onLoad(id)
+            }, onCancel = { confirming = null })
+        }
+        deleting?.let { id ->
+            Confirm("Delete this saved message?", "Delete message", onConfirm = {
+                deleting = null
+                onDelete?.invoke(id)
+            }, onCancel = { deleting = null })
         }
         Row {
             Spacer(Modifier.weight(1f))
@@ -96,5 +99,31 @@ private fun LibraryRowView(row: LibraryRow, onLoad: () -> Unit, onRename: ((Stri
         ToolButton("Load draft", onLoad, enabled = row.loadable)
         onRename?.let { ToolButton("Rename", { it(row.id) }) }
         onDelete?.let { ToolButton("Delete", { it(row.id) }) }
+    }
+}
+
+@Composable
+private fun Confirm(question: String, action: String, onConfirm: () -> Unit, onCancel: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(question, color = Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont, modifier = Modifier.weight(1f))
+        ToolButton(action, onConfirm, primary = true)
+        ToolButton("Cancel", onCancel)
+    }
+}
+
+/** "Name this saved message" or "New message name"; the store's refusal stays visible under the field. */
+@Composable
+fun NamePromptContent(prompt: NamePrompt, onSubmit: (String) -> Unit, onCancel: () -> Unit) {
+    var name by remember(prompt.title, prompt.renameId) { mutableStateOf(prompt.initial) }
+    Column(Modifier.fillMaxSize().background(Tokens.panel).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(prompt.title, color = Tokens.text, fontWeight = FontWeight.SemiBold, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
+        TextInput(name, { name = it }, Modifier.fillMaxWidth(), tag = "message-name", onSubmit = { onSubmit(name) })
+        prompt.error?.let { Text(it, color = Tokens.err, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont) }
+        Spacer(Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Spacer(Modifier.weight(1f))
+            ToolButton("Cancel", onCancel)
+            ToolButton("Save", { onSubmit(name) }, primary = true, enabled = name.isNotBlank())
+        }
     }
 }

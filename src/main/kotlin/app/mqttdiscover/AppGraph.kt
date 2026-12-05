@@ -11,6 +11,7 @@ import app.mqttdiscover.mqtt.SessionSecrets
 import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.ProfileStore
 import app.mqttdiscover.publisher.RecallPool
+import app.mqttdiscover.publisher.SavedMessageStore
 import app.mqttdiscover.runtime.StatusCounters
 import app.mqttdiscover.tls.TlsMaterialLoader
 import app.mqttdiscover.workspace.AppResourceBudget
@@ -37,6 +38,7 @@ class AppGraph(
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val secrets = SessionSecrets()
     val profileStore = ProfileStore(configFile, secrets::retainProfiles)
+    val savedMessages = SavedMessageStore(ConfigLocation.savedMessagesFile(configFile))
     val tlsLoader = TlsMaterialLoader()
     val latency = LatencyRecorder()
     val callbackRate = CallbackRateRecorder()

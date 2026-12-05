@@ -7,6 +7,7 @@ import app.mqttdiscover.core.UserProperty
 import app.mqttdiscover.payload.DecodeResult
 import app.mqttdiscover.payload.PayloadCodec
 import app.mqttdiscover.payload.PayloadEncoding
+import com.fasterxml.jackson.annotation.JsonIgnore
 
 /** Independent, editable publish draft (spec §5, §15). Incoming messages never mutate it. */
 data class PublisherDraft(
@@ -51,6 +52,7 @@ data class DraftProperties(
     val correlationEncoding: CorrelationEncoding = CorrelationEncoding.UTF8,
     val copiedEmptyCorrelation: Boolean = false,
 ) {
+    @get:JsonIgnore
     val hasCorrelationData: Boolean get() = correlationText.isNotEmpty() || copiedEmptyCorrelation
 }
 

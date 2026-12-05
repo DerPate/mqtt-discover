@@ -11,6 +11,7 @@ import app.mqttdiscover.ui.export.ExportController
 import app.mqttdiscover.ui.openPayloadFile
 import app.mqttdiscover.ui.publish.LibraryMode
 import app.mqttdiscover.ui.publish.PayloadFileController
+import app.mqttdiscover.ui.publish.SavedMessagesController
 import app.mqttdiscover.ui.saveFile
 import app.mqttdiscover.ui.tree.TreeSelection
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +50,13 @@ class WorkspaceUiState internal constructor(workspace: WorkspaceRuntime) {
         isCurrent = workspace::isCurrent,
         chooseLoad = { withContext(Dispatchers.Main) { openPayloadFile() } },
         chooseSave = { withContext(Dispatchers.Main) { saveFile(it, "Save original payload") } },
+        notify = { notice = it },
+    )
+    val savedMessages = SavedMessagesController(
+        store = workspace.graph.savedMessages,
+        publisher = workspace.publisher,
+        scope = workspace.scope,
+        profile = { workspace.profileId to (workspace.graph.profileNames[workspace.profileId] ?: workspace.profileId) },
         notify = { notice = it },
     )
     private var inspectedPath: String? = null

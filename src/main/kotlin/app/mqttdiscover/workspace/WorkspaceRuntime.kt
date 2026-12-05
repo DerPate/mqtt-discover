@@ -40,6 +40,7 @@ class WorkspaceRuntime internal constructor(
     private val onClosed: (WorkspaceRuntime) -> Unit,
 ) {
     val id = WorkspaceId.fresh()
+    internal val graph = app
     var profileId by mutableStateOf(profileId)
         private set
     val scope = CoroutineScope(app.appScope.coroutineContext + SupervisorJob(app.appScope.coroutineContext.job))

@@ -1,6 +1,7 @@
 package app.mqttdiscover.diag
 
 import app.mqttdiscover.core.MqttVersion
+import app.mqttdiscover.core.Payload
 import app.mqttdiscover.core.Qos
 import app.mqttdiscover.core.SubscriptionSpec
 import app.mqttdiscover.core.UserProperty
@@ -21,6 +22,8 @@ import app.mqttdiscover.publisher.DraftPayload
 import app.mqttdiscover.publisher.DraftProperties
 import app.mqttdiscover.publisher.PublishService
 import app.mqttdiscover.publisher.PublisherDraft
+import app.mqttdiscover.publisher.SavedMessage
+import app.mqttdiscover.publisher.SavedMessageStore
 import app.mqttdiscover.publisher.TextFormat
 import app.mqttdiscover.testing.FakeBroker
 import app.mqttdiscover.testing.KeyFormat
@@ -68,6 +71,23 @@ class LoggingTest {
         val file = Files.writeString(dir.resolve("not-a-dir"), "x")
         assertNull(Logging.init(file.resolve("logs")))
         assertEquals("Logging is off: ${file.resolve("logs")} isn’t writable.", Logging.warning(file.resolve("logs")))
+    }
+
+    @Test
+    fun `saved messages are logged by count, never by payload, name or property value`() {
+        val logFile = assertNotNull(Logging.init(dir.resolve("logs")))
+        val store = SavedMessageStore(dir.resolve("saved-messages.json"))
+        val saved = store.save(
+            SavedMessage(
+                "", "p1", "named-secret", "plant/cmd", Payload.utf8("payload-secret"), TextFormat.TEXT, Qos.AT_LEAST_ONCE, false,
+                DraftProperties(userProperties = listOf(UserProperty("k", "property-secret"))),
+            ),
+        )
+        assertNotNull(store.load(saved.id))
+        Logging.flush()
+        val log = logFile.readText()
+        assertTrue("Saved messages written: 1 messages" in log, log)
+        listOf("payload-secret", "property-secret", "named-secret", "cGF5bG9hZC1zZWNyZXQ").forEach { assertFalse(it in log, it) }
     }
 
     @Test

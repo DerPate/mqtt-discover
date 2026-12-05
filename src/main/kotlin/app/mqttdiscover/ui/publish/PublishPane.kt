@@ -68,6 +68,7 @@ interface PublishActions {
     fun send()
     fun loadPayloadFile() {}
     fun openLibrary(mode: LibraryMode) {}
+    fun saveDraftAs() {}
     fun confirmPayloadFile() {}
     fun cancelPayloadFile() {}
 }
@@ -81,6 +82,8 @@ fun PublishPane(state: PublishUiState, actions: PublishActions) {
         EnvironmentBanner(t)
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ToolButton("Recent sends…", { actions.openLibrary(LibraryMode.RECENT) })
+            ToolButton("Saved messages…", { actions.openLibrary(LibraryMode.SAVED) })
+            ToolButton("Save draft as…", actions::saveDraftAs)
         }
         HorizontalDivider(color = Tokens.line)
         Column(

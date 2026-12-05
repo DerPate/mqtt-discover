@@ -253,24 +253,24 @@ assertContentEquals(sentBytes, recalledBytes); assertEquals(1, callsBeforeRecall
 
 **Interfaces:** `SavedMessage(id, profileId, name, topic, payload, encoding, qos, retain, properties)` is a versioned transfer-safe data record; `SavedMessageStore.loadIndex()`, `load(id)`, `save(message)`, `delete(id)`, and `rename(id,name)` use atomic writes and bounded parsing. Keep mutable store ownership at application level, with explicit per-profile queries.
 
-- [ ] **Step 1: Write the failing behavioral tests**, including `savedBinaryMessageSurvivesRestartWithOrderedProperties` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
+- [x] **Step 1: Write the failing behavioral tests**, including `savedBinaryMessageSurvivesRestartWithOrderedProperties` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
 
 ```kotlin
 assertContentEquals(savedBytes, loadedBytes); assertEquals(orderedDuplicateProperties, loadedProperties)
 ```
 
-- [ ] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*SavedMessageStoreTest*' --tests '*SavedMessagesPaneUiTest*' --tests '*PublisherControllerTest*' --tests '*LoggingTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
+- [x] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*SavedMessageStoreTest*' --tests '*SavedMessagesPaneUiTest*' --tests '*PublisherControllerTest*' --tests '*LoggingTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
 
-- [ ] **Step 3: Implement the interfaces above and these behaviors.**
+- [x] **Step 3: Implement the interfaces above and these behaviors.**
 
-- [ ] **Implement/verify:** Tests: restart preserves an explicitly saved message; byte/property equality including duplicate properties; per-profile filtering; unique IDs; overwrite/discard decisions; 1 MB payload/32 MiB library caps; malformed/future schema; interrupted save leaves previous data.
-- [ ] Provide Save current, Load, Rename, and Delete. Loading populates only the captured workspace. Recent sends remain session-only.
+- [x] **Implement/verify:** Tests: restart preserves an explicitly saved message; byte/property equality including duplicate properties; per-profile filtering; unique IDs; overwrite/discard decisions; 1 MB payload/32 MiB library caps; malformed/future schema; interrupted save leaves previous data.
+- [x] Provide Save current, Load, Rename, and Delete. Loading populates only the captured workspace. Recent sends remain session-only.
 - [ ] Profile deletion offers an explicit keep/delete decision for its saved messages; importing profiles does not copy or overwrite this separate library.
-- [ ] Run focused store/UI/controller tests and the logging secret-redaction tests.
+- [x] Run focused store/UI/controller tests and the logging secret-redaction tests.
 
-- [ ] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*SavedMessageStoreTest*' --tests '*SavedMessagesPaneUiTest*' --tests '*PublisherControllerTest*' --tests '*LoggingTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
+- [x] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*SavedMessageStoreTest*' --tests '*SavedMessagesPaneUiTest*' --tests '*PublisherControllerTest*' --tests '*LoggingTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
 
-- [ ] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
+- [x] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
 
 **Exit:** Named reusable publishes survive restart through explicit saves, independently of received-message history.
 
