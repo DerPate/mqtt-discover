@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:48bdb8e2140ec416d8e162b3cb1075abcdff4352d733978dfeb05eebe58526c2",
+  "pageVersion": "sha256:b1e0f7d366a9f06b5d40a7ba0819a3fb1ee5a62670b326b1174835a3468275d9",
   "claims": [
     {
       "id": "claim_51af20320b5448d7bd5bc973ee244df6",
@@ -28,27 +28,27 @@
       "evidence": [
         {
           "resource": "repo://src/test/kotlin/app/mqttdiscover/IsolationIT.kt",
-          "version": "repo-file-v1:sha256:a1d962ffe930704fa5fb3d1c3f15d4a85f6038e24b40b64000e0dcac9172441a"
+          "version": "repo-file-v1:sha256:9c07cb9fa51ed93ad8bd5abaddf47c48f349ee7e399ccc9f6478f9616a2bdd4e"
         }
       ]
     },
     {
       "id": "claim_df7724aa712b4784b6cc33c1472ebccd",
-      "statement": "AppGraphIT walks through connecting over mTLS with a password-protected PFX bundle, subscribing, receiving and disconnecting, and checks that callbacks are counted and the diagnostics report is written on shutdown.",
+      "statement": "AppGraphIT walks through connecting a workspace over mTLS with a password-protected PFX bundle, subscribing, receiving and disconnecting, and checks that callbacks are counted and the diagnostics report is written on shutdown.",
       "evidence": [
         {
           "resource": "repo://src/test/kotlin/app/mqttdiscover/AppGraphIT.kt",
-          "version": "repo-file-v1:sha256:a8a5b561f6901d28cbfda9f7d0b597812e6fe00a1a89fe6010708c6dc6089db8"
+          "version": "repo-file-v1:sha256:b8b10824bd94db94d2b0173e05ec4f11e145eebbfd18ce38fb47c898c3aa9d3b"
         }
       ]
     },
     {
       "id": "claim_6f94885a648d4978ace5290b6f57c4ce",
-      "statement": "FakeBroker is an in-memory MqttConnectionFactory used by unit tests to script connect results, gate publishes and inject connection loss.",
+      "statement": "FakeBroker is an in-memory MqttConnectionFactory used by unit tests to script connect results, gate publishes, inject connection loss and record every connection it created.",
       "evidence": [
         {
           "resource": "repo://src/test/kotlin/app/mqttdiscover/testing/FakeMqttConnection.kt",
-          "version": "repo-file-v1:sha256:01770da7677ef78c5292529d30e7b34ddcf4501681dcf6b010e37050f35e61c1"
+          "version": "repo-file-v1:sha256:215f17e39d016f4c3ea45a1efe2f63fa7987486bcef467edf1fa31003d3d5751"
         }
       ]
     },
@@ -75,10 +75,34 @@
           "version": "repo-lines-v1:sha256:e4a8e8068953354b7f78ef606a75029d991dd2dfd3c2f7496ad08ccd9cc7c85d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0YThiZDc2NGQ4ZmUwNzc2YzUwYmY2NjA3YjU0ZWMyNDdiNWJmMjU5Yjk1MWEyOGMxYjNmMzRjNWJlM2MyNmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiMGY5ZGEwNTRhNGMyNDllZWFiM2FkMzg5MzI2NDUxZDBmNTQ1OGIwYmY0ZDhkNDI0MzhmMzA2NjQxMDJhY2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJiNmZhNDcyOGQxNWQ3ZTRiMTI3MjdlYmRjMjg1MzNhMjQ3YjY5NmMxZTgwMjM2NDNhMzhmY2JlMzQwMjBkZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyOGE1ZGM3NWIwZTM4YjkwYjFhNDc2NTU0ZjBmNGZmZTBjNWQxNzI0MDMxZTNmODNjNjliOTRmZDZmNmJiYTEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_51209eccae3445668d35c2915beb3076",
+      "statement": "WorkspaceIsolationIT runs two workspaces of one app on the same HiveMQ CE broker and topics and checks that sends, recall entries, retained-clear batches and exports stay with the tab that started them, that both tabs recover independently after a broker restart, and that cancelling a password prompt in one tab leaves the other connected.",
+      "evidence": [
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/workspace/WorkspaceIsolationIT.kt",
+          "version": "repo-file-v1:sha256:5f78e5479c482b9242b2bd37fcbdefb11bffb1ef023f2ce4cbd97032887180db"
+        }
+      ]
+    },
+    {
+      "id": "claim_eeb4fcee956a422986225575ece54acd",
+      "statement": "TcpProxy relays a broker connection over loopback and can reset all relayed connections without an MQTT DISCONNECT, which lets WillMessageIT make the broker publish a Will.",
+      "evidence": [
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/mqtt/WillMessageIT.kt",
+          "version": "repo-file-v1:sha256:d6898aaa9980e1bcfe5632ac8eee006824253ce434ee36ac591837a7013d7491"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/testing/TcpProxy.kt",
+          "version": "repo-file-v1:sha256:96b945e2013f4dc034157900a73da2f111fc37282a85b9543374c1bdfbe5655e"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-28T16:57:28.618Z"
+    "at": "2026-12-05T15:08:58.181Z"
   }
 }

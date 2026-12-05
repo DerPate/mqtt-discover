@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f129f03cc72d47bc8a6a76fff883ffd1429d9f431ae096db4b6c9237c8d4e527",
+  "pageVersion": "sha256:7529049710c32254fe017d9034835b228ede015449bf5041b853f782252211f1",
   "claims": [
     {
       "id": "claim_4aefaf224d6b43b988a8aaff4d30667f",
@@ -31,10 +31,28 @@
           "version": "repo-lines-v1:sha256:02a4b372999e6ed7cfb76e01bc124c88c3cc6b1803494fde82c695fa042d74b7:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3ZWZhYTM0ZDRmOGFhYTk0ZWUyZGIyZmQwZjU4ZDYyNDM5YTQxZTU2NzY5OWY5ZTNkNWU4MzJjZGI2Y2E0ZDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkZDVhOWNmMDEzZDIxNWFjN2U3ZDBjMTg0ODRkMzNhMmZhYmMxMzBhZjJlMmIxNjdiODA2Yjk3MWIzZjM1YzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1MGI1ZTJiOTI4MmRkMGFkZTIyZGJjODAzZTY2ZGFkNzI3OTM2ZGY4ZTE3NjJhODhmZTU2NjJkZjJmMjJlYjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwNDM5Mzk3MjExYmFjY2U4M2U2MWE4N2VmMDI3NjAwODc2MjE5YTRlMTUwN2Q0NjJjZDgxYjM4ZWJjMDNlYjkifQ"
         }
       ]
+    },
+    {
+      "id": "claim_05e7d012dbef44519ff384c20c95f1d5",
+      "statement": "Website release notes are Markdown files in site/src/content/releases validated against a schema of title, description, version and date, and exist for the tagged releases 0.1.0 and 0.1.1.",
+      "evidence": [
+        {
+          "resource": "repo://site/src/content.config.ts",
+          "version": "repo-file-v1:sha256:a18ebcb0c3a28f485dab1baa9a0ff7dc236953f07aa810f2649da1d5f751cec0"
+        },
+        {
+          "resource": "repo://site/src/content/releases/0.1.0.md",
+          "version": "repo-file-v1:sha256:5a122fb000b46926b07c0c18ef361e8f02c1a84e61aa2826e6f943cede240c63"
+        },
+        {
+          "resource": "repo://site/src/content/releases/0.1.1.md",
+          "version": "repo-file-v1:sha256:7821ba6b0a2cde89d846c09987b53e6c24b00c4709c9931baf36f2c1fd391a41"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-28T16:57:28.618Z"
+    "at": "2026-12-05T15:08:58.181Z"
   }
 }

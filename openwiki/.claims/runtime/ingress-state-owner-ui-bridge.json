@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7a6384677975b27ffb94a8e8fd60b48e209061ed728f514d1ea1c3434faf82e3",
+  "pageVersion": "sha256:c965ee6ba05140bdc4beebccf4c0d62e1370de33947cc2c01c966febf8e36a30",
   "claims": [
     {
       "id": "claim_38a4a9da1310410ca1e039b20682bcdd",
-      "statement": "IngressQueue.offer never blocks: it replaces payloads above the maximum size with a null payload and counts a rejection, then drops the oldest records while the count or byte bound is exceeded, counting each as ingress loss and recording the time of the first loss.",
+      "statement": "IngressQueue.offer never blocks: it replaces payloads above the maximum size with a null payload and counts a rejection, then drops its own oldest records while the count or byte bound or the application's ingress envelope would be exceeded, counting each as ingress loss and recording the time of the first loss.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/IngressQueue.kt#L59-L96",
-          "version": "repo-lines-v1:sha256:fa42cc87a5b783f7598bc9c74555d7fdfe9bc56350483c6bca930694b7923cf6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjZmZhODZjODE4MGZkZjgyNjY4ZDIyYWJkYTA4YzlhZDczYjg2MDc2ODgxZGM1MjRkOTkzN2YyZGU4ZTU1NGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5NDk0OTQxM2M1OThlOTNjOTZkOWE3YTdkZDJlNGFmODI0ODBjOWUzY2M2YWI5ZWE3NTViYjc0NDBlMGIyODgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNTE4YmRiZDZhYmMwNGNkYTJkMWIzMmE0NjIwNTVjMzY5Y2E1MmZlZmViZWVmMWMzYzBkNDUxM2JjMjM3MzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZjNThlYzgxZGE1YWU2M2I2Y2RhNWE5N2ZjM2Q5NjFiZjcyMDk0ZGZlOTMxYjliMzEzYTZkMWUzYzFlNGU3N2MifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/IngressQueue.kt#L69-L128",
+          "version": "repo-lines-v1:sha256:a2cddc05554af0a7ed3819000ed106f1d181a0376d355f5c3935804f77ef115a:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjZmZhODZjODE4MGZkZjgyNjY4ZDIyYWJkYTA4YzlhZDczYjg2MDc2ODgxZGM1MjRkOTkzN2YyZGU4ZTU1NGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNTE4YmRiZDZhYmMwNGNkYTJkMWIzMmE0NjIwNTVjMzY5Y2E1MmZlZmViZWVmMWMzYzBkNDUxM2JjMjM3MzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkNzllNDZkZTQyZjgyMDg4YmU3ZjQ5MzU1NGNlNGI3YTQ3N2M5ZWU3OGZlMjk4MTM2M2I3Nzg2MDE2OWE0NjIifQ"
         }
       ]
     },
@@ -17,36 +17,40 @@
       "statement": "The state owner drains the ingress queue in batches of at most 2,000 records and yields between batches.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/StateOwner.kt#L148-L150",
-          "version": "repo-lines-v1:sha256:2d0af57e16d36982df4b3b0f0e788d8bbac95ac378d451bd90c3e56f74f0053a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzRmZGJiOTU3YzY0MmU4Yjc0M2UwN2Y4YWJiMGQ0MDNhZWZlYzMwMzMzODAzYmU0MTJmMGE2ZDYzODI2ZTQ5OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjQxMDE5ZDk2NGYzZTlmODkzNWZhOTY4M2JmMmY1OWRmNTM3OTFhNzcyYzhmZGI1MjZmMGE3MGU3YmYyY2VkYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/StateOwner.kt#L174-L175",
+          "version": "repo-lines-v1:sha256:e0abbc6503a57a4eabe5d4ae70173e0c394bb64f74827bbffd0924fde531cccb:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzRmZGJiOTU3YzY0MmU4Yjc0M2UwN2Y4YWJiMGQ0MDNhZWZlYzMwMzMzODAzYmU0MTJmMGE2ZDYzODI2ZTQ5OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDRjM2VhOThmYzNkMzFjNjU2ZjU1ZWM4YmM0Y2IyMzY1ODQwZjBmOGMzYmFiNDk5ZTEwMmM1NzNiMmE4MGQ5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjQxMDE5ZDk2NGYzZTlmODkzNWZhOTY4M2JmMmY1OWRmNTM3OTFhNzcyYzhmZGI1MjZmMGE3MGU3YmYyY2VkYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzc5NGQwMmE4MTIxOTQ0ZDE3NmQyNjVlOWJiOWNjNTlmNmFiODkwYmNhZGY4YWVmZGViZGJiYjRmMmVhODQ0NCJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/StateOwner.kt#L70-L85",
-          "version": "repo-lines-v1:sha256:1844a52ee82ec92f24f06a4aae8475725d648550c182bc718714f65e53955678:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhOGJkYTBmZTkyMjAxZDE3M2MyNDc2OWU3NWJiOTc2ZTg0ZDhmNjk5N2ZkNzI4YmI3MGFmYTAyYWMwYzFmYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwN2U5YzA2M2NhYzA1ZDE1ZjdlODMyMjE3YzQ3NDZjYjg2NTg3OTdlOWFjNTI3MjJiZGIwODRjMmFiNjcyNjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkNzM5M2NlNTkzNGM4MWQzOGZkYmRhMWIxZDZmODU1NjFmZmFmMzExYzI3ZWUxYmRkMWEwNGUzNWI1YWIwMDIifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/StateOwner.kt#L78-L94",
+          "version": "repo-lines-v1:sha256:21156b952e6a6e45bb4df79eade63eed22103e6a32e4f4d0ebfe20cdd393f057:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhOGJkYTBmZTkyMjAxZDE3M2MyNDc2OWU3NWJiOTc2ZTg0ZDhmNjk5N2ZkNzI4YmI3MGFmYTAyYWMwYzFmYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwN2U5YzA2M2NhYzA1ZDE1ZjdlODMyMjE3YzQ3NDZjYjg2NTg3OTdlOWFjNTI3MjJiZGIwODRjMmFiNjcyNjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkNzM5M2NlNTkzNGM4MWQzOGZkYmRhMWIxZDZmODU1NjFmZmFmMzExYzI3ZWUxYmRkMWEwNGUzNWI1YWIwMDIifQ"
         }
       ]
     },
     {
       "id": "claim_6509e8bcbdc14b16831defc48cd71583",
-      "statement": "UI commands such as expand, select, pin, set or clear base, clear workspace and generation reset are posted to the state owner's context and thus serialized with message processing; clear workspace also empties the ingress queue.",
+      "statement": "UI commands such as expand, topic search, select, pin, set or clear base, clear workspace and generation reset are posted to the state owner's context and thus serialized with message processing; clear workspace also empties the ingress queue.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/StateOwner.kt#L91-L146",
-          "version": "repo-lines-v1:sha256:eeb016779a3a20d9e5c5bf86d6c33ae98bd6033daf1afeb89fba0000f4dc6d12:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmNGMwMTFlMWE3YWFmMDdmMjBiZjVjZGU2NjQ3NWEyMTVjMGJlOThkZjkzNjdlMTcwNDNlYzA5MzEzZmI3YWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1OTBmOTdkY2NiNjIxYjIwNGU2N2RjOTBiYmIyODg0OGM2ODRhMzE2NzdlOGEwZDNjNDdmNzBmY2NiOWZhNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyY2JjYTA5YWVhYzk3ODYxYjQ0ZWJhMDRiODJjZDg2YjIyYzAxZGNjM2ZkNDc3NTZmNWViMTFiMmI2NzE5NmMifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/StateOwner.kt#L100-L146",
+          "version": "repo-lines-v1:sha256:d8b709b7936152041d2432552ab451f79d87a9c1a44d527baca28dcc23c9f7d8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmNGMwMTFlMWE3YWFmMDdmMjBiZjVjZGU2NjQ3NWEyMTVjMGJlOThkZjkzNjdlMTcwNDNlYzA5MzEzZmI3YWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1OTBmOTdkY2NiNjIxYjIwNGU2N2RjOTBiYmIyODg0OGM2ODRhMzE2NzdlOGEwZDNjNDdmNzBmY2NiOWZhNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlNjhhMjIxMjlmNjQxMmEyMThmNDMyNDYwNGNlYmU1ZWEzMGJiODgzZjVlNGViZjdhZjhlM2NlOGYzOGZkMjIifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/StateOwner.kt#L170-L172",
+          "version": "repo-lines-v1:sha256:ad6c11615d0747133ef88ef568aaad176ecbbd11a0cae57010ed0cc880a0852b:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2FlZTgwNjFiMjljYTNkYTdiZjhmMWIyOTU1Y2U0NGZhMjE1YzFiNmQ5NzRjOWUyZDVjZGRiYjJiNzg1YjQzNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTM2MmYyZmQ2NWQyNjc1MWUyNzFkMTNjZTVkOWNmMTFhZDcyMWQwMTEyM2IwODE0ZWU5N2QwZGYwZjdhYjk4NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODJjYmNhMDlhZWFjOTc4NjFiNDRlYmEwNGI4MmNkODZiMjJjMDFkY2MzZmQ0Nzc1NmY1ZWIxMWIyYjY3MTk2YyJ9"
         }
       ]
     },
     {
       "id": "claim_219b3eff40934205ad0e3ff005c7c40f",
-      "statement": "UiBridge builds a full revision every flush interval regardless of arrivals, reusing cached rows except for dirty nodes or rows whose expansion changed.",
+      "statement": "UiBridge builds a full revision every flush interval regardless of arrivals on the owner thread, reusing cached rows except for dirty nodes or rows whose expansion changed, and shows filtered rows while a topic search is active.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt#L122-L135",
-          "version": "repo-lines-v1:sha256:cda69673d4e485f73eb1a0cf58dade29fb12780a85782f2b868f963d137f495e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2OWVjOTc1YzBhYzhjZjA5ZWVkM2ZkZDY2NWYxZmM2OGE1NmVmYTExZWRjMDMzZTdlYjQ2NDYxN2Q5MTZmNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmMGQ3NTk1MGRmMGZmOWEzZWU5NjYzOWRjYzhmZjVlYWVkYjQwZDY4MmJlYTkyNjIyYjUyMGRkODg3ZDkzZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhMzRlMjg2MDMwMTg2YWY5YTI5NDE4ZmUwMTU1YmU2MjZhOGRhYTRmMzI0OTU4ODBlNzNmZGQ5ZjAyMTJhYTQifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt#L47-L65",
+          "version": "repo-lines-v1:sha256:a70f7dc60b8e5deedf3e56528fc1151f95c1ab0f67ff150abba7594711b0aa5f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhOGJkYTBmZTkyMjAxZDE3M2MyNDc2OWU3NWJiOTc2ZTg0ZDhmNjk5N2ZkNzI4YmI3MGFmYTAyYWMwYzFmYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1Zjg1OWE3MGQ1Y2FiMzEwMjUxOWZiZGQzMGI4Y2M4ODUxOWM4Yzk1ZWZmMGM2M2NhNzFiNDU1ODNjZGFjOTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyMDllNDUxZjk0ZTVhZDhjZDMwNTZiZTIwNzk4ZGNmNmJjYWM1MDA3ZTJmMGJhYzQxMzM2NmM5NmJlODZkYzEifQ"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt#L46-L64",
-          "version": "repo-lines-v1:sha256:a70f7dc60b8e5deedf3e56528fc1151f95c1ab0f67ff150abba7594711b0aa5f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhOGJkYTBmZTkyMjAxZDE3M2MyNDc2OWU3NWJiOTc2ZTg0ZDhmNjk5N2ZkNzI4YmI3MGFmYTAyYWMwYzFmYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1Zjg1OWE3MGQ1Y2FiMzEwMjUxOWZiZGQzMGI4Y2M4ODUxOWM4Yzk1ZWZmMGM2M2NhNzFiNDU1ODNjZGFjOTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyMDllNDUxZjk0ZTVhZDhjZDMwNTZiZTIwNzk4ZGNmNmJjYWM1MDA3ZTJmMGJhYzQxMzM2NmM5NmJlODZkYzEifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt#L73-L90",
+          "version": "repo-lines-v1:sha256:867c79ef7de10f903165ffad9ba969b1933fd9f3d3cd6c24a7bb294cc67ea4cf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4OWEyM2VlNjc1OGJiYmIzNWNjNGE1ZGRiYTkwYWQyZWU1MjE1NzU1MDYzZTZlN2FkMDhmNTI5ODVjN2VmOWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2MzBjM2M2NmFjZmYxYjExYTc5MjA1M2VkYjI2YTI3YWFkY2VhZjFiNzhkM2E0MWQzYWVjMDNjYmM0ZDY2ZmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjYTZmNjdjNGNlMzQ0YWRlNGIzY2ZkNmIwNGRlNTM0MjA4ZDlmY2Y1OTFlZWI5NzVhNDk0MGRkOTY1ODIxYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliZThiYTQxY2Y1ZGQzZjJkYWE0ODRjY2NkOGI0YjEzOGRkZjY2OTQ4YzQ2NTQzZTFlYzc4NzQ5YjlhOWUzMjEifQ"
         }
       ]
     },
@@ -55,7 +59,7 @@
       "statement": "Ingress loss, payload rejection, history eviction and the topology limit each change only their own counters, and ingress loss additionally sets countsIncompleteSince until the workspace is cleared.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt#L98-L114",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt#L107-L123",
           "version": "repo-lines-v1:sha256:10884656bfcea0030d65d61eaa9dbb215aacf495e9e750f8cc3fd2d218fbbc60:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzNmE3NzBhMzBmMmNlYzg1OGE4NmEzOTk3ZjY3MjU1OWZkNzAyMzI4NjQxZjJlYzUxNmU1NTEwMGZjMTAzMjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIyYjdlOTgzMzBiNGU2MjA4YzA1MmY1NmQ4MzkxYWQ4MTlhOWU4ZWU0YzkyNjM3ZTNiMjg5NWNmZmEyMTcyMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2MmQ4OGUxNzc2YWJmMzdlZTk2OWFkMGEzYjEzODk0ZDM4NjE1MWM5OTQzNzMzYzNiMzUzMzBlMTliZWQ5ZWUifQ"
         },
         {
@@ -69,7 +73,7 @@
       "statement": "The tree header shows \"Counts incomplete since HH:MM:SS: N messages were dropped before processing.\" after an ingress loss and \"Topic limit reached\" (or \"Topic capacity reached\" for the structural budget) \": N deliveries to new topics are not shown.\" when the inventory is incomplete.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreePane.kt#L129-L139",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreePane.kt#L143-L153",
           "version": "repo-lines-v1:sha256:96443f473d50d9dab2e632803de1344025e55e76f2875685e5f8d5068439a887:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5MjdhNmNjZDhhMTg2YzNkNTk4YWZhY2Q5YWI4ZTQzMThhODUyMTRhZTUwZThjNmQxM2NjYjEwZTZmYWY1MTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1M2E5OWU2NjgzNjRhYjNjZjc5OTMyMWY3OTBkMzA2YTM3OGUxNzUxMGFlYWUxN2E4YWEwNGNlMDRhYjdmNzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjODU3OTkxZDc1NmRjYmJkMmE3ZmMzYTdjNDMwODliMWM0YzZlYTQ1OGVmYzA5ZjExOGUyNTE3NDEzZGRhZmUifQ"
         },
         {
@@ -83,8 +87,8 @@
       "statement": "A single record larger than the whole ingress byte bound never enters the queue and counts as loss, and dropped records of an earlier generation are not counted as loss.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/IngressQueue.kt#L66-L82",
-          "version": "repo-lines-v1:sha256:a5894ebcf7c140454af0511e4c4adfcf31fb9e3620b58fec4f31278d1e095041:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlMGNjZTM3MTcxNmZmOTU3NjdjNDVjZjBiODBiNDA4ZDlkZWNjZTk2NDljNDRlOTFhMDViNTc5MTY1YjVjMTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAxNDMwNzBlMDYyZGZhZjkzY2M5MzZmNjEyNWUxMjIzZDBhNDViZTM5NTNjNDgxNWMwOTIyMGE3NmFlODU0NjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkZWRkN2FkMjRlODVkZmY5MGJiOGUwYzRjNGYzZWNlNTRjOTlmMjEyY2FiMTFmODIxZTdhZDY4ZGFlNDIyODkifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/IngressQueue.kt#L77-L111",
+          "version": "repo-lines-v1:sha256:69de3c9273b7a5af13748698d1a177569854df2f372e07b805b9aad6ceb0eab6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzM2FiZjViOWY0MTNhOWRhMWJjNDUxYTJlOGM2OWRmNDIzNzhiMTIwNzZiZTYxMGM0Yzc0OGU2ZDE1N2JlZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkMjFjYWJjNGI3NDZkZjM4YTRhN2QwMjNkOWY0NjlkYjMwNjhiNDEwMGMzMGM3MjJiMWE2ZWE4YTk4OWMyOWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2MDg1MjExZWNjNTdiZjgyNGExNDU5NmEwNDZjOWNlYjYzOTNhMDBjNDJmNzI4MDFmMWU1YWUxNzc5ZGUwNjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU4ZDZhOGE3MTUwMGM0MWU1Mzc3ZTBkN2UxZjEwN2JiNjkwN2YwNTNjMDcwODA5ZDcwZDQ1MGY4YmU2ZGQ2ZGEifQ"
         }
       ]
     },
@@ -93,14 +97,24 @@
       "statement": "The state owner checks topology admission before memory admission, so an untracked delivery never evicts history.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/StateOwner.kt#L130-L142",
-          "version": "repo-lines-v1:sha256:ac55b64229e69cfe35a24208982508e3e940a022f8a5de469bec7407ba3431de:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlMDI5NGU5MDkwYmE3MDI2ODVhZmZmMzkzNmI1MjI5MGI3MjM0MjNlYzEzMmQ0ODM2Yjc1ZmY3OTg4MDk3ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmMWViYmJkZTQ3NTg5MDU0YzAyNDI3OTE3YzllMGY1MjE5MmY5NGE0MzlkNWZhZjdhNDBkOWYwMDJhNWFhZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1NDk4NjYzY2Q1ZmJlMTQ2NzYwOGMxNWVmODgzMmIwNGU1ZTZmNjkyNWIxNzk2ZjgxNzYxMzdkNjdiMmU3YjQifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/StateOwner.kt#L154-L168",
+          "version": "repo-lines-v1:sha256:2e3ba7a01d6204957a3fbf372dd104796ad2a2e573de11cfb9e48ffb39333bce:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlMDI5NGU5MDkwYmE3MDI2ODVhZmZmMzkzNmI1MjI5MGI3MjM0MjNlYzEzMmQ0ODM2Yjc1ZmY3OTg4MDk3ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmMWViYmJkZTQ3NTg5MDU0YzAyNDI3OTE3YzllMGY1MjE5MmY5NGE0MzlkNWZhZjdhNDBkOWYwMDJhNWFhZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1NDk4NjYzY2Q1ZmJlMTQ2NzYwOGMxNWVmODgzMmIwNGU1ZTZmNjkyNWIxNzk2ZjgxNzYxMzdkNjdiMmU3YjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5fdf4ab3c30c4dc691a83a1df9723d6e",
+      "statement": "When a workspace closes, the state owner unregisters from the pressure coordinator, empties its ingress queue and clears all state on its own thread, returning every shared reservation.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/StateOwner.kt#L131-L146",
+          "version": "repo-lines-v1:sha256:5441334445d112eb220c2887ad5a1a957c3d3b53f92691ed9f314ee9b65236bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExNjhlYThlNjk3ZWJhYjFmMjFhMTE2NGVlM2I4ODUzMTMwMjkyOTEwOTk4MzUwMGM0ZmQxMDY1OGFkZWYzODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUyNTg5ODlmNTU0ODUyNWM0NDk5ZjZmNTI5MmZiOWJmZGRiNTNiODRkMmI1MWMxNDM1YTExMmQ1MDc2YTAxODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlNjhhMjIxMjlmNjQxMmEyMThmNDMyNDYwNGNlYmU1ZWEzMGJiODgzZjVlNGViZjdhZjhlM2NlOGYzOGZkMjIifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-28T16:57:28.618Z"
+    "at": "2026-12-05T15:08:58.181Z"
   }
 }

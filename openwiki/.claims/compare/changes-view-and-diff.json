@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d25513d6db00482ea33097b4594474ed3c4559034ee44ff4287a26e1946f4716",
+  "pageVersion": "sha256:43c1795fe6bbd95a3251d95eabc4e11e1d703340d28ccf1804a7e856828143cf",
   "claims": [
     {
       "id": "claim_a2d11ef3f3434a33a09d75f220740e6e",
@@ -41,18 +41,18 @@
       "statement": "CompareJobs runs one job at a time: each request cancels the previous job, joins it and releases its holds under NonCancellable before running, is started ATOMIC so a request cancelled before dispatch still does this, and publishes only while its token is the latest.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/compare/CompareJobs.kt#L53-L82",
-          "version": "repo-lines-v1:sha256:06a69d6b2d435bce946f8bf31839789f695bd0d2ab0821afd507d8c7ad8b9913:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxODdjZmNmMjQ1M2I5ODM2ZWMzNTAwYjA3OTY1MzdiNDU2MjliNWQ3YTI0YWVlMGFiNTVjZjIyYmNjZTc4MzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUyMTAxYmI2OWU3MGY2N2M1OTEyZDI4YTYxZjg4N2EzMTVhNDFiODYyYTMwY2JiMDQyZjEzZmJlN2QwOTQ0M2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxYmQ3NTYzYjM5ZDcyNWFiNzZmMWMwYTQ5MGM2YjYwZTA0ZDljNWRkMjhkYWQ0OTZjNGNmZTcwMmNhNGVhMjUifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/compare/CompareJobs.kt#L66-L100",
+          "version": "repo-lines-v1:sha256:4ffdc777541be7ce88fe1642343fbb9ddde15dd9054200e9a91f4dd3a04ea7db:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxODdjZmNmMjQ1M2I5ODM2ZWMzNTAwYjA3OTY1MzdiNDU2MjliNWQ3YTI0YWVlMGFiNTVjZjIyYmNjZTc4MzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUyMTAxYmI2OWU3MGY2N2M1OTEyZDI4YTYxZjg4N2EzMTVhNDFiODYyYTMwY2JiMDQyZjEzZmJlN2QwOTQ0M2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxYmQ3NTYzYjM5ZDcyNWFiNzZmMWMwYTQ5MGM2YjYwZTA0ZDljNWRkMjhkYWQ0OTZjNGNmZTcwMmNhNGVhMjUifQ"
         }
       ]
     },
     {
       "id": "claim_fd078185ac384452a71f8e162bbc4998",
-      "statement": "A compare job holds both records, any formatted JSON copies and the diff result as Holder.COMPARE through the state owner, and compares formatted JSON only when both sides format within the format budget, otherwise the raw payloads.",
+      "statement": "A compare job holds both records, any formatted JSON copies and the diff result as Holder.COMPARE through the memory governor on the owner thread, any refused hold declining the comparison, and compares formatted JSON only when both sides format within the format budget, otherwise the raw payloads.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/compare/CompareJobs.kt#L84-L169",
-          "version": "repo-lines-v1:sha256:da24d98ed84499e6df45a3c53e9e2d1e31ef37ed3a9c1d514236fc3ba9d6621e:eyJzZWxlY3RlZExpbmVDb3VudCI6ODYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0OGEwODYxYzgwMmUwODViZDliMDQ5YzYwMGEyZWJmMjRiNWQ1MTYxZTEwZmEyM2M3MGZiYzc2MzMyYmUzYzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/compare/CompareJobs.kt#L121-L200",
+          "version": "repo-lines-v1:sha256:69a45d328480bb3290b45815d32f08cd5ea322d44a039d05470801141f03ee82:eyJzZWxlY3RlZExpbmVDb3VudCI6ODAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4NmMyYmY1OWM1MjVmNzU5MzlhNmM1N2ZiYzVlYTQ5ZTRjYjczYmNlZWM1MDhiNjY5YjI0OGYxZTljYjg2YWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0NjlkMDZlOTJjMzllYTM2ODZkMjZiN2NjYjQ4ZjgwNjY3NDExNWJlMTA0ODc4N2Q3Zjk1NTU3NGQ2MDE4OGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjOTFlZWViMWNmOWVhNGIzN2YwZTNjM2IwOTRmZmFhNDUxMzVkN2FmZDU4MzUyZWEzYzdhOWQwZmNkOGUxNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OTRkMDJhODEyMTk0NGQxNzZkMjY1ZTliYjljYzU5ZjZhYjg5MGJjYWRmOGFlZmRlYmRiYmI0ZjJlYTg0NDQifQ"
         }
       ]
     },
@@ -76,15 +76,15 @@
     },
     {
       "id": "claim_e4bb0b94138b4f2dae33e2ccb7bcac3e",
-      "statement": "In Changes mode PayloadJobs shows nothing, and the UI stops CompareJobs whenever the view leaves Changes or the path changes and calls show on each new compareRevision in Changes.",
+      "statement": "In Changes mode PayloadJobs shows nothing, and the UI stops the workspace's CompareJobs whenever the view leaves Changes or the path changes and calls show on each new compareRevision in Changes.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/PayloadJobs.kt#L116-L116",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/PayloadJobs.kt#L129-L129",
           "version": "repo-lines-v1:sha256:47031cae0889428b6918187b702b5199705ea9d7592cddf548504cc008c14b1a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDcwMzFjYWUwODg5NDI4YjY5MTgxODdiNzAyYjUxOTk3MDVlYTlkNzU5MmNkZGY1NDg1MDRjYzAwOGMxNGIxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDcwMzFjYWUwODg5NDI4YjY5MTgxODdiNzAyYjUxOTk3MDVlYTlkNzU5MmNkZGY1NDg1MDRjYzAwOGMxNGIxYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzg2OWUxMThiNjVjMmM0MzE2ZmY0YjQyNTM2OTAwMTlkMWM5NDg4ZWNjZTIyYzlkZTEyOWQ4ZDJlZjJkOTQ2OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTgyNTcyNjk1NzQ4ODhiM2NiNDI2YmY4YzMxMGNjYTVhNjAwMTk1MDlkNzE0MWVhNWU1MmJkMTlhMTIyZWEwMCJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/App.kt#L155-L161",
-          "version": "repo-lines-v1:sha256:74b1aff63b388f8c1dfe263c7892a0d10cf35fb51b24f3b1fd42472f13877b70:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUxMjg4ZWJkYWMwMTg4MmI4MmJjYWYzZThmMjJhOGRjNjM1MTZhNzZjOGE4YzBlZmM3YzExNjYxNDE0OWRhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjA4MWQyZjNkODY1ZmVjOTg3MjhhMzNiNmI4ODBlMGIwNjBkMzExZDM3NGI4NzAzODdlMjMxNTVhY2E3YjQyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjFiY2UwYzBlMmUwMTk4MDY5ZmQxMTM3ZjIwMmNkYzNhZDEzMmM5YWE2MTM1M2I3MzVhYTVhNDA0YTA2NWNhZCJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/App.kt#L150-L156",
+          "version": "repo-lines-v1:sha256:bb5c02c713c2efd592a5b0ff63bdcef87cdff2e172cf6b2b3026a271f364b1ee:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDJlMTg0MDJkMWYzOWFjNWFmNWJiMjJlMWE5MzRmZTEzYzM1YjBmNDExNjljMTk1MDg1MDA2ZTI2ZWZhOTMwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjg0OTE3OTBkYTk3ZjZkYmFhMDUwNDllOTY5Y2U2ZDg0MjMyNzI4N2ZhMTdkYzFhMDMxZTRiZDFhMDkzZWM1NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWEzM2NkNzIzYTkzOGEzNThmMjdiNDY0YmZkM2I5MmY5MjRjNGFhNTFjNjFiYWQ1YTk3MjZiYjhjMzQyYzIwOCJ9"
         }
       ]
     },
@@ -97,10 +97,24 @@
           "version": "repo-lines-v1:sha256:59a89c31474c19ca9d5bcb84ad46a3a523d965303b34d6137a83ca31a3763a08:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlYWY5ZDM3NjdlMGM4NzI2NWJmMzQyODM3ODkxNmI2NjBlOTViYmI4ODU1YmMyNTJmYjdhMWEwZDBhYWE5ZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1YTA1MmJiNmFmODUzNWMzODE0ZGY3YWI1MmJhYWY3ODQ1YjQ0Y2Y0YjA0N2M3OWZiMzA0YTM5ZjgxMDNkYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5M2FlNjg1N2ExOTExYjY2ODgxYmFmYWJjYmEyZDFhN2Y4ZmNkMzdiZDM1NTM4MjQ2OTY2NTZhN2RhYTlkMjQifQ"
         }
       ]
+    },
+    {
+      "id": "claim_3a06e18305004e85a4f0531c86434349",
+      "statement": "A comparison of a side that is not valid UTF-8 returns NeedsText without diffing, and the diff runs under the shared heavy-work limiter with a transient reservation of four times both payload sizes, declining for lack of memory when the transient envelope is short.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/compare/CompareJobs.kt#L102-L119",
+          "version": "repo-lines-v1:sha256:5bf5f09a2bf6643b7fa391bb8af749dc755e1afd6fd9bcaea846df710ea38c11:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0OGEwODYxYzgwMmUwODViZDliMDQ5YzYwMGEyZWJmMjRiNWQ1MTYxZTEwZmEyM2M3MGZiYzc2MzMyYmUzYzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5OWI3NGYxNjIwN2YzNGI0MGEwMjU1ZGU5YmEwMTIzYzk4N2M3OTFjZmJhYzgyZjc0MmZlNDM0NzM4NzlhY2MifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/compare/CompareJobs.kt#L32-L38",
+          "version": "repo-lines-v1:sha256:2802ae77028462b8f15d7190906868272fa7758bd8d73d55d0be42fe0f153941:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzAyMDY5YWFiMGZhOGQzOTJhYjdmNDQ2Y2MwYWY1NGU2MjllYTM1M2VjNjE5NjNiZmQ1NjQ0NTRhOTYzYTgyYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGRiYTRiZTVjYzE0NGE3YzBiY2M0NjZmZWFmMWNmMDUzODBlNTFmNDc0OWE2YzJiMGVjYTI4NWNhM2U0NDQ5NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDBmZTJjYTYxM2MxMGFiNmRiNzNmNjJjNWM0ZGYxNDc2NTZjM2IxYjk5MzdhNjg0NTAwMzU3MTYxNmVkMzUxNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmZjMDRjNWU0YTBmZmY1NjJjOTViYmJhZTcwOGYzNWM5ZTMwMjRkZjFiMGIwODVmODgxZjFmNWRkMzQ4Y2IzMCJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-28T16:50:52.096Z"
+    "at": "2026-12-05T15:08:58.181Z"
   }
 }

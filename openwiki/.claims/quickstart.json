@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7de167bd0a1dd5876414064c7543750b28068c5cf65c961b535e750219ba12d5",
+  "pageVersion": "sha256:1806fb162d6c332224910301e8f30380c7fcc037cea97c1bc77301a7a151ffb1",
   "claims": [
     {
       "id": "claim_229ed33fb62840ef9538caaf890f232e",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://build.gradle.kts",
-          "version": "repo-file-v1:sha256:c4cc083cbc4f7d9bfedfdfc50badc76be59012972fabde7bde3186cf432a4c21"
+          "version": "repo-file-v1:sha256:74e86b303a97b542746c978b81c2c5c109ba9e0e7d40cbe79dd760ef5f460990"
         },
         {
           "resource": "repo://gradle/libs.versions.toml#L1-L19",
@@ -18,37 +18,41 @@
     },
     {
       "id": "claim_d9448a2c8c4f40caa72f5e1e715fb701",
-      "statement": "Main initialises file logging, copies profiles from the former mqtt-explorer directory when present, builds the AppGraph with a logging warning when the log directory is unwritable, loads the profiles document and opens the window.",
+      "statement": "Main initialises file logging, copies profiles from the former mqtt-explorer directory when present, builds the AppGraph with a logging warning when the log directory is unwritable, loads the profiles document, restores the saved workspace tabs and opens the window with the workspace host.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L29-L50",
-          "version": "repo-lines-v1:sha256:42ff1a0fa7771ab0682d8d799786522561516c885dc79a89ca228791a12ed5f2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3OGVhNDE2MjIzOTZlYTEyNmYwZDdlOWExYjcyNDAyOWIxMzg4MjZiM2Y4MDJiYzA0MjZjZGQ1ZTlkMGQ3MjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhNTA0NTcyNzcwZmQ4YjA2YWIxY2FjNzUxOTNlZTAwZGI2ZmZkZDc3Y2Q4OWE5YWFhOTM1ZDFkYWZlMDAzNzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiMTZiNjMzMjVhODVmMzYyNDFiZmI2ZTllN2UwYmM2Y2MyYmY4Njk0Y2U5NjA0MWEwMzRmMmVmMTYxYThhNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyZWM2NmJkNzAxOTQ4Y2JlY2M5OWY2ZGEyMzgxNjQ5YTkwY2VjMjczMGExODJjZDgyYmFhMWUzMGI5M2ViY2YifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L35-L58",
+          "version": "repo-lines-v1:sha256:afdf31dcb7b772c9bb46ca79d60448b23c52d0e8a22355173adc40abca7b99f3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3OGVhNDE2MjIzOTZlYTEyNmYwZDdlOWExYjcyNDAyOWIxMzg4MjZiM2Y4MDJiYzA0MjZjZGQ1ZTlkMGQ3MjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwMjMwOTY0OWEyOWU3N2ZkYzRjZDk5Y2UzMTBjMGIyM2FhMTI1ZGU3MGE2YzdlNTJhYzAzZjMxY2JhYTkzMjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiMTZiNjMzMjVhODVmMzYyNDFiZmI2ZTllN2UwYmM2Y2MyYmY4Njk0Y2U5NjA0MWEwMzRmMmVmMTYxYThhNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzMGMzZWJiNThkYTBkYjM0ODcyMjVkMjQ3ZjE5ODBkNWYyNzUzZjE4ZWM4Nzc0NTFmYTUyYWUxMjllMTE4ZDMifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L92-L93",
+          "version": "repo-lines-v1:sha256:273016babe7a58b68f736ba4d90e0e0996ee1f8fc5275de53b302bc2b1759f25:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODkzM2M5MmE4N2Y4OTBhNDM5NGY4MGYyYmU1NzE3NzMwODZkMmI2NTVlNTAzNGE5YTI3YTBlODdmZGMxNjkzNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmNkNTFkY2YyZGRjODUyMDk2ZGFhNzU1YjViNDI0YTBlNDQzMzljOWQxYjJjNzVmMmU2OGQyMWJkYTdiNDkxNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTllNzYzNTVjZjExOTk0ODBjM2Y5OTgzNmIxNDg2Yzg0MWQ4OTFmYWFkOTA0YzYwOGUwOTMwMjJkMzc1N2FlZSJ9"
         }
       ]
     },
     {
       "id": "claim_23ff6bd54011498e859bd42ce47438ea",
-      "statement": "The app's optional system properties are mqttdiscover.report (diagnostics report path) and mqttdiscover.autoconnect (connect the last active profile on start).",
+      "statement": "The app's optional system properties are mqttdiscover.report (diagnostics report path), mqttdiscover.autoconnect (connect restored workspaces on start) and mqttdiscover.cycleTabs (rotate the selected tab every N seconds for load runs).",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt#L36-L42",
-          "version": "repo-lines-v1:sha256:2296fc6c77306eeb8ba6ce2153ca2c73d549204fd145574795911f9005dca428:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGRkMTdlZTgzNDQyMWE1YzUwOTlkZjMxMTY2MzA1ZjQ0MGZlYmRhZjMzMjdhZjI4NmFlY2ViMDZhODBkM2EyMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTRiOTUyNmI5NmQ1ZWE3Y2RkZjFlNzQ4ZDJmOTgwNTc4NmY5MGNmNjcwZjZiM2EyOTg0NTE0YzRjZTc1NjdiYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmY3NzJlMmQwM2FhMjM2ZjhkNTE2NmI0MmJhOWM4ZWJjNmRjZmViY2ExNGU3ZDU0N2I4MjY5Y2MzNWRkZjE0MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTY5NGNmMGZjMWRlOTIxZWI5ZDIxMDBkYWI5MDg1NDFiMzU5OTRkNGE5N2VkYzUxYjRhNDJmZDliNDEyMDgzZSJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt#L32-L41",
+          "version": "repo-lines-v1:sha256:6a4ba83c702af118fa27e1eb09da2f4a06fdd7f00f8967b5e37db27896f03a03:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZDE3ZWU4MzQ0MjFhNWM1MDk5ZGYzMTE2NjMwNWY0NDBmZWJkYWYzMzI3YWYyODZhZWNlYjA2YTgwZDNhMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmMTYzZjc3ODZjNDJjYTg4OTI3MGY3NTNhNzgwNjI2NDI2YzAzZjk3M2EwNWFkZWFlZGQ0ZmE0ZDI3MGYwZDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0OWUyMmQxZjk2MmU0MDZmNDMwNTA3NjY3MDQ4MjE5NjljMWY3Nzg0ZWYzNWEyOWNiZDZlNGNmY2JhNDVjNGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ5ZmI3NTNiYWE3OTI1MzBlNjFiNDA2OGNjOGM3OWU4Y2I3NTljYmY2MzRhMmJjMzdjNGRlYzg1YmQzZjdmY2MifQ"
         }
       ]
     },
     {
       "id": "claim_35131527d1a249f9a19912c04a5bb3d7",
-      "statement": "Profiles and logs live in mqtt-discover directories under the XDG config and state homes on Linux and under APPDATA and LOCALAPPDATA on Windows.",
+      "statement": "Profiles, saved messages and logs live in mqtt-discover directories under the XDG config and state homes on Linux and under APPDATA and LOCALAPPDATA on Windows.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/ConfigLocation.kt#L10-L66",
-          "version": "repo-lines-v1:sha256:83e6b7d94e6b80247242023799cb2bc5ad4d5d6e4601ff2c0c4f76e0b399a6a7:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmMzNjYTA4OTM1MWZmNTk1ZjI4MmUwYmY5MDk3MjMwMjQwOGE1MWExZjU4YWFmYmZjZTJlODQ5ZDUzMDI4Y2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4ZWM1ODZiZjgwNWYwOTA3YzYzMjU3YmNlODViZDI1YTZjYmU4OGIxNmU1YjIzMDA5Njk5MjFmNmI2ZTJlNDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxNTYwMzQ1ZmNjNWY3NzNmYjQ3ZDg0NGM1YTgyMTlmNTc2MWQwMzNiNWExNjA5YjIwN2Q2OThmODMyZWJiYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmODg2YjQwYzgyNDk4ZWIxMGU3OTcyZGRiYjQxNmEyYWE5N2JlNzZmMTlkN2U2YmNjNDJjODlkMjA1YjhlZDQifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/ConfigLocation.kt",
+          "version": "repo-file-v1:sha256:e3d71c6818373a0369f0443c8daca6deab38d09a9b1efc28ccb4b83da7b16354"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-28T16:57:28.618Z"
+    "at": "2026-12-05T15:08:58.181Z"
   }
 }

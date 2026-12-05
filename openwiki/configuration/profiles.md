@@ -5,16 +5,20 @@ description: Environment profiles (host, protocol, TCP or WebSocket transport, N
 tags: [configuration, profiles, tls, websocket, secrets, limits]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T16:57:28.618Z
+    at: 2026-12-05T15:08:58.181Z
 sources:
   - id: openwiki-source-69ff905a7b0ea3cdda47a207
     resource: repo://src/main/kotlin/app/mqttdiscover/core/RuntimeLimits.kt
   - id: openwiki-source-65497717aa7f8739a2644e65
     resource: repo://src/main/kotlin/app/mqttdiscover/Main.kt
+  - id: openwiki-source-530350411df049babde0c3c2
+    resource: repo://src/main/kotlin/app/mqttdiscover/mqtt/SecretIdentity.kt
   - id: openwiki-source-7ff0c52a5fb02b3a2eab9433
     resource: repo://src/main/kotlin/app/mqttdiscover/mqtt/SessionSecrets.kt
   - id: openwiki-source-d3085583d83127a3cb4e9032
     resource: repo://src/main/kotlin/app/mqttdiscover/profiles/ConfigLocation.kt
+  - id: openwiki-source-c286ef179ad753e9ae2b1f20
+    resource: repo://src/main/kotlin/app/mqttdiscover/profiles/ConnectionOptions.kt
   - id: openwiki-source-23ca00d346d8e894c1fc3b9f
     resource: repo://src/main/kotlin/app/mqttdiscover/profiles/EnvironmentProfile.kt
   - id: openwiki-source-e1eb6fa284161b7197b006d0
@@ -23,34 +27,39 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/profiles/ProfileStore.kt
   - id: openwiki-source-7ab6ef7d502a36c08d4cf743
     resource: repo://src/main/kotlin/app/mqttdiscover/profiles/ProfileValidator.kt
-  - id: openwiki-source-32aae6d1b308f36c56b4f770
-    resource: repo://src/main/kotlin/app/mqttdiscover/ui/App.kt
+  - id: openwiki-source-65b89c5c7f8efbe4fa8da532
+    resource: repo://src/main/kotlin/app/mqttdiscover/profiles/WillOptions.kt
   - id: openwiki-source-8886c5d3caa4351adb02c576
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/profiles/ProfilesDialogState.kt
-generated: { by: "claude-code", at: "2026-11-28T16:57:28.618Z" }
+  - id: openwiki-source-853e127e5a4bfb48c2f84c2b
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/ProfilesEditing.kt
+generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
 ---
 
 # Profiles and configuration
 
 ## Environment profiles
 
-An `EnvironmentProfile` (`profiles/EnvironmentProfile.kt`) describes one broker environment: id, name, host, port, client id, explicit protocol (`MqttVersion.V5` or `V3_1_1`, no fallback), transport, security mode, server trust, client identity, optional username, and saved subscription filters with QoS (decision D22).
+An `EnvironmentProfile` (`profiles/EnvironmentProfile.kt`) describes one broker environment: id, name, host, port, client id, explicit protocol (`MqttVersion.V5` or `V3_1_1`, no fallback), transport, security mode, server trust, client identity, optional username, and saved subscription filters with QoS (decision D22), connection options (D35) and an optional Last Will.
 
 - **Transport** (`Transport`): `Tcp` or `WebSocket(path)`, path `/mqtt` by default.
 - **Security** (`SecurityMode`): `NONE` (plain), `TLS` (server certificate and host name verified, no client certificate) or `MTLS`. `encrypted` is true for TLS and mTLS.
 - **Trust** (`TrustConfig`, TLS and mTLS): a CA certificate file, or the operating system trust store. Broker identity is always verified when encrypted.
 - **Identity** (`IdentityReference`, mTLS only): separate PEM certificate chain and private key paths, or a PKCS#12/PFX bundle with an optional alias.
+- **Connection options** (`ConnectionOptions`, D35): keepalive (default 30 s, 0–65,535), connection timeout (10 s, 1–300), automatic reconnect (on, 10 attempts with delays from 1 s up to 30 s), clean session (MQTT 3.1.1), clean start and session expiry (MQTT 5; expiry 0 by default, at most 4,294,967,295 s). Clean start applies on an explicit Connect; automatic recovery of a session with a non-zero expiry resumes it instead (`cleanStartFor`). The options are frozen with the profile when Connect is pressed.
+- **Last Will** (`WillOptions`): off by default; topic, payload as editor text in Text/JSON/Hex/Base64 (decoded by the same `PayloadCodec` as the publisher), QoS, retain and MQTT 5 properties (delay, message expiry, content type, payload format, response topic, Base64 correlation data, user properties). MQTT 5 Will settings on an MQTT 3.1.1 profile are a validation error, never silently dropped. See [Connection lifecycle, transport and TLS](../connection/lifecycle-and-mtls.md).
 
 `normalized()` drops the trust and identity settings the security mode does not use before saving. Default ports are 1883 (TCP), 8883 (TCP + TLS), 8080 (WebSocket) and 8443 (WebSocket + TLS); in the profile dialog the port follows transport and security only while it is still one of these defaults, so a port the user typed is kept. A connected plain profile on a non-loopback host is flagged as unencrypted (`isLocalHost` checks `localhost`, `::1` and `127.x.x.x` by name, no DNS).
 
-Profiles never contain secrets or message data (spec §7, §16). `ProfileValidator` checks required fields on Save: a unique non-blank name, host, port 1–65535, client id, trust when encrypted (a CA path when CA-file trust is chosen), identity paths for mTLS, a WebSocket path that starts with `/` and has no spaces, and valid, non-duplicate subscription filters.
+Profiles never contain secrets or message data (spec §7, §16). `ProfileValidator` checks on Save: valid connection options and Will, a unique non-blank name, host, port 1–65535, client id, trust when encrypted (a CA path when CA-file trust is chosen), identity paths for mTLS, a WebSocket path that starts with `/` and has no spaces, and valid, non-duplicate subscription filters. Profiles can be exported and imported: see [Profile import and export](profile-import-export.md).
 
 ## The profiles document
 
-`ProfileStore` persists one JSON document, `ProfilesDocument` (`schemaVersion`, `profiles`, `lastActiveProfileId`, optional `window` size and tree split). The current schema version is 2, which added `transport` and `security`; a version-1 document reads as TCP + mTLS through the field defaults, and unknown properties are ignored. Paths are written exactly as chosen (a custom serializer avoids Jackson's URI form, which would mangle Windows paths on another OS).
+`ProfileStore` persists one JSON document, `ProfilesDocument` (`schemaVersion`, `profiles`, `lastActiveProfileId`, optional `window` size and tree split, and since D34 the open workspace tabs `workspaces` with `selectedWorkspaceId`). The current schema version is 3: version 2 added `transport` and `security` (a version-1 document reads as TCP + mTLS through the field defaults), version 3 added connection settings, whose defaults keep older documents meaning what they did. Unknown properties are ignored. A document with a newer `schemaVersion` is refused before it is mapped (`Unsupported`, read-only), and saving refuses to overwrite such a file, so a newer app's fields are never dropped. Saved tabs come back disconnected on the next start; tabs whose profile no longer exists are skipped with a notice (see [Workspaces and tabs](../workspaces/workspace-runtime-and-tabs.md)). Paths are written exactly as chosen (a custom serializer avoids Jackson's URI form, which would mangle Windows paths on another OS).
 
-- **Atomic writes.** `save` writes a sibling `.tmp` file and moves it over the target with `ATOMIC_MOVE` + `REPLACE_EXISTING`.
-- **Malformed files.** `load` returns `Loaded`, `NotFound`, or `Malformed(message)`. A malformed document is never silently overwritten: the UI shows a configuration error banner, the document is treated as read-only, and only an explicit user action from the banner (or saving new profiles) moves the broken file aside as `profiles.json.broken-<yyyyMMdd-HHmmss>`.
+- **Atomic writes.** `save` writes a sibling `.tmp` file and moves it over the target with `ATOMIC_MOVE` + `REPLACE_EXISTING`, then tells `SessionSecrets` which profiles still exist.
+- **Malformed files.** `load` returns `Loaded`, `NotFound`, `Unsupported(version)` or `Malformed(message)`; a document whose profile has invalid connection options is also `Malformed`. A malformed document is never silently overwritten: the UI shows a configuration error banner, the document is treated as read-only, and only an explicit user action from the banner (or saving new profiles) moves the broken file aside as `profiles.json.broken-<yyyyMMdd-HHmmss>`.
+- **Saving from the dialog** (`ui/ProfilesEditing.kt`) writes the document, deletes the saved messages of profiles that were removed (D37; a failure there is reported in the notice, never thrown after the profiles are written), and tells every open workspace about its profile's new settings without reconnecting it. A profile that a workspace has open cannot be deleted.
 - **Window settings** are saved on close if the document is writable; a failure there never blocks closing.
 
 ### Locations (`ConfigLocation`)
@@ -59,6 +68,7 @@ Profiles never contain secrets or message data (spec §7, §16). `ProfileValidat
 | --- | --- | --- |
 | Profiles | `$XDG_CONFIG_HOME/mqtt-discover/profiles.json`, else `~/.config/mqtt-discover/profiles.json` | `%APPDATA%\mqtt-discover\profiles.json` |
 | Logs | `$XDG_STATE_HOME/mqtt-discover/`, else `~/.local/state/mqtt-discover/` | `%LOCALAPPDATA%\mqtt-discover\logs\` |
+| Saved messages | `saved-messages.json` next to `profiles.json` | same |
 
 The app was called MQTT Explorer before D18. On start, `Main` calls `ConfigLocation.migrateLegacyProfiles`: when no `mqtt-discover` profiles file exists yet but one exists in the former `mqtt-explorer` directory, it is copied (through a temporary file and an atomic move, so a failed copy leaves nothing behind and the next start retries); the old file stays untouched.
 
@@ -66,7 +76,7 @@ The load harness relies on these locations: it points `XDG_CONFIG_HOME`/`XDG_STA
 
 ## Session secrets
 
-PFX passwords, encrypted-key passwords and username passwords are prompted once per application session and kept only in `SessionSecrets`, an in-memory map keyed by profile and `SecretKind`. Replaced or removed secrets are zeroed; `forget(profileId)` drops one profile's secrets and `AppGraph.shutdown` clears them all. A wrong PFX password removes the cached value and re-prompts with the error (see [Connection lifecycle, transport and TLS](../connection/lifecycle-and-mtls.md)).
+PFX passwords, encrypted-key passwords and username passwords are prompted once per application session and kept only in `SessionSecrets`, an in-memory map keyed by `SecretIdentity` and `SecretKind`. A `SecretIdentity` is the profile ID plus its authentication context (host, port, username, transport, security, trust and identity after `normalized()`), so renaming a profile or changing unrelated options keeps the secret, while changing the broker or credentials needs it again. The cache and its callers own separate array copies; replaced or removed secrets are zeroed. After every profile save, `retainProfiles` drops secrets whose identity no longer matches any profile, and `AppGraph.shutdown` clears them all. A wrong PFX password removes the cached value and re-prompts with the error (see [Connection lifecycle, transport and TLS](../connection/lifecycle-and-mtls.md)).
 
 ## Runtime limits
 
@@ -84,16 +94,22 @@ PFX passwords, encrypted-key passwords and username passwords are prompted once 
 | History | 100,000 records |
 | Topology | 100,000 exact topics and 67,108,864 estimated bytes (64 MiB, D25) |
 | Tree preview | 2,048 bytes decoded, 140 characters shown |
+| Transient working memory (formatting, diffs, file buffers, editor text) | 134,217,728 bytes (128 MiB) |
+
+Since D34 the payload, ingress, history, topology and transient limits are application-wide envelopes shared by all open workspaces (see [Shared resource budget](../workspaces/shared-resource-budget.md)).
 
 ## System properties
 
 | Property | Effect |
 | --- | --- |
 | `-Dmqttdiscover.report=<path>` | Enables the JSON diagnostics report and the frame-gap recorder |
-| `-Dmqttdiscover.autoconnect` | Connects the last active profile on start (load-test hook) |
+| `-Dmqttdiscover.autoconnect` | Connects every restored workspace on start (load-test hook) |
+| `-Dmqttdiscover.cycleTabs=<seconds>` | Rotates the selected workspace tab every N seconds (load-test hook) |
 | `-Djava.util.logging.manager=org.jboss.logmanager.LogManager` | Set by the build for the app and every test task, so JBoss Logging binds to LogManager |
 
 ## Related pages
 
 - [Connection lifecycle, transport and TLS](../connection/lifecycle-and-mtls.md)
+- [Profile import and export](profile-import-export.md)
+- [Recent sends, saved messages and payload files](../publisher/recent-sends-and-saved-messages.md)
 - [Diagnostics and logging](../operations/diagnostics-and-logging.md)

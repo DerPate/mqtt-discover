@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9b818f562fb13b8f098a9cdb8e68ece4f30f61315ae53a9d359699ed31279bcf",
+  "pageVersion": "sha256:ba64531ad7f789ca9b4eefeed5a8b7f64c5a25ecf57f769fcec8354ac015b2ca",
   "claims": [
     {
       "id": "claim_11aae4d22ae5445f973ecbeb02eac920",
@@ -107,10 +107,24 @@
           "version": "repo-lines-v1:sha256:2479020a6e5e7e2638880449083bcae152fbbc8d1268808663062e91d37ab81d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjQ3OTAyMGE2ZTVlN2UyNjM4ODgwNDQ5MDgzYmNhZTE1MmZiYmM4ZDEyNjg4MDg2NjMwNjJlOTFkMzdhYjgxZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjQ3OTAyMGE2ZTVlN2UyNjM4ODgwNDQ5MDgzYmNhZTE1MmZiYmM4ZDEyNjg4MDg2NjMwNjJlOTFkMzdhYjgxZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTExNzQ2MTFiOGRkZDI3NDAxYjFhYzNiNjg2YWEyMWZkMDM3MTZiOTc1MzM2MWRkYjM5YTU0YzQ1MjRiNDA1MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGM3ZTBiMDU2NzA5OTZjMzMzZTkyNTFjOWJhZTQzN2NiOWUyNTZhZWE0ZTkzOGY5OGEyNzkyYTA2OGMzYzQ1YiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_e081456986cd4b429b63a322379ce92c",
+      "statement": "CHANGELOG.md keeps unreleased changes under Unreleased; a release moves that section under the new version and adds matching website release notes in site/src/content/releases/X.Y.Z.md in the release commit.",
+      "evidence": [
+        {
+          "resource": "repo://CHANGELOG.md#L1-L9",
+          "version": "repo-lines-v1:sha256:b0711b6d69c293da322e55170c018033b68bcfb0844f20d7c4ce9a3f8a87b2a2:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2U3OWM0Y2FmYjUwNGEyMWY4OTEzZTRlMGU2NmYyZmY3YjExOTJhMTI3YzZmNTY0YWFiMzc5YzhiNWZhOWJkZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjk4NmM4MWNkYmRjYTdlZTkwZmQ5MGNjOTVlZWExOGNlNmI0ZGNiMTAzMjFjOTk2Y2I5ZmY0MDU0MTNhZDFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWI3NDRmOGEwNTBjMWY1NTUzZjMwYmMzZjU4ZWI4ZDQyZTQ3NjRmNjU5NDg0MGMzZjYwZjUxNDg5OGY4OTI4NiJ9"
+        },
+        {
+          "resource": "repo://docs/release/README.md#L14-L14",
+          "version": "repo-lines-v1:sha256:6ff8fadafed381b13daffaaae684ddf324ec53c3af6d3a0befbb563c1a47e372:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmZmOGZhZGFmZWQzODFiMTNkYWZmYWFhZTY4NGRkZjMyNGVjNTNjM2FmNmQzYTBiZWZiYjU2M2MxYTQ3ZTM3MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmZmOGZhZGFmZWQzODFiMTNkYWZmYWFhZTY4NGRkZjMyNGVjNTNjM2FmNmQzYTBiZWZiYjU2M2MxYTQ3ZTM3MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTM2ZmNmNWIyNDBiNTBmMzNiNzc2ZjY3ZjM3YWQ0OGY3OTBlMjgzZDViZDFkMWRmYmE2OGZhYzAxYzkyZWIzYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmQ1ZGIzZGVjN2I2N2IwNzEyY2Q5MmY5MDExMWY4YWI4NGIzYWViNmQ5MTg3YTJhNjIxZTZhMTVmYTMyYjY5YiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-29T07:33:33.121Z"
+    "at": "2026-12-05T15:08:58.181Z"
   }
 }

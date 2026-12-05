@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7b7c04a22c16f08c0eb395c779f02410110c8390465f5638cddfa695159cfcbf",
+  "pageVersion": "sha256:f571e6c9b258d0f139d57f3eb9a4ddb112c38c543d9bfb15452ac8dcc20cfd6a",
   "claims": [
     {
       "id": "claim_73eab9cf66494c2790027a3bc27d0c75",
@@ -17,22 +17,22 @@
       "statement": "TopicIndex.apply updates a record's exact topic and walks up its ancestors to increment message counts, last activity and new-topic counts, so work per record is proportional to topic depth.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/TopicIndex.kt#L42-L82",
-          "version": "repo-lines-v1:sha256:1b40a7f6d3a70073bfc2fea304669fc4c02ba1a9433f67509f1a5ef29235e7ff:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkZTk5MmE1OTZkNDllYzBlOThiNTkyYmUxZmU2ZTJhODU0N2E1OWY0OWJhOWRjMTIzN2U5OTIwNTg2N2YwOWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxNTZjNjM2YmY3ZjI5YWY5NmVjNTMxYTRhNmQxZGNmODFhMzg1MDZkMDc2ZjAzN2RmMDY1MGM4MGU4ZTE5ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU3YzQ5ZGI5NmRkNDY3YmI2YmM0MGFjNzlkY2M4MTk5YzRmYWE0OGZiYWVhZjJkZTFkY2FkMzA0ZjE2NjEyODcifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/TopicIndex.kt#L46-L87",
+          "version": "repo-lines-v1:sha256:d21b06bbd1806b89241f234de7f3dbe0517e8d19354e8b7056985e6bd92131cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkZTk5MmE1OTZkNDllYzBlOThiNTkyYmUxZmU2ZTJhODU0N2E1OWY0OWJhOWRjMTIzN2U5OTIwNTg2N2YwOWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxNTZjNjM2YmY3ZjI5YWY5NmVjNTMxYTRhNmQxZGNmODFhMzg1MDZkMDc2ZjAzN2RmMDY1MGM4MGU4ZTE5ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU3YzQ5ZGI5NmRkNDY3YmI2YmM0MGFjNzlkY2M4MTk5YzRmYWE0OGZiYWVhZjJkZTFkY2FkMzA0ZjE2NjEyODcifQ"
         }
       ]
     },
     {
       "id": "claim_d8e12ed6c8e54151a301c5f4a54c8f43",
-      "statement": "When the topology limit (exact-topic cap or structural byte budget) is reached, a delivery to a new topic is not added; it is counted as untracked and marks the inventory incomplete, while known topics keep updating.",
+      "statement": "When the topology limit (exact-topic cap or structural byte budget, per workspace or application-wide) is reached, a delivery to a new topic is not added; it is counted as untracked and marks the inventory incomplete, while known topics keep updating.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/TopicIndex.kt#L42-L52",
-          "version": "repo-lines-v1:sha256:d59f680ae504d2b509c3eab02e6aab9fd7e337ebfe63215931a36049eae8db08:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkZTk5MmE1OTZkNDllYzBlOThiNTkyYmUxZmU2ZTJhODU0N2E1OWY0OWJhOWRjMTIzN2U5OTIwNTg2N2YwOWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxNTZjNjM2YmY3ZjI5YWY5NmVjNTMxYTRhNmQxZGNmODFhMzg1MDZkMDc2ZjAzN2RmMDY1MGM4MGU4ZTE5ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0MGYzNDA4MmE0OGI1MjkzYTQ2YzJkNWQ1M2Q4MmU1ZmUxZTkzNGZlNTIwNGExOTY0YjljMmFiMzYzN2E5NWUifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/TopicIndex.kt#L46-L56",
+          "version": "repo-lines-v1:sha256:fa228e86a0aa4df555c1bc41528fc160bc02825f4a852edb8b35350878224992:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkZTk5MmE1OTZkNDllYzBlOThiNTkyYmUxZmU2ZTJhODU0N2E1OWY0OWJhOWRjMTIzN2U5OTIwNTg2N2YwOWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxNTZjNjM2YmY3ZjI5YWY5NmVjNTMxYTRhNmQxZGNmODFhMzg1MDZkMDc2ZjAzN2RmMDY1MGM4MGU4ZTE5ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0MGYzNDA4MmE0OGI1MjkzYTQ2YzJkNWQ1M2Q4MmU1ZmUxZTkzNGZlNTIwNGExOTY0YjljMmFiMzYzN2E5NWUifQ"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/TopicIndex.kt#L93-L115",
-          "version": "repo-lines-v1:sha256:eed38906bfc777acd8712f0c977176e63041b8cf2cffb89e9c69dacc0552af7e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4ZjM4YjYyYWM1OTIxNzVkMTk3N2Y1M2MyOGQwZjM5NGUzZGQyMmUwOTNmMzkxNTg0MmIwZjg2YmE2MjkxYjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhYTRkYzk3MGE4NDcxOThhZTVhOWM4Yjk0YzAyZmIyOWU5NjI3ZGNiZDQ5NmY4ZjcwMmU5MDg1NzM5NWFkYTUifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/TopicIndex.kt#L95-L139",
+          "version": "repo-lines-v1:sha256:527282ca450ae8b2e7ccaa593ea4e0a21cf8e3daf644687a66f1fd508b7e87ec:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4ZjJkOGEyMGZhNmM3Nzg4MjA2ZDczYjEzNmMwMWVlMWJiM2VlYjBhNWJlZjE1NDUwYjZlMTY2MGFiNTc2ZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzNzRhMDhmYTU3NzkzNTMwZTIwYTg5YzAyNWI3NWIzNmY1ZjgwYWFmMTlkYzI0YjE1MWI4ZThjNGY2MDc4M2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhYTRkYzk3MGE4NDcxOThhZTVhOWM4Yjk0YzAyZmIyOWU5NjI3ZGNiZDQ5NmY4ZjcwMmU5MDg1NzM5NWFkYTUifQ"
         }
       ]
     },
@@ -55,7 +55,7 @@
       "statement": "Children are ordered case-insensitively with digit runs compared numerically and the exact string as tie-breaker.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt#L140-L170",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt#L153-L183",
           "version": "repo-lines-v1:sha256:395bb57d9478807980faf3e70fd97fd4b1b854ddf7e3343dbea110cd2648e436:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhY2QwZTFiM2I2MDZkNTA3OTg3MWQ1MmIzNzc0ODhjOGQ1MjIyYjI4NmZkOTc5ZjBhZWEwZGYyZjgzNGM0YTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3N2RjNjBmZDZiN2EwZTVmYTM5NjM0MmRhNmQ0Njg4ZjgxZmFlMTRkMDlhM2MwYjM3MGVjYWVlMjM2ZTI1ZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyOTlkZGQ2MTU5YTkwNjM1YzNjZjUxZTgzYjYwYTcyZTlhZTc4YmViZTNkZGIwNzQ5NTUxMzkwOGQ5OTc1MGEifQ"
         }
       ]
@@ -82,15 +82,15 @@
     },
     {
       "id": "claim_c82da5e8d051413e9dcd88c92b141e95",
-      "statement": "A new exact topic must fit both the 100,000 exact-topic cap and the 64 MiB structural byte budget, checked without allocating; an existing exact topic always updates.",
+      "statement": "A new exact topic must fit both the 100,000 exact-topic cap and the 64 MiB structural byte budget, checked without allocating, and is then reserved from the application-wide exact-topic and structure envelopes, which can still refuse; an existing exact topic always updates.",
       "evidence": [
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/core/RuntimeLimits.kt",
-          "version": "repo-file-v1:sha256:823e4ce43c7c5960b7f59e59957bdff79b8704493169f3d9d2b2921901336925"
+          "version": "repo-file-v1:sha256:b3d4da838644e7dbc085da5ee1c738a8e78fadf590354a9240bfb7cb94ffc471"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/TopicIndex.kt#L93-L115",
-          "version": "repo-lines-v1:sha256:eed38906bfc777acd8712f0c977176e63041b8cf2cffb89e9c69dacc0552af7e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4ZjM4YjYyYWM1OTIxNzVkMTk3N2Y1M2MyOGQwZjM5NGUzZGQyMmUwOTNmMzkxNTg0MmIwZjg2YmE2MjkxYjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhYTRkYzk3MGE4NDcxOThhZTVhOWM4Yjk0YzAyZmIyOWU5NjI3ZGNiZDQ5NmY4ZjcwMmU5MDg1NzM5NWFkYTUifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/TopicIndex.kt#L98-L139",
+          "version": "repo-lines-v1:sha256:9c34bc11d7c8d55cd1d1cdb315a8ee979eb100206e173cf33b3d87307e92db83:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4ZjM4YjYyYWM1OTIxNzVkMTk3N2Y1M2MyOGQwZjM5NGUzZGQyMmUwOTNmMzkxNTg0MmIwZjg2YmE2MjkxYjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhYTRkYzk3MGE4NDcxOThhZTVhOWM4Yjk0YzAyZmIyOWU5NjI3ZGNiZDQ5NmY4ZjcwMmU5MDg1NzM5NWFkYTUifQ"
         }
       ]
     },
@@ -99,14 +99,42 @@
       "statement": "Dropping the least recently active latest value replaces its payload and properties with not-retained markers while topic metadata and counters stay.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/TopicIndex.kt#L117-L130",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/TopicIndex.kt#L141-L154",
           "version": "repo-lines-v1:sha256:0fff5adc2c920a7197166356e3201a11fb66f1b5dc70ccda639444358aafc42e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlOGRlOTcxY2Q5YWNiYTcxMWIzYTc3N2JmM2VjODlhMjhkZGZmOWRjMzg5OTY1NDA0NzBkY2FiYjc1MjY0YTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzYjM0MDY5ZDY4OTdlNzRmZGZhN2UyYTdjYTgwZGI3YzFmNjc1ZDczMDM3Y2ExYTcyMjgzYjcyM2RmYWY4MDgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_272b2b1fa54e4c56a9f54fc501a46879",
+      "statement": "Topic search matches the full observed path case-insensitively on the state owner, returns matches with all their ancestors in tree order and a match count, and is recomputed only when the query or the index topology revision changes.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/TopicFilter.kt",
+          "version": "repo-file-v1:sha256:32bd1dde3dff03dd1575bb2ebc201b0ca66449a32dc33e1fa7d3da4705837e8f"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt#L73-L85",
+          "version": "repo-lines-v1:sha256:09adab0debd6bb2846fe8834739d4f5579d038856e7ecaac4e8dd8f4d2630039:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4OWEyM2VlNjc1OGJiYmIzNWNjNGE1ZGRiYTkwYWQyZWU1MjE1NzU1MDYzZTZlN2FkMDhmNTI5ODVjN2VmOWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjYTZmNjdjNGNlMzQ0YWRlNGIzY2ZkNmIwNGRlNTM0MjA4ZDlmY2Y1OTFlZWI5NzVhNDk0MGRkOTY1ODIxYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzYmJkOTg0NjYzNGZjY2IxYjkxNWViMGZiYjI0ZjMyMzUwZjU5MDk3NDA0YThiN2ViNjA1NjY5MmJjMmYxOWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ad97f7e312cc4e42954ea2a859126d29",
+      "statement": "While a topic search is active the tree disables Collapse all and shows the match count once the state owner has applied the typed query, and Clear search restores the normal tree.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreePane.kt#L213-L227",
+          "version": "repo-lines-v1:sha256:dac3f26026a0b33be66f0055484d0ce7c949ba089bdd2f070fe82181824744e9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmMjU1MDUxZTI1NDcyMDkzNWZhOTYzNjhlMDFlZmI2YzMxM2E1NmJlNzNkMzllYTU4MDkzMWEyNzZiOTFjOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiZTg1ODRkMTMyYThmOGQ2M2FlMDk4OGIyM2VlOGFkMTk4NWY4MjZiYjkzMWJjOTY4YTJlODMzZTFkYTI2ZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVhNzkzOGE5YzE2MTFkNmYxYTMzMjAwZDhjMmYwNjZkYWQxMDFhZTAzMzI1ZDRmYzI2MGYyN2FjZGUyMzRlYjIifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreePane.kt#L96-L141",
+          "version": "repo-lines-v1:sha256:f8f4c9cf4b4277e08704107116fac75d0af2529d5ea57f743cc62e9fee4a9c46:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlNzI0MDA5MjI0M2QxOTRhMDU0OGViYTk4NDFhN2Y1ODlmOWEzNmM2MTRmNzVkZjBmZTY4NWY1ODcwNzZmM2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlY2Q3NjAzYWY5YjY4ZDg3ZGIzOGRhOGYzMWIzODk3NzFhMDZkM2RiMGZjYzI5NDY1YjlkNTFkMDQ2Njk3MDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVkNTg5ZThiOGQ2M2ZmM2ZiYjczNmMxYzUwZWIxNDYwZDdiYzYwNmM1ZGI2ZGQ3MzkxNWViOThmNjU5ODBiN2YifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-28T16:57:28.618Z"
+    "at": "2026-12-05T15:08:58.181Z"
   }
 }

@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5f0cb6dcee4ea0be87624187869535e0d9d32713dcc495aba4d0662de508227c",
+  "pageVersion": "sha256:157c275207716d389d3887790bfbd7437021b9d74a28dad54030e77df0150226",
   "claims": [
     {
       "id": "claim_03b6f876798b4faca5989d523efef9d6",
       "statement": "On Windows the app asks dwmapi for an immersive dark title bar with caption, text and border colours from the theme tokens, and any failure leaves the default title bar; on other platforms it does nothing.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L70-L80",
-          "version": "repo-lines-v1:sha256:1f8f9b0006e2dc9219830e1bd3d1229cb9919757373559c999857c9802f7becc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyYTliYzg0NjkxOWFhZTExZGY3ODQwNzMxMGU0ZWFjMzU2MmIyMWE3ZDIxZTBhMDg3OGY1OWEzZWMzNTA4ZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExODE0NzgwZTExNDYwMjdiN2JlMzMwMmQ1OWUwNTRhZmM2YjIzNzkyZDYzYWI1ZGZmYmNjZGIxZmYzOGI1ODMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU5NGM5Y2VhN2YwNWJmMmIzNjFiYWEzNGY3YTJiMTRmMWIwOWQ0OGQ2YjRhMGM2YzA0OTI2MjI4MGM0MzFlZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhN2M2NTEzNmNmMDRiNTg1NDgxMjZiNDdlMDlkNWYxNzIwMTMxYWFhZWE3NmYwYTc0ZGUwMmIwM2RhMzE1ODMifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L91-L91",
+          "version": "repo-lines-v1:sha256:a5e76a227feb74156caa2dbe4d7808db62ed5565da6ccb430b3389a269601609:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTVlNzZhMjI3ZmViNzQxNTZjYWEyZGJlNGQ3ODA4ZGI2MmVkNTU2NWRhNmNjYjQzMGIzMzg5YTI2OTYwMTYwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTVlNzZhMjI3ZmViNzQxNTZjYWEyZGJlNGQ3ODA4ZGI2MmVkNTU2NWRhNmNjYjQzMGIzMzg5YTI2OTYwMTYwOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjkzZTEzMjhmNmVhY2I3YWZiYjg2MDg4ODNlYjU2ZWIwZDk3ZDY2OGZlYmEzNzBkZTk1YzNhYTRkZTQ0YWYwOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTRkYWYzNmVjN2ZlNWYzYzM0NGZmYWNkYTg4YTRkMzI3NTM0NDQ4NjRkNmE0NzNiZmJmZjRhZTBiZmJmOWFjMyJ9"
         },
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/WindowsTitleBar.kt#L13-L48",
@@ -21,7 +21,7 @@
       "statement": "The MSI installs per user with vendor MQTT Discover, a fixed upgradeUuid, start menu group, shortcut and the packaging/windows icon.",
       "evidence": [
         {
-          "resource": "repo://build.gradle.kts#L214-L231",
+          "resource": "repo://build.gradle.kts#L221-L238",
           "version": "repo-lines-v1:sha256:3c47930672bde17cda8737ceae71b285e4b055a843f6b57c2350f0930c19eb32:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyMzkzNTZmNmZjZmMyMzhlMjk0ZmVjNjJlNzVkNDUyZmJkZGI4YjA5MTdjOGJlODE4MmIxODdiMzA0YzkxZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzYzEwY2JmYjVhZGJkNzIxNGMyOTUxOTQ0ZmJlZTFkYmRhNWNiZTMxMDFhOWI3NjM3OTA5NGZmY2RkNDA2YTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxMTc3OWJiZmI4ZjBhMzZkZTQzZTVmNWU4YmE3MzE4OThhMmZkZDdkY2NhZmRmMTUzZmM2YTIwMjVkMzA1YmEifQ"
         }
       ]
@@ -59,6 +59,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-28T16:57:28.618Z"
+    "at": "2026-12-05T15:08:58.181Z"
   }
 }

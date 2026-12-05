@@ -5,8 +5,10 @@ description: How the Inspect pane shows a payload raw or formatted — PayloadJo
 tags: [payload, viewer, json, formatting, search, virtualization, inspect]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T16:57:28.618Z
+    at: 2026-12-05T15:08:58.181Z
 sources:
+  - id: openwiki-source-19636d772482a34176ecfa51
+    resource: repo://src/main/kotlin/app/mqttdiscover/payload/EncodedPayloadRows.kt
   - id: openwiki-source-3fd91dec6424a340157511c0
     resource: repo://src/main/kotlin/app/mqttdiscover/payload/JsonStreamFormatter.kt
   - id: openwiki-source-cf2af06ddc7111203975e174
@@ -19,30 +21,37 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/payload/RowIndex.kt
   - id: openwiki-source-32aae6d1b308f36c56b4f770
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/App.kt
+  - id: openwiki-source-1c7a72d9340f785b22741dbd
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/inspect/InspectPane.kt
   - id: openwiki-source-83384c6ee78bfad52f1f57ee
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/inspect/PayloadViewer.kt
   - id: openwiki-source-1e20bde5969b8e4b9c969147
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/inspect/RowPainter.kt
   - id: openwiki-source-aa3211525ccd60116317cc8c
     resource: repo://src/test/kotlin/app/mqttdiscover/payload/RowIndexTest.kt
-generated: { by: "claude-code", at: "2026-11-28T16:57:28.618Z" }
+generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
 ---
 
 # Payload viewer, formatting and search
 
-The inspect pane shows the selected record's payload raw or formatted (spec §5, decision D4: pure-Compose viewer, no Swing/JavaFX text component; payloads above 1 MB are view-only). All expensive work happens in `PayloadJobs` on two background workers; the UI only renders the visible rows. The third view mode, **Changes**, is not drawn from `PayloadJobs`: for `ViewMode.CHANGES` it returns `None` and releases its formatted copy, and `CompareJobs` takes over (see [Changes view and message diff](../compare/changes-view-and-diff.md)).
+The inspect pane shows the selected record's payload as Raw, Formatted, Hex or Base64 (spec §5, design §3.5 for the byte views, decision D4: pure-Compose viewer, no Swing/JavaFX text component; payloads above 1 MB are view-only). All expensive work happens in the selected workspace's `PayloadJobs` on two background workers; the UI only renders the visible rows. The third view mode, **Changes**, is not drawn from `PayloadJobs`: for `ViewMode.CHANGES` it returns `None` and releases its formatted copy, and `CompareJobs` takes over (see [Changes view and message diff](../compare/changes-view-and-diff.md)).
 
 ## Pipeline
 
 ```
 InspectPane selection ─► PayloadJobs.show(record, mode, selectionRevision)
+     ├─ Hex/Base64 asked for, or payload not UTF-8 ─► EncodedPayloadRows ─► PayloadView.Bytes ─► rows encoded on demand
      └─ worker: [JsonStreamFormatter] ─► RowIndex.build ─► PayloadView.Ready ─► LazyColumn rows (decoded on demand)
 PayloadJobs.find(query) ─► worker: PayloadSearch.find ─► SearchState.Done
 ```
 
 ### `PayloadView`
 
-`None`, `Loading`, `Empty` ("0 bytes"), `NotRetained` (the payload was rejected for size or memory; metadata still shows), or `Ready(src, index, mode, json, gutter, notice)`. `src` is either the original immutable `Payload` or a separate formatted copy; the original is never modified, so Copy all and Copy to publisher always use the original bytes.
+`None`, `Loading`, `Empty` ("0 bytes"), `NotRetained` (the payload was rejected for size or memory; metadata still shows), `Ready(src, index, mode, json, gutter, notice)` or `Bytes(record, rows, binary)`. `src` is either the original immutable `Payload` or a separate formatted copy; the original is never modified, so Copy all, Save original payload… and Copy to publisher always use the original bytes.
+
+## Hex and Base64
+
+`ViewMode.HEX` and `ViewMode.BASE64` show the original bytes through `EncodedPayloadRows`: a Hex row is 16 bytes as spaced pairs, a Base64 row 48 bytes as 64 characters, and the gutter shows each row's byte offset. Rows are encoded only when drawn (`rowText` copies just that row's bytes), so a 25 MB message costs no more than its visible rows; nothing the size of the payload is built. A payload that is not valid UTF-8 (`isValidUtf8`, a streaming check) is **binary**: Raw and Formatted would be lossy, so they are disabled and the view shows Hex even if a text mode was chosen. Find in payload is hidden for byte views (binary-pattern search is follow-up scope), and the Changes view answers a binary side with "Changes requires UTF-8 text. View the original bytes in Hex or Base64." `EncodedPayloadViewer` paints these rows with the same `PaintedRowText` as text rows.
 
 ## Row index
 
@@ -59,7 +68,8 @@ Payload rows and their gutter are painted by `PaintedRowText` (`ui/inspect/RowPa
 - Input larger than the formatting budget (16,000,000 bytes) is declined up front; output that would exceed the budget is declined on overflow (`TooLarge`). The viewer then shows the raw view with "Formatted view isn’t available: … above the … formatting budget. The raw view below is complete."
 - Parser limits — nesting over 1,000, numbers over 10,000 digits, keys over 50,000 characters — give `Unsupported`, which is not treated as invalid JSON; the notice names the limit and says the raw view is complete.
 - Invalid JSON falls back to text with "Not valid JSON. Showing the payload as text."
-- The formatted copy is registered in the payload ledger as `FORMATTED` while shown and released when the next view replaces it, so it counts against the memory budget (see [History, payload ledger and memory governor](../runtime/history-ledger-memory-governor.md)).
+- Formatting takes one of the application's two heavy-work permits and reserves transient memory for its buffers (four times the payload, at most the formatting budget); when the transient envelope is short the raw view is shown with a "not enough memory" notice (see [Shared resource budget](../workspaces/shared-resource-budget.md)).
+- The formatted copy is held through the memory governor as `FORMATTED` while shown (the governor may evict history to make room, or refuse, which again falls back to raw with a notice) and released before the next view is computed, so it counts against the memory budget (see [History, payload ledger and memory governor](../runtime/history-ledger-memory-governor.md)).
 
 ## Search
 
@@ -77,7 +87,7 @@ Payload rows and their gutter are painted by `PaintedRowText` (`ui/inspect/RowPa
 
 ## Inspect pane
 
-`InspectPane` shows the exact topic with Copy topic, Copy to publisher, Clear retained message… and Export… (topic export, see [JSON Lines export](../export/json-lines-export.md)), the metadata grid (receive time, size, QoS, retain, MQTT 5 properties and User Properties in received order), the history column, and the `PayloadViewer` (Raw/Formatted/Changes toggle, find, size/row summary, Copy all). In Changes the history column marks the predecessor and offers "Compare with…", and the toolbar has Copy diff. Copy all copies the original payload on the IO dispatcher. Selecting a history entry pins it; see [History, payload ledger and memory governor](../runtime/history-ledger-memory-governor.md).
+`InspectPane` shows the exact topic with Copy topic, Copy to publisher, Clear retained message… and Export… (topic export, see [JSON Lines export](../export/json-lines-export.md)), the metadata grid (receive time, size, QoS, retain, MQTT 5 properties and User Properties in received order), the history column, and the `PayloadViewer` (Raw/Formatted/Hex/Base64/Changes toggle, find, size/row summary, Save original payload…, Copy all). Save original payload… writes the record's exact bytes to a file chosen by the user through `PayloadFiles.saveRaw` (a `.part` file moved into place; see [Recent sends, saved messages and payload files](../publisher/recent-sends-and-saved-messages.md)). In Changes the history column marks the predecessor and offers "Compare with…", and the toolbar has Copy diff. Copy all copies the original payload on the IO dispatcher. Selecting a history entry pins it; see [History, payload ledger and memory governor](../runtime/history-ledger-memory-governor.md).
 
 ## Related pages
 

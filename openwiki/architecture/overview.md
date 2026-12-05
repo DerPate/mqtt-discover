@@ -5,7 +5,7 @@ description: How the MQTT Discover desktop app is put together — one process, 
 tags: [architecture, threading, data-flow, composition-root, generation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T16:50:52.096Z
+    at: 2026-12-05T15:08:58.181Z
 sources:
   - id: openwiki-source-c31ce284213fe72c12c90347
     resource: repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt
@@ -19,32 +19,36 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/runtime/StateOwner.kt
   - id: openwiki-source-b86f451544d764b172bb63e2
     resource: repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt
-generated: { by: "claude-code", at: "2026-11-28T16:50:52.096Z" }
+  - id: openwiki-source-0a4e4936f784cfd1b4e21b1c
+    resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt
+generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
 ---
 
 # Architecture overview
 
-MQTT Discover (package `app.mqttdiscover`) is a single Kotlin/Compose Desktop process (spec §6, §16). There are no services and no DI framework: `AppGraph` is the composition root and wires every component by hand. Packages follow responsibilities: `core` (value types), `profiles`, `tls`, `mqtt`, `runtime`, `payload`, `compare`, `export`, `publisher`, `diag` and `ui`.
+MQTT Discover (package `app.mqttdiscover`) is a single Kotlin/Compose Desktop process (spec §6, §16). There are no services and no DI framework: `AppGraph` is the composition root and wires every component by hand. Packages follow responsibilities: `core` (value types), `profiles`, `tls`, `mqtt`, `runtime`, `payload`, `compare`, `export`, `publisher`, `workspace`, `diag` and `ui`.
+
+Since D34 the app holds up to four **workspaces** side by side, one per open profile tab. `AppGraph` keeps only what the whole process shares; each `WorkspaceRuntime` owns its own connection, ingress queue, state owner, UI bridge, jobs and publisher (see [Workspaces and tabs](../workspaces/workspace-runtime-and-tabs.md)).
 
 ## Data flow
 
-Data moves in one direction:
+Within one workspace, data moves in one direction:
 
 ```
 HiveMQ callback ─► ConnectionManager sink ─► IngressQueue ─► StateOwner (one thread) ─► UiBridge tick (250 ms) ─► Compose UI
                                                               │                                ▲
-                                                              ├─ immutable MessageRecord ─► PayloadJobs (2 workers) ─┤
-                                                              ├─ shown + compareWith ────► CompareJobs (1 worker) ───┤
+                                                              ├─ immutable MessageRecord ─► PayloadJobs ──────────────┤
+                                                              ├─ shown + compareWith ────► CompareJobs ───────────────┤
                                                               └─ records in scope ───────► JsonLinesExporter (IO) ─► .jsonl file
-Compose UI ─► commands (connect, subscribe, select, pin, set base, expand, send, export) ─► ConnectionManager / StateOwner / PublishService / exporter
+Compose UI ─► commands (connect, subscribe, select, pin, set base, expand, search, send, export) ─► the selected workspace's
+             ConnectionManager / StateOwner / PublishService / exporter
 ```
 
-- **Callback.** The HiveMQ adapter turns each PUBLISH into an immutable `MessageRecord` (receive id, generation, exact topic, wall-clock and monotonic receive time, payload, QoS, retain, MQTT 5 properties). The connection manager forwards it to its sinks only if the record's generation is still the current one. `AppGraph` installs one sink that counts the delivery for diagnostics and offers it to the ingress queue; the callback never blocks.
-- **Ingress queue.** A bounded hand-off by count and bytes. When it overflows, the oldest records are dropped and counted as ingress loss.
-- **State owner.** The only mutator of the topic index, history, payload ledger and selection (including the pin and the comparison base). It drains the queue in batches on a dedicated single thread. Everything else reads state through `withState`, which runs on that same thread.
-- **UI bridge.** Every flush interval (250 ms by default) it builds a complete `UiRevision` on the state-owner thread and publishes it in a `StateFlow`. Compose collects that flow; because every revision is a full snapshot, a skipped revision loses nothing.
-- **Payload workers.** Formatting, row indexing and search run on `Dispatchers.Default.limitedParallelism(2)` and never touch runtime state directly.
-- **Compare worker.** The Changes view's diff runs one job at a time on `Dispatchers.Default.limitedParallelism(1)`; it takes and releases its ledger holds through `withState` (see [Changes view and message diff](../compare/changes-view-and-diff.md)).
+- **Callback.** The HiveMQ adapter turns each PUBLISH into an immutable `MessageRecord` (receive id, generation, exact topic, wall-clock and monotonic receive time, payload, QoS, retain, MQTT 5 properties). The connection manager forwards it to its sinks only while the delivering transport is still the current attempt and the record's generation matches. The runtime installs one sink that counts the delivery for diagnostics and offers it to its ingress queue; the callback never blocks.
+- **Ingress queue.** A bounded hand-off by count and bytes, also charged against the application-wide queue envelope. When it overflows, the workspace's own oldest records are dropped and counted as ingress loss.
+- **State owner.** The only mutator of the workspace's topic index, history, payload ledger, topic search query and selection (including the pin and the comparison base). It drains the queue in batches on a dedicated thread (`state-owner-<workspace>`). Everything else reads state through `withState`, which runs on that same thread.
+- **UI bridge.** Every flush interval (250 ms by default) it builds a complete `UiRevision` on the state-owner thread and publishes it in a `StateFlow`. Compose collects that flow; because every revision is a full snapshot, a skipped revision loses nothing. Only the selected workspace is composed; the others keep receiving.
+- **Payload and compare workers.** Formatting, row indexing, search and the Changes diff run on limited `Dispatchers.Default` views and never touch runtime state directly. Their expensive steps also take one of two process-wide heavy-work permits and reserve transient memory first (see [Shared resource budget](../workspaces/shared-resource-budget.md)).
 - **Exporter.** An export snapshots and holds its records in one `withState` call, then writes the file on `Dispatchers.IO` (see [JSON Lines export](../export/json-lines-export.md)).
 
 See [Ingress, state owner and UI bridge](../runtime/ingress-state-owner-ui-bridge.md) for the mechanics.
@@ -53,23 +57,31 @@ See [Ingress, state owner and UI bridge](../runtime/ingress-state-owner-ui-bridg
 
 | Context | What runs there |
 | --- | --- |
-| HiveMQ client threads | The callback only: build the record, check the generation, offer to the queue |
-| `state-owner` thread | All runtime mutation, ledger holds and releases, the UI bridge build, `withState` readers |
-| `Dispatchers.Default` (limited to 2) | Payload jobs |
-| `Dispatchers.Default` (limited to 1) | Compare jobs (JSON formatting of both sides, then the line diff) |
-| `Dispatchers.IO` | TLS material loading, profile file I/O, export file writing, the diagnostics report writer |
+| HiveMQ client threads | The callback only: build the record, check attempt and generation, offer to the queue |
+| `state-owner-<id>` thread (one per workspace) | All runtime mutation, ledger holds and releases, the UI bridge build, `withState` readers, reclaim requests from other workspaces |
+| `Dispatchers.Default` (limited to 2 per workspace) | Payload jobs; heavy steps share the application's two heavy-work permits |
+| `Dispatchers.Default` (limited to 1 per workspace) | Compare jobs (JSON formatting of both sides, then the line diff) |
+| `Dispatchers.IO` | TLS material loading, profile and saved-message file I/O, payload files, export writing, the diagnostics report writer, shutdown on window close |
 | Swing EDT | Compose rendering and input |
 
 ## Composition root and lifetime
 
-`Main.kt` initialises logging, builds an `AppGraph`, loads the profiles document and opens the window. `AppGraph` owns an application `CoroutineScope` (supervisor job on `Dispatchers.Default`), starts the state owner and the UI bridge, registers the ingress sink, optionally starts the diagnostics report (`-Dmqttdiscover.report=<file>`), and links workspace resets: when the connection manager starts a new generation, the state owner clears the workspace and the publisher discards its draft. `CompareJobs` and `JsonLinesExporter` are built there too; the exporter launches its jobs in the application scope, `CompareJobs` keeps its own supervisor scope. `shutdown()` disconnects (bounded to 2 s), clears session secrets, cancels the scope, closes the state thread, and then writes the final diagnostics report if enabled.
+`Main.kt` initialises logging, builds an `AppGraph`, loads the profiles document, restores the saved tabs (disconnected; an older document opens its last active profile) and opens the window with `WorkspaceHost`.
 
-## Generations: environment isolation
+`AppGraph` owns an application `CoroutineScope` (supervisor job on `Dispatchers.Default`) and the shared parts: the session secrets, profile store, saved-message store, TLS loader, diagnostics recorders, the `AppResourceBudget` with its `WorkspacePressureCoordinator`, the recent-sends `RecallPool`, the `ClientIdentityReservations`, the process memory sampler and the `WorkspaceRegistry`. The registry creates runtimes through `createWorkspace`; each runtime registers itself so diagnostics can report per-workspace counters. Inside a runtime, `CompareJobs` and `PayloadJobs` are children of the workspace scope, and a workspace reset (a new generation) clears runtime state, resets the publisher draft and clears the selection.
 
-A `Generation` is a monotonically increasing connection id. A profile switch increments it before any replacement traffic is accepted, and emits a workspace reset. Isolation is enforced twice: the connection's listener drops callbacks whose generation is no longer current, and the state owner ignores any queued record from an older generation. Publishing is bound to the connection captured at send time (see [Publisher and outcomes](../publisher/publishing-and-outcomes.md)). `IsolationIT` switches between two brokers 20 times in 10 s and checks that no tree, history or revision ever mixes the two prefixes.
+`shutdown()` records the final status counters, writes the diagnostics report if enabled, then closes every workspace (connection first, then its jobs, holds and state thread), clears session secrets and cancels the application scope. The window's close handler runs it off the UI thread and exits when it returns.
+
+## Generations, attempts and workspace intents
+
+A `Generation` is a monotonically increasing connection id per workspace. Connecting a different profile in the same workspace, or `switchTo`, increments it and emits a workspace reset before the new connection starts. Each automatic reconnect is a new **attempt** inside the same generation. Isolation is enforced twice: the connection's listener drops callbacks from a transport that is no longer the current attempt or from an older generation, and the state owner ignores queued records from any other generation.
+
+Asynchronous work that ends in the UI (sends, file loads, recalls) captures a `WorkspaceIntent` (workspace, generation, attempt, revision); the runtime applies a result only while that intent is current, so a late completion never lands in another tab or after a reset. Publishing is bound to the connection captured at send time (see [Publisher and outcomes](../publisher/publishing-and-outcomes.md)). `IsolationIT` switches between two brokers 20 times in 10 s; `WorkspaceIsolationIT` and `WorkspaceIntentTest` check that two tabs on the same broker and topics keep their trees, operations, exports and recovery apart.
 
 ## Related pages
 
+- [Workspaces and tabs](../workspaces/workspace-runtime-and-tabs.md)
+- [Shared resource budget](../workspaces/shared-resource-budget.md)
 - [Connection lifecycle and mTLS](../connection/lifecycle-and-mtls.md)
 - [Ingress, state owner and UI bridge](../runtime/ingress-state-owner-ui-bridge.md)
 - [Changes view and message diff](../compare/changes-view-and-diff.md)

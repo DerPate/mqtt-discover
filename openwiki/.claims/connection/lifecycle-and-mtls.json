@@ -1,46 +1,46 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a14fd91e2f195411de9f9c5136beedc3602918da8a5b8d698ae8b2b312ee57b4",
+  "pageVersion": "sha256:db22241fabe6a31077e0ad04eb43c267191a20250d623309836bfb3ce62fcaf1",
   "claims": [
     {
       "id": "claim_a90a39b9b18a425187e28fb0603cb6b0",
-      "statement": "ConnectionManager serializes all lifecycle operations through one mutex with UNDISPATCHED launches so they apply in call order, and a result from a superseded session is discarded with its connection closed.",
+      "statement": "ConnectionManager serializes all lifecycle operations through one mutex with UNDISPATCHED launches so they apply in call order, ignores operations after close, and a result from a superseded session is discarded with its connection closed.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L112-L115",
-          "version": "repo-lines-v1:sha256:3f6b47a26ef922090441761fdec70769055cb73036b8ff1edd0fc5a265cc0036:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTE2ZmNmMjQ3MjY2MzgwOGU5ZWVmNTQ3MjJlNzAyN2Q0OGJjODUzM2I0NzJkZDA0OTJlYjIwM2Q5ODA4ZTUzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTBhYWE0Njg2MjNhZjk1MWZjZjYxZTBmNmE0ZDVhMmU0Njk1YjdjN2ExNjkwOGEyM2I0N2JlNjM3NDlmZmVlMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmEzMzk2NWQzM2RkNmY5ZTVmNjYzNTlhZDE3MTUyOWU4MWFkYThiZTM5YWNlN2IxODY5Mjk5YTBiMzhhZjI4MyJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L147-L150",
+          "version": "repo-lines-v1:sha256:d93969b7d8c59b8d7cb2100f342d9f4ab388be468f76f8e38210d940b30d5ccd:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTE2ZmNmMjQ3MjY2MzgwOGU5ZWVmNTQ3MjJlNzAyN2Q0OGJjODUzM2I0NzJkZDA0OTJlYjIwM2Q5ODA4ZTUzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTk5MjEzYzc2OTYzMWJiNGVhNDE2ZTMyZDgyNDRiZjhkNDI4MjJhYTg2NjUyODU5NzFiOWNmMTUzODQ5MWQ2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzVjODg0MzZjMWY5ZmNlYzg1M2IwN2RjZGY2NWY2ODAxNzQwNjIyNDI2ZWJkODAxY2ZjNmQzODJkOThjOTUxNyJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L199-L199",
-          "version": "repo-lines-v1:sha256:945ad4b615ea93a803c9a31ef659273d1aeeb0eb0bd543cec9f7324b6bdfc724:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTQ1YWQ0YjYxNWVhOTNhODAzYzlhMzFlZjY1OTI3M2QxYWVlYjBlYjBiZDU0M2NlYzlmNzMyNGI2YmRmYzcyNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTQ1YWQ0YjYxNWVhOTNhODAzYzlhMzFlZjY1OTI3M2QxYWVlYjBlYjBiZDU0M2NlYzlmNzMyNGI2YmRmYzcyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzFkYjI2M2YwZWZmNjgzNTE0MTU4OWJlODYyNGVjMjRhOWI5ZjE1NTQ0YmI0Njg3MDBkZTE0ODhiODAzZjg3NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODk0MTI0NjI4ZDZiMzhhYTNhNmRkOTkzMzViYzNhMDNjMzc4YTgwZWYzYjU4OWIwNzRhYjQ4MTc1MTg2NzIyNiJ9"
-        },
-        {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L260-L263",
-          "version": "repo-lines-v1:sha256:aebf73bc320014fc67e5295f4ff215a2fcafa9100e2aac6b8b901bfb24c16353:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzEzYTc5NmQ5NWRhOTdjYTQyODQ0MTVhOTliMWE1YjJjYzVhYWEyN2E2YTM0YWI0ZGIwODhhN2JlZjY1NzE4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTBlN2MwMTFhZDczNDhiNmJjMjkyZWE2OGJmNTBjNGFhNzc5OWVhY2Q3ZWY5Y2U3MjE4MTZmYzc2ODIxYTdiNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWEyZDMyY2Q2MDVhNTMyZGEwZDFjZTg1ZDEyNWM5YTVjMDc1MTFlOTk1NGMyZDBlNGQ1MTNhMDAzMzU5MjExYyJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L349-L352",
+          "version": "repo-lines-v1:sha256:2fe52a458bf8319d7dfa4057e2f887fdb5dfd2a7d23cb8e81bf51c4b119324ce:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzEzYTc5NmQ5NWRhOTdjYTQyODQ0MTVhOTliMWE1YjJjYzVhYWEyN2E2YTM0YWI0ZGIwODhhN2JlZjY1NzE4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTBlN2MwMTFhZDczNDhiNmJjMjkyZWE2OGJmNTBjNGFhNzc5OWVhY2Q3ZWY5Y2U3MjE4MTZmYzc2ODIxYTdiNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmMwNWZkZDFiNmQyNDY1NzU3M2JiMDdkMTMxYzNiM2Q1YzA0YTJlOWY4MTYxYjRiNzk0MDY0MTRhMjIzZGFmYSJ9"
         }
       ]
     },
     {
       "id": "claim_7ef94e7de0a34d44ad109c650356fc0f",
-      "statement": "The MQTT 5 adapter connects with clean start, session expiry 0 and a 30-second keep-alive, and reports the broker's maximum QoS, retain availability and maximum packet size from the CONNACK as capabilities.",
+      "statement": "The MQTT 5 adapter connects with the profile's clean start (explicit connects, or recovery of a zero-expiry session), session expiry, keepalive and optional Will, and reports the broker's maximum QoS, retain availability, maximum packet size, session-present flag and any server keepalive or session expiry from the CONNACK.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/HiveMq5Connection.kt#L87-L95",
-          "version": "repo-lines-v1:sha256:48f69c4d518021b01e00ff048ce413e3380ee5f6e73277d0117380d97e042009:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGM3NzA0NzcwYWZkOGViYzE0YzA5N2NiMTU2NjYxZjY3NWZlODM0OTgwMzM2ZjZlMjQ4ODE5YmVmMzE2NjEzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBkMGU2MGQxMjI2MzBmYjU5YzAyZWRlYTgwMGY0NWUyYWUzZjNhNGI0NTZiMjcwZGZhZjM3OWNiY2ZiMGRjZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjgyMzgwYjA5OGI1MTZlNTE1NzRmMWMwMzBhOGE1YzNkNWU3MTI2NzM0ODg1NGMwMzlhNjJkZmMxODdkNjE5MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGJlZjgyMDJjNTg0NjZiZTM1ZjFlMDY0YWU1ZWI1NTMxMmNlMzE5Yjc4MjJhNzNmMDEyOTI0YjU5NDY2ZmU0MSJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/HiveMq5Connection.kt#L90-L113",
+          "version": "repo-lines-v1:sha256:591322df99d47b2939feb257183b321442f710cae8fe1cc9b488490dcb9164c0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5OGUzNTRjYTU3OTRkNzQyZWE1NmQzN2RhMmI2MTNiMTIwMzVjMzA0NDI2YTM0NzQyMjMzODVkOWZlYjQ4YTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJmNDA0NmQwNmQzM2U4YWY1ZmM4ZWQ0ODIwMDFlMmU4OTZlMmUxYzM0YjNkNGVjYmI3YTM3ZTljZWNlYjM1NzAifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/ConnectionOptions.kt#L16-L17",
+          "version": "repo-lines-v1:sha256:fb77da085f5a20f4aab9bb9eed0d35434e6a4cc0bdafb98ebce2a3853ab195e3:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2YxNjNmNzc4NmM0MmNhODg5MjcwZjc1M2E3ODA2MjY0MjZjMDNmOTczYTA1YWRlYWVkZDRmYTRkMjcwZjBkNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI1NjQ0MjczMmMyM2UyOTk2ZDZjZjZiYjBkNmIyMjg1ZTU1ZmJkMzRhMmMxYmMxOTAzMmQ5Nzc0MDQyZDkyMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjZkMjhmYWQzYzIwMDRlMTI5MTc4NzFlZjc0OTU1NTY0MDNmNzBjZTQ0YTU1YjIyMjU0MmRiY2JmNWY4MWMwYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDM0NDMxOWQ4ODFjOWQ4MmJjNThiNTc5NmFiZWFjZDcyOWZiOGZjZjZmMTRjY2Q0MDdkYzUyYTg1YjNjZDA5ZiJ9"
         }
       ]
     },
     {
       "id": "claim_e31e1eebc20644949f5a545c63545b1b",
-      "statement": "After a lost connection the manager schedules its own reconnects with BackoffPolicy (1 s doubling to 30 s, at most 10 attempts) while keeping the current generation.",
+      "statement": "After a lost connection the manager schedules its own reconnects with a BackoffPolicy built from the profile's options (default 1 s doubling to 30 s, at most 10 attempts) while keeping the current generation; with automatic reconnect off it settles at Disconnected.",
       "evidence": [
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/BackoffPolicy.kt",
-          "version": "repo-file-v1:sha256:ad28bca96dd9b117013cb9f4bda75203905663cb561d12a358b6513ffd3fe237"
+          "version": "repo-file-v1:sha256:36aebbfdeb830b8f1578d6492580dd3cc018467557414dd121efa94ca8f52834"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L229-L258",
-          "version": "repo-lines-v1:sha256:07e6f9d7f9167fb286e368bfd20383983b3bdb64dc8de1d61b1dfe12fb7f9925:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1YmI2Y2Y4ZWE5MWE3YTM1YzEzMmYzMjdkN2Y0Y2Y4NzFiNWJmZTAyYWJmMDI1OTlkYjhmMzRjZDcyYWE0YmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0NjE0MzZmMDQ3MjMwNTM0YWM4MWQ3MzQxNTNjYWIwOWM5Y2I5MWQ0OTFiNDBhZThiMGNiOGQ1ZWNiNGIxMDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyODljOWYwYjVjMTdlYjg3NTdmNzM5ZTI3MGJiNGFmZWYxZTkxNDAwN2YxNjU4ZTRjYzhhNDJlMmM3YzI5NjAifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L320-L347",
+          "version": "repo-lines-v1:sha256:15a80abdd7133f8e1050eb768d024fc4c9dac89b3e693bd299181dae9853a3dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzODk1NmRlYjIxMzhjMzYxZmI2YzRmZGM4ZGM4ZmI2YzgwNDFjNTNkMzYxZTUxNGM2NjQwMjI5ZTU2NGJhODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwZDgzZjQyZGRiOWMwNjNhNjVlYzU0ZTQxZjE1Nzk2NWMzNTVlYjE5NTUxMmI3NzNmODIzY2JlMjcwMWFmOTcifQ"
         }
       ]
     },
@@ -49,8 +49,8 @@
       "statement": "A missing PFX or key password yields SecretRequired, and a wrong password removes the cached secret and prompts again with the error message.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L145-L166",
-          "version": "repo-lines-v1:sha256:0261bbaad29370833443e917e9aa720d7357907ecd606ef27cbaaaf52c73c2cf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjMzU0MzEwNjhlM2M5YzJiZjE1NzkzMGRiYWY3NWJhOWM5MDcwMjBkZTJiZGIwNTdiZmE4ZGVhYjBiODk5OWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlN2JjZDM2ZWY1M2I0NDUyM2U2NWU5OGQxOTQ0OTkzZTBmZjE3NDZmNTUzNmMxYTUxMTc0NmYzZTAxZTc1NmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlODE5ZjY3MTJhMzY3N2Y0NzhjNmJlNjhjYjAwMDdkYTMwYjM3NjM5Yjk4ZDI0MGUyZDI1MjdkNWU3ZGFkZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4ZWUyM2VkODE3ODVhMDlkZjk3YjNlMzRlYWYyMGRjNDlmOGZiY2I5MGUyZmUzYzBjNjg4NjI2YWQ1NGNiN2UifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L208-L226",
+          "version": "repo-lines-v1:sha256:c589cb790b27fdb596af482e1af6fe430d7c53270f8debc8ee807f2ca2a39b81:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjMzU0MzEwNjhlM2M5YzJiZjE1NzkzMGRiYWY3NWJhOWM5MDcwMjBkZTJiZGIwNTdiZmE4ZGVhYjBiODk5OWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjNjQ3OWNjMjMwNDQwZmQ0MWU4MjI0MjE4Njc5Njk4NTU5ZDI4OTNiZDY3YjQzODBhZmFiODExYjM4YTU1YWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4ZmUzMjJkZGNjNGM1YWJiNDRlZjljYTA0YjMzY2NiNDQ3ZTU3M2Y4M2VhZTJmOGQ5NTJiOGQ1NzA3ZTU5YTkifQ"
         }
       ]
     },
@@ -66,39 +66,39 @@
     },
     {
       "id": "claim_a027915d683f42fcbd5d8393809a02b9",
-      "statement": "SubscriptionManager re-subscribes all desired filters whenever a new connection becomes active, applies SUBACK results only if they came from the still-active connection, and resets every entry to NotSubscribed when the connection goes away.",
+      "statement": "SubscriptionManager reconciles the desired filters with each new ActiveSession using the SessionSubscriptionLedger: without a present or known session it subscribes everything, a resumed known session keeps unchanged grants active and only subscribes or unsubscribes the differences, and SUBACK results apply only to the still-current connection.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/SubscriptionManager.kt#L127-L172",
-          "version": "repo-lines-v1:sha256:88e2d61b6e6713fdca303d13e6c8b932753edc39bb73888965d257cf0d506fc9:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5NjJmYTEyMjQwYzUxNTY5OWY5NjI1ZGVmNWY2OTI0Mjk2OTk1ODZhYzg5NGQ1Nzg5ZjliNGJkYTE4N2Y3MjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjMDY1OGI4MTBlNGNkYTM2YmQxNDlmMzg2MTczMzg4YTk1NGVjYTE1Mjk0MmY1YjMxZDBmMThkZmE5MWU2M2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUwYmRmNGMyOGMwMzQ2NTFiNGMyZWIwYjhlMzk2YTY4ZGNkM2MwMGVlOGMxNjU0YWM2MWU4Y2RkNzM4NWY4ZTMifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/SessionSubscriptionLedger.kt#L25-L38",
+          "version": "repo-lines-v1:sha256:81284d230d98b6199a2ae0070db449d83da5f47ab4177caf4ba65edecabd0479:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5NGJhZmEyZjcyNDc5YjUwMTRiMzI0M2MwN2NkNjViNjkwMjVlYTcyOGYxY2IxYzA4N2RmODI5NzVkYjZlMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmYjhjNTgwNzJjNWU1YmRjMmY0ZmI3N2Q3ODNlOWNjYTMwYmVhNzhhY2U5NzQwZjU3OGEwOTAyZjE5NWI2YjcifQ"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/SubscriptionManager.kt#L194-L198",
-          "version": "repo-lines-v1:sha256:a7e7e212c09017ef7da922d79c072bf7afd388e3de73350272d6dd5a22dd7b72:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzM5NjdmOGQyM2Q1MWY1OTU5MzYzNWM2N2RmMDhmODU3NGU0MDI5MTcxOWU5YTNjYjhjZjJkMTE1NGU4YjZmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjc5Mjc4M2Q3ZTA2MjY3MzJmNGQyMzMzNDcyZDZlMzc5ZDM4ODNhNzFhODhjYzU3ZThlYzA5YzBhODk4NWYzNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmQ2NmI2YzNhYmEyY2QxZTcwZmQyM2Q3YWUyYjExNTk3MjQyMjg4MzFiZWRmNGY1ZjIxZjQ1OGIxOTkzODJmMCJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/SubscriptionManager.kt#L132-L167",
+          "version": "repo-lines-v1:sha256:24d52be852964e20c413aceba2a4f8dd29af1c7cd8732078609cb055329b94ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmNTQzZWUyZTE5NjA0MjRiMGQ0YjJjZTFiZTBhNjIzNzRiNjI2ZDU5NzVmYzhhNWI4NTY3Nzc3MjMwNzgzMjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjNjVhYzc2YjkxOGYwNzIwZmQyODFjM2EzMzhiMmQ3Y2FkNmI1MWJlMzY3MTUwMjEwMGRiZTcyYjVhY2U2MzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjMDY1OGI4MTBlNGNkYTM2YmQxNDlmMzg2MTczMzg4YTk1NGVjYTE1Mjk0MmY1YjMxZDBmMThkZmE5MWU2M2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyZGVkY2MyZjdiYTdjM2Q1YWMwMzNmN2RjMzg3ZGYzMzBiZmUxNzUwZWIwMWI1MDIxZDU0NDA5MzNhZTUzMDMifQ"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/SubscriptionManager.kt#L29-L33",
-          "version": "repo-lines-v1:sha256:224cd0e6386eeddfe643dc8ca2116edf2855c85680649aa8147a116f8a2b49ba:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGRlMDNjZjY1NDVhNmY2MDUxZDNhZmY2MzYzYjkyZTNjODE1MzNkNzE1OGIyMmE4OWQ0Y2M1ZTBlNDViMWVmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjMxMTgxYjAwMjgzMTNlOTY1Y2I3NmFjNDNmNDBjMjM2N2U1Yzc5NWE1NGM2YjQ3MzI1ZWZhZDQyYjhkYmFhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjYxYmY0MzA5MzJhZjAzM2ExODkzYmJiYzNkNmJiYzBmOWY2YTg2MDNlNDA4NzQyM2VlY2Y4YWFmZTMwMWYzYiJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/SubscriptionManager.kt#L29-L37",
+          "version": "repo-lines-v1:sha256:105f532fed719de310209644ec58fe26943b2e5445b98c18c4ee7cc47b18461b:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWY5YTg0NWNiNDQ4ZWNiYjJjZGMzNTI1YmY1MWYzMjBiZWE1M2QxYjg0OTc4ZGU4NGFhNWMxOWViYTdhOGRlYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjMxMTgxYjAwMjgzMTNlOTY1Y2I3NmFjNDNmNDBjMjM2N2U1Yzc5NWE1NGM2YjQ3MzI1ZWZhZDQyYjhkYmFhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTE0MjZhYTgyMDEzNDZmZjk3MjJlYzIyNzMzMzM2MDBkYWQ1NmEwYTkxODFlOWRlMGRjN2I3ZDZjMWJjYjQ2OCJ9"
         }
       ]
     },
     {
       "id": "claim_e40a6dcbbfa64a09800f5386967c2f44",
-      "statement": "Hostname verification is left to the HiveMQ client's default endpoint identification, with a 10-second handshake, socket and MQTT connect timeout.",
+      "statement": "Hostname verification is left to the HiveMQ client's default endpoint identification, and the TLS handshake, WebSocket handshake, socket connect and MQTT connect are bounded by the profile's connection timeout.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/HiveMqConnectionFactory.kt#L30-L54",
-          "version": "repo-lines-v1:sha256:5d0e87aca4f0264d6be356f8fc695ac91c1cb14e68018ce57923cb0bf1fd2e3a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmMzMwMjdiYzIwYjViY2M0YjEzOTBiNjM2YjJhY2E4YjA4NTNiZjUwMjA0YjAyMDlhMTdiOGY0ODQwN2M3OGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OTRkMDJhODEyMTk0NGQxNzZkMjY1ZTliYjljYzU5ZjZhYjg5MGJjYWRmOGFlZmRlYmRiYmI0ZjJlYTg0NDQifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/HiveMqConnectionFactory.kt#L30-L53",
+          "version": "repo-lines-v1:sha256:48ba205034c6cc7916674ce28ba5bf63daea1dbc4cbb60a4b97173b593d0468c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmMzMwMjdiYzIwYjViY2M0YjEzOTBiNjM2YjJhY2E4YjA4NTNiZjUwMjA0YjAyMDlhMTdiOGY0ODQwN2M3OGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OTRkMDJhODEyMTk0NGQxNzZkMjY1ZTliYjljYzU5ZjZhYjg5MGJjYWRmOGFlZmRlYmRiYmI0ZjJlYTg0NDQifQ"
         }
       ]
     },
     {
       "id": "claim_de11e306db3d4d7ba725d13fd4c5bfd0",
-      "statement": "TLS material is loaded only for encrypted profiles: none for security NONE, trust only for TLS, and trust plus client identity (with the session secret) for mTLS.",
+      "statement": "TLS material is loaded only for encrypted profiles: none for security NONE, trust only for TLS, and trust plus client identity (with the session secret, zeroed after loading) for mTLS.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L183-L187",
-          "version": "repo-lines-v1:sha256:80b394eecc55242aaca69a7e8100b048589bdb569c250091f04806ec6fad611d:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQwN2UwZWJhOTg5YWJhZjlhMTJkYjEzYWY2NmMzNTMwYmIyY2M0YzNlNzI5Y2JiYWZhY2QwZTdmMGI4MDYyYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjI1OWI1OTZiZTZkNjk4Yzg2MWQ4MjdkNWNjYTlkYzcxN2VjNWY0NWQzMTU4OTYxMmQzYzU3OTk5Y2ViNjk3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzYyNjhiMDhhNWNkMWFmODc4OTFjZGFjY2UzNDYwYzdmOGI4ZTMyMzBjZjEzMGYyMzQzMzNmNDNlYjM4NzJmYSJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L248-L257",
+          "version": "repo-lines-v1:sha256:e27ddd5cc3c605117ec69a631e45e884f7fa7f5a53e5cb7f194cb7f42f70aaf2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0MDdlMGViYTk4OWFiYWY5YTEyZGIxM2FmNjZjMzUzMGJiMmNjNGMzZTcyOWNiYmFmYWNkMGU3ZjBiODA2MmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYzcyY2YxYzVjODFmOTJlOTQ4ZmQ3NjQ2ZDBhZDdkYjgxNGVkOTQxNmU3ZjkzODVmN2E0MTQ2MDg4NzRhMWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhMzQwNTk5OGNiODQ4NGQwYzFmOTlkZmQ2OTNjNGRlOThiYmNlMmY2ODhiOWQ2NjY3M2ViNjM3ZDUyZjcyMDUifQ"
         },
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/tls/TlsMaterialLoader.kt#L76-L81",
@@ -111,8 +111,8 @@
       "statement": "A WebSocket profile adds a HiveMQ WebSocket config with the profile's server path to the transport, and an SSL config is added only when TLS material exists.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/HiveMqConnectionFactory.kt#L35-L54",
-          "version": "repo-lines-v1:sha256:c87dd75407ebe9ece30e440283935a0ac9397e917fb7db1c76b1b1a7fa7ee4b1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyNWFlMzg3OGJlZDY3NjY4YzM4NGVmOTRlYTUyODdmNzhjMmUyY2VjNjNmNjRlNDEzY2Y0ZTY4OTMyYjdkYTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiNzE5ZGI4OGIzOWNhNzcwNTYyNGU3MWI3NTNiNTk4MGU1YmVlNGNlZGIzZDc4OWU2Njc2NjgwNGQ3MjgzMzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OTRkMDJhODEyMTk0NGQxNzZkMjY1ZTliYjljYzU5ZjZhYjg5MGJjYWRmOGFlZmRlYmRiYmI0ZjJlYTg0NDQifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/HiveMqConnectionFactory.kt#L33-L53",
+          "version": "repo-lines-v1:sha256:0e008e91ef75d575f94eb1b24ab170a70db6f7bf3994b47959a7b75d63e477be:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyNWFlMzg3OGJlZDY3NjY4YzM4NGVmOTRlYTUyODdmNzhjMmUyY2VjNjNmNjRlNDEzY2Y0ZTY4OTMyYjdkYTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1NjFhZjkwZTNhMmM5M2NhNGQ0NzQ5NjljMTQ0ZTI2NTA3ZjZhM2UxMTg4NzM2MDlkNzdiNzQ4OWI5ODA2MjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OTRkMDJhODEyMTk0NGQxNzZkMjY1ZTliYjljYzU5ZjZhYjg5MGJjYWRmOGFlZmRlYmRiYmI0ZjJlYTg0NDQifQ"
         }
       ]
     },
@@ -125,7 +125,7 @@
           "version": "repo-lines-v1:sha256:55188492682ffac59d8c308c34268661ce2c6ec0216296bb875d1eca43e6acfe:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDNjNGY4YjQ0MzU3YWZhM2I3Yzc2MjA2NTJiY2UxMDE4NTJlYWIxZWMxMzY2NzYyNTFkODRkNzc1ZmMwYzQ0ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWU5NGQ5YmI4OWVlMWNiZDI1YzYyZTk1ODU4MDI5ZjY3MmQ4N2E3ZTU3ZTMwNjNjNjIyZGIzNTgxZTVlNWI4NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODA5YzFlNDUyMDY2MWFlYmZhMTBkMzEyOGM3ZjkyMTFlZWNiNGEwY2FmM2E3MjIwODI2ZmJjZjM3ZTI5NDE1NCJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectError.kt#L48-L67",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectError.kt#L52-L71",
           "version": "repo-lines-v1:sha256:3bdf3962b00452b733a3a87b90cb0be1b9d56b929140d71353fa7f6c52ee2243:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmMzMwMjdiYzIwYjViY2M0YjEzOTBiNjM2YjJhY2E4YjA4NTNiZjUwMjA0YjAyMDlhMTdiOGY0ODQwN2M3OGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhNGViMTA2NmMzNWFiMzY1ZTA4OWE0MmRkMzU4Y2Q4NWY0OGUwNzMyZDkwM2RiYmU4ZDJjNTIyNzZjZWMxNjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5NzhjNDE3YjhjOGI0YjVmMTM1NDdhNzE5MmU1ZDg5NjA5YjdkMzJiNWRmMTczOWY1ZjYyNzQ0YTZkZDhjNjEifQ"
         }
       ]
@@ -135,7 +135,7 @@
       "statement": "Editing an effective subscription unsubscribes the old filter first; if the unsubscribe is refused or fails, the old filter stays as RemoveFailed with the reason and the replacement is not subscribed.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/SubscriptionManager.kt#L51-L80",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/SubscriptionManager.kt#L56-L85",
           "version": "repo-lines-v1:sha256:1b606921d085dfc892a49c7c8acdcbfbd224170b6da159b2618ad97edb553f63:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllNzFiY2I4NWNiZmRhNWNmNTFmM2RmZThiMWY5NjBiMTFiMTA4OWVhZWEzNWFkMjZiOThmYjkzY2ZjM2ZkZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxZmQ0YWVkMjVlMmIyYjNhNjlkODViYTA2MzMyZmIzMWNhYmJiMGVhZDE4ODcyY2UyN2I3YzQ5YjE3OTY4MDUifQ"
         }
       ]
@@ -145,18 +145,36 @@
       "statement": "Connected marks a plain profile connected to a non-loopback host as unencrypted remote.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L208-L217",
-          "version": "repo-lines-v1:sha256:9d5943bb738ba169af5cbbbe96d009d0261fe01cede8004ef9730e6cd34ea960:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjMjQ5NzY4ZWQzMWU2ZjE4YTgwNzk4MjgyY2E4Yzc0Y2ZlZjU3N2U2OGEyN2QwMzkwOTk0MmJmMGNhNmQyNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzNGM1NDNhZDI3YzMzODFhNTAzMjMxOTk2Y2Y2MjIyNjVkMWQzOTMzMzUxMGEyZGEzZjFjZDBjMTBhZTdmMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhNmRlYjAyOGE3OTJjNGE4MDhkODFiMjAwMTdiNjEzMjBmYWUyZWQ0OWUxMzUyYTk4NDA4ZjdjNDM4YTEwZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkMjU4MGE4YjUxM2I3MmM5MzJlM2FkNmIwZjNjNWUwMDVhOTI2ZDUxM2NhODRiYjgwMmQyMjJjOGJhYzgxNDYifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L281-L292",
+          "version": "repo-lines-v1:sha256:142096c3fa6eefc520dac8d2614cf143efa923970262529d82b7b296cd167191:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0ODAyZjgzN2I3ODNjMzI1YzdmMTQ5ZjE5OTI5MzA2ZjU3MTNhZTkxNzk3NmE5MjIxYmY0NjIxNWI1OTU3NzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzNGM1NDNhZDI3YzMzODFhNTAzMjMxOTk2Y2Y2MjIyNjVkMWQzOTMzMzUxMGEyZGEzZjFjZDBjMTBhZTdmMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZjNzY0YzNkY2VjZTgxNjg5ZGQ4MGQ0ZGQyOTMxMjBhMmYzYzc4OTkzZDlhNGFiOGJjMzQxMzcxMTBlNDg3MWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkMjU4MGE4YjUxM2I3MmM5MzJlM2FkNmIwZjNjNWUwMDVhOTI2ZDUxM2NhODRiYjgwMmQyMjJjOGJhYzgxNDYifQ"
         },
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/HostLocality.kt",
           "version": "repo-file-v1:sha256:e2805045b91910383c243124f7f5599d034cb4356fe72c56b0ff3689f979d5fe"
         }
       ]
+    },
+    {
+      "id": "claim_47d51a903c4949ea8aa15c55b2257308",
+      "statement": "Before an attempt the manager claims the broker endpoint and client ID through its identity gate; a claim held by another workspace ends in Error(ClientIdInUse), the new claim is taken before the old lease is closed, and the lease is released only when the state settles at Disconnected or Error.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L152-L163",
+          "version": "repo-lines-v1:sha256:84c295362f14f396c2abc84e60457f7b6ac07bc2f1e58d63f0acd8b7cf7970b0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5ZjU4MDM0NzI3YjkyOGEyMjUwY2U2MzUzYjE2ZjRkY2E2NWQxYTVmNmZkMjk5NWQ1OGY0MDFmN2U2NTE2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxYzg3ZjRlZGM1NDYxMDQxOTdlZDMyMzBiYjFmYWU3MjM1ZjljOGYyNjQzOGE1MzBhNGNlM2E0ZWUyZDE2MmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwYmQ4NDQ0ODdlN2E1OGY3ZWNjMjJjYWQ2ODlkZmJlNGQ3MzZlYjg5Yzc1ZmE4ZDE1ZjNjMmVjNzhmYjg4MmUifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L188-L196",
+          "version": "repo-lines-v1:sha256:cc82e42a007df4eab400a3efecd499b60f8e8f9330b9ade83ed0ce25a778d11f:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTkwOGRjZmVlZDRhY2JkNzUxMjBkMDZlYjc5NTEyY2NkNDE0ZTk5ZGExODQzYmU2M2VkMDkyMWMxMTI5ODNmZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjg0YjNiZmFkYzVlNTIwZTg3NjgyOTBiNTgxZGNiZTM4MDhmMThmZWZmM2JhOThiNWQxM2E3NWIxZjBkMWQ0MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDVkMGM1ZDFjNjI5ZTIyZTViZDliY2EyZjVmYmU5NGJmNGM2MWQ0MzNlMjNlMjViODY3MWZjZDExM2VkNzVkZiJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceIdentityGate.kt",
+          "version": "repo-file-v1:sha256:a10d0534a41158949d1ba3ad5d18b0cde06961428e97884e4e8f9eb6d1f4f8f7"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-28T16:57:28.618Z"
+    "at": "2026-12-05T15:08:58.181Z"
   }
 }

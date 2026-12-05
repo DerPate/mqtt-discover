@@ -5,7 +5,7 @@ description: The public MQTT Discover website in site/ — Astro pages plus Star
 tags: [website, astro, starlight, downloads, deploy]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-28T16:57:28.618Z
+    at: 2026-12-05T15:08:58.181Z
 sources:
   - id: openwiki-source-c3d51c963bfe14d8abbc6545
     resource: repo://.onedev-buildspec.yml
@@ -13,7 +13,13 @@ sources:
     resource: repo://site/deploy.sh
   - id: openwiki-source-cb47fe9c0d47072a7555387e
     resource: repo://site/package.json
-generated: { by: "claude-code", at: "2026-11-28T16:57:28.618Z" }
+  - id: openwiki-source-d48207c881ce1dce3913d368
+    resource: repo://site/src/content.config.ts
+  - id: openwiki-source-3540b2e509510e080b926808
+    resource: repo://site/src/content/releases/0.1.0.md
+  - id: openwiki-source-1a6374085236291e302960e9
+    resource: repo://site/src/content/releases/0.1.1.md
+generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
 ---
 
 # Website
@@ -23,7 +29,8 @@ generated: { by: "claude-code", at: "2026-11-28T16:57:28.618Z" }
 ## Structure
 
 - **Astro 7** custom pages for the homepage, downloads, releases and 404 (`src/pages/`), with shared header, footer and wordmark components (`src/components/`) and styling in `src/styles/`.
-- **Starlight** supplies the Markdown guides under `src/content/docs/guides/` (getting started, connections, topics and messages, publishing, troubleshooting) with navigation and local search. Release notes live in `src/content/releases/`.
+- **Starlight** supplies the Markdown guides under `src/content/docs/guides/` (getting started, connections, workspaces, topics and messages, publishing, troubleshooting) with navigation and local search; the sidebar order is set in `astro.config.mjs`. The guides already describe the unreleased everyday tools and workspace tabs.
+- **Release notes** live in `src/content/releases/<version>.md`, validated at build time (title, description, version, date) and listed by date at `/releases/`. They are written only for tagged releases; 0.1.0 and 0.1.1 (both 2026-11-28) exist. Unreleased changes stay in the repository's `CHANGELOG.md` until a release moves them (see [Versioning, release and CI](../operations/release-and-ci.md)).
 - Self-hosted Inter and JetBrains Mono fonts; the favicon reuses the app icon; cookie consent (`vanilla-cookieconsent`) gates the analytics tag.
 
 ## Downloads

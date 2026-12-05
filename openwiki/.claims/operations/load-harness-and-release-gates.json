@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1bec67ae5c0e0a076a52a104f37232b50f90dc82efd5130a5152dd4a24afc624",
+  "pageVersion": "sha256:e1e3173e1c0bdb53f16107fbbfd573a6f2b28ea4477d7f240ea1f8d6d07c8059",
   "claims": [
     {
       "id": "claim_04d49865ac9b48a79495f6629de7cc0b",
@@ -24,65 +24,73 @@
     },
     {
       "id": "claim_07a2708f3fef47af86291b4b062a0e36",
-      "statement": "The scenario runner starts the app as a child process, a JVM on its own classpath or the packaged launcher, with the report and autoconnect system properties and with XDG_CONFIG_HOME/APPDATA and XDG_STATE_HOME/LOCALAPPDATA pointing into the run directory.",
+      "statement": "The scenario runner starts the app as a child process, a JVM on its own classpath or the packaged launcher, with the report and autoconnect system properties (plus cycleTabs for workspace scenarios) and with XDG_CONFIG_HOME/APPDATA and XDG_STATE_HOME/LOCALAPPDATA pointing into the run directory.",
       "evidence": [
         {
-          "resource": "repo://src/loadtest/kotlin/app/mqttdiscover/load/ScenarioRunner.kt#L90-L111",
-          "version": "repo-lines-v1:sha256:64c0d60e7a9103aaa636314a78ef74880f7f3b78519eb65c487a0d6b68734422:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlMGI1MzljMzBmNGJjMzE5YmY1OGJmMzVhYTIxMWVlZjg3NjFjZmE5ODUzODViZDkyNjczZjVhMTg0MmUxZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE2YTE1YzZhMzA3YzA2MDJhOGJkZjlhOTY4ZGU2MWJkMmY4YTRjNTU5YWQ0MTU5NWFhN2JlMGY2NTVjNzEwNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjY2YwYzY1OTg1MjAzNGRmODhhMTc3ZDQ3Mjk1ZTEwYmY3MmRiM2I3OGI1ZmJkOGM5ODBiZTJiNGY5ZGMyYTcifQ"
+          "resource": "repo://src/loadtest/kotlin/app/mqttdiscover/load/ScenarioRunner.kt#L212-L212",
+          "version": "repo-lines-v1:sha256:64607aedbfdfae7364b900c41775db0a07521e372227adf4df0f35734899d715:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQ2MDdhZWRiZmRmYWU3MzY0YjkwMGM0MTc3NWRiMGEwNzUyMWUzNzIyMjdhZGY0ZGYwZjM1NzM0ODk5ZDcxNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQ2MDdhZWRiZmRmYWU3MzY0YjkwMGM0MTc3NWRiMGEwNzUyMWUzNzIyMjdhZGY0ZGYwZjM1NzM0ODk5ZDcxNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDNhN2E0ODZmMTcwYmE3NTJlZjY2ZWEyNjZiYmI5NTkwYTE2NTU2ZTc5YzFjM2YyNGQ4YWI4YmY3NDUxYWVmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmZmYTU2NTQwNGEwODczZDA3NTRkMWQ1ODQ1NjQ2NGM1NGYyZWYxM2JlOTE3MmU2YjA4ZWNjODI2ZWYyNmQ3MyJ9"
+        },
+        {
+          "resource": "repo://src/loadtest/kotlin/app/mqttdiscover/load/ScenarioRunner.kt#L92-L116",
+          "version": "repo-lines-v1:sha256:acd8600ed3e0a8ec4529a3036eb5793a6cab589bc723cce5e8d780e33a165061:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlMGI1MzljMzBmNGJjMzE5YmY1OGJmMzVhYTIxMWVlZjg3NjFjZmE5ODUzODViZDkyNjczZjVhMTg0MmUxZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5YTViN2EzNWNiNGFmZDNmYWI3MjVjOTIxM2IyMzg5MjRhYWQxZTlmODMwZDdjNTkwOWI2M2Y4ZDI4NGFkOGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE2YTE1YzZhMzA3YzA2MDJhOGJkZjlhOTY4ZGU2MWJkMmY4YTRjNTU5YWQ0MTU5NWFhN2JlMGY2NTVjNzEwNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIxZGRjMWMzNDY0YmE4NGY5ZDM1NTk1NDNhZDg5YmZjMjQ0NzAwZDYyNzYyNTA5YmNiMzM3YmZiNjI5NWQ4YmMifQ"
         }
       ]
     },
     {
       "id": "claim_e23558ac9b1d47bba95c07fbf2c12708",
-      "statement": "The runner treats the app as subscribed once its report shows the retained probe (and for the burst scenario the whole retained preload) as received, and stops the app only after the received count covers everything sent.",
+      "statement": "The runner treats the app as subscribed once its report shows the retained probe (and for the burst the whole retained preload) as received, per workspace for multi-workspace scenarios, and stops the app only after the received or per-workspace processed counts cover everything sent.",
       "evidence": [
         {
-          "resource": "repo://src/loadtest/kotlin/app/mqttdiscover/load/ScenarioRunner.kt#L170-L228",
-          "version": "repo-lines-v1:sha256:ea6a4b01df84c5044090c5bc74ae3bfb575c8508504a969c51c43b6eb8d31010:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczZDdlNDRlOTM3OTRkN2MwYzNmMzM1NWE4ZGEwZTlkMjY0NjQzY2E3M2RlYTQ3ZDM1YTk1ODZkZjBlYmFkMTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0ZWQ4ZDhmNGY1NDA5NTc4MTRlOTEzMGNiM2NjNGZkMWQ1YzQ4ZTQ3Y2MwYTRmNDE0MGFlZjRhMGQzOGI2MDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkMzQ4N2E4YjhmNmEwOWNjZWJhODU0OGYyYjQ3MDVkYjhmZWI2Mzk1ODAzNTNjOTAxMGQ4YzQwNWI5NDI2NDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0ZjhmZDNlZmFhYmM4NTIxMmQ1ZjQzNDlhN2QyMzU2YmM3NDVmYTZkZDgzMGYwMTRiZWRjOTEzMjYyMjEwNTgifQ"
+          "resource": "repo://src/loadtest/kotlin/app/mqttdiscover/load/ScenarioRunner.kt#L148-L154",
+          "version": "repo-lines-v1:sha256:959bf80bacd7eedc2b26e38c133b94bcad407186132e901f00a94ec25d86b46f:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI1MzdlNDkzM2JlMDU5ZWMwNjc5Njg2NzJhNjI2NzliZGY1YzhiZTk0MGI4ZjRmNTQyYzg1MjE2MTRlOTIxZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTk2ZjhjYjA4M2ZhODAwYTRkY2QyOTY5NzIyZDdiOTI2ODZhZGQ5ZWJlMzY1NTQ5MmZhNjcyYjFhN2NlZDI0MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTNmNTY0ODliMzVmODJkYWY2ZTQ5N2ExODJmMTFkN2RhMmY2MDM1NmQ3MGEzOTFjNWM1ODEzZWExZGYwNDQ1MSJ9"
+        },
+        {
+          "resource": "repo://src/loadtest/kotlin/app/mqttdiscover/load/ScenarioRunner.kt#L212-L264",
+          "version": "repo-lines-v1:sha256:344d4b631d373aebf40873a2a76abb01d14113c18de85ea9364c1ceaccdefb73:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0NjA3YWVkYmZkZmFlNzM2NGI5MDBjNDE3NzVkYjBhMDc1MjFlMzcyMjI3YWRmNGRmMGYzNTczNDg5OWQ3MTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzYTdhNDg2ZjE3MGJhNzUyZWY2NmVhMjY2YmJiOTU5MGExNjU1NmU3OWMxYzNmMjRkOGFiOGJmNzQ1MWFlZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1M2NkZjYxZTA2M2U5ZjYzZTgxNTU4MmZhNjJhYWM3N2IwY2RkMjFhMTY1NzlmM2E0YThjZTg2NmRhMThmMzAifQ"
         }
       ]
     },
     {
       "id": "claim_f19dafda666740b0b992a3eeef231abb",
-      "statement": "The scenario fixtures are 250 topics at 500 msg/s with 1 KiB payloads for 30 minutes, a 20,000-topic retained preload, 25,000,000-byte large messages halfway through normal traffic, and 1,000 new topics per second for 130 seconds.",
+      "statement": "The scenario fixtures are 250 topics at 500 msg/s with 1 KiB payloads for 30 minutes, a 20,000-topic retained preload, 25,000,000-byte large messages halfway through normal traffic, 1,000 new topics per second for 130 seconds, and two 5-minute four-workspace scenarios (one tab with the retained burst and three with normal traffic, or all four with normal traffic).",
       "evidence": [
         {
           "resource": "repo://src/loadtest/kotlin/app/mqttdiscover/load/Scenarios.kt",
-          "version": "repo-file-v1:sha256:c38e9f37f125954a5e5433fee47e8ba5372ff1e04ec12a808e432f08e31dd7cf"
+          "version": "repo-file-v1:sha256:028be007450738cd09ff16c6825f9eb5c12c20a0c07a32368e36554abcc325db"
         }
       ]
     },
     {
       "id": "claim_78d56a6368a147aba5eb394451a50f80",
-      "statement": "RunRecord.summarize derives the gate values from the app report, including the peak callback rate, peak resident bytes and a least-squares resident-memory slope over the last 10 minutes of samples.",
+      "statement": "RunRecord.summarize derives the gate values from the app report, including the peak callback rate, peak resident bytes and a least-squares resident-memory slope over the last 10 minutes of samples, and a workspace run also records each workspace's counters.",
       "evidence": [
         {
           "resource": "repo://src/loadtest/kotlin/app/mqttdiscover/load/RunRecord.kt",
-          "version": "repo-file-v1:sha256:07b5d1c515adb597818f69ddabb4e5a70a2fe7b8449649610aa5b7c4ce1abc73"
+          "version": "repo-file-v1:sha256:39cb470f3b0acab89691a91928d32c09071e8b3574efbebd896458e2fa3064ad"
         }
       ]
     },
     {
       "id": "claim_ad42b52173ed4425a728e631a64e8110",
-      "statement": "Gradle registers loadNormal, loadBurst, loadLarge and loadCardinality as JavaExec tasks on the loadtest source set, passing duration, broker and tls project properties and the shared app JVM arguments, and -PappDir runs the packaged app directory after createDistributable.",
+      "statement": "Gradle registers loadNormal, loadBurst, loadLarge, loadCardinality, loadWorkspaces and loadWorkspacesNormal as JavaExec tasks on the loadtest source set, passing duration, broker and tls project properties and the shared app JVM arguments, and -PappDir runs the packaged app directory after createDistributable.",
       "evidence": [
         {
-          "resource": "repo://build.gradle.kts#L181-L199",
-          "version": "repo-lines-v1:sha256:d5ca810761897534736053512de5f16d2933f33d38f3ee9a052e55d60489ae69:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4ZTIzM2M1ZWQxZjg2NGZjOWIyMDlhYzY4MDcyY2MzM2ZhNjUyOWJkN2FlYzA2ZDY1ODE3OGJhMTc4MTFjNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzNWFlMDgxZGI1OTkzZDNlNWQxMDU5Yzg5NTJkNGM3ODg0NWVkOWIyYWI4NmE4ODBlMTlhMmQyYzg4NjlkYjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MTY2ZjMwYWQzZGU3OThmYjRjYmU1MmU5MDQ3ODE4ZmU5NWJkMDc1MTJlYjk4MTllMDNkMWVmOTllZmQ4MzgifQ"
+          "resource": "repo://build.gradle.kts#L181-L205",
+          "version": "repo-lines-v1:sha256:bcd220ae7bc719f1d557ba35a656d5ace4a2f9f744926930902dfff3d9ab9893:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3ZjY5MTdjYjc1M2ZmMTgyZjcxMWE5MDAzZWQzZjVmY2ViYzI3OTE5Y2U5ZjVkZjljM2E3YzM1ZDk3Y2M3ZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzNWFlMDgxZGI1OTkzZDNlNWQxMDU5Yzg5NTJkNGM3ODg0NWVkOWIyYWI4NmE4ODBlMTlhMmQyYzg4NjlkYjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgifQ"
         }
       ]
     },
     {
       "id": "claim_dd1f0cbc00b54723bfd79f9557fbc686",
-      "statement": "viewerProbe renders the real PayloadRows off-screen over a 25,000,000-byte minified JSON, scrolls it with in-scene wheel events and samples resident memory and used heap.",
+      "statement": "viewerProbe renders the real PayloadRows, or for the hex and base64 variants the EncodedPayloadViewer, off-screen over a 25,000,000-byte minified JSON, scrolls it with in-scene wheel events and samples resident memory and used heap.",
       "evidence": [
         {
-          "resource": "repo://build.gradle.kts#L296-L303",
-          "version": "repo-lines-v1:sha256:0a56655669d2a28cd37312597761ade512f07afeca70be305ec9eaa98c47bb5c:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDI1YTc3ZGJmNmYxZTliNzdkNWNjZDlhY2NlMWUyMWVlZWFkOWIxNjRhOGQzYTJkZWQwMTNkZTVhZDQ2NTA5YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTA4NzM1MTY3MWIzOGYzODY4MTdlODJlNjM0YTQ5MTYzMTlhMDlmYTU2ODhhOTk5NWY3ODkzM2QwZGEyZjM0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDkwNDE4YjY1ZDM5ODA2MDkyNWU3ZjFlYmI1MDY0NGYwMjVmNDQ4Njk2NzNlYWY4YjZmYjdkNTQ4ODU4MjQyMyJ9"
+          "resource": "repo://build.gradle.kts#L315-L322",
+          "version": "repo-lines-v1:sha256:0a56655669d2a28cd37312597761ade512f07afeca70be305ec9eaa98c47bb5c:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDI1YTc3ZGJmNmYxZTliNzdkNWNjZDlhY2NlMWUyMWVlZWFkOWIxNjRhOGQzYTJkZWQwMTNkZTVhZDQ2NTA5YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTE1NzAxMDE5Y2E0OGY4MjY5OTdkMzJhMTAyNzY4YzhkYmE0YmJhNmUxMTU5YjBmZjY1YjYxMjE1NDYwMThjMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDkwNDE4YjY1ZDM5ODA2MDkyNWU3ZjFlYmI1MDY0NGYwMjVmNDQ4Njk2NzNlYWY4YjZmYjdkNTQ4ODU4MjQyMyJ9"
         },
         {
           "resource": "repo://src/loadtest/kotlin/app/mqttdiscover/load/ViewerScrollProbe.kt",
-          "version": "repo-file-v1:sha256:f2c18d4ac14fc510dbdebe18083c7535be4081458ff53d373cb9a41ed8ba20ea"
+          "version": "repo-file-v1:sha256:11705608569de31e60a549d666f1e796c02ba54b8fe0953a9efd6dc19ef13d30"
         }
       ]
     },
@@ -91,14 +99,28 @@
       "statement": "Against a shared broker the runner clears the retained probe and burst set afterwards so later runs don't receive them on subscribe.",
       "evidence": [
         {
-          "resource": "repo://src/loadtest/kotlin/app/mqttdiscover/load/ScenarioRunner.kt#L125-L131",
+          "resource": "repo://src/loadtest/kotlin/app/mqttdiscover/load/ScenarioRunner.kt#L127-L133",
           "version": "repo-lines-v1:sha256:7451273253dacf688bfb2757e9f49c2af3577424e910c2433f4677faca31777c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjNjZWRiOTY3M2ZkMDU5OTI0YjUxZGUxYTQzMTQxYmU2NmQxZWVjNzQ3YjFlMDZjN2VhYjY2YWZhOWY4Njg5YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTY2YmRjZWNkMGM1NjFjY2VkNGUwZjU2NDI2MzU4YzQzNDlkYTI2NDRjMjdjZGRmZjNlMWYwZjM2M2E1Zjk2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjYxNmE3ODkyMjAxMGEwYzc3ZDVhYmM1MDgyODc1YTE2NGZiMWFkZWI0ZWUyMTMyNTQzZmZiNTdhOTVkMmFmYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3f9b726b5c324c69b6d355bd7aa54db9",
+      "statement": "workspaceProbe runs an AppGraph in process with either four workspaces each holding a 25 MB message plus pins, original drafts, exports, comparisons and Hex/Base64 scrolling, or repeated open/connect/receive/close cycles checking that tabs, client-ID leases and shared reservations return to baseline; -Pnmt adds Native Memory Tracking.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle.kts#L303-L313",
+          "version": "repo-lines-v1:sha256:88c9b79da0f0ef516afa3c8b228c82c018b9fdd05261e411354cb82edf4b3174:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyZmMwMWVjOTk1OGRlMGMyNzcyMzM4NjIwMTg3OTgyYjVmZWI1ZmM3NzI4OWNjMWM3NTQwZTM4YzFkNGRlOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwODczNTE2NzFiMzhmMzg2ODE3ZTgyZTYzNGE0OTE2MzE5YTA5ZmE1Njg4YTk5OTVmNzg5MzNkMGRhMmYzNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzY2M4MjA2YjQ3NjM1N2EwM2I1M2NhYTdhMGE0NDA4MTFmZmEyYWNlMGVhYzkxODU5NzhmNWRmNTU3NWE3YTQifQ"
+        },
+        {
+          "resource": "repo://src/loadtest/kotlin/app/mqttdiscover/load/WorkspaceProbe.kt#L48-L62",
+          "version": "repo-lines-v1:sha256:87409d751f66aa39966ee5fff8c72f0014a70b607dab2e5f74d173a2419295cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzYzEzZTI5ODgwZjg3N2JkNzhmZjFkODg3ZjI0ODRlZTFkZjMwOWQ3MWViOWU1YTc5YzNiYTQwNzJhYTk0MjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU0YmNlYjI2ZWZlYWRlZTQ2MTUxNDU2MTk3NTgwOWI5MGMzMDA0NjlhM2JiZTAyYTE2YmQyYjc0MDM5ZWM3MWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzZjk3NjcxNTdlYTgwZjgzZWEwNjdlYjc3MGY2ZTEwMWExOGY4NjlhODFiNjU4MDhmMTZmNjdjNGM3ZGZlYTgifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-28T16:57:28.618Z"
+    "at": "2026-12-05T15:08:58.181Z"
   }
 }
