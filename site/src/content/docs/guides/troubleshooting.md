@@ -38,7 +38,7 @@ If there are no retained messages, the app needs a matching new publish before i
 
 Selecting a profile loads its saved subscription defaults. Session filter edits survive reconnects
 unless you change those saved defaults; automatic recovery resends the current list. Strip edits
-are not automatically saved into the profile. See [subscriptions and reconnects](/guides/connections/#subscriptions-and-reconnects).
+are not automatically saved into the profile. See [sessions and subscriptions](/guides/connections/#sessions-and-subscriptions).
 
 ## Message counts or payloads are incomplete
 

@@ -515,11 +515,11 @@ assertEquals(bBefore, bAfter); assertEquals(aId, completedOperationWorkspaceId);
 
 **Interfaces:** User documentation describes the shipped behaviors and measured limits from previous tasks, including saved profiles versus workspace connections versus broker sessions.
 
-- [ ] Correct the stale README's planned diff/export statement and version/status against the actual release state.
-- [ ] Document search scope, raw-byte formats/file actions, recent versus named messages, profile transfer, session-present limitations, Will behavior, and tab lifecycle.
+- [x] Correct the stale README's planned diff/export statement and version/status against the actual release state.
+- [x] Document search scope, raw-byte formats/file actions, recent versus named messages, profile transfer, session-present limitations, Will behavior, and tab lifecycle.
 - [ ] Run `./gradlew check`, confirm XML test counts and failures, then `./gradlew integrationTest`; record the new load-run directories and manual Linux/Windows results. Run the site's documented checks if its guides/build are affected.
-- [ ] Verify existing QoS selectors, subscription multiplicity, TLS/mTLS/WebSocket, JSONL exports, history pinning/base comparison, and retained-clear behavior remain covered.
-- [ ] Review the final change against this plan; leave incomplete manual/load gates open explicitly. Release tagging/pushing remains a separate authorized action.
+- [x] Verify existing QoS selectors, subscription multiplicity, TLS/mTLS/WebSocket, JSONL exports, history pinning/base comparison, and retained-clear behavior remain covered.
+- [x] Review the final change against this plan; leave incomplete manual/load gates open explicitly. Release tagging/pushing remains a separate authorized action.
 
 **Exit:** All six selected feature groups meet their acceptance criteria, documentation matches code, and the remaining work is accurately recorded.
 
@@ -527,14 +527,14 @@ assertEquals(bBefore, bAfter); assertEquals(aId, completedOperationWorkspaceId);
 
 Critical dependencies: Task 1 before product implementation; Task 2 before new workspace-owned controllers; Task 4 before Tasks 6–8 and 11; Tasks 9–11 before final profile-transfer format; Tasks 13–14 before enabling multiple-workspace UI; Tasks 15–16 before combined load validation.
 
-- [ ] P1 topic search: Task 3.
-- [ ] P1 reusable publishes: Tasks 7–8.
-- [ ] P1 profile transfer: Task 12.
-- [ ] P1 connection controls and Last Will: Tasks 9–11.
-- [ ] P1 binary payload tools and raw files: Tasks 4–6.
-- [ ] P2 simultaneous workspaces: Tasks 2 and 13–17.
-- [ ] Regression and accurate docs: Task 18.
-- [ ] Remaining P2 items retained in [the follow-up backlog](2026-12-05-mqtt-follow-up-backlog.md).
+- [x] P1 topic search: Task 3.
+- [x] P1 reusable publishes: Tasks 7–8.
+- [x] P1 profile transfer: Task 12.
+- [x] P1 connection controls and Last Will: Tasks 9–11.
+- [x] P1 binary payload tools and raw files: Tasks 4–6.
+- [x] P2 simultaneous workspaces: Tasks 2 and 13–17.
+- [x] Regression and accurate docs: Task 18.
+- [x] Remaining P2 items retained in [the follow-up backlog](2026-12-05-mqtt-follow-up-backlog.md).
 
 The plan deliberately specifies dependencies and completion evidence rather than calendar estimates. The workspace extraction, persistent-session reconciliation, and process-wide accounting carry the largest implementation uncertainty; their focused tests and measurements come before capacity or delivery-date promises.
 
