@@ -335,24 +335,24 @@ assertEquals(emptyList(), subscribeCallsAfterResume); assertEquals(expectedKnown
 
 **Interfaces:** `WillOptions(enabled, topic, payload, encoding, qos, retain, properties, delaySeconds)` stores immutable bytes. Will validation reuses payload/property rules but validates at connect time, including size and protocol restrictions.
 
-- [ ] **Step 1: Write the failing behavioral tests**, including `mqtt3RejectsMqtt5WillDelayWithoutDroppingItSilently` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
+- [x] **Step 1: Write the failing behavioral tests**, including `mqtt3RejectsMqtt5WillDelayWithoutDroppingItSilently` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
 
 ```kotlin
 assertTrue(validationErrors.containsKey("will.delaySeconds")); assertEquals(unchangedWill, profileAfterRejectedSave.will)
 ```
 
-- [ ] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*WillOptionsTest*' --tests '*ProfilesDialogUiTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
+- [x] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*WillOptionsTest*' --tests '*ProfilesDialogUiTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
 
-- [ ] **Step 3: Implement the interfaces above and these behaviors.**
+- [x] **Step 3: Implement the interfaces above and these behaviors.**
 
-- [ ] **Implement/verify:** Tests: disabled Will maps to no Will; enabled empty payload remains zero bytes; wildcard topic rejected; binary bytes preserved; MQTT 3 refuses MQTT 5-only fields; unsigned delay bounds validated.
-- [ ] Broker observer verifies a normal disconnect produces no Will, abrupt transport loss produces it, retained Will behaves as configured, and MQTT 5 delay/session-expiry interactions match the broker response.
-- [ ] Use a test-only transport-break hook or disposable proxy; never add a production Force publish Will action.
-- [ ] Run focused validator/UI tests and `./gradlew integrationTest --tests '*WillMessageIT*'`.
+- [x] **Implement/verify:** Tests: disabled Will maps to no Will; enabled empty payload remains zero bytes; wildcard topic rejected; binary bytes preserved; MQTT 3 refuses MQTT 5-only fields; unsigned delay bounds validated.
+- [x] Broker observer verifies a normal disconnect produces no Will, abrupt transport loss produces it, retained Will behaves as configured, and MQTT 5 delay/session-expiry interactions match the broker response.
+- [x] Use a test-only transport-break hook or disposable proxy; never add a production Force publish Will action.
+- [x] Run focused validator/UI tests and `./gradlew integrationTest --tests '*WillMessageIT*'`.
 
-- [ ] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*WillOptionsTest*' --tests '*ProfilesDialogUiTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
+- [x] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*WillOptionsTest*' --tests '*ProfilesDialogUiTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
 
-- [ ] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
+- [x] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
 
 **Exit:** Users can test normal availability/Will behavior with explicit settings and truthful protocol limits.
 

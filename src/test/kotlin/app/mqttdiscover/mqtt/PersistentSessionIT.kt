@@ -115,7 +115,7 @@ class PersistentSessionIT {
 
     @ParameterizedTest
     @EnumSource(MqttVersion::class)
-    fun `a resumed session delivers what was queued offline and is not subscribed again`(version: MqttVersion) = runBlocking {
+    fun `a resumed session delivers what was queued offline and is not subscribed again`(version: MqttVersion) = runBlocking<Unit> {
         val prefix = "ps-${version.name.lowercase()}"
         publish("$prefix/retained", "kept", retain = true)
         Rig().use { rig ->
@@ -134,7 +134,7 @@ class PersistentSessionIT {
 
     @ParameterizedTest
     @EnumSource(MqttVersion::class)
-    fun `a fresh session does not receive the offline queue`(version: MqttVersion) = runBlocking {
+    fun `a fresh session does not receive the offline queue`(version: MqttVersion) = runBlocking<Unit> {
         val prefix = "fresh-${version.name.lowercase()}"
         publish("$prefix/retained", "kept", retain = true)
         Rig().use { rig ->
@@ -152,7 +152,7 @@ class PersistentSessionIT {
     }
 
     @Test
-    fun `an expired session is established again in full`() = runBlocking {
+    fun `an expired session is established again in full`() = runBlocking<Unit> {
         val prefix = "expiry"
         publish("$prefix/retained", "kept", retain = true)
         Rig().use { rig ->

@@ -24,6 +24,7 @@ data class EnvironmentProfile(
     val transport: Transport = Transport.Tcp,
     val security: SecurityMode = SecurityMode.MTLS,
     val options: ConnectionOptions = ConnectionOptions(),
+    val will: WillOptions = WillOptions(),
 )
 
 enum class SecurityMode { NONE, TLS, MTLS }

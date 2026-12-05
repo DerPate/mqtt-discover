@@ -13,6 +13,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import app.mqttdiscover.core.MqttVersion
+import app.mqttdiscover.profiles.WillOptions
+import app.mqttdiscover.profiles.WillProperties
 import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.tls.TlsMaterialLoader
 import app.mqttdiscover.ui.theme.AppTheme
@@ -41,6 +44,39 @@ class ProfilesDialogUiTest {
             "Session expiry (s)",
         ).forEach { onNodeWithText(it, substring = true).assertExists() }
         onNodeWithText("Clean session", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `Last Will settings, and switching to MQTT 3_1_1 asks before removing MQTT 5 Will fields`() = runComposeUiTest {
+        val withWill = sampleProfile().copy(
+            will = WillOptions(enabled = true, topic = "a/status", properties = WillProperties(delaySeconds = 5)),
+        )
+        val state = ProfilesDialogState(listOf(withWill), "1", TlsMaterialLoader())
+        setContent { AppTheme { ProfilesDialogContent(state, configFile, { null }, {}, {}) } }
+        onNodeWithText("Last Will").performScrollTo().performClick()
+        listOf(
+            "Enable Last Will",
+            "Will topic",
+            "Will payload",
+            "Retain Will",
+            "Will delay (s)",
+            "Message expiry (s)",
+            "Correlation data (Base64)",
+        )
+            .forEach { onNodeWithText(it, substring = true).assertExists() }
+
+        onNodeWithText("MQTT 3.1.1", substring = true).performScrollTo().performClick()
+        onNodeWithText("Switch to MQTT 3.1.1 and remove MQTT 5 Will properties and delay?").assertExists()
+        onNodeWithText("Keep MQTT 5").performClick()
+        assertEquals(MqttVersion.V5, state.selected.version)
+        assertEquals(5L, state.selected.will.properties.delaySeconds)
+
+        onNodeWithText("MQTT 3.1.1", substring = true).performScrollTo().performClick()
+        onNodeWithText("Switch and remove").performClick()
+        waitForIdle()
+        assertEquals(MqttVersion.V3_1_1, state.selected.version)
+        assertTrue(state.selected.will.properties.isEmpty)
+        assertEquals("a/status", state.selected.will.topic, "the Will itself stays")
     }
 
     @Test

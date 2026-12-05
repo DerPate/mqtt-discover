@@ -20,6 +20,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -33,6 +37,7 @@ import app.mqttdiscover.profiles.IdentityReference
 import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.profiles.Transport
 import app.mqttdiscover.profiles.TrustConfig
+import app.mqttdiscover.profiles.WillProperties
 import app.mqttdiscover.tls.FileCheck
 import app.mqttdiscover.ui.Hint
 import app.mqttdiscover.ui.TextInput
@@ -149,11 +154,7 @@ private fun ProfileForm(state: ProfilesDialogState, onPickFile: (FileField) -> P
         Labeled("Client ID") {
             TextInput(p.clientId, { v -> state.update { it.copy(clientId = v) } }, Modifier.fillMaxWidth(), mono = true)
         }
-        Labeled("Protocol") {
-            Radios(listOf("MQTT 5" to MqttVersion.V5, "MQTT 3.1.1" to MqttVersion.V3_1_1), p.version) { v ->
-                state.update { it.copy(version = v) }
-            }
-        }
+        ProtocolChoice(state)
         Hint("Used as chosen; the connection never falls back to another version.")
         Labeled("Transport") {
             Radios(listOf("TCP" to false, "WebSocket" to true), p.transport is Transport.WebSocket, state::setWebSocket)
@@ -237,6 +238,7 @@ private fun ProfileForm(state: ProfilesDialogState, onPickFile: (FileField) -> P
         if (p.username != null) Hint("The password is asked when connecting.")
     }
     AdvancedConnectionSettings(state)
+    LastWillSettings(state)
     Section("Subscriptions") {
         p.subscriptions.forEachIndexed { i, s ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -266,6 +268,32 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
     ) {
         Text(title, color = Tokens.text, fontWeight = FontWeight.SemiBold, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
         content()
+    }
+}
+
+/** MQTT 3.1.1 has no Will properties: switching asks before removing them (mockup), never drops them silently. */
+@Composable
+private fun ProtocolChoice(state: ProfilesDialogState) {
+    val profile = state.selected
+    var confirming by remember(profile.id) { mutableStateOf(false) }
+    Labeled("Protocol") {
+        Radios(listOf("MQTT 5" to MqttVersion.V5, "MQTT 3.1.1" to MqttVersion.V3_1_1), profile.version) { v ->
+            if (v == MqttVersion.V3_1_1 && !profile.will.properties.isEmpty) {
+                confirming = true
+            } else {
+                state.update { it.copy(version = v) }
+            }
+        }
+    }
+    if (confirming) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Hint("Switch to MQTT 3.1.1 and remove MQTT 5 Will properties and delay?", Tokens.text)
+            ToolButton("Switch and remove", {
+                confirming = false
+                state.update { it.copy(version = MqttVersion.V3_1_1, will = it.will.copy(properties = WillProperties())) }
+            }, primary = true)
+            ToolButton("Keep MQTT 5", { confirming = false })
+        }
     }
 }
 
