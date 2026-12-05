@@ -55,7 +55,16 @@ class WorkspaceRuntime internal constructor(
     val exporter = JsonLinesExporter(stateOwner, scope)
     val publishService = PublishService(connections, scope, profileName = { app.profileNames[it] })
     val recall = PublishRecall(app.recallPool, id)
-    val publisher = PublisherController(DraftFactory(app.limits), publishService, stateOwner, scope, app.limits, recall = recall)
+    val publisher =
+        PublisherController(
+            DraftFactory(app.limits),
+            publishService,
+            stateOwner,
+            scope,
+            app.limits,
+            recall = recall,
+            budget = app.resourceBudget,
+        )
     val retainedClear = RetainedClearService(connections, scope, DraftFactory(app.limits), { app.profileNames[it] })
     val payloadFiles = PayloadFiles(app.resourceBudget)
     val limits = app.limits

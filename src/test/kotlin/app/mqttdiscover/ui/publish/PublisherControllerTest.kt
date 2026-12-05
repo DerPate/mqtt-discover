@@ -27,6 +27,7 @@ import app.mqttdiscover.runtime.Holder
 import app.mqttdiscover.runtime.IngressQueue
 import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.workspace.AppResourceBudget
+import app.mqttdiscover.workspace.ResourceKind
 import app.mqttdiscover.workspace.WorkspaceId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -325,6 +326,38 @@ class PublisherControllerTest {
         assertFalse(r.c.isDirty)
         r.c.edit { it.copy(topic = "t") }
         assertTrue(r.c.isDirty)
+    }
+
+    @Test
+    fun `editor text and conversions are reserved, and a refused one keeps the previous draft`() = runTest {
+        val budget = AppResourceBudget(RuntimeLimits(transientBudgetBytes = 100))
+        val d = StandardTestDispatcher(testScheduler)
+        val c =
+            PublisherController(
+                DraftFactory(limits),
+                Sink(),
+                StateOwner(limits, IngressQueue(limits), d),
+                backgroundScope,
+                limits,
+                d,
+                budget = budget,
+            )
+        c.setTarget(prod)
+        runCurrent()
+        c.edit { it.copy(topic = "t", payload = DraftPayload.Text("x".repeat(50), PayloadEncoding.TEXT)) }
+        assertEquals(100L, budget.used(ResourceKind.TRANSIENT_BYTES), "UTF-16 editor text")
+        val before = c.draft.value
+        c.edit { it.copy(payload = DraftPayload.Text("x".repeat(51), PayloadEncoding.TEXT)) }
+        assertTrue(c.editRejected.value)
+        assertEquals(before, c.draft.value)
+
+        c.switchEncoding(PayloadEncoding.HEX)
+        runCurrent()
+        assertEquals("There isn’t enough memory to convert this payload right now.", c.conversionError.value)
+        assertEquals(before, c.draft.value)
+
+        c.edit { it.copy(payload = DraftPayload.Text("", PayloadEncoding.TEXT)) }
+        assertEquals(0L, budget.used(ResourceKind.TRANSIENT_BYTES))
     }
 
     @Test

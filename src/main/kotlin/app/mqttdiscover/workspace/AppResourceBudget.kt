@@ -73,3 +73,17 @@ class AppResourceBudget(limits: RuntimeLimits) {
 
 /** Runs [block] under the shared two-job limit when there is an application budget (tests may run without). */
 suspend fun <T> AppResourceBudget?.heavyWork(block: suspend () -> T): T = this?.withHeavyWork(block) ?: block()
+
+/**
+ * Runs [block] with [bytes] of the transient envelope reserved for its buffers (design §3.9), released afterwards
+ * whatever happens; null without running it when the envelope is short. Without a budget it always runs.
+ */
+suspend fun <T> AppResourceBudget?.withTransient(bytes: Long, block: suspend () -> T): T? {
+    if (this == null) return block()
+    if (!tryAcquire(ResourceKind.TRANSIENT_BYTES, bytes)) return null
+    try {
+        return block()
+    } finally {
+        release(ResourceKind.TRANSIENT_BYTES, bytes)
+    }
+}

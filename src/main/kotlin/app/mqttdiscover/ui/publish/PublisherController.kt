@@ -25,6 +25,7 @@ import app.mqttdiscover.publisher.SendResult
 import app.mqttdiscover.runtime.Holder
 import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.runtime.release
+import app.mqttdiscover.workspace.AppResourceBudget
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -67,7 +68,10 @@ class PublisherController(
     private val limits: RuntimeLimits = RuntimeLimits(),
     private val compute: CoroutineDispatcher = Dispatchers.Default,
     private val recall: PublishRecall? = null,
+    budget: AppResourceBudget? = null,
 ) : PublishActions {
+    private val editor = EditorReservation(budget)
+
     private val target = MutableStateFlow<PublishTarget?>(null)
     private val _draft = MutableStateFlow(factory.blank(""))
     val draft: StateFlow<PublisherDraft> = _draft.asStateFlow()
@@ -163,6 +167,7 @@ class PublisherController(
         held = null
         _original.value = null
         resetWorkspace()
+        synchronized(lock) { editor.close() }
     }
 
     fun setTarget(t: PublishTarget?) {
@@ -197,7 +202,7 @@ class PublisherController(
             } else {
                 next.payload
             }
-            replace { next.copy(revision = d.revision + 1, payload = payload) }
+            if (!replace { next.copy(revision = d.revision + 1, payload = payload) }) _editRejected.value = true
         }
     }
 
@@ -225,9 +230,16 @@ class PublisherController(
                     when (result) {
                         is EncodeResult.Invalid -> _conversionError.value = result.error
 
-                        is EncodeResult.Valid -> applyDraft(
-                            d.copy(revision = d.revision + 1, payload = DraftPayload.Text(result.text, encoding, limits.editLimitBytes)),
-                        )
+                        is EncodeResult.Valid -> {
+                            val converted = d.copy(
+                                revision = d.revision + 1,
+                                payload = DraftPayload.Text(result.text, encoding, limits.editLimitBytes),
+                            )
+                            if (!applyDraft(converted)) {
+                                _conversionError.value =
+                                    "There isn’t enough memory to convert this payload right now."
+                            }
+                        }
                     }
                 }
             }
@@ -248,8 +260,11 @@ class PublisherController(
             val d = factory.copyFrom(r, profileId, editBinary) { job?.isActive != false }
             val applied = synchronized(lock) {
                 (intent == asked).also {
-                    if (it) {
-                        applyDraft(d)
+                    if (it &&
+                        !applyDraft(d)
+                    ) {
+                        _conversionError.value =
+                            "There isn’t enough memory to keep this payload in the publisher right now."
                     }
                 }
             }
@@ -278,9 +293,7 @@ class PublisherController(
     fun replaceIfCurrent(ticket: Long, next: (PublisherDraft) -> PublisherDraft?): Boolean = synchronized(lock) {
         if (ticket != intent) return false
         val draft = next(_draft.value) ?: return false
-        replace { draft.copy(revision = it.revision + 1) }
-        results.clear()
-        true
+        replace { draft.copy(revision = it.revision + 1) }.also { if (it) results.clear() }
     }
 
     fun prepareRetainedClear(topic: String) {
@@ -294,23 +307,26 @@ class PublisherController(
         results.clear()
     }
 
-    /** Applies [next] to the draft (or only invalidates a queued copy when it returns `null`). */
-    private fun replace(next: (PublisherDraft) -> PublisherDraft?) {
-        synchronized(lock) {
-            intent++
-            copyJob?.cancel()
-            copyJob = null
-            next(_draft.value)?.let(::applyDraft)
-        }
+    /**
+     * Applies [next] to the draft (or only invalidates a queued copy when it returns `null`). False when the new
+     * draft's editor text does not fit the transient envelope; the old draft stays.
+     */
+    private fun replace(next: (PublisherDraft) -> PublisherDraft?): Boolean = synchronized(lock) {
+        intent++
+        copyJob?.cancel()
+        copyJob = null
+        next(_draft.value)?.let(::applyDraft) ?: true
     }
 
-    private fun applyDraft(d: PublisherDraft) {
-        if (_draft.value == d) return
+    private fun applyDraft(d: PublisherDraft): Boolean {
+        if (_draft.value == d) return true
+        if (!editor.fits(d)) return false
         _canSend.value = false
         _decodedBytes.value = null
         _conversionError.value = null
         _editRejected.value = false
         _draft.value = d
+        return true
     }
 
     override fun send() {

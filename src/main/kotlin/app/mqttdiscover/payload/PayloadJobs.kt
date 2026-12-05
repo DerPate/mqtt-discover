@@ -11,6 +11,7 @@ import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.runtime.release
 import app.mqttdiscover.workspace.AppResourceBudget
 import app.mqttdiscover.workspace.heavyWork
+import app.mqttdiscover.workspace.withTransient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -137,15 +138,19 @@ class PayloadJobs(
         var json = looksLikeJson(payload)
         var notice: Notice? = null
         if (mode == ViewMode.FORMATTED) {
-            when (val f = budget.heavyWork { JsonStreamFormatter.format(payload, limits.formatBudgetBytes, isActive) }) {
+            // The formatter's buffers are transient until the result is held as FORMATTED storage (D34).
+            val reserve = minOf(limits.formatBudgetBytes.toLong(), FORMAT_GROWTH * payload.size)
+            val formatted = budget.heavyWork {
+                budget.withTransient(reserve) { JsonStreamFormatter.format(payload, limits.formatBudgetBytes, isActive) }
+            }
+            when (val f = formatted) {
+                null -> notice = NO_MEMORY
+
                 is FormatResult.Formatted -> if (hold(f.output)) {
                     src = f.output
                     json = true
                 } else {
-                    notice = Notice(
-                        NoticeKind.WARN,
-                        "Formatted view isn’t available: there isn’t enough memory for it right now. The raw view below is complete.",
-                    )
+                    notice = NO_MEMORY
                 }
 
                 is FormatResult.TooLarge -> notice = Notice(
@@ -220,3 +225,11 @@ private fun byteView(record: MessageRecord, payload: ByteSource, mode: ViewMode,
     }
     return PayloadView.Bytes(rev, record, EncodedPayloadRows(payload, encoding), binary)
 }
+
+/** Indentation grows JSON; four times the input bounds the formatter's working buffers. */
+private const val FORMAT_GROWTH = 4L
+
+private val NO_MEMORY = Notice(
+    NoticeKind.WARN,
+    "Formatted view isn’t available: there isn’t enough memory for it right now. The raw view below is complete.",
+)

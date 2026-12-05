@@ -12,6 +12,7 @@ import app.mqttdiscover.runtime.StateAccess
 import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.workspace.AppResourceBudget
 import app.mqttdiscover.workspace.heavyWork
+import app.mqttdiscover.workspace.withTransient
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -29,6 +30,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val NO_MEMORY = "there isn’t enough memory for it right now"
+
+/** Formatting both sides and building rows; four times the inputs bounds the working buffers. */
+private const val DIFF_GROWTH = 4L
+
+/** A finished computation; [view] is null when it was cancelled. */
+private class Outcome(val view: CompareView?)
 
 /**
  * Runs the Changes-view diff as a cancellable job (design §5). One job at a time: a new request cancels and joins the
@@ -101,11 +108,14 @@ class CompareJobs(
         synchronized(lock) { if (t == token) _view.value = CompareView.Loading(rev) }
         val job = currentCoroutineContext().job
         val isActive = { job.isActive }
-        return when {
-            !right.isValidUtf8() || !left.isValidUtf8() -> CompareView.NeedsText(rev)
-            !held.records(shown, other) -> notKept(rev)
-            else -> budget.heavyWork { diff(shown, other, against, left, right, rev, isActive) }
+        if (!right.isValidUtf8() || !left.isValidUtf8()) return CompareView.NeedsText(rev)
+        // Formatted copies of both sides and the diff rows are transient until the result is held (D34).
+        val outcome = budget.heavyWork {
+            budget.withTransient(DIFF_GROWTH * (left.size.toLong() + right.size)) {
+                Outcome(if (held.records(shown, other)) diff(shown, other, against, left, right, rev, isActive) else notKept(rev))
+            }
         }
+        return if (outcome == null) CompareView.Declined(rev, NO_MEMORY) else outcome.view
     }
 
     private suspend fun diff(

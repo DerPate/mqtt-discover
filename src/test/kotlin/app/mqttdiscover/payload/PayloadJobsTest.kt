@@ -6,6 +6,8 @@ import app.mqttdiscover.runtime.Holder
 import app.mqttdiscover.runtime.IngressQueue
 import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.runtime.rec
+import app.mqttdiscover.workspace.AppResourceBudget
+import app.mqttdiscover.workspace.ResourceKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -78,6 +80,20 @@ class PayloadJobsTest {
         jobs.show(rec("small", payload = "x".encodeToByteArray()), ViewMode.HEX, 2)
         assertEquals("78", bytes(2).rows.rowText(0))
         assertTrue(seen.none { it.selectionRevision == 1L && it is PayloadView.Bytes }, seen.toString())
+    }
+
+    @Test
+    fun `formatting that cannot reserve its buffers keeps the complete raw view`() = runBlocking<Unit> {
+        val budget = AppResourceBudget(RuntimeLimits(transientBudgetBytes = 10))
+        val tight = PayloadJobs(owner, limits, budget = budget)
+        tight.show(rec("j", payload = """{"a":1}""".encodeToByteArray()), ViewMode.FORMATTED, 1)
+        val v = withTimeout(20_000) { tight.view.first { it.selectionRevision == 1L && it is PayloadView.Ready } } as PayloadView.Ready
+        assertEquals("""{"a":1}""", v.src.copyRange(0, v.src.size).decodeToString())
+        assertEquals(
+            "Formatted view isn’t available: there isn’t enough memory for it right now. The raw view below is complete.",
+            v.notice?.text,
+        )
+        assertEquals(0L, budget.used(ResourceKind.TRANSIENT_BYTES))
     }
 
     @Test

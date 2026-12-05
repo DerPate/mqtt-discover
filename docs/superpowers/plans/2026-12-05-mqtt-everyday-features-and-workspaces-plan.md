@@ -428,7 +428,7 @@ assertTrue(peakReservedBytes <= 536_870_912L); assertEquals(0L, reservedBytesAft
 - [x] **Step 3: Implement the interfaces above and these behaviors.**
 
 - [x] **Implement/verify:** Tests: concurrent reservations cannot exceed each global cap; shared local objects charge once; failed multi-property admission rolls back all partial leases; drain/reset/close release every reservation; all four busy workspaces stay within one envelope.
-- [ ] Add explicit handling for failed reservations in every holder path, including draft text replacement, formatted output, compare output, export snapshots, codec conversion, and file read. Keep the previous draft/view on a rejected user action.
+- [x] Add explicit handling for failed reservations in every holder path, including draft text replacement, formatted output, compare output, export snapshots, codec conversion, and file read. Keep the previous draft/view on a rejected user action.
 - [x] Under global pressure, reclaim locally before dropping payloads. Cross-workspace reclaim is asynchronous and fair; protected holds remain intact. MQTT callback admission never waits for another state owner.
 - [x] Add a shared two-job worker limiter. Cancellation of a queued or running job returns its slot and transient allocations.
 - [x] Run focused ledger/budget/governor/ingress/overload/controller tests, including adversarial concurrent allocate/release and workspace shutdown.
