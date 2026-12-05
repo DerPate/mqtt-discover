@@ -66,15 +66,19 @@ class JsonLinesExporter(
 
     private suspend fun run(request: ExportRequest, progress: MutableStateFlow<ExportProgress>) {
         val records = withContext(NonCancellable) { snapshot(request.scope) }
+        var result: ExportProgress? = null
         try {
-            progress.value = if (records.isEmpty()) {
+            result = if (records.isEmpty()) {
                 ExportProgress.NothingToExport(request.scope.path)
             } else {
                 write(request, records, progress)
             }
         } finally {
+            // Release before the final state is published: whoever sees the export end must find the records released.
+            // A cancelled export gets its final state from start()'s completion handler, which runs after this.
             withContext(NonCancellable) { owner.withState { records.forEach { ledger.releaseRecord(it, Holder.EXPORT) } } }
-            log.infof("Export of %s: %s", request.scope.path, outcome(progress.value))
+            result?.let { progress.value = it }
+            log.infof("Export of %s: %s", request.scope.path, result?.let(::outcome) ?: "cancelled")
         }
     }
 
@@ -118,7 +122,6 @@ class JsonLinesExporter(
             return ExportProgress.Done(dest, records.size, unavailable)
         } catch (e: CancellationException) {
             withContext(NonCancellable) { deletePart(part) }
-            progress.value = ExportProgress.Cancelled(dest)
             throw e
         } catch (
             @Suppress("TooGenericExceptionCaught") e: Exception,

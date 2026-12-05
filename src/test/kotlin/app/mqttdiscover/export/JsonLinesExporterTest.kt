@@ -19,6 +19,7 @@ import app.mqttdiscover.runtime.StatusCounters
 import app.mqttdiscover.runtime.rec
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,6 +27,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.Assumptions.assumeFalse
@@ -281,6 +283,8 @@ class JsonLinesExporterTest {
         val ro = Files.createDirectory(dir.resolve("ro"))
         ro.toFile().setWritable(false)
         try {
+            // Root (the CI containers run as root) writes regardless of permission bits.
+            assumeFalse(Files.isWritable(ro), "permission bits don't restrict this user")
             val r = ExportRequest(ExportScope.Topic("t"), ExportMode.SCRIPTS, ro.resolve("out.jsonl"), null, null)
             assertIs<ExportProgress.Failed>(exporter().start(r).end())
             assertFalse(ro.resolve("out.jsonl").exists())
@@ -322,6 +326,26 @@ class JsonLinesExporterTest {
         receive(rec("t", "1"), rec("t", "2"))
         assertIs<ExportProgress.Done>(exporter().start(request(ExportScope.Topic("t"))).end())
         assertEquals(0, owner.withState { ledger.countHeldBy(Holder.EXPORT) })
+    }
+
+    @Test
+    fun `the final state is published only after the records are released`() = runBlocking<Unit> {
+        receive(rec("t", "1"), rec("t", "2"))
+        val gate = CountDownLatch(1)
+        val gated = { p: Path ->
+            gate.await()
+            Files.newOutputStream(p)
+        }
+        val job = exporter(gated).start(request(ExportScope.Topic("t")))
+        val heldAtEnd = CompletableDeferred<Int>()
+        // Unconfined: the check runs on the exporter's thread the moment the final state is set, before it goes on.
+        launch(Dispatchers.Unconfined) {
+            job.progress.first { it !is ExportProgress.Running }
+            heldAtEnd.complete(owner.withState { ledger.countHeldBy(Holder.EXPORT) })
+        }
+        gate.countDown()
+        assertIs<ExportProgress.Done>(job.end())
+        assertEquals(0, withTimeout(10_000) { heldAtEnd.await() })
     }
 
     @Test
