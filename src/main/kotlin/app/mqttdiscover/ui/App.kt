@@ -39,6 +39,7 @@ import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.ProfileLoadResult
 import app.mqttdiscover.profiles.ProfilesDocument
 import app.mqttdiscover.publisher.ClearBatch
+import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.ui.about.AboutDialogContent
 import app.mqttdiscover.ui.about.AboutInfo
 import app.mqttdiscover.ui.about.LicenseEntry
@@ -56,9 +57,13 @@ import app.mqttdiscover.ui.profiles.FileField
 import app.mqttdiscover.ui.profiles.PasswordPromptContent
 import app.mqttdiscover.ui.profiles.ProfilesDialogContent
 import app.mqttdiscover.ui.profiles.ProfilesDialogState
+import app.mqttdiscover.ui.publish.LibraryMode
+import app.mqttdiscover.ui.publish.LibraryRow
+import app.mqttdiscover.ui.publish.MessageLibraryContent
 import app.mqttdiscover.ui.publish.PublishActions
 import app.mqttdiscover.ui.publish.PublishPane
 import app.mqttdiscover.ui.publish.PublishUiState
+import app.mqttdiscover.ui.publish.loadDraft
 import app.mqttdiscover.ui.status.BatchSegment
 import app.mqttdiscover.ui.status.StatusStrip
 import app.mqttdiscover.ui.subscriptions.SubscriptionStrip
@@ -369,6 +374,9 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
                                     override fun loadPayloadFile() = ui.payloadFiles.load()
                                     override fun confirmPayloadFile() = ui.payloadFiles.confirmReplace()
                                     override fun cancelPayloadFile() = ui.payloadFiles.cancelReplace()
+                                    override fun openLibrary(mode: LibraryMode) {
+                                        ui.library = mode
+                                    }
                                 }
                             },
                         )
@@ -416,6 +424,38 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
             initialTreeFraction = treeFraction,
             onTreeFractionChange = onTreeFractionChange,
         )
+    }
+
+    if (ui.library == LibraryMode.RECENT) {
+        val entries = graph.recallPool.all.collectAsState().value.filter { it.workspaceId == workspace.id }
+        DialogWindow(onCloseRequest = {
+            ui.library = null
+        }, title = "Recent sends", state = rememberDialogState(size = DpSize(640.dp, 520.dp))) {
+            MessageLibraryContent(
+                title = "Recent sends · ${active?.name.orEmpty()}",
+                empty = "Messages accepted by Send appear here during this workspace session.",
+                rows = entries.map { e ->
+                    val content = if (e.draft != null) "QoS ${e.qos.code}" else "Content exceeds recall limit"
+                    LibraryRow(
+                        e.id.toString(),
+                        e.topic,
+                        "${e.outcome} · ${PreviewText.sizeLabel(e.bytes.toLong())} · $content",
+                        e.draft != null,
+                    )
+                },
+                dirty = workspace.publisher.isDirty,
+                onLoad = { id ->
+                    val draft = workspace.recall.get(id.toLong())?.draft
+                    if (draft != null &&
+                        workspace.publisher.loadDraft(draft, workspace.publisher.payloadTicket)
+                    ) {
+                        ui.rightTab = RightTab.PUBLISH
+                    }
+                    ui.library = null
+                },
+                onClose = { ui.library = null },
+            )
+        }
     }
 
     (exportState as? ExportUiState.Dialog)?.let { d ->

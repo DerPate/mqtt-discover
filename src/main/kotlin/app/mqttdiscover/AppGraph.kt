@@ -10,6 +10,7 @@ import app.mqttdiscover.mqtt.MqttConnectionFactory
 import app.mqttdiscover.mqtt.SessionSecrets
 import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.ProfileStore
+import app.mqttdiscover.publisher.RecallPool
 import app.mqttdiscover.runtime.StatusCounters
 import app.mqttdiscover.tls.TlsMaterialLoader
 import app.mqttdiscover.workspace.AppResourceBudget
@@ -42,6 +43,7 @@ class AppGraph(
     val frames = FrameStallRecorder()
     val resourceBudget = AppResourceBudget(limits)
     internal val pressure = WorkspacePressureCoordinator()
+    val recallPool = RecallPool(resourceBudget)
     private val runtimes = CopyOnWriteArrayList<WorkspaceRuntime>()
     val workspaces = WorkspaceRegistry(::createWorkspace)
 

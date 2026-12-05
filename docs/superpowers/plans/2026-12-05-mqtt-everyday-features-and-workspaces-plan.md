@@ -227,23 +227,23 @@ assertEquals(draftBeforeCompletion, draftAfterCompletion); assertEquals(0, netwo
 
 **Interfaces:** `RecallEntry` stores operation ID, original destination profile, immutable content when retained, encoding, and availability/status; `PublishRecall.recordAccepted(...)`, `get(id)`, and `clear()` expose bounded state. `PublisherController.loadRecall(id)` loads through the same revision/discard path as file replacement.
 
-- [ ] **Step 1: Write the failing behavioral tests**, including `acceptedDraftIsImmutableAndRecallIsNeverSend` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
+- [x] **Step 1: Write the failing behavioral tests**, including `acceptedDraftIsImmutableAndRecallIsNeverSend` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
 
 ```kotlin
 assertContentEquals(sentBytes, recalledBytes); assertEquals(1, callsBeforeRecall); assertEquals(callsBeforeRecall, callsAfterRecall)
 ```
 
-- [ ] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*PublishRecallTest*' --tests '*PublishServiceTest*' --tests '*PublisherControllerTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
+- [x] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*PublishRecallTest*' --tests '*PublishServiceTest*' --tests '*PublisherControllerTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
 
-- [ ] **Step 3: Implement the interfaces above and these behaviors.**
+- [x] **Step 3: Implement the interfaces above and these behaviors.**
 
-- [ ] **Implement/verify:** Tests: accepted immutable snapshot survives later edits; blocked sends create no entry; broker refusal is labeled; ordered properties round-trip; 51st entry evicts oldest; 16 MiB cap works across workspaces; oversized entry keeps metadata without recall content.
-- [ ] Recalling never invokes Send. Changing topic/profile afterward requires normal validation and current connection binding.
-- [ ] Run `./gradlew test --tests '*PublishRecallTest*' --tests '*PublishServiceTest*' --tests '*PublisherControllerTest*'`.
+- [x] **Implement/verify:** Tests: accepted immutable snapshot survives later edits; blocked sends create no entry; broker refusal is labeled; ordered properties round-trip; 51st entry evicts oldest; 16 MiB cap works across workspaces; oversized entry keeps metadata without recall content.
+- [x] Recalling never invokes Send. Changing topic/profile afterward requires normal validation and current connection binding.
+- [x] Run `./gradlew test --tests '*PublishRecallTest*' --tests '*PublishServiceTest*' --tests '*PublisherControllerTest*'`.
 
-- [ ] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*PublishRecallTest*' --tests '*PublishServiceTest*' --tests '*PublisherControllerTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
+- [x] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*PublishRecallTest*' --tests '*PublishServiceTest*' --tests '*PublisherControllerTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
 
-- [ ] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
+- [x] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
 
 **Exit:** Common commands can be reloaded and edited without resending or persisting traffic automatically.
 

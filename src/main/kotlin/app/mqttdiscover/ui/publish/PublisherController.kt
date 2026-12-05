@@ -18,8 +18,10 @@ import app.mqttdiscover.publisher.DraftField
 import app.mqttdiscover.publisher.DraftPayload
 import app.mqttdiscover.publisher.DraftValidator
 import app.mqttdiscover.publisher.OriginalReason
+import app.mqttdiscover.publisher.PublishRecall
 import app.mqttdiscover.publisher.PublishSink
 import app.mqttdiscover.publisher.PublisherDraft
+import app.mqttdiscover.publisher.SendResult
 import app.mqttdiscover.runtime.Holder
 import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.runtime.release
@@ -64,6 +66,7 @@ class PublisherController(
     private val scope: CoroutineScope,
     private val limits: RuntimeLimits = RuntimeLimits(),
     private val compute: CoroutineDispatcher = Dispatchers.Default,
+    private val recall: PublishRecall? = null,
 ) : PublishActions {
     private val target = MutableStateFlow<PublishTarget?>(null)
     private val _draft = MutableStateFlow(factory.blank(""))
@@ -258,22 +261,25 @@ class PublisherController(
     /** Taken before a file chooser opens; [replacePayload] applies only if the draft has not changed since. */
     val payloadTicket: Long get() = synchronized(lock) { intent }
 
+    val editLimitBytes: Int get() = limits.editLimitBytes
+
+    /** Whether replacing the draft would discard anything the user entered (design §3.6 discard decision). */
+    val isDirty: Boolean get() {
+        val d = _draft.value
+        val blank = factory.blank(d.profileId)
+        return d.copy(revision = blank.revision) != blank
+    }
+
     /**
-     * Puts [payload] into the draft as [encoding] text, or as view-only original bytes above the edit limit (design
-     * §3.5). Returns false without any change when the draft was edited, copied, reset or retargeted after [ticket].
-     * Never sends.
+     * Replaces the draft with [next] of the current one, unless the draft was edited, copied, reset or retargeted
+     * after [ticket]; then nothing changes and the result is false. File loads and recalls use this, so a late
+     * result can never overwrite newer work. Never sends.
      */
-    fun replacePayload(payload: Payload, encoding: PayloadEncoding, ticket: Long): Boolean = synchronized(lock) {
+    fun replaceIfCurrent(ticket: Long, next: (PublisherDraft) -> PublisherDraft?): Boolean = synchronized(lock) {
         if (ticket != intent) return false
-        val next = if (payload.size > limits.editLimitBytes) {
-            DraftPayload.Original(payload, OriginalReason.ABOVE_EDIT_LIMIT)
-        } else {
-            when (val text = PayloadCodec.encode(payload, encoding)) {
-                is EncodeResult.Valid -> DraftPayload.Text(text.text, encoding, limits.editLimitBytes)
-                is EncodeResult.Invalid -> return false
-            }
-        }
-        replace { it.copy(revision = it.revision + 1, payload = next) }
+        val draft = next(_draft.value) ?: return false
+        replace { draft.copy(revision = it.revision + 1) }
+        results.clear()
         true
     }
 
@@ -317,9 +323,30 @@ class PublisherController(
                 if (_draft.value !== d || target.value != t) return@launch
                 service.send(d, t.version)
             }
+            if (result is SendResult.Started) recall?.recordAccepted(result.op, d, limits.editLimitBytes)
             results.record(result)
         }
     }
 
     private val currentProfileId: String get() = target.value?.profileId ?: _draft.value.profileId
 }
+
+/**
+ * Puts [payload] into the draft as [encoding] text, or as view-only original bytes above the edit limit (design §3.5).
+ * False without any change when the draft moved on after [ticket], or the bytes have no [encoding] form.
+ */
+fun PublisherController.replacePayload(payload: Payload, encoding: PayloadEncoding, ticket: Long): Boolean {
+    val next = if (payload.size > editLimitBytes) {
+        DraftPayload.Original(payload, OriginalReason.ABOVE_EDIT_LIMIT)
+    } else {
+        when (val text = PayloadCodec.encode(payload, encoding)) {
+            is EncodeResult.Valid -> DraftPayload.Text(text.text, encoding, editLimitBytes)
+            is EncodeResult.Invalid -> return false
+        }
+    }
+    return replaceIfCurrent(ticket) { it.copy(payload = next) }
+}
+
+/** A recalled or saved message, addressed to the current destination, never the one it was sent to (design §3.6). */
+fun PublisherController.loadDraft(message: PublisherDraft, ticket: Long): Boolean =
+    replaceIfCurrent(ticket) { current -> message.copy(profileId = current.profileId) }

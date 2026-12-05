@@ -12,8 +12,10 @@ import app.mqttdiscover.mqtt.SubscriptionManager
 import app.mqttdiscover.payload.PayloadFiles
 import app.mqttdiscover.payload.PayloadJobs
 import app.mqttdiscover.publisher.DraftFactory
+import app.mqttdiscover.publisher.PublishRecall
 import app.mqttdiscover.publisher.PublishService
 import app.mqttdiscover.publisher.RetainedClearService
+import app.mqttdiscover.publisher.text
 import app.mqttdiscover.runtime.IngressQueue
 import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.runtime.UiBridge
@@ -51,7 +53,8 @@ class WorkspaceRuntime internal constructor(
     val compareJobs = CompareJobs(stateOwner, app.limits, parent = scope.coroutineContext.job, budget = app.resourceBudget)
     val exporter = JsonLinesExporter(stateOwner, scope)
     val publishService = PublishService(connections, scope, profileName = { app.profileNames[it] })
-    val publisher = PublisherController(DraftFactory(app.limits), publishService, stateOwner, scope, app.limits)
+    val recall = PublishRecall(app.recallPool, id)
+    val publisher = PublisherController(DraftFactory(app.limits), publishService, stateOwner, scope, app.limits, recall = recall)
     val retainedClear = RetainedClearService(connections, scope, DraftFactory(app.limits), { app.profileNames[it] })
     val payloadFiles = PayloadFiles(app.resourceBudget)
     val limits = app.limits
@@ -70,6 +73,8 @@ class WorkspaceRuntime internal constructor(
             app.callbackRate.onDelivery()
             ingress.offer(it)
         }
+        // A recalled entry keeps the last outcome its operation reported; operations themselves are a short list.
+        scope.launch { publishService.operations.collect { ops -> ops.forEach { recall.updateOutcome(it.id, it.text()) } } }
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             connections.workspaceResets.collect {
                 invalidateIntents()
@@ -133,6 +138,7 @@ class WorkspaceRuntime internal constructor(
                 stateOwner.releaseAfterClose()
                 uiBridge.tickNow()
             } finally {
+                recall.clear()
                 stateThread.close()
                 onClosed(this@WorkspaceRuntime)
             }

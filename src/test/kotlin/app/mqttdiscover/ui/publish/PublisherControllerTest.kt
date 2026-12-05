@@ -17,13 +17,17 @@ import app.mqttdiscover.publisher.DraftValidator
 import app.mqttdiscover.publisher.OperationStatus
 import app.mqttdiscover.publisher.OriginalReason
 import app.mqttdiscover.publisher.PublishOperation
+import app.mqttdiscover.publisher.PublishRecall
 import app.mqttdiscover.publisher.PublishSink
 import app.mqttdiscover.publisher.PublisherDraft
+import app.mqttdiscover.publisher.RecallPool
 import app.mqttdiscover.publisher.SendResult
 import app.mqttdiscover.publisher.TextFormat
 import app.mqttdiscover.runtime.Holder
 import app.mqttdiscover.runtime.IngressQueue
 import app.mqttdiscover.runtime.StateOwner
+import app.mqttdiscover.workspace.AppResourceBudget
+import app.mqttdiscover.workspace.WorkspaceId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -280,6 +284,47 @@ class PublisherControllerTest {
         runCurrent()
         assertEquals("plant/a", r.c.draft.value.topic)
         assertEquals("1", r.c.draft.value.profileId)
+    }
+
+    @Test
+    fun `accepted sends are recalled, blocked ones are not, and loading one never sends`() = runTest {
+        val pool = RecallPool(AppResourceBudget(limits))
+        val recall = PublishRecall(pool, WorkspaceId("w"))
+        val d = StandardTestDispatcher(testScheduler)
+        val sink = Sink()
+        val c =
+            PublisherController(DraftFactory(limits), sink, StateOwner(limits, IngressQueue(limits), d), backgroundScope, limits, d, recall)
+        c.setTarget(prod)
+        runCurrent()
+        c.edit { it.copy(topic = "a/b", payload = DraftPayload.Text("on", PayloadEncoding.TEXT), qos = Qos.EXACTLY_ONCE) }
+        runCurrent()
+        c.send()
+        runCurrent()
+        val sent = recall.entries().single()
+        assertEquals("a/b", sent.topic)
+
+        sink.result = { SendResult.Blocked("blocked") }
+        c.send()
+        runCurrent()
+        assertEquals(1, recall.entries().size)
+
+        c.edit { it.copy(topic = "other", payload = DraftPayload.Text("changed", PayloadEncoding.TEXT)) }
+        c.setTarget(prod.copy(profileId = "2", profileName = "staging"))
+        runCurrent()
+        assertTrue(c.loadDraft(sent.draft!!, c.payloadTicket))
+        runCurrent()
+        assertEquals("a/b", c.draft.value.topic)
+        assertEquals(Qos.EXACTLY_ONCE, c.draft.value.qos)
+        assertEquals("2", c.draft.value.profileId, "the current destination, not the recalled one")
+        assertEquals(2, sink.sent.size, "only the two Send calls")
+    }
+
+    @Test
+    fun `only a draft with content counts as dirty`() = runTest {
+        val r = rig()
+        assertFalse(r.c.isDirty)
+        r.c.edit { it.copy(topic = "t") }
+        assertTrue(r.c.isDirty)
     }
 
     @Test

@@ -67,6 +67,7 @@ interface PublishActions {
     fun switchEncoding(encoding: PayloadEncoding)
     fun send()
     fun loadPayloadFile() {}
+    fun openLibrary(mode: LibraryMode) {}
     fun confirmPayloadFile() {}
     fun cancelPayloadFile() {}
 }
@@ -78,6 +79,9 @@ fun PublishPane(state: PublishUiState, actions: PublishActions) {
     val t = state.target
     Column(Modifier.fillMaxSize()) {
         EnvironmentBanner(t)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ToolButton("Recent sends…", { actions.openLibrary(LibraryMode.RECENT) })
+        }
         HorizontalDivider(color = Tokens.line)
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp),

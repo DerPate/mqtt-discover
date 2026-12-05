@@ -9,6 +9,7 @@ import app.mqttdiscover.ui.ProfileSessionController
 import app.mqttdiscover.ui.RightTab
 import app.mqttdiscover.ui.export.ExportController
 import app.mqttdiscover.ui.openPayloadFile
+import app.mqttdiscover.ui.publish.LibraryMode
 import app.mqttdiscover.ui.publish.PayloadFileController
 import app.mqttdiscover.ui.saveFile
 import app.mqttdiscover.ui.tree.TreeSelection
@@ -22,6 +23,9 @@ class WorkspaceUiState internal constructor(workspace: WorkspaceRuntime) {
     var viewMode by mutableStateOf(ViewMode.FORMATTED)
     var rightTab by mutableStateOf(RightTab.INSPECT)
     var notice by mutableStateOf<String?>(null)
+
+    /** Recent sends or Saved messages dialog, when open. */
+    var library by mutableStateOf<LibraryMode?>(null)
     val session = ProfileSessionController(workspace.subscriptions::load)
     val exports = ExportController(
         startExport = workspace.exporter::start,
