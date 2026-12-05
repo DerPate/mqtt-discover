@@ -204,3 +204,6 @@ private fun move(tmp: Path, dest: Path) {
         Files.move(tmp, dest, REPLACE_EXISTING)
     }
 }
+
+/** Removes every saved message of [profileId], for example when that profile is deleted (D37). */
+fun SavedMessageStore.deleteProfile(profileId: String) = forProfile(profileId).forEach { delete(it.id) }

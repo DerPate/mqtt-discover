@@ -186,6 +186,9 @@ The branch follows the [everyday features design](../specs/2026-12-05-mqtt-every
 | D34 | Lift the single-environment restriction with a workspace per open profile. Each owns its connection, state owner, tree, history, and draft. Hold the broker/client-ID reservation through recovery. Enforce existing memory limits across the whole application. | Independent traffic and teardown, background-tab isolation, conflicting client IDs, and measured combined load. |
 | D35 | Extend D7/D8 with opt-in session and recovery settings. Preserve the existing clean, expiring-immediately behavior and reconnect defaults for old profiles. Reconcile desired subscriptions against the session actually reported by CONNACK. | MQTT 3.1.1 and MQTT 5 broker cases, clean and resumed connections, absent sessions and rejected subscription changes. |
 | D36 | Add observed-topic search, explicit message reuse, byte-preserving payload formats and raw files, opt-in Will, and selected-profile transfer. D14 continues to govern send feedback, including recalled attempts. | Workstream-specific tests and the release gates in the implementation plan. |
+| D37 | Saved messages belong to their profile: deleting the profile deletes its saved messages, without a separate prompt (user, 2026-12-05). Replacing a profile by import keeps its ID and its messages. | `ProfilesEditingTest`. |
+
+The layouts of `mockup/layout-mockup.html` for this extension were approved by the user on 2026-12-05.
 
 ## 7. Requirement traceability
 

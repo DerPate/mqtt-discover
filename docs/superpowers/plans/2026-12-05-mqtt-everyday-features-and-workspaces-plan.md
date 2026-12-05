@@ -80,7 +80,7 @@ All source paths below are absolute. Existing tests are extended rather than rep
 **Interfaces:** Produces the approved behavior and defaults in sections 3–4 of the companion design. This task changes documentation/mockups only.
 
 - [x] Show the proposed search field, payload modes/file actions, Recent/Saved messages, advanced connection/Will controls, import preview, and workspace tabs in the existing mockup.
-- [ ] Confirm the concrete layouts and remaining proposed choices in the requested final review.
+- [x] Confirm the concrete layouts and remaining proposed choices in the requested final review. (Approved by the user, 2026-12-05.)
 - [x] Record the selected approach and explicit replacements for one-environment/D7 behavior. Carry forward existing D14 QoS feedback semantics.
 - [x] Create per-workstream execution plans from tasks below without changing their interfaces silently. Commit the agreed documents.
 
@@ -265,7 +265,7 @@ assertContentEquals(savedBytes, loadedBytes); assertEquals(orderedDuplicatePrope
 
 - [x] **Implement/verify:** Tests: restart preserves an explicitly saved message; byte/property equality including duplicate properties; per-profile filtering; unique IDs; overwrite/discard decisions; 1 MB payload/32 MiB library caps; malformed/future schema; interrupted save leaves previous data.
 - [x] Provide Save current, Load, Rename, and Delete. Loading populates only the captured workspace. Recent sends remain session-only.
-- [ ] Profile deletion offers an explicit keep/delete decision for its saved messages; importing profiles does not copy or overwrite this separate library.
+- [x] Profile deletion offers an explicit keep/delete decision for its saved messages; importing profiles does not copy or overwrite this separate library. (Decided instead: deleting a profile deletes its saved messages, D37.)
 - [x] Run focused store/UI/controller tests and the logging secret-redaction tests.
 
 - [x] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*SavedMessageStoreTest*' --tests '*SavedMessagesPaneUiTest*' --tests '*PublisherControllerTest*' --tests '*LoggingTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.

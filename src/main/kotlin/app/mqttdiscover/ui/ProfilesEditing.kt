@@ -10,6 +10,7 @@ import app.mqttdiscover.AppGraph
 import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.ProfileLoadResult
+import app.mqttdiscover.publisher.deleteProfile
 import app.mqttdiscover.ui.profiles.ProfilesDialogContent
 import app.mqttdiscover.ui.profiles.ProfilesDialogState
 import java.io.IOException
@@ -66,6 +67,9 @@ internal fun AppDocument.saveProfiles(graph: AppGraph, profiles: List<Environmen
         return "$NOT_SAVED: ${e.message}"
     }
     doc = next
+    // Saved messages belong to their profile and go with it (user decision 2026-12-05, D37).
+    val kept = profiles.map { it.id }.toSet()
+    before.keys.filterNot { it in kept }.forEach(graph.savedMessages::deleteProfile)
     graph.workspaces.updateProfiles(profiles.map { it.id })
     graph.profileNames = profiles.associate { it.id to it.name }
     val changedWhileConnected = notifyWorkspaces(graph, before, profiles, activeId)
