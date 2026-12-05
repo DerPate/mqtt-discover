@@ -10,12 +10,15 @@ import app.mqttdiscover.workspace.AppResourceBudget
 import app.mqttdiscover.workspace.ResourceKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -73,13 +76,25 @@ class PayloadJobsTest {
 
     @Test
     fun `a stale Hex selection is never published over a newer one`() = runBlocking<Unit> {
-        val seen = Collections.synchronizedList(ArrayList<PayloadView>())
-        watcher.launch { jobs.view.collect { seen += it } }
-        val big = rec("big", payload = ByteArray(25_000_000) { -1 })
-        jobs.show(big, ViewMode.RAW, 1)
-        jobs.show(rec("small", payload = "x".encodeToByteArray()), ViewMode.HEX, 2)
-        assertEquals("78", bytes(2).rows.rowText(0))
-        assertTrue(seen.none { it.selectionRevision == 1L && it is PayloadView.Bytes }, seen.toString())
+        // One worker thread, held busy until both selections are requested: otherwise the cheap Hex view of revision 1
+        // can legitimately finish before revision 2 is requested on a slow machine (CI) and the check means nothing.
+        val worker = Executors.newSingleThreadExecutor()
+        try {
+            val gate = CountDownLatch(1)
+            worker.execute { gate.await() }
+            val gated = PayloadJobs(owner, limits, worker.asCoroutineDispatcher())
+            val seen = Collections.synchronizedList(ArrayList<PayloadView>())
+            watcher.launch { gated.view.collect { seen += it } }
+            val big = rec("big", payload = ByteArray(25_000_000) { -1 })
+            gated.show(big, ViewMode.RAW, 1)
+            gated.show(rec("small", payload = "x".encodeToByteArray()), ViewMode.HEX, 2)
+            gate.countDown()
+            val v = withTimeout(20_000) { gated.view.first { it.selectionRevision == 2L && it is PayloadView.Bytes } } as PayloadView.Bytes
+            assertEquals("78", v.rows.rowText(0))
+            assertTrue(seen.none { it.selectionRevision == 1L && it is PayloadView.Bytes }, seen.toString())
+        } finally {
+            worker.shutdownNow()
+        }
     }
 
     @Test
