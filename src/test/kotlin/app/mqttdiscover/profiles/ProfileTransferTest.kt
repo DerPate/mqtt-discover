@@ -93,4 +93,12 @@ class ProfileTransferTest {
             assertIs<ImportRead.Failed>(ProfileTransfer.read(file)).message,
         )
     }
+
+    @Test
+    fun `a failed export reports the write error even when its part file cannot be removed`() {
+        val file = dir.resolve("profiles-export.json")
+        Files.createDirectories(dir.resolve("profiles-export.json.part").resolve("blocker"))
+        val e = assertFailsWith<ProfileTransferException> { ProfileTransfer.write(file, listOf(sampleProfile())) }
+        assertTrue(e.message!!.startsWith("The profiles could not be exported"), e.message)
+    }
 }

@@ -55,7 +55,8 @@ object ProfileTransfer {
             }
             LOG.infof("Exported %d profiles", profiles.size)
         } catch (e: IOException) {
-            Files.deleteIfExists(tmp)
+            // Best effort: the export failure is what the user needs to see, not a leftover part file.
+            runCatching { Files.deleteIfExists(tmp) }
             throw ProfileTransferException("The profiles could not be exported: ${e.message ?: e.javaClass.simpleName}", e)
         }
     }

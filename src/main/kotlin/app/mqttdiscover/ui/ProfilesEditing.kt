@@ -10,6 +10,7 @@ import app.mqttdiscover.AppGraph
 import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.ProfileLoadResult
+import app.mqttdiscover.publisher.SavedMessageException
 import app.mqttdiscover.publisher.deleteProfile
 import app.mqttdiscover.ui.profiles.ProfilesDialogContent
 import app.mqttdiscover.ui.profiles.ProfilesDialogState
@@ -67,13 +68,26 @@ internal fun AppDocument.saveProfiles(graph: AppGraph, profiles: List<Environmen
         return "$NOT_SAVED: ${e.message}"
     }
     doc = next
-    // Saved messages belong to their profile and go with it (user decision 2026-12-05, D37).
-    val kept = profiles.map { it.id }.toSet()
-    before.keys.filterNot { it in kept }.forEach(graph.savedMessages::deleteProfile)
+    val messagesProblem = deleteRemovedMessages(graph, before.keys, profiles)
     graph.workspaces.updateProfiles(profiles.map { it.id })
     graph.profileNames = profiles.associate { it.id to it.name }
     val changedWhileConnected = notifyWorkspaces(graph, before, profiles, activeId)
-    return changedWhileConnected?.let { "Profiles saved. Changes to ${it.name} apply after you reconnect." } ?: "Profiles saved."
+    val notice = changedWhileConnected?.let { "Profiles saved. Changes to ${it.name} apply after you reconnect." } ?: "Profiles saved."
+    return messagesProblem?.let { "Profiles saved. Saved messages of removed profiles could not be deleted: $it" } ?: notice
+}
+
+/**
+ * Saved messages belong to their profile and go with it (user decision 2026-12-05, D37). The profiles are already
+ * written, so a failure here is reported, never thrown; returns its message or null.
+ */
+private fun deleteRemovedMessages(graph: AppGraph, before: Set<String>, profiles: List<EnvironmentProfile>): String? {
+    val kept = profiles.map { it.id }.toSet()
+    return try {
+        before.filterNot { it in kept }.forEach(graph.savedMessages::deleteProfile)
+        null
+    } catch (e: SavedMessageException) {
+        e.message
+    }
 }
 
 /** Tells each open workspace about its profile's new settings; returns the selected one if it changed while connected. */

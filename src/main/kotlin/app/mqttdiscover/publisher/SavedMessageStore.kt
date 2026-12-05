@@ -107,11 +107,12 @@ class SavedMessageStore(
         write(doc.copy(messages = doc.messages.map { if (it.id == id) it.copy(name = name) else it }))
     }
 
+    /** Removes every message in [ids] with one write. */
     @Synchronized
-    fun delete(id: String) {
+    fun delete(ids: Set<String>) {
         val doc = writable()
-        if (doc.messages.none { it.id == id }) return
-        write(doc.copy(messages = doc.messages.filterNot { it.id == id }))
+        if (doc.messages.none { it.id in ids }) return
+        write(doc.copy(messages = doc.messages.filterNot { it.id in ids }))
     }
 
     private sealed interface Read {
@@ -173,7 +174,7 @@ class SavedMessageStore(
             move(tmp, file)
             LOG.infof("Saved messages written: %d messages", doc.messages.size)
         } catch (e: IOException) {
-            Files.deleteIfExists(tmp)
+            deleteQuietly(tmp)
             throw SavedMessageException("Saved messages could not be written: ${e.message ?: e.javaClass.simpleName}", e)
         }
     }
@@ -205,5 +206,16 @@ private fun move(tmp: Path, dest: Path) {
     }
 }
 
-/** Removes every saved message of [profileId], for example when that profile is deleted (D37). */
-fun SavedMessageStore.deleteProfile(profileId: String) = forProfile(profileId).forEach { delete(it.id) }
+/** Best effort: the write failure being reported matters more than a leftover temporary file. */
+private fun deleteQuietly(tmp: Path) {
+    try {
+        Files.deleteIfExists(tmp)
+    } catch (_: IOException) {
+        // Left for the next write, which replaces it.
+    }
+}
+
+fun SavedMessageStore.delete(id: String) = delete(setOf(id))
+
+/** Removes every saved message of [profileId] with one write, for example when that profile is deleted (D37). */
+fun SavedMessageStore.deleteProfile(profileId: String) = delete(forProfile(profileId).map { it.id }.toSet())
