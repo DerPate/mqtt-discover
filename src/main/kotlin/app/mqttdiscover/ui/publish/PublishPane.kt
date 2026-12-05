@@ -58,12 +58,17 @@ data class PublishUiState(
     val editRejected: Boolean = false,
     val decodedBytes: Int? = DraftValidator.decodedPayloadBytes(draft),
     val conversionError: String? = null,
+    /** File waiting for the replace confirmation (design §3.5), or null. */
+    val pendingFile: String? = null,
 )
 
 interface PublishActions {
     fun edit(transform: (PublisherDraft) -> PublisherDraft)
     fun switchEncoding(encoding: PayloadEncoding)
     fun send()
+    fun loadPayloadFile() {}
+    fun confirmPayloadFile() {}
+    fun cancelPayloadFile() {}
 }
 
 /** Publish tab (spec §5, §14): environment banner, form, MQTT 5 properties and the pinned send bar. */
@@ -96,6 +101,7 @@ fun PublishPane(state: PublishUiState, actions: PublishActions) {
                         actions::switchEncoding,
                     )
                 }
+                ToolButton("Load payload from file…", actions::loadPayloadFile)
                 Spacer(Modifier.weight(1f))
                 if (!(payload is DraftPayload.Text && payload.text.isEmpty())) {
                     Text(
@@ -116,6 +122,7 @@ fun PublishPane(state: PublishUiState, actions: PublishActions) {
                     )
                 }
             }
+            state.pendingFile?.let { ReplaceFileBanner(actions) }
             when (val payload = d.payload) {
                 is DraftPayload.Text -> {
                     PayloadEditor(payload.text) { v -> actions.edit { it.copy(payload = payload.copy(text = v)) } }
@@ -263,5 +270,25 @@ private fun <T> Segmented(options: List<Pair<T, String>>, value: T?, onChange: (
                 ).clickable(role = Role.Tab) { onChange(v) }.padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
+    }
+}
+
+/** Loading a file would discard the payload in this draft: ask first, as the mockup does. */
+@Composable
+private fun ReplaceFileBanner(actions: PublishActions) {
+    Row(
+        Modifier.fillMaxWidth().background(Tokens.hover).padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            "Replace the payload in this draft with the selected file?",
+            color = Tokens.text,
+            fontSize = Tokens.uiSize,
+            fontFamily = Tokens.uiFont,
+            modifier = Modifier.weight(1f),
+        )
+        ToolButton("Replace", actions::confirmPayloadFile, primary = true)
+        ToolButton("Cancel", actions::cancelPayloadFile)
     }
 }

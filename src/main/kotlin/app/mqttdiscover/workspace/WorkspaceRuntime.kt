@@ -9,6 +9,7 @@ import app.mqttdiscover.export.JsonLinesExporter
 import app.mqttdiscover.mqtt.ConnectionManager
 import app.mqttdiscover.mqtt.MqttConnectionFactory
 import app.mqttdiscover.mqtt.SubscriptionManager
+import app.mqttdiscover.payload.PayloadFiles
 import app.mqttdiscover.payload.PayloadJobs
 import app.mqttdiscover.publisher.DraftFactory
 import app.mqttdiscover.publisher.PublishService
@@ -52,6 +53,8 @@ class WorkspaceRuntime internal constructor(
     val publishService = PublishService(connections, scope, profileName = { app.profileNames[it] })
     val publisher = PublisherController(DraftFactory(app.limits), publishService, stateOwner, scope, app.limits)
     val retainedClear = RetainedClearService(connections, scope, DraftFactory(app.limits), { app.profileNames[it] })
+    val payloadFiles = PayloadFiles(app.resourceBudget)
+    val limits = app.limits
     val ui = WorkspaceUiState(this)
 
     private val closeLock = Mutex()

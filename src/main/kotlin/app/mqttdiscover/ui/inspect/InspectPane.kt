@@ -67,6 +67,7 @@ interface InspectActions : ChangesActions {
     fun setMode(m: ViewMode)
     fun find(q: String)
     fun copyAll()
+    fun saveOriginal(r: MessageRecord) {}
     fun export()
 }
 
@@ -192,6 +193,7 @@ private fun ViewerColumn(
                 }
             }
             Spacer(Modifier.weight(1f))
+            ToolButton("Save original payload…", { actions.saveOriginal(shown) }, enabled = shown.payload != null)
             SizeInfo(view, shown)
             ToolButton("Copy all", actions::copyAll, enabled = view is PayloadView.Ready)
         }

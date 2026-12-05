@@ -3,6 +3,7 @@ package app.mqttdiscover.ui.publish
 import app.mqttdiscover.core.ByteSource
 import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.MqttVersion
+import app.mqttdiscover.core.Payload
 import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.core.grouped
 import app.mqttdiscover.mqtt.BrokerCapabilities
@@ -16,6 +17,7 @@ import app.mqttdiscover.publisher.DraftFactory
 import app.mqttdiscover.publisher.DraftField
 import app.mqttdiscover.publisher.DraftPayload
 import app.mqttdiscover.publisher.DraftValidator
+import app.mqttdiscover.publisher.OriginalReason
 import app.mqttdiscover.publisher.PublishSink
 import app.mqttdiscover.publisher.PublisherDraft
 import app.mqttdiscover.runtime.Holder
@@ -236,7 +238,7 @@ class PublisherController(
     fun copyFrom(r: MessageRecord, editBinary: Boolean = false) {
         val (asked, profileId) = synchronized(lock) {
             copyJob?.cancel()
-            ++intent to profileId()
+            ++intent to currentProfileId
         }
         val job = scope.launch(compute) {
             val job = coroutineContext[Job]
@@ -253,14 +255,36 @@ class PublisherController(
         synchronized(lock) { if (intent == asked) copyJob = job }
     }
 
+    /** Taken before a file chooser opens; [replacePayload] applies only if the draft has not changed since. */
+    val payloadTicket: Long get() = synchronized(lock) { intent }
+
+    /**
+     * Puts [payload] into the draft as [encoding] text, or as view-only original bytes above the edit limit (design
+     * §3.5). Returns false without any change when the draft was edited, copied, reset or retargeted after [ticket].
+     * Never sends.
+     */
+    fun replacePayload(payload: Payload, encoding: PayloadEncoding, ticket: Long): Boolean = synchronized(lock) {
+        if (ticket != intent) return false
+        val next = if (payload.size > limits.editLimitBytes) {
+            DraftPayload.Original(payload, OriginalReason.ABOVE_EDIT_LIMIT)
+        } else {
+            when (val text = PayloadCodec.encode(payload, encoding)) {
+                is EncodeResult.Valid -> DraftPayload.Text(text.text, encoding, limits.editLimitBytes)
+                is EncodeResult.Invalid -> return false
+            }
+        }
+        replace { it.copy(revision = it.revision + 1, payload = next) }
+        true
+    }
+
     fun prepareRetainedClear(topic: String) {
-        replace { factory.retainedClear(topic, profileId()) }
+        replace { factory.retainedClear(topic, currentProfileId) }
         results.clear()
     }
 
     /** A new environment discards the draft together with the workspace (spec §5, Review Focus 5). */
     fun resetWorkspace() {
-        replace { factory.blank(profileId()) }
+        replace { factory.blank(currentProfileId) }
         results.clear()
     }
 
@@ -297,5 +321,5 @@ class PublisherController(
         }
     }
 
-    private fun profileId() = target.value?.profileId ?: _draft.value.profileId
+    private val currentProfileId: String get() = target.value?.profileId ?: _draft.value.profileId
 }

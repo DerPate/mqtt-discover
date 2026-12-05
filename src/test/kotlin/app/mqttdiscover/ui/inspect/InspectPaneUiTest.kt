@@ -96,6 +96,9 @@ class InspectPaneUiTest {
         override fun copyAll() {
             calls += "copyAll"
         }
+        override fun saveOriginal(r: MessageRecord) {
+            calls += "save:${r.receiveId}"
+        }
         override fun setBase(id: Long) {
             calls += "base:$id"
         }
@@ -149,6 +152,24 @@ class InspectPaneUiTest {
         onNodeWithText("Base64").performClick()
         onNodeWithText("Raw").performClick()
         assertEquals(listOf("mode:BASE64"), actions.calls)
+    }
+
+    @Test
+    fun `Save original payload saves the shown record and needs its bytes`() = runComposeUiTest {
+        val actions = Recorder()
+        var shown by androidx.compose.runtime.mutableStateOf(record)
+        setContent {
+            AppTheme {
+                Box(Modifier.size(1_000.dp, 800.dp)) {
+                    InspectPane(snapshot(shown = shown), ready("{}"), SearchState.Idle, MqttVersion.V5, true, actions, ZoneOffset.UTC)
+                }
+            }
+        }
+        onNodeWithText("Save original payload…").performClick()
+        assertEquals(listOf("save:7"), actions.calls)
+        shown = record.copy(payload = null)
+        waitForIdle()
+        onNodeWithText("Save original payload…").assertIsNotEnabled()
     }
 
     @Test

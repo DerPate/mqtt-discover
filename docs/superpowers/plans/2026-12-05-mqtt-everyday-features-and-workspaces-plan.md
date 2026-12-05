@@ -201,23 +201,23 @@ assertEquals("AQ==", finalEncodedRow); assertTrue(largestInputSliceBytes <= 48)
 
 **Interfaces:** `suspend fun loadRaw(path: Path, maxBytes: Int): Payload`; `suspend fun saveRaw(path: Path, source: ByteSource): Unit` with cancellation. UI captures WorkspaceIntent before invoking a chooser; `PublisherController.replacePayload(payload: Payload, encoding: PayloadEncoding, expectedIntent: WorkspaceIntent): Boolean` returns false without mutation for an obsolete owner/intent.
 
-- [ ] **Step 1: Write the failing behavioral tests**, including `staleFileLoadAfterDraftEditDoesNotReplaceDraft` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
+- [x] **Step 1: Write the failing behavioral tests**, including `staleFileLoadAfterDraftEditDoesNotReplaceDraft` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
 
 ```kotlin
 assertEquals(draftBeforeCompletion, draftAfterCompletion); assertEquals(0, networkPublishCalls)
 ```
 
-- [ ] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*PayloadFilesTest*' --tests '*PublisherControllerTest*' --tests '*InspectPaneUiTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
+- [x] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*PayloadFilesTest*' --tests '*PublisherControllerTest*' --tests '*InspectPaneUiTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
 
-- [ ] **Step 3: Implement the interfaces above and these behaviors.**
+- [x] **Step 3: Implement the interfaces above and these behaviors.**
 
-- [ ] **Implement/verify:** Tests: byte-exact round trip; zero-byte file; 26,214,400-byte boundary; growing oversized file; denied read/write; disk-full simulation; cancelled chooser; cancellation mid-write; stale load after draft edit/tab close.
-- [ ] Read within a bounded allocation/reservation; keep large files as Original payloads. Save original bytes, regardless of what representation is displayed.
-- [ ] Use injected chooser callbacks for UI tests; no desktop input automation. Run focused `PayloadFilesTest`, controller, and inspector UI tests.
+- [x] **Implement/verify:** Tests: byte-exact round trip; zero-byte file; 26,214,400-byte boundary; growing oversized file; denied read/write; disk-full simulation; cancelled chooser; cancellation mid-write; stale load after draft edit/tab close.
+- [x] Read within a bounded allocation/reservation; keep large files as Original payloads. Save original bytes, regardless of what representation is displayed.
+- [x] Use injected chooser callbacks for UI tests; no desktop input automation. Run focused `PayloadFilesTest`, controller, and inspector UI tests.
 
-- [ ] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*PayloadFilesTest*' --tests '*PublisherControllerTest*' --tests '*InspectPaneUiTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
+- [x] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*PayloadFilesTest*' --tests '*PublisherControllerTest*' --tests '*InspectPaneUiTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
 
-- [ ] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
+- [x] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
 
 **Exit:** Load/save is explicit and atomic, and cannot change another workspace or publish automatically.
 

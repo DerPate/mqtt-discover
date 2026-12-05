@@ -15,6 +15,7 @@ import app.mqttdiscover.publisher.DraftField
 import app.mqttdiscover.publisher.DraftPayload
 import app.mqttdiscover.publisher.DraftValidator
 import app.mqttdiscover.publisher.OperationStatus
+import app.mqttdiscover.publisher.OriginalReason
 import app.mqttdiscover.publisher.PublishOperation
 import app.mqttdiscover.publisher.PublishSink
 import app.mqttdiscover.publisher.PublisherDraft
@@ -35,6 +36,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -278,6 +280,39 @@ class PublisherControllerTest {
         runCurrent()
         assertEquals("plant/a", r.c.draft.value.topic)
         assertEquals("1", r.c.draft.value.profileId)
+    }
+
+    @Test
+    fun staleFileLoadAfterDraftEditDoesNotReplaceDraft() = runTest {
+        val r = rig()
+        r.c.edit { it.copy(topic = "t", payload = DraftPayload.Text("before", PayloadEncoding.TEXT)) }
+        val ticket = r.c.payloadTicket
+        r.c.edit { it.copy(payload = DraftPayload.Text("typed while the chooser was open", PayloadEncoding.TEXT)) }
+        val draftBeforeCompletion = r.c.draft.value
+        assertFalse(r.c.replacePayload(Payload.takeOwnership(byteArrayOf(1, 2)), PayloadEncoding.HEX, ticket))
+        runCurrent()
+        val draftAfterCompletion = r.c.draft.value
+        assertEquals(draftBeforeCompletion, draftAfterCompletion)
+        assertEquals(0, r.sink.sent.size)
+    }
+
+    @Test
+    fun `a loaded file opens as Hex text, or as original bytes above the edit limit, and is never sent`() = runTest {
+        val r = rig()
+        r.c.edit { it.copy(topic = "t", qos = Qos.EXACTLY_ONCE) }
+        assertTrue(r.c.replacePayload(Payload.takeOwnership(byteArrayOf(0, -1, 127)), PayloadEncoding.HEX, r.c.payloadTicket))
+        runCurrent()
+        assertEquals(DraftPayload.Text("00ff7f", PayloadEncoding.HEX, limits.editLimitBytes), r.c.draft.value.payload)
+        assertEquals(Qos.EXACTLY_ONCE, r.c.draft.value.qos, "only the payload is replaced")
+        assertEquals(3, r.c.decodedBytes.value)
+
+        val big = Payload.takeOwnership(ByteArray(limits.editLimitBytes + 1))
+        assertTrue(r.c.replacePayload(big, PayloadEncoding.HEX, r.c.payloadTicket))
+        runCurrent()
+        val original = assertIs<DraftPayload.Original>(r.c.draft.value.payload)
+        assertSame(big, original.payload)
+        assertEquals(OriginalReason.ABOVE_EDIT_LIMIT, original.reason)
+        assertEquals(0, r.sink.sent.size)
     }
 
     @Test

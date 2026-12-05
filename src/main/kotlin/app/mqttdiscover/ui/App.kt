@@ -56,6 +56,7 @@ import app.mqttdiscover.ui.profiles.FileField
 import app.mqttdiscover.ui.profiles.PasswordPromptContent
 import app.mqttdiscover.ui.profiles.ProfilesDialogContent
 import app.mqttdiscover.ui.profiles.ProfilesDialogState
+import app.mqttdiscover.ui.publish.PublishActions
 import app.mqttdiscover.ui.publish.PublishPane
 import app.mqttdiscover.ui.publish.PublishUiState
 import app.mqttdiscover.ui.status.BatchSegment
@@ -188,6 +189,8 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
                     ui.notice = "Diff copied."
                 }
             }
+            override fun saveOriginal(r: MessageRecord) = ui.payloadFiles.saveOriginal(r)
+
             override fun copyAll() {
                 val payload = workspace.uiBridge.revisions.value.selection?.shown?.payload ?: return
                 uiScope.launch {
@@ -359,8 +362,15 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
                                 editRejected = p.editRejected.collectAsState().value,
                                 decodedBytes = p.decodedBytes.collectAsState().value,
                                 conversionError = p.conversionError.collectAsState().value,
+                                pendingFile = ui.payloadFiles.pendingReplace.collectAsState().value,
                             ),
-                            p,
+                            remember(workspace) {
+                                object : PublishActions by p {
+                                    override fun loadPayloadFile() = ui.payloadFiles.load()
+                                    override fun confirmPayloadFile() = ui.payloadFiles.confirmReplace()
+                                    override fun cancelPayloadFile() = ui.payloadFiles.cancelReplace()
+                                }
+                            },
                         )
                     },
                 )
@@ -522,12 +532,20 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
     }
 }
 
-/** Native save dialog for an export (D33); null when it is closed without a file. */
-internal fun saveFile(suggested: String): Path? {
-    val dialog = FileDialog(null as Frame?, "Save export", FileDialog.SAVE).apply {
+/** Native save dialog for an export (D33) or a raw payload; null when it is closed without a file. */
+internal fun saveFile(suggested: String, title: String = "Save export"): Path? {
+    val dialog = FileDialog(null as Frame?, title, FileDialog.SAVE).apply {
         file = suggested
         isVisible = true
     }
+    val dir = dialog.directory ?: return null
+    val file = dialog.file ?: return null
+    return Path.of(dir, file)
+}
+
+/** Native open dialog for "Load payload from file…"; null when it is closed without a file. */
+internal fun openPayloadFile(): Path? {
+    val dialog = FileDialog(null as Frame?, "Load payload from file", FileDialog.LOAD).apply { isVisible = true }
     val dir = dialog.directory ?: return null
     val file = dialog.file ?: return null
     return Path.of(dir, file)

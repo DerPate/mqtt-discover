@@ -8,6 +8,8 @@ import app.mqttdiscover.payload.ViewMode
 import app.mqttdiscover.ui.ProfileSessionController
 import app.mqttdiscover.ui.RightTab
 import app.mqttdiscover.ui.export.ExportController
+import app.mqttdiscover.ui.openPayloadFile
+import app.mqttdiscover.ui.publish.PayloadFileController
 import app.mqttdiscover.ui.saveFile
 import app.mqttdiscover.ui.tree.TreeSelection
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +35,17 @@ class WorkspaceUiState internal constructor(workspace: WorkspaceRuntime) {
             }
         },
         chooseFile = { withContext(Dispatchers.Main) { saveFile(it) } },
+    )
+    val payloadFiles = PayloadFileController(
+        publisher = workspace.publisher,
+        files = workspace.payloadFiles,
+        scope = workspace.scope,
+        maxBytes = workspace.limits.maxPayloadBytes,
+        localIntent = workspace::localIntent,
+        isCurrent = workspace::isCurrent,
+        chooseLoad = { withContext(Dispatchers.Main) { openPayloadFile() } },
+        chooseSave = { withContext(Dispatchers.Main) { saveFile(it, "Save original payload") } },
+        notify = { notice = it },
     )
     private var inspectedPath: String? = null
 

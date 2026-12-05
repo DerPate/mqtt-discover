@@ -70,6 +70,16 @@ class PublishPaneUiTest {
         override fun send() {
             sends++
         }
+        val fileCalls = mutableListOf<String>()
+        override fun loadPayloadFile() {
+            fileCalls += "load"
+        }
+        override fun confirmPayloadFile() {
+            fileCalls += "confirm"
+        }
+        override fun cancelPayloadFile() {
+            fileCalls += "cancel"
+        }
     }
 
     private fun state(
@@ -89,6 +99,19 @@ class PublishPaneUiTest {
                 s.draft
         },
     ) = setContent { AppTheme { Box(Modifier.size(900.dp, 1_200.dp)) { PublishPane(s, actions) } } }
+
+    @Test
+    fun `loading a file asks before replacing a payload`() = runComposeUiTest {
+        val actions = Recorder()
+        val s = state().copy(pendingFile = "in.bin")
+        actions.current = s.draft
+        pane(s, actions)
+        onNodeWithText("Load payload from file…").performClick()
+        onNodeWithText("Replace the payload in this draft with the selected file?").assertExists()
+        onNodeWithText("Replace").performClick()
+        onNodeWithText("Cancel").performClick()
+        assertEquals(listOf("load", "confirm", "cancel"), actions.fileCalls)
+    }
 
     @Test
     fun `retain hint copy`() = runComposeUiTest {
