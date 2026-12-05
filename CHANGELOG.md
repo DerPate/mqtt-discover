@@ -6,6 +6,10 @@ and versions follow [Semantic Versioning](https://semver.org/) (D17). The versio
 
 ## Unreleased
 
+### Fixed
+
+- A finished or cancelled export reports its end only after it has released the exported messages from memory.
+
 ## [0.2.0] - 2026-12-05
 
 ### Added
