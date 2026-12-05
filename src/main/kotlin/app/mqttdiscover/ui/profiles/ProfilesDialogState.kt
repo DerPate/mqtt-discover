@@ -37,12 +37,22 @@ class ProfilesDialogState(
     private val tls: TlsMaterialLoader,
     private val random: Random = Random.Default,
 ) {
-    var profiles by mutableStateOf(initial)
+    private var current by mutableStateOf(initial)
+
+    /** Bumped by every change to [profiles]; an import preview applies only at the revision it was built from. */
+    var revision by mutableStateOf(0L)
         private set
+
+    var profiles: List<EnvironmentProfile>
+        get() = current
+        private set(value) {
+            current = value
+            revision++
+        }
     private var selectedId by mutableStateOf(initial.firstOrNull { it.id == activeProfileId }?.id ?: initial.firstOrNull()?.id)
     val selected: EnvironmentProfile get() = profiles.first { it.id == selectedId }
     var error by mutableStateOf<String?>(null)
-        private set
+        internal set
     var fileChecks by mutableStateOf<Map<FileField, FileCheck>>(emptyMap())
         private set
 
@@ -54,6 +64,12 @@ class ProfilesDialogState(
     }
 
     fun isActive(id: String) = id == activeProfileId
+
+    /** An applied import (design §3.8): the working copy only, saved with the dialog like any other edit. */
+    fun replaceProfiles(next: List<EnvironmentProfile>) {
+        profiles = next
+        select(next.firstOrNull { it.id == selectedId }?.id ?: next.first().id)
+    }
 
     fun select(id: String) {
         selectedId = id
@@ -111,8 +127,6 @@ class ProfilesDialogState(
         it.copy(transport = transport).withDefaultPort(it)
     }
 
-    fun setPath(path: String) = update { if (it.transport is Transport.WebSocket) it.copy(transport = Transport.WebSocket(path)) else it }
-
     /** Returns the profiles to store, or `null` with [error] set and the first invalid profile selected. */
     fun save(): List<EnvironmentProfile>? {
         for (p in profiles) {
@@ -149,3 +163,7 @@ class ProfilesDialogState(
 // A port the user typed is kept; only one of the default ports follows transport and security.
 private fun EnvironmentProfile.withDefaultPort(before: EnvironmentProfile) =
     if (before.port in DEFAULT_PORTS) copy(port = defaultPort(transport, security)) else this
+
+fun ProfilesDialogState.setPath(path: String) = update {
+    if (it.transport is Transport.WebSocket) it.copy(transport = Transport.WebSocket(path)) else it
+}

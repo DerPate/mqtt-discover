@@ -362,25 +362,25 @@ assertTrue(validationErrors.containsKey("will.delaySeconds")); assertEquals(unch
 
 **Interfaces:** `ProfileTransfer.read(path): ProfileImportPreview`; `write(path, profiles)` writes the versioned export envelope; `ProfileMerge.preview(existing, imported)` identifies conflicts and captures baseDocumentRevision; `apply(existing, preview, choices): ProfilesDocument` returns an entirely validated result only against that revision. `ImportChoice { KEEP, REPLACE, COPY }` is keyed by preview item identity, not display name. The application profile repository serializes commits; a changed document revision rebuilds the preview before applying choices.
 
-- [ ] **Step 1: Write the failing behavioral tests**, including `importReplacementDoesNotConnectOrReuseOldEndpointCredentials` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
+- [x] **Step 1: Write the failing behavioral tests**, including `importReplacementDoesNotConnectOrReuseOldEndpointCredentials` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
 
 ```kotlin
 assertEquals(0, connectionFactoryCalls); assertNull(replacementIdentityCachedSecret); assertEquals(unrelatedProfiles, preservedProfiles)
 ```
 
-- [ ] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*ProfileTransferTest*' --tests '*ProfileMergeTest*' --tests '*ProfileStoreTest*' --tests '*ProfileImportDialogUiTest*' --tests '*LoggingTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
+- [x] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*ProfileTransferTest*' --tests '*ProfileMergeTest*' --tests '*ProfileStoreTest*' --tests '*ProfileImportDialogUiTest*' --tests '*LoggingTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
 
-- [ ] **Step 3: Implement the interfaces above and these behaviors.**
+- [x] **Step 3: Implement the interfaces above and these behaviors.**
 
-- [ ] **Implement/verify:** Tests: v1/v2 compatibility/defaults; new settings round-trip; path strings preserved across platforms; no credentials/key contents; unknown format/version; duplicate IDs; 16 MiB/100-profile caps; missing certificate paths; conflict rename/ID generation.
-- [ ] Assert cancelled preview and failed save leave the original document unchanged. Replacement of an open profile leaves its established connection untouched. Import makes zero connection-factory calls.
-- [ ] Test an intervening profile/workspace-descriptor edit while import preview is open: Apply reports a stale preview and recomputes conflicts; it cannot overwrite that edit using the old document snapshot.
-- [ ] Persist only after the user applies the reviewed selection, then update open-workspace saved-config notices through the profile repository. Route replacements through the same authentication-identity invalidation as ordinary profile edits; imported endpoint changes must not reuse cached passwords for the old endpoint.
-- [ ] Run focused transfer/merge/store/UI tests; extend `LoggingTest` so imported data is not logged through exception or model dumps.
+- [x] **Implement/verify:** Tests: v1/v2 compatibility/defaults; new settings round-trip; path strings preserved across platforms; no credentials/key contents; unknown format/version; duplicate IDs; 16 MiB/100-profile caps; missing certificate paths; conflict rename/ID generation.
+- [x] Assert cancelled preview and failed save leave the original document unchanged. Replacement of an open profile leaves its established connection untouched. Import makes zero connection-factory calls.
+- [x] Test an intervening profile/workspace-descriptor edit while import preview is open: Apply reports a stale preview and recomputes conflicts; it cannot overwrite that edit using the old document snapshot.
+- [x] Persist only after the user applies the reviewed selection, then update open-workspace saved-config notices through the profile repository. Route replacements through the same authentication-identity invalidation as ordinary profile edits; imported endpoint changes must not reuse cached passwords for the old endpoint.
+- [x] Run focused transfer/merge/store/UI tests; extend `LoggingTest` so imported data is not logged through exception or model dumps.
 
-- [ ] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*ProfileTransferTest*' --tests '*ProfileMergeTest*' --tests '*ProfileStoreTest*' --tests '*ProfileImportDialogUiTest*' --tests '*LoggingTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
+- [x] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*ProfileTransferTest*' --tests '*ProfileMergeTest*' --tests '*ProfileStoreTest*' --tests '*ProfileImportDialogUiTest*' --tests '*LoggingTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
 
-- [ ] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
+- [x] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
 
 **Exit:** Profiles can move between installations without replacing unrelated configuration or initiating network activity.
 

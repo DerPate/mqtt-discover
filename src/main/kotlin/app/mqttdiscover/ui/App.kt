@@ -517,7 +517,15 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
             state = rememberDialogState(size = DpSize(900.dp, 760.dp)),
         ) {
             val dialogState = remember { ProfilesDialogState(doc.profiles, active?.id, graph.tlsLoader) }
-            ProfilesDialogContent(dialogState, graph.profileStore.file, ::pickFile, onCancel = { editingProfiles = false }, onSave = ::save)
+            ProfilesDialogContent(
+                dialogState,
+                graph.profileStore.file,
+                ::pickFile,
+                onCancel = { editingProfiles = false },
+                onSave = ::save,
+                chooseImport = { openFile("Import profiles") },
+                chooseExport = { saveFile(it, "Export profiles") },
+            )
         }
     }
 
@@ -619,8 +627,11 @@ internal fun saveFile(suggested: String, title: String = "Save export"): Path? {
 }
 
 /** Native open dialog for "Load payload from file…"; null when it is closed without a file. */
-internal fun openPayloadFile(): Path? {
-    val dialog = FileDialog(null as Frame?, "Load payload from file", FileDialog.LOAD).apply { isVisible = true }
+internal fun openPayloadFile(): Path? = openFile("Load payload from file")
+
+/** Native open dialog; null when it is closed without a file. */
+internal fun openFile(title: String): Path? {
+    val dialog = FileDialog(null as Frame?, title, FileDialog.LOAD).apply { isVisible = true }
     val dir = dialog.directory ?: return null
     val file = dialog.file ?: return null
     return Path.of(dir, file)

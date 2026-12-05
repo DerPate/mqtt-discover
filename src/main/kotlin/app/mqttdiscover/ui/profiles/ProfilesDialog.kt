@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import app.mqttdiscover.core.Qos
 import app.mqttdiscover.core.SubscriptionSpec
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.IdentityReference
+import app.mqttdiscover.profiles.ProfileTransfer
 import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.profiles.Transport
 import app.mqttdiscover.profiles.TrustConfig
@@ -43,6 +45,9 @@ import app.mqttdiscover.ui.Hint
 import app.mqttdiscover.ui.TextInput
 import app.mqttdiscover.ui.ToolButton
 import app.mqttdiscover.ui.theme.Tokens
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.nio.file.Path
 
 private const val MAX_PORT_DIGITS = 5
@@ -60,10 +65,29 @@ fun ProfilesDialogContent(
     onPickFile: (FileField) -> Path?,
     onCancel: () -> Unit,
     onSave: (List<EnvironmentProfile>) -> Unit,
+    chooseImport: () -> Path? = { null },
+    chooseExport: (suggested: String) -> Path? = { null },
 ) {
+    val transfer = remember(state) { ProfileTransferState(state) }
+    val scope = rememberCoroutineScope()
+    transfer.preview?.let {
+        ImportPreviewContent(transfer, it)
+        return
+    }
+    if (transfer.exporting) {
+        ExportProfilesContent(transfer, state.profiles.map { it.id to it.name }) {
+            val path = chooseExport("profiles.json") ?: return@ExportProfilesContent
+            scope.launch(Dispatchers.IO) { transfer.export(path) }
+        }
+        return
+    }
     Column(Modifier.fillMaxSize().background(Tokens.panel)) {
         Row(Modifier.weight(1f).fillMaxWidth()) {
-            ProfileList(state)
+            ProfileList(state, onImport = {
+                chooseImport()?.let { path ->
+                    scope.launch { transfer.show(path, withContext(Dispatchers.IO) { ProfileTransfer.read(path) }) }
+                }
+            }, onExport = transfer::openExport)
             Column(
                 Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -87,7 +111,7 @@ fun ProfilesDialogContent(
 }
 
 @Composable
-private fun ProfileList(state: ProfilesDialogState) {
+private fun ProfileList(state: ProfilesDialogState, onImport: () -> Unit, onExport: () -> Unit) {
     Column(Modifier.width(220.dp).fillMaxHeight().background(Tokens.bg).padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Column(Modifier.weight(1f)) {
             state.profiles.forEach { p ->
@@ -112,6 +136,10 @@ private fun ProfileList(state: ProfilesDialogState) {
             ToolButton("New", state::newProfile)
             ToolButton("Duplicate", state::duplicate)
             ToolButton("Delete", state::delete)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            ToolButton("Import profiles…", onImport)
+            ToolButton("Export profiles…", onExport)
         }
     }
 }

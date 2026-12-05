@@ -78,7 +78,7 @@ class ProfileStore(val file: Path, private val onSaved: (List<EnvironmentProfile
         return target
     }
 
-    private companion object {
+    internal companion object {
         val mapper = jacksonMapperBuilder()
             .addModule(KotlinModule.Builder().enable(KotlinFeature.SingletonSupport).build())
             .addModule(

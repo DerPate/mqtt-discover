@@ -15,8 +15,10 @@ import app.mqttdiscover.mqtt.SubscriptionManager
 import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.IdentityReference
 import app.mqttdiscover.profiles.ProfileStore
+import app.mqttdiscover.profiles.ProfileTransfer
 import app.mqttdiscover.profiles.ProfilesDocument
 import app.mqttdiscover.profiles.TrustConfig
+import app.mqttdiscover.profiles.WillOptions
 import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.publisher.DraftPayload
 import app.mqttdiscover.publisher.DraftProperties
@@ -88,6 +90,26 @@ class LoggingTest {
         val log = logFile.readText()
         assertTrue("Saved messages written: 1 messages" in log, log)
         listOf("payload-secret", "property-secret", "named-secret", "cGF5bG9hZC1zZWNyZXQ").forEach { assertFalse(it in log, it) }
+    }
+
+    @Test
+    fun `profile import and export are logged by count, never by content`() {
+        val logFile = assertNotNull(Logging.init(dir.resolve("logs")))
+        val profile = sampleProfile().copy(
+            username = "user-secret",
+            will = WillOptions(enabled = true, topic = "plant/status", payload = "will-secret"),
+        )
+        val file = dir.resolve("export.json")
+        ProfileTransfer.write(file, listOf(profile))
+        ProfileTransfer.read(file)
+        dir.resolve("broken.json").also {
+            Files.writeString(it, "{\"format\":\"mqtt-discover-profiles\",\"formatVersion\":1,\"profiles\":[{\"user-secret\"")
+        }
+            .let(ProfileTransfer::read)
+        Logging.flush()
+        val log = logFile.readText()
+        assertTrue("Exported 1 profiles" in log && "Read 1 profiles for import" in log, log)
+        listOf("user-secret", "will-secret").forEach { assertFalse(it in log, it) }
     }
 
     @Test
