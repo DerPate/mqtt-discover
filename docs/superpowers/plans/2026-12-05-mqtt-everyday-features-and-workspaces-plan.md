@@ -445,25 +445,25 @@ assertTrue(peakReservedBytes <= 536_870_912L); assertEquals(0L, reservedBytesAft
 
 **Interfaces:** UI reads WorkspaceRegistry and renders one selected WorkspaceRuntime with stable `key(workspace.id)`. `ClientIdentityReservations.tryAcquire(workspaceId: WorkspaceId, key: BrokerClientKey): IdentityLease?` atomically reserves conservatively normalized endpoint plus client ID; IdentityLease.close() releases once. `ClientIdConflict.describe(key, owner): String` produces actionable UI copy from the reservation owner. Hold the lease across Connecting, SecretRequired, Connected and automatic recovery; release on explicit disconnect/close or terminal failure without recovery. Repeated Connect in the same workspace replaces its attempt without briefly releasing a still-used identity.
 
-- [ ] **Step 1: Write the failing behavioral tests**, including `simultaneousConnectAndRecoveryShareAtomicIdentityReservations` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
+- [x] **Step 1: Write the failing behavioral tests**, including `simultaneousConnectAndRecoveryShareAtomicIdentityReservations` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
 
 ```kotlin
 assertEquals(1, successfulConcurrentAcquires); assertNull(secondAcquireWhileRecovering); assertTrue(acquireAfterExplicitDisconnect != null)
 ```
 
-- [ ] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*WorkspaceTabsUiTest*' --tests '*ClientIdentityReservationsTest*' --tests '*ConnectionBarUiTest*' --tests '*StatusStripUiTest*' --tests '*DiagnosticsReportTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
+- [x] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*WorkspaceTabsUiTest*' --tests '*ClientIdentityReservationsTest*' --tests '*ConnectionBarUiTest*' --tests '*StatusStripUiTest*' --tests '*DiagnosticsReportTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
 
-- [ ] **Step 3: Implement the interfaces above and these behaviors.**
+- [x] **Step 3: Implement the interfaces above and these behaviors.**
 
-- [ ] **Implement/verify:** UI tests: independent draft/query/view/selection; inactive tab still receives; tab state does not reset due to equal local generations; opening a profile focuses its workspace; close-cancel keeps the connection; clear/disconnect affects only the selected tab.
-- [ ] Closing a disconnected workspace with a dirty draft also offers the explicit discard decision; cancelling retains the draft and tab.
-- [ ] Collision tests include two Connects started simultaneously, recovery versus another workspace's Connect, password prompts, release on terminal failure, hostname case, and numeric IPv6 spelling normalization. BrokerClientKey uses normalized host, port, and case-sensitive client ID; exclude username/transport path so different credentials or WebSocket paths cannot bypass a collision on the same endpoint. Do not resolve DNS automatically or claim to detect aliases/load-balancer mappings. If aliases still cause a broker takeover, show it as that workspace's connection loss.
-- [ ] Keep the existing environment/banner visible beside Send and in destructive actions. Show tab state without fully composing inactive trees. Move one process-memory sampler/frame recorder to application scope and label totals versus selected-workspace counters.
-- [ ] Run workspace UI, connection bar, status, publisher, and diagnostics tests.
+- [x] **Implement/verify:** UI tests: independent draft/query/view/selection; inactive tab still receives; tab state does not reset due to equal local generations; opening a profile focuses its workspace; close-cancel keeps the connection; clear/disconnect affects only the selected tab.
+- [x] Closing a disconnected workspace with a dirty draft also offers the explicit discard decision; cancelling retains the draft and tab.
+- [x] Collision tests include two Connects started simultaneously, recovery versus another workspace's Connect, password prompts, release on terminal failure, hostname case, and numeric IPv6 spelling normalization. BrokerClientKey uses normalized host, port, and case-sensitive client ID; exclude username/transport path so different credentials or WebSocket paths cannot bypass a collision on the same endpoint. Do not resolve DNS automatically or claim to detect aliases/load-balancer mappings. If aliases still cause a broker takeover, show it as that workspace's connection loss.
+- [x] Keep the existing environment/banner visible beside Send and in destructive actions. Show tab state without fully composing inactive trees. Move one process-memory sampler/frame recorder to application scope and label totals versus selected-workspace counters.
+- [x] Run workspace UI, connection bar, status, publisher, and diagnostics tests.
 
-- [ ] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*WorkspaceTabsUiTest*' --tests '*ClientIdentityReservationsTest*' --tests '*ConnectionBarUiTest*' --tests '*StatusStripUiTest*' --tests '*DiagnosticsReportTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
+- [x] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*WorkspaceTabsUiTest*' --tests '*ClientIdentityReservationsTest*' --tests '*ConnectionBarUiTest*' --tests '*StatusStripUiTest*' --tests '*DiagnosticsReportTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
 
-- [ ] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
+- [x] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
 
 **Exit:** Two or more brokers can remain connected while the user changes tabs, with clear destinations and independent controls.
 

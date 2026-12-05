@@ -25,13 +25,13 @@ class StatusStripUiTest {
         setContent { AppTheme { StatusStrip(status, 250, flushed = true) } }
         listOf(
             "500 msg/s", "Processed 1,661", "Ingress queue 0 · 0 B", "History 0 msgs · 0 B", "Evicted 0", "Ingress loss 0",
-            "Memory 662.6 MB of 4.00 GB", "Display lag 180 ms", "Update every 250 ms",
+            "App memory 662.6 MB of 4.00 GB", "Display lag 180 ms", "Update every 250 ms",
         ).forEach { onNodeWithText(it).assertExists() }
     }
 
     @Test
     fun `unknown memory reads n-a`() {
-        assertEquals(true, StatusSegments.of(status.copy(residentBytes = null), 250).any { it.text == "Memory n/a" })
+        assertEquals(true, StatusSegments.of(status.copy(residentBytes = null), 250).any { it.text == "App memory n/a" })
     }
 
     @Test
@@ -83,7 +83,7 @@ class StatusStripUiTest {
             }
         }
         val root = onRoot().getBoundsInRoot()
-        listOf("Memory 662.6 MB of 4.00 GB", "Update every 250 ms").forEach { label ->
+        listOf("App memory 662.6 MB of 4.00 GB", "Update every 250 ms").forEach { label ->
             val bounds = onNodeWithText(label).assertIsDisplayed().getBoundsInRoot()
             assertTrue(bounds.right <= root.right, "$label ends at ${bounds.right}, past the strip at ${root.right}")
         }

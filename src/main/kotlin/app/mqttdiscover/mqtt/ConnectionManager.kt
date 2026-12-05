@@ -47,6 +47,7 @@ class ConnectionManager(
     private val secrets: SessionSecrets,
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val identity: IdentityGate? = null,
 ) {
     private val _state = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
     val state: StateFlow<ConnectionState> = _state.asStateFlow()
@@ -94,6 +95,7 @@ class ConnectionManager(
     private var sessionId = 0L
     private var sessionJob: Job? = null
     private var established: Established? = null
+    private var lease: AutoCloseable? = null
 
     private class Established(val material: TlsMaterial?, val username: String?, val password: CharArray?, val backoff: BackoffPolicy)
 
@@ -111,7 +113,7 @@ class ConnectionManager(
     fun disconnect() = op {
         _state.value = ConnectionState.Disconnecting
         endSession()
-        _state.value = ConnectionState.Disconnected
+        settle(ConnectionState.Disconnected)
         profile?.let { LOG.infof("Disconnected from %s", it.name) }
     }
 
@@ -122,7 +124,7 @@ class ConnectionManager(
             val pending = sessionJob
             endSession()
             sinks.clear()
-            _state.value = ConnectionState.Disconnected
+            settle(ConnectionState.Disconnected)
             pending
         }
         pending?.join()
@@ -139,7 +141,7 @@ class ConnectionManager(
     fun cancelSecretPrompt() = op {
         if (_state.value !is ConnectionState.SecretRequired) return@op
         endSession()
-        _state.value = ConnectionState.Disconnected
+        settle(ConnectionState.Disconnected)
     }
 
     // UNDISPATCHED keeps lock acquisition in call order; Mutex is fair, so operations apply FIFO.
@@ -148,7 +150,17 @@ class ConnectionManager(
     }
 
     private fun start(p: EnvironmentProfile, newGeneration: Boolean) {
+        // The new claim comes first, so a repeated Connect never lets go of an identity it still uses.
+        val claim = identity?.acquire(p)
         endSession()
+        lease?.close()
+        lease = (claim as? IdentityClaim.Granted)?.lease
+        if (claim is IdentityClaim.Taken) {
+            profile = p
+            LOG.warnf("Connecting to %s refused: client ID already in use by another workspace", p.name)
+            settle(ConnectionState.Error(p.id, ConnectError.ClientIdInUse(claim.message)))
+            return
+        }
         if (newGeneration) {
             val next = _generation.value.next()
             _generation.value = next
@@ -171,6 +183,15 @@ class ConnectionManager(
         _connection.value?.let(::closeQuietly)
         _session.value = null
         _connection.value = null
+    }
+
+    /** Disconnected and Error end the attempt: the client identity is free for another workspace again. */
+    private fun settle(next: ConnectionState) {
+        if (next == ConnectionState.Disconnected || next is ConnectionState.Error) {
+            lease?.close()
+            lease = null
+        }
+        _state.value = next
     }
 
     private fun disposeCredentials() {
@@ -204,13 +225,13 @@ class ConnectionManager(
                     LOG.warnf("TLS material for %s rejected: %s", p.name, err.message)
                 }
             }
-            post(sid) { _state.value = next }
+            post(sid) { settle(next) }
             return
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             LOG.warnf(e, "Connecting to %s failed", p.name)
-            post(sid) { _state.value = ConnectionState.Error(p.id, ConnectError.Other(e.message ?: e.javaClass.simpleName)) }
+            post(sid) { settle(ConnectionState.Error(p.id, ConnectError.Other(e.message ?: e.javaClass.simpleName))) }
             return
         }
         val password = p.username?.let {
@@ -293,14 +314,14 @@ class ConnectionManager(
             scheduleReconnect(p, gen, est, reconnectAttempt + 1)
         } else {
             disposeCredentials()
-            _state.value = ConnectionState.Error(p.id, error)
+            settle(ConnectionState.Error(p.id, error))
         }
     }
 
     private fun scheduleReconnect(p: EnvironmentProfile, gen: Generation, est: Established, attemptNo: Int) {
         if (!p.options.autoReconnect || attemptNo > est.backoff.maxAttempts) {
             disposeCredentials()
-            _state.value = ConnectionState.Disconnected
+            settle(ConnectionState.Disconnected)
             return
         }
         val wait = est.backoff.delayFor(attemptNo)

@@ -19,12 +19,13 @@ import androidx.compose.ui.window.rememberWindowState
 import app.mqttdiscover.diag.Logging
 import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.WindowSettings
-import app.mqttdiscover.ui.App
 import app.mqttdiscover.ui.AppDocument
 import app.mqttdiscover.ui.WindowsTitleBar
 import app.mqttdiscover.ui.initialWindowSize
 import app.mqttdiscover.ui.primaryScreenArea
 import app.mqttdiscover.ui.theme.AppTheme
+import app.mqttdiscover.ui.workspace.WorkspaceHost
+import app.mqttdiscover.ui.workspace.missingWorkspacesNotice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -47,9 +48,9 @@ fun main() {
     }
     val graph = AppGraph(loggingWarning = if (logFile == null) Logging.warning(logDir) else null)
     val document = AppDocument(graph.profileStore.load())
-    val initialProfile =
-        document.doc.profiles.firstOrNull { it.id == document.doc.lastActiveProfileId } ?: document.doc.profiles.firstOrNull()
-    val workspace = graph.createWorkspace(initialProfile?.id.orEmpty())
+    graph.profileNames = document.doc.profiles.associate { it.id to it.name }
+    // Saved tabs come back disconnected; an older document opens its last active profile (D34).
+    val startupNotice = missingWorkspacesNotice(graph.workspaces.restore(document.doc))
     graph.reportPath?.let { path ->
         // A load run ends the app with SIGTERM / taskkill, which skips the window close path.
         Runtime.getRuntime().addShutdownHook(Thread { graph.diagnostics.write(path) })
@@ -88,7 +89,7 @@ fun main() {
             state = windowState,
         ) {
             LaunchedEffect(window) { WindowsTitleBar.applyDark(window) }
-            AppTheme { App(graph, workspace, document, treeFraction) { treeFraction = it } }
+            AppTheme { WorkspaceHost(graph, document, treeFraction, { treeFraction = it }, startupNotice) }
         }
     }
 }

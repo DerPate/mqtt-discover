@@ -36,6 +36,7 @@ class ProfilesDialogState(
     private val activeProfileId: String?,
     private val tls: TlsMaterialLoader,
     private val random: Random = Random.Default,
+    private val openProfileIds: Set<String> = emptySet(),
 ) {
     private var current by mutableStateOf(initial)
 
@@ -101,6 +102,10 @@ class ProfilesDialogState(
     }
 
     fun delete() {
+        if (selected.id in openProfileIds) {
+            error = "Close the workspace using this profile before deleting it."
+            return
+        }
         if (selected.id == activeProfileId) {
             error = "This is the active profile. Switch to another profile before deleting it."
             return

@@ -98,7 +98,15 @@ class AppDocument(initial: ProfileLoadResult) {
 }
 
 @Composable
-fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, treeFraction: Float, onTreeFractionChange: (Float) -> Unit) {
+fun App(
+    graph: AppGraph,
+    workspace: WorkspaceRuntime,
+    document: AppDocument,
+    treeFraction: Float,
+    onTreeFractionChange: (Float) -> Unit,
+    /** Choosing a profile opens or focuses that profile's workspace (design §3.4, mockup). */
+    onOpenProfile: (EnvironmentProfile) -> Unit,
+) {
     val state by workspace.connections.state.collectAsState()
     val subs by workspace.subscriptions.subscriptions.collectAsState()
     val revision by workspace.uiBridge.revisions.collectAsState()
@@ -216,9 +224,9 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
     val session = ui.session
     LaunchedEffect(active?.id) {
         session.onActiveProfileChanged(active?.id)
-        workspace.subscriptions.load(active?.subscriptions.orEmpty())
+        // Once per workspace: coming back to its tab must not reload subscriptions or connect again.
+        active?.let { workspace.initializeProfile(it, connect = graph.autoConnect) }
     }
-    LaunchedEffect(Unit) { if (graph.autoConnect) active?.let(workspace.connections::connect) }
     LaunchedEffect(doc.profiles) { graph.profileNames = doc.profiles.associate { it.id to it.name } }
     val publishTarget = publishTarget(active, state)
     LaunchedEffect(publishTarget) { workspace.publisher.setTarget(publishTarget) }
@@ -228,39 +236,6 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
             delay(NOTICE_DURATION)
             ui.notice = null
         }
-    }
-
-    fun select(p: EnvironmentProfile) {
-        if (p.id == active?.id) return
-        if (state !is ConnectionState.Disconnected && state !is ConnectionState.Error) workspace.connections.switchTo(p)
-        workspace.associateProfile(p.id)
-        document.doc = doc.copy(lastActiveProfileId = p.id)
-    }
-
-    fun save(profiles: List<EnvironmentProfile>) {
-        val activeId = active?.id?.takeIf { id -> profiles.any { it.id == id } } ?: profiles.firstOrNull()?.id
-        val next = doc.copy(profiles = profiles, lastActiveProfileId = activeId)
-        try {
-            if (document.loadResult is ProfileLoadResult.Unsupported) return
-            if (!document.writable) {
-                graph.profileStore.quarantineBrokenFile()
-                document.loadResult = ProfileLoadResult.NotFound
-            }
-            graph.profileStore.save(next)
-        } catch (e: IOException) {
-            ui.notice = "Profiles could not be saved: ${e.message}"
-            return
-        }
-        workspace.associateProfile(activeId.orEmpty())
-        document.doc = next
-        editingProfiles = false
-        val edited = profiles.firstOrNull { it.id == active?.id }
-        ui.notice = if (active != null && edited != active && state !is ConnectionState.Disconnected) {
-            "Profiles saved. Changes to ${edited?.name ?: active.name} apply after you reconnect."
-        } else {
-            "Profiles saved."
-        }
-        session.onSaved(active, edited, idle = state is ConnectionState.Disconnected || state is ConnectionState.Error)
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -283,7 +258,7 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
                     profiles = doc.profiles,
                     active = active,
                     state = state,
-                    onSelectProfile = ::select,
+                    onSelectProfile = onOpenProfile,
                     onConnect = {
                         active?.let {
                             session.beforeExplicitConnect(it)
@@ -511,22 +486,7 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
     }
 
     if (editingProfiles) {
-        DialogWindow(
-            onCloseRequest = { editingProfiles = false },
-            title = "Environment profiles",
-            state = rememberDialogState(size = DpSize(900.dp, 760.dp)),
-        ) {
-            val dialogState = remember { ProfilesDialogState(doc.profiles, active?.id, graph.tlsLoader) }
-            ProfilesDialogContent(
-                dialogState,
-                graph.profileStore.file,
-                ::pickFile,
-                onCancel = { editingProfiles = false },
-                onSave = ::save,
-                chooseImport = { openFile("Import profiles") },
-                chooseExport = { saveFile(it, "Export profiles") },
-            )
-        }
+        ProfilesDialogWindow(graph, document, active?.id, onClose = { editingProfiles = false }, onNotice = { ui.notice = it })
     }
 
     if (aboutOpen) {
@@ -646,7 +606,7 @@ private fun showInFolder(file: Path, onError: (String) -> Unit) {
     }
 }
 
-private fun pickFile(field: FileField): Path? {
+internal fun pickFile(field: FileField): Path? {
     val title = when (field) {
         FileField.CA -> "Choose the CA certificate"
         FileField.CERT -> "Choose the client certificate"

@@ -54,7 +54,7 @@ fun ConnectionBar(
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
     onEditProfiles: () -> Unit,
-    onAbout: () -> Unit,
+    onAbout: (() -> Unit)?,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
@@ -99,7 +99,7 @@ fun ConnectionBar(
             enabled = active != null && state !is ConnectionState.Disconnecting,
         )
         ToolButton("Edit profiles…", onEditProfiles)
-        InfoButton(onAbout)
+        onAbout?.let { InfoButton(it) }
     }
 }
 

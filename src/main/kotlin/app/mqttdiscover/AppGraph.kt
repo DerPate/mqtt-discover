@@ -5,6 +5,7 @@ import app.mqttdiscover.diag.CallbackRateRecorder
 import app.mqttdiscover.diag.DiagnosticsReport
 import app.mqttdiscover.diag.FrameStallRecorder
 import app.mqttdiscover.diag.LatencyRecorder
+import app.mqttdiscover.diag.ProcessMemorySampler
 import app.mqttdiscover.mqtt.HiveMqConnectionFactory
 import app.mqttdiscover.mqtt.MqttConnectionFactory
 import app.mqttdiscover.mqtt.SessionSecrets
@@ -15,6 +16,7 @@ import app.mqttdiscover.publisher.SavedMessageStore
 import app.mqttdiscover.runtime.StatusCounters
 import app.mqttdiscover.tls.TlsMaterialLoader
 import app.mqttdiscover.workspace.AppResourceBudget
+import app.mqttdiscover.workspace.ClientIdentityReservations
 import app.mqttdiscover.workspace.WorkspacePressureCoordinator
 import app.mqttdiscover.workspace.WorkspaceRegistry
 import app.mqttdiscover.workspace.WorkspaceRuntime
@@ -46,6 +48,8 @@ class AppGraph(
     val resourceBudget = AppResourceBudget(limits)
     internal val pressure = WorkspacePressureCoordinator()
     val recallPool = RecallPool(resourceBudget)
+    val identities = ClientIdentityReservations()
+    val memory = ProcessMemorySampler()
     private val runtimes = CopyOnWriteArrayList<WorkspaceRuntime>()
     val workspaces = WorkspaceRegistry(::createWorkspace)
 

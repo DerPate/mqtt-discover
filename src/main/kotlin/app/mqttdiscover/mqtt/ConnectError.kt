@@ -41,6 +41,10 @@ sealed interface ConnectError {
     data class Tls(val error: TlsError) : ConnectError {
         override val message get() = error.message
     }
+
+    /** Another workspace of this app holds the same broker endpoint and client ID (D34). */
+    data class ClientIdInUse(override val message: String) : ConnectError
+
     data class Other(val reason: String) : ConnectError {
         override val message get() = "Connection failed: $reason."
     }

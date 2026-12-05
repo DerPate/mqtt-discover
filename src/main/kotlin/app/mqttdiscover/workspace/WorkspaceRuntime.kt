@@ -11,6 +11,7 @@ import app.mqttdiscover.mqtt.MqttConnectionFactory
 import app.mqttdiscover.mqtt.SubscriptionManager
 import app.mqttdiscover.payload.PayloadFiles
 import app.mqttdiscover.payload.PayloadJobs
+import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.publisher.DraftFactory
 import app.mqttdiscover.publisher.PublishRecall
 import app.mqttdiscover.publisher.PublishService
@@ -44,12 +45,23 @@ class WorkspaceRuntime internal constructor(
     var profileId by mutableStateOf(profileId)
         private set
     val scope = CoroutineScope(app.appScope.coroutineContext + SupervisorJob(app.appScope.coroutineContext.job))
-    val connections = ConnectionManager(factory, app.tlsLoader, app.secrets, scope)
+    val connections = ConnectionManager(
+        factory,
+        app.tlsLoader,
+        app.secrets,
+        scope,
+        identity = WorkspaceIdentityGate(app.identities, id) { owner ->
+            app.workspaces.get(owner)?.let {
+                app.profileNames[it.profileId]
+                    ?: it.profileId
+            }
+        },
+    )
     val subscriptions = SubscriptionManager(connections, scope)
     private val ingress = IngressQueue(app.limits, app.resourceBudget, id)
     private val stateThread = newSingleThreadContext("state-owner-${id.value}")
     val stateOwner = StateOwner(app.limits, ingress, stateThread, app.latency, app.resourceBudget, app.pressure)
-    val uiBridge = UiBridge(stateOwner, app.limits, app.latency)
+    val uiBridge = UiBridge(stateOwner, app.limits, app.latency, memory = app.memory::sample)
     val payloadJobs = PayloadJobs(stateOwner, app.limits, parent = scope.coroutineContext.job, budget = app.resourceBudget)
     val compareJobs = CompareJobs(stateOwner, app.limits, parent = scope.coroutineContext.job, budget = app.resourceBudget)
     val exporter = JsonLinesExporter(stateOwner, scope)
@@ -75,6 +87,7 @@ class WorkspaceRuntime internal constructor(
     private var invalidThrough = 0L
 
     @Volatile private var closing = false
+    private var profileInitialized = false
 
     init {
         stateOwner.start(scope)
@@ -102,6 +115,15 @@ class WorkspaceRuntime internal constructor(
             invalidateIntents()
             profileId = id
         }
+    }
+
+    /** Loads the profile's subscriptions, and connects for load runs, once per workspace lifetime. */
+    @Synchronized
+    fun initializeProfile(profile: EnvironmentProfile, connect: Boolean = false) {
+        if (profileInitialized || profile.id != profileId || closing) return
+        profileInitialized = true
+        subscriptions.load(profile.subscriptions)
+        if (connect) connections.connect(profile)
     }
 
     @Synchronized
