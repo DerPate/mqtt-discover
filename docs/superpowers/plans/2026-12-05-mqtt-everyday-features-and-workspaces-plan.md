@@ -473,25 +473,25 @@ assertEquals(1, successfulConcurrentAcquires); assertNull(secondAcquireWhileReco
 
 **Interfaces:** Consume WorkspaceIntent from Task 2 at action creation. Resolve only that registry entry and captured connection when completing it; never resolve the currently selected tab as a fallback. This task verifies the contract already used by Tasks 3–15 rather than introducing identity checks after features depend on them.
 
-- [ ] **Step 1: Write the failing behavioral tests**, including `lateCompletionTargetsCapturedWorkspaceAfterTabSelectionChanges` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
+- [x] **Step 1: Write the failing behavioral tests**, including `lateCompletionTargetsCapturedWorkspaceAfterTabSelectionChanges` and the other cases listed below. In the named test, arrange the conditions described by its name and assert the resulting values; illustrative Kotlin assertions are:
 
 ```kotlin
 assertEquals(bBefore, bAfter); assertEquals(aId, completedOperationWorkspaceId); assertEquals(0L, closedWorkspaceReservations)
 ```
 
-- [ ] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*WorkspaceIntentTest*' --tests '*PublisherControllerTest*' --tests '*ExportControllerTest*' --tests '*CompareJobsTest*' --tests '*PayloadJobsTest*' --tests '*PayloadFilesTest*' --tests '*RetainedClearServiceTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
+- [x] **Step 2: Run the focused checks before implementation:** `./gradlew test --tests '*WorkspaceIntentTest*' --tests '*PublisherControllerTest*' --tests '*ExportControllerTest*' --tests '*CompareJobsTest*' --tests '*PayloadJobsTest*' --tests '*PayloadFilesTest*' --tests '*RetainedClearServiceTest*'`. Expect the new test to fail because its feature/contract is absent; a compile failure is acceptable only for a newly introduced type. Investigate unrelated setup failures before continuing.
 
-- [ ] **Step 3: Implement the interfaces above and these behaviors.**
+- [x] **Step 3: Implement the interfaces above and these behaviors.**
 
-- [ ] **Implement/verify:** Start a publish/retained-clear batch/export/compare/file load in A, select B, complete A's operation: B's draft, tree, result messages, and network calls remain unchanged.
-- [ ] Close A while each operation is queued/running; late completion is discarded or reported under A's captured operation, with all holds/temporary files released. Export cancellation leaves no partial destination.
-- [ ] Same broker/topic in A and B, equal receive IDs, simultaneous reconnect, refused unsubscribe, and secret prompt cancellation: verify identities and destinations remain isolated.
-- [ ] Opening B must not run the old profile-switch reset path against A. Preserve existing stale-connection and no-reroute regression tests.
-- [ ] Run the complete unit/UI suite and `./gradlew integrationTest --tests '*WorkspaceIsolationIT*' --tests '*IsolationIT*'`.
+- [x] **Implement/verify:** Start a publish/retained-clear batch/export/compare/file load in A, select B, complete A's operation: B's draft, tree, result messages, and network calls remain unchanged.
+- [x] Close A while each operation is queued/running; late completion is discarded or reported under A's captured operation, with all holds/temporary files released. Export cancellation leaves no partial destination.
+- [x] Same broker/topic in A and B, equal receive IDs, simultaneous reconnect, refused unsubscribe, and secret prompt cancellation: verify identities and destinations remain isolated.
+- [x] Opening B must not run the old profile-switch reset path against A. Preserve existing stale-connection and no-reroute regression tests.
+- [x] Run the complete unit/UI suite and `./gradlew integrationTest --tests '*WorkspaceIsolationIT*' --tests '*IsolationIT*'`.
 
-- [ ] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*WorkspaceIntentTest*' --tests '*PublisherControllerTest*' --tests '*ExportControllerTest*' --tests '*CompareJobsTest*' --tests '*PayloadJobsTest*' --tests '*PayloadFilesTest*' --tests '*RetainedClearServiceTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
+- [x] **Step 4: Rerun the same focused command:** `./gradlew test --tests '*WorkspaceIntentTest*' --tests '*PublisherControllerTest*' --tests '*ExportControllerTest*' --tests '*CompareJobsTest*' --tests '*PayloadJobsTest*' --tests '*PayloadFilesTest*' --tests '*RetainedClearServiceTest*'`. Require BUILD SUCCESSFUL, nonzero executed test counts, and zero failures/errors in fresh XML reports. Run the task-specific broker/load checks below as applicable; do not infer integration coverage from the regular test task.
 
-- [ ] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
+- [x] **Step 5: Verify and commit the task.** Run the repository-required `./gradlew check`, preserve failure output, and make one conventional commit containing this task's source/tests/documentation only. Do not commit unrelated work or push/merge as part of this plan.
 
 **Exit:** Every operation remains attached to its original workspace and connection contract through focus changes, reconnect, and closure.
 
