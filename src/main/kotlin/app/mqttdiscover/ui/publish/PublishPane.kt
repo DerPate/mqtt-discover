@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.core.Qos
 import app.mqttdiscover.core.grouped
+import app.mqttdiscover.payload.PayloadEncoding
 import app.mqttdiscover.publisher.DraftField
 import app.mqttdiscover.publisher.DraftPayload
 import app.mqttdiscover.publisher.DraftValidator
@@ -55,10 +56,13 @@ data class PublishUiState(
     val original: ReadOnlyPayload?,
     val editLimitBytes: Int,
     val editRejected: Boolean = false,
+    val decodedBytes: Int? = DraftValidator.decodedPayloadBytes(draft),
+    val conversionError: String? = null,
 )
 
 interface PublishActions {
     fun edit(transform: (PublisherDraft) -> PublisherDraft)
+    fun switchEncoding(encoding: PayloadEncoding)
     fun send()
 }
 
@@ -83,10 +87,14 @@ fun PublishPane(state: PublishUiState, actions: PublishActions) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Label("Payload")
                 val payload = d.payload
-                if (payload is DraftPayload.Text) {
-                    Segmented(listOf(TextFormat.JSON to "JSON", TextFormat.TEXT to "Text"), payload.format) { f ->
-                        actions.edit { it.copy(payload = payload.copy(format = f)) }
-                    }
+                if (payload is DraftPayload.Text || (payload is DraftPayload.Original && payload.payload.size <= state.editLimitBytes)) {
+                    Segmented(
+                        PayloadEncoding.entries.map {
+                            it to it.label
+                        },
+                        (payload as? DraftPayload.Text)?.format,
+                        actions::switchEncoding,
+                    )
                 }
                 Spacer(Modifier.weight(1f))
                 if (!(payload is DraftPayload.Text && payload.text.isEmpty())) {
@@ -111,19 +119,26 @@ fun PublishPane(state: PublishUiState, actions: PublishActions) {
             when (val payload = d.payload) {
                 is DraftPayload.Text -> {
                     PayloadEditor(payload.text) { v -> actions.edit { it.copy(payload = payload.copy(text = v)) } }
-                    if (state.editRejected) Error("Payload editing is limited to ${state.editLimitBytes.grouped()} UTF-8 bytes.")
+                    if (state.editRejected) {
+                        val message = if (payload.format.binary) {
+                            "Encoded payload exceeds the editor limit."
+                        } else {
+                            "Payload editing is limited to ${state.editLimitBytes.grouped()} UTF-8 bytes."
+                        }
+                        Error(message)
+                    }
                 }
 
                 is DraftPayload.Original -> ReadOnlyPayloadViewer(payload.payload, payload.reason, state.original, state.editLimitBytes)
             }
-            Error(state.errors[DraftField.PAYLOAD])
+            Error(state.conversionError ?: state.errors[DraftField.PAYLOAD])
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Label("QoS")
                 Segmented(Qos.entries.map { it to it.code.toString() }, d.qos) { q -> actions.edit { it.copy(qos = q) } }
                 Check("Retain", d.retain) { r -> actions.edit { it.copy(retain = r) } }
             }
-            retainHint(DraftValidator.encodedPayloadBytes(d), d.retain)?.let { Hint(it) }
+            state.decodedBytes?.let { retainHint(it, d.retain) }?.let { Hint(it) }
             listOf(DraftField.QOS, DraftField.RETAIN, DraftField.SIZE).forEach { Error(state.errors[it]) }
 
             if ((t?.version ?: MqttVersion.V5) == MqttVersion.V5) {
@@ -228,7 +243,7 @@ private fun PayloadEditor(text: String, onChange: (String) -> Unit) {
 }
 
 @Composable
-private fun <T> Segmented(options: List<Pair<T, String>>, value: T, onChange: (T) -> Unit) {
+private fun <T> Segmented(options: List<Pair<T, String>>, value: T?, onChange: (T) -> Unit) {
     val shape = RoundedCornerShape(4.dp)
     Row(Modifier.border(1.dp, Tokens.line, shape)) {
         for ((v, label) in options) {

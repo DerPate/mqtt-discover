@@ -7,6 +7,8 @@ import app.mqttdiscover.core.PayloadFormat
 import app.mqttdiscover.core.Qos
 import app.mqttdiscover.core.UserProperty
 import app.mqttdiscover.mqtt.BrokerCapabilities
+import app.mqttdiscover.payload.PayloadEncoding.JSON
+import app.mqttdiscover.payload.PayloadEncoding.TEXT
 import app.mqttdiscover.publisher.DraftField.CONTENT_TYPE
 import app.mqttdiscover.publisher.DraftField.CORRELATION
 import app.mqttdiscover.publisher.DraftField.EXPIRY
@@ -17,8 +19,6 @@ import app.mqttdiscover.publisher.DraftField.RETAIN
 import app.mqttdiscover.publisher.DraftField.SIZE
 import app.mqttdiscover.publisher.DraftField.TOPIC
 import app.mqttdiscover.publisher.DraftField.USER_PROPERTY
-import app.mqttdiscover.publisher.TextFormat.JSON
-import app.mqttdiscover.publisher.TextFormat.TEXT
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -63,6 +63,18 @@ class DraftValidatorTest {
             v(draft(text = "{", format = JSON))[PAYLOAD],
         )
         assertTrue(v(draft(text = "{", format = TEXT)).isEmpty())
+    }
+
+    @Test
+    fun `binary editors send decoded bytes and whitespace alone can clear a retained message`() {
+        val binary = draft(text = "AP9/", format = TextFormat.BASE64)
+        assertTrue(v(binary).isEmpty())
+        assertEquals(3, DraftValidator.encodedPayloadBytes(binary))
+        assertContentEquals(byteArrayOf(0, -1, 127), DraftValidator.toRequest(binary, V5).payload.copyBytes())
+        val clear = draft(text = " \n ", format = TextFormat.HEX, retain = true)
+        val request = DraftValidator.toRequest(clear, V5)
+        assertEquals(0, request.payload.size)
+        assertTrue(request.retain)
     }
 
     @Test

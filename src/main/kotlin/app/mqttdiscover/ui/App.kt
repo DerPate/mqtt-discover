@@ -39,7 +39,6 @@ import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.ProfileLoadResult
 import app.mqttdiscover.profiles.ProfilesDocument
 import app.mqttdiscover.publisher.ClearBatch
-import app.mqttdiscover.publisher.PublisherDraft
 import app.mqttdiscover.ui.about.AboutDialogContent
 import app.mqttdiscover.ui.about.AboutInfo
 import app.mqttdiscover.ui.about.LicenseEntry
@@ -57,7 +56,6 @@ import app.mqttdiscover.ui.profiles.FileField
 import app.mqttdiscover.ui.profiles.PasswordPromptContent
 import app.mqttdiscover.ui.profiles.ProfilesDialogContent
 import app.mqttdiscover.ui.profiles.ProfilesDialogState
-import app.mqttdiscover.ui.publish.PublishActions
 import app.mqttdiscover.ui.publish.PublishPane
 import app.mqttdiscover.ui.publish.PublishUiState
 import app.mqttdiscover.ui.status.BatchSegment
@@ -149,7 +147,7 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
                 ui.notice = "Topic copied."
             }
             override fun copyToPublisher(r: MessageRecord) {
-                workspace.publisher.copyFrom(r)
+                workspace.publisher.copyFrom(r, editBinary = true)
                 ui.rightTab = RightTab.PUBLISH
             }
             override fun prepareRetainedClear(topic: String) {
@@ -215,12 +213,7 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
     LaunchedEffect(doc.profiles) { graph.profileNames = doc.profiles.associate { it.id to it.name } }
     val publishTarget = publishTarget(active, state)
     LaunchedEffect(publishTarget) { workspace.publisher.setTarget(publishTarget) }
-    val publishActions = remember(workspace) {
-        object : PublishActions {
-            override fun edit(transform: (PublisherDraft) -> PublisherDraft) = workspace.publisher.edit(transform)
-            override fun send() = workspace.publisher.send()
-        }
-    }
+
     LaunchedEffect(ui.notice) {
         if (ui.notice != null) {
             delay(NOTICE_DURATION)
@@ -362,8 +355,10 @@ fun App(graph: AppGraph, workspace: WorkspaceRuntime, document: AppDocument, tre
                                 original = p.original.collectAsState().value,
                                 editLimitBytes = graph.limits.editLimitBytes,
                                 editRejected = p.editRejected.collectAsState().value,
+                                decodedBytes = p.decodedBytes.collectAsState().value,
+                                conversionError = p.conversionError.collectAsState().value,
                             ),
-                            publishActions,
+                            p,
                         )
                     },
                 )

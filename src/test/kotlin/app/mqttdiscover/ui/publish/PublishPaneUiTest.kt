@@ -2,32 +2,50 @@ package app.mqttdiscover.ui.publish
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.core.Payload
 import app.mqttdiscover.core.Qos
+import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.payload.GutterMode
+import app.mqttdiscover.payload.PayloadEncoding
 import app.mqttdiscover.payload.RowIndex
+import app.mqttdiscover.publisher.DraftFactory
 import app.mqttdiscover.publisher.DraftField
 import app.mqttdiscover.publisher.DraftPayload
 import app.mqttdiscover.publisher.DraftProperties
+import app.mqttdiscover.publisher.DraftValidator
 import app.mqttdiscover.publisher.OriginalReason
+import app.mqttdiscover.publisher.PublishOperation
+import app.mqttdiscover.publisher.PublishSink
 import app.mqttdiscover.publisher.PublisherDraft
+import app.mqttdiscover.publisher.SendResult
 import app.mqttdiscover.publisher.TextFormat
+import app.mqttdiscover.runtime.IngressQueue
+import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.ui.theme.AppTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
@@ -42,6 +60,7 @@ class PublishPaneUiTest {
     ) = PublisherDraft(1, "1", "plant/t", payload, Qos.AT_LEAST_ONCE, retain, props)
 
     private class Recorder : PublishActions {
+        override fun switchEncoding(encoding: PayloadEncoding) = error("Unexpected format switch")
         var sends = 0
         val drafts = mutableListOf<PublisherDraft>()
         var current: PublisherDraft? = null
@@ -119,6 +138,47 @@ class PublishPaneUiTest {
         val ro = ReadOnlyPayload(p, RowIndex.build(p, 100) { true }!!, GutterMode.LINE_NUMBERS)
         pane(state(draft(payload = DraftPayload.Original(p, OriginalReason.NOT_UTF8)), original = ro))
         onNodeWithText("This payload isn’t valid UTF-8 text, so it can’t be edited. It is sent unmodified.").assertExists()
+    }
+
+    @Test
+    fun `editing Hex then switching to Base64 sends exactly the displayed bytes`() = runComposeUiTest {
+        val limits = RuntimeLimits()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val sent = mutableListOf<Payload>()
+        val sink = object : PublishSink {
+            override val operations = MutableStateFlow<List<PublishOperation>>(emptyList())
+            override fun send(draft: PublisherDraft, version: MqttVersion): SendResult {
+                sent += DraftValidator.toRequest(draft, version).payload
+                return SendResult.Blocked("test connection")
+            }
+        }
+        try {
+            val owner = StateOwner(limits, IngressQueue(limits), Dispatchers.Unconfined)
+            val controller = PublisherController(DraftFactory(limits), sink, owner, scope, limits, Dispatchers.Unconfined)
+            controller.setTarget(prod)
+            controller.edit { it.copy(topic = "t") }
+            setContent {
+                val d by controller.draft.collectAsState()
+                val errors by controller.errors.collectAsState()
+                val canSend by controller.canSend.collectAsState()
+                AppTheme {
+                    Box(Modifier.size(900.dp, 1_200.dp)) {
+                        PublishPane(state(d = d, errors = errors, canSend = canSend), controller)
+                    }
+                }
+            }
+            onNodeWithText("Hex").performClick()
+            onNodeWithTag("payload-editor").performTextReplacement("00 f")
+            onNodeWithText("Send").assertIsNotEnabled()
+            onNodeWithTag("payload-editor").performTextReplacement("00 ff")
+            onNodeWithText("Base64").performClick()
+            onNodeWithTag("payload-editor").assertTextEquals("AP8=")
+            assertEquals(0, sent.size)
+            onNodeWithText("Send").performClick()
+            assertContentEquals(byteArrayOf(0, -1), sent.single().copyBytes())
+        } finally {
+            scope.cancel()
+        }
     }
 
     @Test

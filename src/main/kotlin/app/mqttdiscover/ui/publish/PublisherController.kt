@@ -5,19 +5,19 @@ import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.core.grouped
-import app.mqttdiscover.core.utf8LengthExceeds
 import app.mqttdiscover.mqtt.BrokerCapabilities
+import app.mqttdiscover.payload.DecodeResult
+import app.mqttdiscover.payload.EncodeResult
 import app.mqttdiscover.payload.GutterMode
+import app.mqttdiscover.payload.PayloadCodec
+import app.mqttdiscover.payload.PayloadEncoding
 import app.mqttdiscover.payload.RowIndex
 import app.mqttdiscover.publisher.DraftFactory
 import app.mqttdiscover.publisher.DraftField
 import app.mqttdiscover.publisher.DraftPayload
 import app.mqttdiscover.publisher.DraftValidator
-import app.mqttdiscover.publisher.OperationStatus
 import app.mqttdiscover.publisher.PublishSink
 import app.mqttdiscover.publisher.PublisherDraft
-import app.mqttdiscover.publisher.SendResult
-import app.mqttdiscover.publisher.text
 import app.mqttdiscover.runtime.Holder
 import app.mqttdiscover.runtime.StateOwner
 import kotlinx.coroutines.CoroutineDispatcher
@@ -61,12 +61,16 @@ class PublisherController(
     private val scope: CoroutineScope,
     private val limits: RuntimeLimits = RuntimeLimits(),
     private val compute: CoroutineDispatcher = Dispatchers.Default,
-) {
+) : PublishActions {
     private val target = MutableStateFlow<PublishTarget?>(null)
     private val _draft = MutableStateFlow(factory.blank(""))
     val draft: StateFlow<PublisherDraft> = _draft.asStateFlow()
     private val _errors = MutableStateFlow<Map<DraftField, String>>(emptyMap())
     val errors: StateFlow<Map<DraftField, String>> = _errors.asStateFlow()
+    private val _conversionError = MutableStateFlow<String?>(null)
+    val conversionError = _conversionError.asStateFlow()
+    private val _decodedBytes = MutableStateFlow<Int?>(null)
+    val decodedBytes = _decodedBytes.asStateFlow()
     private val _summary = MutableStateFlow("")
     val summary: StateFlow<String> = _summary.asStateFlow()
     private val _canSend = MutableStateFlow(false)
@@ -77,10 +81,8 @@ class PublisherController(
 
     /** Read-only view of an Original payload, or `null` for text drafts. */
     val original: StateFlow<ReadOnlyPayload?> = _original.asStateFlow()
-    private val blocked = MutableStateFlow<String?>(null)
-    private val sentOpId = MutableStateFlow<Long?>(null)
-    private val _result = MutableStateFlow<ResultLine?>(null)
-    val result: StateFlow<ResultLine?> = _result.asStateFlow()
+    private val results = SendResultLine(service, scope)
+    val result: StateFlow<ResultLine?> = results.result
 
     // Only touched by the hold collector, which handles drafts one at a time.
     private var held: ByteSource? = null
@@ -96,14 +98,23 @@ class PublisherController(
                 val version = t?.version ?: MqttVersion.V5
                 val job = coroutineContext[Job]
                 val errs = DraftValidator.validate(d, version, t?.capabilities) { job?.isActive != false }
-                val bytes = DraftValidator.encodedPayloadBytes(d)
-                val kind = if (d.payload is DraftPayload.Original) "original bytes, unmodified" else "UTF-8"
+                val bytes = DraftValidator.decodedPayloadBytes(d)
+                val kind = when (val p = d.payload) {
+                    is DraftPayload.Original -> "original bytes, unmodified"
+                    is DraftPayload.Text -> if (p.format.binary) p.format.label else "UTF-8"
+                }
                 val retain = if (d.retain) " · retain" else ""
                 val env = t?.profileName ?: "no environment"
                 val offline = if (t?.connected == true) "" else " · not connected"
-                _errors.value = errs
-                _summary.value = "${bytes.grouped()} bytes · $kind · QoS ${d.qos.code}$retain → $env$offline"
-                _canSend.value = errs.isEmpty() && t?.connected == true && t.profileId == d.profileId
+                synchronized(lock) {
+                    if (_draft.value === d && target.value == t) {
+                        _errors.value = errs
+                        _decodedBytes.value = bytes
+                        val size = bytes?.let { "${it.grouped()} bytes" } ?: "Invalid payload"
+                        _summary.value = "$size · $kind · QoS ${d.qos.code}$retain → $env$offline"
+                        _canSend.value = errs.isEmpty() && t?.connected == true && t.profileId == d.profileId
+                    }
+                }
             }
         }
         scope.launch(compute) {
@@ -126,26 +137,6 @@ class PublisherController(
                 }
             }
         }
-        scope.launch {
-            combine(blocked, sentOpId, service.operations) { b, id, ops -> Triple(b, id, ops) }.collect { (b, id, ops) ->
-                _result.value = when {
-                    b != null -> ResultLine(b, ResultKind.ERR)
-
-                    id == null -> null
-
-                    else -> ops.firstOrNull { it.id == id }?.let { op ->
-                        ResultLine(
-                            op.text(),
-                            when (op.status) {
-                                OperationStatus.Sending -> ResultKind.BUSY
-                                is OperationStatus.Done -> ResultKind.OK
-                                is OperationStatus.Failed, is OperationStatus.Unknown -> ResultKind.ERR
-                            },
-                        )
-                    }
-                }
-            }
-        }
     }
 
     internal suspend fun releaseAfterClose() {
@@ -161,7 +152,7 @@ class PublisherController(
         if (previous?.profileId != t?.profileId) replace { null }
         if (t != null && previous?.profileId != t.profileId && _draft.value.profileId != t.profileId) {
             replace { factory.blank(t.profileId) }
-            clearResult()
+            results.clear()
         }
     }
 
@@ -169,52 +160,94 @@ class PublisherController(
      * Applies a user edit. An edit that would make a Text payload exceed the edit limit is rejected as a whole (D26):
      * draft and revision stay, nothing is truncated, and [editRejected] turns on until the next accepted change.
      */
-    fun edit(transform: (PublisherDraft) -> PublisherDraft) {
-        var rejected = false
+    override fun edit(transform: (PublisherDraft) -> PublisherDraft) {
         synchronized(lock) {
             val d = _draft.value
             val next = transform(d)
-            val text = (next.payload as? DraftPayload.Text)?.text
-            rejected = text != null && text != (d.payload as? DraftPayload.Text)?.text && utf8LengthExceeds(text, limits.editLimitBytes)
-            if (!rejected) replace { next.copy(revision = d.revision + 1) }
+            val editor = next.payload as? DraftPayload.Text
+            if (editor != null && editor !== d.payload &&
+                PayloadCodec.exceedsEditorBounds(editor.text, editor.format, limits.editLimitBytes)
+            ) {
+                _editRejected.value = true
+                return
+            }
+            val payload = if (editor != null &&
+                editor.maxBytes != limits.editLimitBytes
+            ) {
+                editor.copy(maxBytes = limits.editLimitBytes)
+            } else {
+                next.payload
+            }
+            replace { next.copy(revision = d.revision + 1, payload = payload) }
         }
-        _editRejected.value = rejected
+    }
+
+    override fun switchEncoding(encoding: PayloadEncoding) {
+        synchronized(lock) {
+            val d = _draft.value
+            copyJob?.cancel()
+            val asked = ++intent
+            if ((d.payload as? DraftPayload.Text)?.format == encoding) {
+                _conversionError.value = null
+                return
+            }
+            copyJob = scope.launch(compute) {
+                val result = when (val source = d.payload.decoded) {
+                    is DecodeResult.Invalid -> EncodeResult.Invalid(source.error)
+
+                    is DecodeResult.Valid -> if (source.payload.size <= limits.editLimitBytes) {
+                        PayloadCodec.encode(source.payload, encoding)
+                    } else {
+                        EncodeResult.Invalid("This payload exceeds the edit limit.")
+                    }
+                }
+                synchronized(lock) {
+                    if (asked != intent) return@launch
+                    when (result) {
+                        is EncodeResult.Invalid -> _conversionError.value = result.error
+
+                        is EncodeResult.Valid -> applyDraft(
+                            d.copy(revision = d.revision + 1, payload = DraftPayload.Text(result.text, encoding, limits.editLimitBytes)),
+                        )
+                    }
+                }
+            }
+        }
     }
 
     /**
      * Builds the draft on [compute] (JSON recognition can take a while for a large payload). The target profile is
      * captured now; any later copy, edit, reset or environment change discards the result.
      */
-    fun copyFrom(r: MessageRecord) {
+    fun copyFrom(r: MessageRecord, editBinary: Boolean = false) {
         val (asked, profileId) = synchronized(lock) {
             copyJob?.cancel()
             ++intent to profileId()
         }
         val job = scope.launch(compute) {
             val job = coroutineContext[Job]
-            val d = factory.copyFrom(r, profileId) { job?.isActive != false }
+            val d = factory.copyFrom(r, profileId, editBinary) { job?.isActive != false }
             val applied = synchronized(lock) {
                 (intent == asked).also {
                     if (it) {
-                        _draft.value = d
-                        _editRejected.value = false
+                        applyDraft(d)
                     }
                 }
             }
-            if (applied) clearResult()
+            if (applied) results.clear()
         }
         synchronized(lock) { if (intent == asked) copyJob = job }
     }
 
     fun prepareRetainedClear(topic: String) {
         replace { factory.retainedClear(topic, profileId()) }
-        clearResult()
+        results.clear()
     }
 
     /** A new environment discards the draft together with the workspace (spec §5, Review Focus 5). */
     fun resetWorkspace() {
         replace { factory.blank(profileId()) }
-        clearResult()
+        results.clear()
     }
 
     /** Applies [next] to the draft (or only invalidates a queued copy when it returns `null`). */
@@ -223,35 +256,31 @@ class PublisherController(
             intent++
             copyJob?.cancel()
             copyJob = null
-            next(_draft.value)?.let {
-                _draft.value = it
-                _editRejected.value = false
-            }
+            next(_draft.value)?.let(::applyDraft)
         }
     }
 
-    fun send() {
+    private fun applyDraft(d: PublisherDraft) {
+        if (_draft.value == d) return
+        _canSend.value = false
+        _decodedBytes.value = null
+        _conversionError.value = null
+        _editRejected.value = false
+        _draft.value = d
+    }
+
+    override fun send() {
         val d = _draft.value
         val t = target.value ?: return
         scope.launch(compute) {
             if (!t.connected || t.profileId != d.profileId) return@launch
             if (DraftValidator.validate(d, t.version, t.capabilities).isNotEmpty()) return@launch
-            when (val r = service.send(d, t.version)) {
-                is SendResult.Started -> {
-                    blocked.value = null
-                    sentOpId.value = r.op.id
-                }
-
-                is SendResult.Blocked -> blocked.value = r.message
+            val result = synchronized(lock) {
+                if (_draft.value !== d || target.value != t) return@launch
+                service.send(d, t.version)
             }
+            results.record(result)
         }
-    }
-
-    /** An operation still sending keeps its line: its outcome (possibly "Outcome unknown…") must stay visible. */
-    private fun clearResult() {
-        blocked.value = null
-        val id = sentOpId.value
-        if (id == null || service.operations.value.firstOrNull { it.id == id }?.status != OperationStatus.Sending) sentOpId.value = null
     }
 
     private fun profileId() = target.value?.profileId ?: _draft.value.profileId
