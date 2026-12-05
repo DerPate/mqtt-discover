@@ -12,6 +12,7 @@ import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.ProfileStore
 import app.mqttdiscover.runtime.StatusCounters
 import app.mqttdiscover.tls.TlsMaterialLoader
+import app.mqttdiscover.workspace.WorkspaceRegistry
 import app.mqttdiscover.workspace.WorkspaceRuntime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,12 +38,14 @@ class AppGraph(
     val latency = LatencyRecorder()
     val callbackRate = CallbackRateRecorder()
     val frames = FrameStallRecorder()
-    private val workspaces = CopyOnWriteArrayList<WorkspaceRuntime>()
+    private val runtimes = CopyOnWriteArrayList<WorkspaceRuntime>()
+    val workspaces = WorkspaceRegistry(::createWorkspace)
 
     @Volatile private var finalStatus: StatusCounters? = null
     val diagnostics = DiagnosticsReport(latency, frames, callbackRate, { finalStatus ?: workspaceStatus() })
 
-    private fun workspaceStatus() = workspaces.firstOrNull()?.uiBridge?.revisions?.value?.status ?: StatusCounters.ZERO
+    private fun workspaceStatus() = runtimes.firstOrNull { it.id == workspaces.state.value.selected }?.uiBridge?.revisions?.value?.status
+        ?: runtimes.firstOrNull()?.uiBridge?.revisions?.value?.status ?: StatusCounters.ZERO
 
     @Volatile var profileNames: Map<String, String> = emptyMap()
 
@@ -51,7 +54,7 @@ class AppGraph(
     }
 
     fun createWorkspace(profileId: String): WorkspaceRuntime =
-        WorkspaceRuntime(profileId, this, connectionFactory, workspaces::remove).also(workspaces::add)
+        WorkspaceRuntime(profileId, this, connectionFactory, runtimes::remove).also(runtimes::add)
 
     fun shutdown() {
         // The JVM shutdown hook may write again after the state-owner thread and its history have been released.
@@ -59,7 +62,7 @@ class AppGraph(
         try {
             reportPath?.let(diagnostics::write)
         } finally {
-            runBlocking { workspaces.forEach { it.close() } }
+            runBlocking { runtimes.forEach { it.close() } }
             secrets.clearAll()
             appScope.cancel()
         }
