@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 const siteDirectory = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const rsyncOptions = ['--archive', '--verbose', '--compress', '--delete'];
+const rsyncOptions = ['--archive', '--verbose', '--compress', '--delete', '--omit-dir-times'];
 
 // Exercise a copy of the real shell script, so its own deploy.env is a temporary file and never the developer's.
 // Only the commands that build or contact a server are replaced.
