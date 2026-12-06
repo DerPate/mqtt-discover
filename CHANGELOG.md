@@ -6,6 +6,15 @@ and versions follow [Semantic Versioning](https://semver.org/) (D17). The versio
 
 ## Unreleased
 
+## [0.2.2] - 2026-12-06
+
+### Fixed
+
+- The website is published again with each release: the 0.2.1 Release job stopped at the website step because a
+  deploy test still expected an rsync option the deploy script no longer passes.
+
+No changes to the app itself.
+
 ## [0.2.1] - 2026-12-06
 
 ### Fixed
@@ -72,6 +81,7 @@ First release, for Linux (AppImage, tar.gz, DEB, RPM, Arch package) and Windows 
 - A publisher that can start from any received message, with MQTT 5 properties, zero-byte payloads and clearing
   of retained messages.
 
+[0.2.2]: https://github.com/DerPate/mqtt-discover/releases/tag/v0.2.2
 [0.2.1]: https://github.com/DerPate/mqtt-discover/releases/tag/v0.2.1
 [0.2.0]: https://github.com/DerPate/mqtt-discover/releases/tag/v0.2.0
 [0.1.1]: https://github.com/DerPate/mqtt-discover/releases/tag/v0.1.1

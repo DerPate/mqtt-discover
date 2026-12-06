@@ -65,6 +65,11 @@ Windows 11 Pro, on `main` after merging `fix/memory-sampling-off-owner-thread` a
 - `check`: pass, 703 unit tests, 0 failures, 13 skipped.
 - `integrationTest`: pass, 45 of 45 (HiveMQ CE through Testcontainers); `TreeIT` longest gap 253 ms.
 - Load runs and platform smoke: not run for this patch release. The change is measured in [2026-12-06-memory-sampling](2026-12-06-memory-sampling/README.md).
+- Release job: the app files and the GitHub release were published; the website step failed because `site/tests/deploy.test.mjs` still expected `--protect-args`, which `85c3674` had removed from `site/deploy.sh`.
+
+## 0.2.2 (2026-12-06)
+
+Only `site/tests/deploy.test.mjs` changed since `v0.2.1` (no app source). `node --test tests/deploy.test.mjs` in WSL (Node 24): 18 of 18 pass. The app gates of 0.2.1 apply unchanged.
 
 ## Platform smoke
 
