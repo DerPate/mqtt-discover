@@ -4,6 +4,7 @@ import app.mqttdiscover.core.Qos
 import app.mqttdiscover.core.SubscriptionSpec
 
 /** A broker session is identified by endpoint and client ID; host names compare case-insensitively (design §3.7). */
+@ConsistentCopyVisibility
 data class SessionKey private constructor(val host: String, val port: Int, val clientId: String) {
     companion object {
         fun of(host: String, port: Int, clientId: String) = SessionKey(host.trim().lowercase(), port, clientId)

@@ -56,7 +56,9 @@ class RecallPool(
         while (slots.size > total) remove(slots.first())
         val slot = slots.last()
         if (entry.draft != null && cost <= maxContentBytes) {
-            while (contentBytes + cost > maxContentBytes && dropOldestContent(slot)) Unit
+            while (contentBytes + cost > maxContentBytes) {
+                if (!dropOldestContent(slot)) break
+            }
             if (contentBytes + cost <= maxContentBytes && budget.tryAcquire(ResourceKind.STORAGE_BYTES, cost)) {
                 slot.cost = cost
                 contentBytes += cost

@@ -8,7 +8,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.isSpecified
-import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -69,7 +69,7 @@ fun PaintedRowText(text: AnnotatedString, modifier: Modifier = Modifier, color: 
                 }
                 try {
                     paragraph.layout(Float.POSITIVE_INFINITY)
-                    paragraph.paint(canvas.nativeCanvas, if (alignEnd) size.width - paragraph.maxIntrinsicWidth else 0f, 0f)
+                    paragraph.paint(canvas.skiaCanvas, if (alignEnd) size.width - paragraph.maxIntrinsicWidth else 0f, 0f)
                 } finally {
                     paragraph.close()
                 }

@@ -442,7 +442,7 @@ class PublisherControllerTest {
         val request = DraftValidator.toRequest(draft, version)
         assertContentEquals(byteArrayOf(0, -1, 127), request.payload.copyBytes())
         assertEquals(users, request.properties!!.userProperties)
-        assertContentEquals(byteArrayOf(-1), request.properties!!.correlationData!!.copyBytes())
+        assertContentEquals(byteArrayOf(-1), request.properties.correlationData!!.copyBytes())
     }
 
     @Test

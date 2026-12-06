@@ -4,6 +4,7 @@ import app.mqttdiscover.core.Generation
 import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.diag.LatencyRecorder
 import app.mqttdiscover.diag.LatencyStage
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.newSingleThreadContext
@@ -21,7 +22,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class)
 class StateOwnerTest {
     private val limits = RuntimeLimits()
 

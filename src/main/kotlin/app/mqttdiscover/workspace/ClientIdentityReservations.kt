@@ -4,6 +4,7 @@ import java.net.InetAddress
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
+@ConsistentCopyVisibility
 data class BrokerClientKey private constructor(val host: String, val port: Int, val clientId: String) {
     companion object {
         fun of(host: String, port: Int, clientId: String): BrokerClientKey {
