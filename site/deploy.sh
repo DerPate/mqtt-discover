@@ -105,9 +105,12 @@ if [[ "$build" == true ]]; then
 fi
 
 printf 'Synchronizing dist/ to %s:%s/\n' "$deploy_target" "$deploy_directory"
-# Directory times are not set: only a directory's owner may change them, and a folder not owned by the deploy user
-# would otherwise fail the deploy (exit 23) after every file was already transferred. Nothing reads them.
-rsync --archive --verbose --compress --delete --omit-dir-times "${dry_run_args[@]}" -- \
+# Fixed modes: --archive would otherwise copy the build's modes, and the CI container builds dist/ with umask 000,
+# which left the server's directories world-writable. rsync applies --chmod on this side, so rrsync allows it.
+# Directory times are not set: through rrsync (rsync 3.5) from CI, the server refused them with EPERM although the
+# deploy user owns the directories, failing the deploy (exit 23) after every file had been transferred. Nothing
+# reads them.
+rsync --archive --verbose --compress --delete --omit-dir-times --chmod=D755,F644 "${dry_run_args[@]}" -- \
     dist/ "$deploy_target:$deploy_directory/"
 
 if (( ${#dry_run_args[@]} )); then
