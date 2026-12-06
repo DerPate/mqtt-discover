@@ -4,6 +4,7 @@ import app.mqttdiscover.AppGraph
 import app.mqttdiscover.core.Generation
 import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.core.RuntimeLimits
+import app.mqttdiscover.diag.ProcessMemorySampler
 import app.mqttdiscover.export.ExportScope
 import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.payload.ViewMode
@@ -13,12 +14,15 @@ import app.mqttdiscover.testing.FakeBroker
 import app.mqttdiscover.testing.FakeMqttConnection
 import app.mqttdiscover.ui.RightTab
 import app.mqttdiscover.ui.export.ExportUiState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -27,6 +31,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 
 class WorkspaceRuntimeTest {
     @TempDir lateinit var dir: Path
@@ -186,6 +191,35 @@ class WorkspaceRuntimeTest {
             assertNull(b.ui.notice)
             assertEquals(ExportUiState.Idle, b.ui.exports.state.value)
         } finally {
+            graph.shutdown()
+        }
+    }
+
+    @Test
+    fun `a slow process-memory read never holds up the state-owner thread`(): Unit = runBlocking {
+        // On Windows OSHI takes 12-50 ms per read, and about 2 s for the first one (TreeIT investigation).
+        val release = CountDownLatch(1)
+        val sampler = ProcessMemorySampler(read = {
+            release.await(5, TimeUnit.SECONDS)
+            42L
+        })
+        val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = broker, memory = sampler)
+        try {
+            val workspace = graph.createWorkspace("a")
+            val took = measureTime { workspace.uiBridge.tickNow() }
+            assertTrue(took < 1.seconds, "a revision waited $took for the memory read")
+            assertNull(workspace.uiBridge.revisions.value.status.residentBytes)
+
+            release.countDown()
+            withTimeout(5.seconds) {
+                while (true) {
+                    workspace.uiBridge.tickNow()
+                    if (workspace.uiBridge.revisions.value.status.residentBytes == 42L) break
+                    delay(20)
+                }
+            }
+        } finally {
+            release.countDown()
             graph.shutdown()
         }
     }

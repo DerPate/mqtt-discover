@@ -3,7 +3,6 @@ package app.mqttdiscover.runtime
 import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.diag.LatencyRecorder
 import app.mqttdiscover.diag.LatencyStage
-import app.mqttdiscover.diag.ProcessMemory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +21,8 @@ class UiBridge(
     private val limits: RuntimeLimits,
     private val latency: LatencyRecorder,
     private val clock: () -> Long = System::nanoTime,
-    private val memory: () -> Long? = ProcessMemory::residentBytes,
+    /** The app's latest resident-memory reading; must not touch the OS, since it runs on the state-owner thread. */
+    private val memory: () -> Long? = { null },
 ) {
     private lateinit var scope: CoroutineScope
     private val filter = TopicFilter()
@@ -34,8 +34,6 @@ class UiBridge(
     private var lastProcessed = 0L
     private var rate = 0.0
     private var epoch = 0
-    private var memorySampledAt: Long? = null
-    private var residentBytes: Long? = null
 
     private class Handoff(val handoffNanos: Long, val oldestReceiveNanos: Long?)
 
@@ -98,11 +96,6 @@ class UiBridge(
         handoffs[revision] = Handoff(handoff, window?.oldestReceiveNanos)
         handoffs.keys.removeIf { it < revision - KEPT_HANDOFFS }
 
-        val sampledAt = memorySampledAt
-        if (sampledAt == null || handoff - sampledAt >= MEMORY_SAMPLE_NANOS) {
-            residentBytes = memory()
-            memorySampledAt = handoff
-        }
         val ingress = owner.ingressSnapshot()
         val status = StatusCounters(
             receivedPerSecond = rate,
@@ -117,7 +110,7 @@ class UiBridge(
             oldestHistoryAt = history.oldestAt,
             evicted = history.evicted,
             latestPayloadsDropped = governor.latestPayloadsDropped,
-            residentBytes = residentBytes,
+            residentBytes = memory(),
             countsIncompleteSince = ingress.lossSince,
             displayLagMs = displayLagMs,
         )
@@ -149,7 +142,6 @@ class UiBridge(
 
     companion object {
         private const val KEPT_HANDOFFS = 16
-        private const val MEMORY_SAMPLE_NANOS = 1_000_000_000L
 
         /** Case-insensitive, with digit runs compared as numbers ("truck-2" before "truck-10"); exact string breaks ties. */
         val SEGMENT_ORDER: Comparator<TopicNode> = Comparator { a, b -> compareSegments(a.segment, b.segment) }

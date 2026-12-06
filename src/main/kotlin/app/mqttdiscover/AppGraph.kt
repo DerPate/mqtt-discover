@@ -38,6 +38,7 @@ class AppGraph(
     val cycleTabsSeconds: Long? = System.getProperty("mqttdiscover.cycleTabs")?.toLongOrNull(),
     val loggingWarning: String? = null,
     private val connectionFactory: MqttConnectionFactory = HiveMqConnectionFactory(),
+    val memory: ProcessMemorySampler = ProcessMemorySampler(),
 ) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val secrets = SessionSecrets()
@@ -51,14 +52,14 @@ class AppGraph(
     internal val pressure = WorkspacePressureCoordinator()
     val recallPool = RecallPool(resourceBudget)
     val identities = ClientIdentityReservations()
-    val memory = ProcessMemorySampler()
     private val runtimes = CopyOnWriteArrayList<WorkspaceRuntime>()
     val workspaces = WorkspaceRegistry(::createWorkspace)
 
     @Volatile private var finalStatus: StatusCounters? = null
-    val diagnostics = DiagnosticsReport(latency, frames, callbackRate, { finalStatus ?: workspaceStatus() }, workspaces = {
-        runtimes.associate { it.profileId to it.uiBridge.revisions.value.status }
-    })
+    val diagnostics =
+        DiagnosticsReport(latency, frames, callbackRate, { finalStatus ?: workspaceStatus() }, { memory.latest }, workspaces = {
+            runtimes.associate { it.profileId to it.uiBridge.revisions.value.status }
+        })
 
     private fun workspaceStatus() = runtimes.firstOrNull { it.id == workspaces.state.value.selected }?.uiBridge?.revisions?.value?.status
         ?: runtimes.firstOrNull()?.uiBridge?.revisions?.value?.status ?: StatusCounters.ZERO
@@ -66,6 +67,7 @@ class AppGraph(
     @Volatile var profileNames: Map<String, String> = emptyMap()
 
     init {
+        memory.start(appScope)
         reportPath?.let { diagnostics.start(appScope, it) }
     }
 

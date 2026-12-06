@@ -18,6 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotSame
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -246,17 +247,20 @@ class UiBridgeTest {
 @OptIn(ExperimentalCoroutinesApi::class)
 class UiBridgeMemoryTest {
     @Test
-    fun `memory is sampled at most once per second`() = runTest {
+    fun `every revision carries the app's latest memory reading`() = runTest {
         val limits = RuntimeLimits()
         val d = StandardTestDispatcher(testScheduler)
         val owner = StateOwner(limits, IngressQueue(limits), d).also { it.start(backgroundScope) }
-        var samples = 0L
-        val bridge = UiBridge(owner, limits, LatencyRecorder(), { testScheduler.currentTime * 1_000_000 }) { ++samples * 1_000_000 }
+        var latest: Long? = null
+        val bridge = UiBridge(owner, limits, LatencyRecorder(), { testScheduler.currentTime * 1_000_000 }) { latest }
         bridge.start(backgroundScope)
-        advanceTimeBy(2_001)
+        advanceTimeBy(251)
         runCurrent()
-        assertEquals(8, bridge.revisions.value.revision)
-        assertEquals(2L, samples)
+        assertNull(bridge.revisions.value.status.residentBytes, "no reading yet")
+        latest = 2_000_000
+        advanceTimeBy(250)
+        runCurrent()
+        assertEquals(2, bridge.revisions.value.revision)
         assertEquals(2_000_000L, bridge.revisions.value.status.residentBytes)
     }
 }
