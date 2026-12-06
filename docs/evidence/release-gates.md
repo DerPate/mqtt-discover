@@ -58,6 +58,14 @@ Notes:
 | Clearing keeps history, no JSON padding, denied capability reported | Pass | Pass (automated, 2026-11-07) | `DraftValidatorTest`, `PublishRoundTripIT` (`broker without retain or with max qos 1 is reported before dispatch`) |
 | Profile switch during publish never sends to the replacement | Pass | Pass (automated, 2026-11-07) | `PublishServiceTest`, `IsolationIT` |
 
+## 0.2.1 (2026-12-06)
+
+Windows 11 Pro, on `main` after merging `fix/memory-sampling-off-owner-thread` and `codex/kotlin-warning-cleanup` (merge `3082c6c`; the release commit only changes the version and release notes):
+
+- `check`: pass, 703 unit tests, 0 failures, 13 skipped.
+- `integrationTest`: pass, 45 of 45 (HiveMQ CE through Testcontainers); `TreeIT` longest gap 253 ms.
+- Load runs and platform smoke: not run for this patch release. The change is measured in [2026-12-06-memory-sampling](2026-12-06-memory-sampling/README.md).
+
 ## Platform smoke
 
 [platform-smoke.md](../release/platform-smoke.md): Linux row 1 (packaged launch without Java on the path) passed; rows 2–10 are manual and open on both OSes.
