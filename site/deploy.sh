@@ -105,7 +105,7 @@ if [[ "$build" == true ]]; then
 fi
 
 printf 'Synchronizing dist/ to %s:%s/\n' "$deploy_target" "$deploy_directory"
-rsync --archive --verbose --compress --delete --protect-args "${dry_run_args[@]}" -- \
+rsync --archive --verbose --compress --delete "${dry_run_args[@]}" -- \
     dist/ "$deploy_target:$deploy_directory/"
 
 if (( ${#dry_run_args[@]} )); then
