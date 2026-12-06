@@ -10,7 +10,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -29,7 +28,7 @@ class TopicFilterLoadTest {
         val queue = IngressQueue(limits)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val memory = ManagementFactory.getPlatformMXBean(ThreadMXBean::class.java)
-        newSingleThreadContext("topic-search-measurement").use { thread ->
+        stateOwnerThread("topic-search-measurement").use { thread ->
             val owner = StateOwner(limits, queue, thread)
             val bridge = UiBridge(owner, limits, LatencyRecorder(), memory = { null })
             try {

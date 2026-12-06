@@ -5,6 +5,7 @@ import app.mqttdiscover.runtime.Holder
 import app.mqttdiscover.runtime.IngressQueue
 import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.runtime.rec
+import app.mqttdiscover.runtime.stateOwnerThread
 import app.mqttdiscover.workspace.AppResourceBudget
 import app.mqttdiscover.workspace.ResourceKind
 import kotlinx.coroutines.CoroutineScope
@@ -26,11 +27,15 @@ import kotlin.test.assertTrue
 class CompareJobsTest {
     private val limits = RuntimeLimits()
     private val ownerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val owner = StateOwner(limits, IngressQueue(limits)).also { it.start(ownerScope) }
+    private val ownerThread = stateOwnerThread("state-owner-test")
+    private val owner = StateOwner(limits, IngressQueue(limits), ownerThread).also { it.start(ownerScope) }
     private val jobs = CompareJobs(owner, limits)
 
     @AfterTest
-    fun close() = ownerScope.cancel()
+    fun close() {
+        ownerScope.cancel()
+        ownerThread.close()
+    }
 
     private suspend fun settled(rev: Long): CompareView =
         withTimeout(20_000) { jobs.view.first { it.compareRevision == rev && it !is CompareView.Loading && it !is CompareView.None } }

@@ -6,14 +6,15 @@ import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.runtime.StatusCounters
 import app.mqttdiscover.runtime.UiBridge
 import app.mqttdiscover.runtime.rec
+import app.mqttdiscover.runtime.stateOwnerThread
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelChildren
-import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
 import java.nio.file.Path
@@ -27,7 +28,7 @@ import kotlin.test.assertTrue
 
 class DiagnosticsReportTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val thread = newSingleThreadContext("state-owner-test")
+    private val thread = stateOwnerThread("state-owner-test")
     private val dir: Path = Files.createTempDirectory("report")
 
     @AfterTest
@@ -128,6 +129,7 @@ class DiagnosticsReportTest {
         assertEquals(listOf(100L, 300L, 200L), m.samples.map { it.residentBytes })
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class) // advanceTimeBy
     @Test
     fun `a failed write does not stop sampling or later writes`() = kotlinx.coroutines.test.runTest {
         val path = dir.resolve("report.json")

@@ -6,6 +6,7 @@ import app.mqttdiscover.runtime.Holder
 import app.mqttdiscover.runtime.IngressQueue
 import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.runtime.rec
+import app.mqttdiscover.runtime.stateOwnerThread
 import app.mqttdiscover.workspace.AppResourceBudget
 import app.mqttdiscover.workspace.ResourceKind
 import kotlinx.coroutines.CoroutineScope
@@ -28,12 +29,16 @@ import kotlin.test.assertTrue
 
 class PayloadJobsTest {
     private val limits = RuntimeLimits()
-    private val owner = StateOwner(limits, IngressQueue(limits))
+    private val ownerThread = stateOwnerThread("state-owner-test")
+    private val owner = StateOwner(limits, IngressQueue(limits), ownerThread)
     private val jobs = PayloadJobs(owner, limits)
     private val watcher = CoroutineScope(Dispatchers.Unconfined)
 
     @AfterTest
-    fun close() = watcher.cancel()
+    fun close() {
+        watcher.cancel()
+        ownerThread.close()
+    }
 
     private suspend fun ready(rev: Long): PayloadView.Ready =
         withTimeout(20_000) { jobs.view.first { it.selectionRevision == rev && it is PayloadView.Ready } } as PayloadView.Ready

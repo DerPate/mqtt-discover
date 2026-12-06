@@ -20,6 +20,7 @@ import app.mqttdiscover.publisher.text
 import app.mqttdiscover.runtime.IngressQueue
 import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.runtime.UiBridge
+import app.mqttdiscover.runtime.stateOwnerThread
 import app.mqttdiscover.ui.publish.PublisherController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -28,7 +29,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -59,7 +59,7 @@ class WorkspaceRuntime internal constructor(
     )
     val subscriptions = SubscriptionManager(connections, scope)
     private val ingress = IngressQueue(app.limits, app.resourceBudget, id)
-    private val stateThread = newSingleThreadContext("state-owner-${id.value}")
+    private val stateThread = stateOwnerThread("state-owner-${id.value}")
     val stateOwner = StateOwner(app.limits, ingress, stateThread, app.latency, app.resourceBudget, app.pressure)
     val uiBridge = UiBridge(stateOwner, app.limits, app.latency, memory = app.memory::sample)
     val payloadJobs = PayloadJobs(stateOwner, app.limits, parent = scope.coroutineContext.job, budget = app.resourceBudget)
