@@ -8,11 +8,13 @@ import app.mqttdiscover.diag.LatencyStage
 import app.mqttdiscover.workspace.AppResourceBudget
 import app.mqttdiscover.workspace.WorkspacePressureCoordinator
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExecutorCoroutineDispatcher
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
+import java.util.concurrent.Executors
 import kotlin.coroutines.CoroutineContext
 
 interface StateAccess {
@@ -31,13 +33,21 @@ interface StateAccess {
 }
 
 /**
+ * A single named daemon thread for a [StateOwner]; the caller owns it and must [close][ExecutorCoroutineDispatcher.close]
+ * it. Built exactly like `newSingleThreadContext` (a one-thread scheduled pool, so `delay` stays on this thread),
+ * without its delicate-API opt-in.
+ */
+fun stateOwnerThread(name: String): ExecutorCoroutineDispatcher =
+    Executors.newScheduledThreadPool(1) { r -> Thread(r, name).apply { isDaemon = true } }.asCoroutineDispatcher()
+
+/**
  * The only mutator of runtime state (spec §6, §15). Everything that reads or changes the index runs on [context],
- * which must be single-threaded; the MQTT callback only offers to [ingress].
+ * which must be single-threaded and is owned by the caller; the MQTT callback only offers to [ingress].
  */
 class StateOwner(
     limits: RuntimeLimits,
     private val ingress: IngressQueue,
-    private val context: CoroutineContext = newSingleThreadContext("state-owner"),
+    private val context: CoroutineContext,
     private val latency: LatencyRecorder? = null,
     budget: AppResourceBudget = AppResourceBudget(limits),
     private val pressure: WorkspacePressureCoordinator? = null,

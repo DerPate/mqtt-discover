@@ -8,6 +8,7 @@ import app.mqttdiscover.profiles.TrustConfig
 import app.mqttdiscover.profiles.normalized
 
 /** Cache identity for the authentication context. Display names and unrelated connection options can change. */
+@ConsistentCopyVisibility
 data class SecretIdentity private constructor(
     val profileId: String,
     private val host: String,

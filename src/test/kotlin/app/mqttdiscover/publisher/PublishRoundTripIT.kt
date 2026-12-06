@@ -162,18 +162,20 @@ class PublishRoundTripIT {
         sub.disconnect()
         val limits = app.mqttdiscover.core.RuntimeLimits(payloadBudgetBytes = 200_000)
         val ingress = app.mqttdiscover.runtime.IngressQueue(limits)
-        val owner = app.mqttdiscover.runtime.StateOwner(limits, ingress)
-        owner.start(this)
-        received.forEach {
-            assertTrue(app.mqttdiscover.runtime.RecordFootprint.propertiesBytes(it.properties) > 32_000)
-            ingress.offer(it)
+        app.mqttdiscover.runtime.stateOwnerThread("state-owner-test").use { thread ->
+            val owner = app.mqttdiscover.runtime.StateOwner(limits, ingress, thread)
+            owner.start(this)
+            received.forEach {
+                assertTrue(app.mqttdiscover.runtime.RecordFootprint.propertiesBytes(it.properties) > 32_000)
+                ingress.offer(it)
+            }
+            withTimeout(10.seconds) { while (owner.processedCount < 20) kotlinx.coroutines.delay(10) }
+            owner.withState {
+                assertTrue(ledger.usedBytes in 1..200_000, "used ${ledger.usedBytes}")
+                assertTrue(history.evicted > 0)
+            }
+            coroutineContext.cancelChildren()
         }
-        withTimeout(10.seconds) { while (owner.processedCount < 20) kotlinx.coroutines.delay(10) }
-        owner.withState {
-            assertTrue(ledger.usedBytes in 1..200_000, "used ${ledger.usedBytes}")
-            assertTrue(history.evicted > 0)
-        }
-        coroutineContext.cancelChildren()
     }
 
     @Test

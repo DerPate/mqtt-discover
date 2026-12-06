@@ -55,7 +55,9 @@ class MemoryGovernor(
     /** Another workspace needs application storage: free up to [bytes] of this workspace's unprotected data. */
     fun reclaim(bytes: Long) {
         val target = ledger.usedBytes - bytes
-        while (ledger.usedBytes > target && evictOne()) Unit
+        while (ledger.usedBytes > target) {
+            if (!evictOne()) break
+        }
     }
 
     private fun makeRoom(need: Long): Boolean {

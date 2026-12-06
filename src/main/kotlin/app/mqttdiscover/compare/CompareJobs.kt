@@ -16,6 +16,7 @@ import app.mqttdiscover.workspace.withTransient
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -80,6 +81,7 @@ class CompareJobs(
         _view.value = CompareView.None(0)
     }
 
+    @OptIn(DelicateCoroutinesApi::class)
     private fun launchNext(block: suspend (Long) -> Unit) {
         synchronized(lock) {
             val t = ++token

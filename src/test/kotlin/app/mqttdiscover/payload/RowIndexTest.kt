@@ -83,6 +83,6 @@ class RowIndexTest {
         val ms = measureTimeMillis { idx = RowIndex.build(p, 100) { true } }
         assertTrue(ms < PerfBudget.current.ms(3_000), "took $ms ms, budget ${PerfBudget.current.describe(3_000)}")
         assertFalse(idx!!.rowCount < 240_000)
-        assertEquals(1, idx!!.lineCount)
+        assertEquals(1, idx.lineCount)
     }
 }

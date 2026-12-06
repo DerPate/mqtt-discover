@@ -17,6 +17,7 @@ import app.mqttdiscover.runtime.IngressQueue
 import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.runtime.StatusCounters
 import app.mqttdiscover.runtime.rec
+import app.mqttdiscover.runtime.stateOwnerThread
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import kotlinx.coroutines.CompletableDeferred
@@ -57,12 +58,16 @@ class JsonLinesExporterTest {
     private val limits = RuntimeLimits()
     private val ingress = IngressQueue(limits)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val owner = StateOwner(limits, ingress).also { it.start(scope) }
+    private val ownerThread = stateOwnerThread("state-owner-test")
+    private val owner = StateOwner(limits, ingress, ownerThread).also { it.start(scope) }
     private val clock = Clock.fixed(Instant.parse("2026-11-28T10:44:00Z"), ZoneOffset.UTC)
     private val mapper = ObjectMapper()
 
     @AfterTest
-    fun close() = scope.cancel()
+    fun close() {
+        scope.cancel()
+        ownerThread.close()
+    }
 
     private fun exporter(open: (Path) -> OutputStream = { Files.newOutputStream(it) }) =
         JsonLinesExporter(owner, scope, Dispatchers.IO, clock, open)

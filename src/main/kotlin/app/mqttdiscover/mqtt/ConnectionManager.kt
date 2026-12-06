@@ -16,6 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -199,6 +200,7 @@ class ConnectionManager(
         established = null
     }
 
+    @OptIn(DelicateCoroutinesApi::class)
     private fun closeQuietly(c: MqttConnection) {
         scope.launch(start = CoroutineStart.ATOMIC) {
             withContext(NonCancellable) { withTimeoutOrNull(DISCONNECT_TIMEOUT_MS) { runCatching { c.disconnect() } } }
