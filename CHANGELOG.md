@@ -6,6 +6,11 @@ and versions follow [Semantic Versioning](https://semver.org/) (D17). The versio
 
 ## Unreleased
 
+### Fixed
+
+- On Windows, reading the app's memory use stalled every open tab for 12 to 50 ms once a second, delaying tree
+  updates and incoming messages. Memory is now read on a background thread.
+
 ## [0.2.0] - 2026-12-05
 
 ### Added
