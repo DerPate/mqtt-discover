@@ -218,6 +218,12 @@ compose.desktop {
         javaHome = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(javaVersion) }
             .get().metadata.installationPath.asFile.absolutePath
         jvmArgs += appJvmArgs
+        // Compose runs ProGuard in its "release" tasks (packageReleaseMsi, createReleaseDistributable, …) by default.
+        // There are no rules for OSHI, HiveMQ or Netty, so it failed on hundreds of thousands of unresolved references,
+        // and shrinking could break their reflection. Off: the release tasks build the same app as packageMsi.
+        buildTypes.release.proguard {
+            isEnabled = false
+        }
         nativeDistributions {
             // DEB and RPM: linuxDeb/linuxRpm below, not Compose's packageDeb/packageRpm.
             targetFormats(TargetFormat.Msi)
