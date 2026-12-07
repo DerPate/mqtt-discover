@@ -6,7 +6,7 @@ pkgrel=1
 pkgdesc="Desktop MQTT Discover for HiveMQ brokers with mTLS"
 arch=('x86_64')
 license=('BSD-3-Clause')
-depends=('java-runtime>=25' 'hicolor-icon-theme')
+depends=('java-runtime>=25' 'hicolor-icon-theme' 'xorg-xrdb')
 makedepends=('git' 'jdk25-openjdk')
 # Pinned to HEAD's commit: without it makepkg keeps building the branch its src/ clone was first made from.
 source=("$pkgname::git+file://$(realpath "$startdir/../..")#commit=$(git -C "$startdir/../.." rev-parse HEAD)")

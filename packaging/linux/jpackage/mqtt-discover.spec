@@ -1,4 +1,4 @@
-# mqtt-discover: JDK 25 jpackage template (template.spec) with one change, marked CHANGED (BUILDING.md, "DEB and RPM").
+# mqtt-discover: JDK 25 jpackage template (template.spec) with changes marked CHANGED (BUILDING.md, "DEB and RPM").
 Summary: APPLICATION_SUMMARY
 Name: APPLICATION_PACKAGE
 Version: APPLICATION_VERSION
@@ -29,6 +29,8 @@ Requires: PACKAGE_DEFAULT_DEPENDENCIES PACKAGE_CUSTOM_DEPENDENCIES
 # and openSUSE resolve them; jpackage finds none because the CI image's RPM database is empty.
 Requires: libGL.so.1()(64bit) libX11.so.6()(64bit) libXext.so.6()(64bit) libXi.so.6()(64bit) libXrender.so.1()(64bit)
 Requires: libXtst.so.6()(64bit) libasound.so.2()(64bit) libfontconfig.so.1()(64bit)
+# CHANGED: xrdb reads the Xft.dpi HiDPI scale at startup (D38); a file path, as the package name differs between distributions.
+Requires: /usr/bin/xrdb
 
 #comment line below to enable effective jar compression
 #it could easily get your package size from 40 to 15Mb but
