@@ -2,6 +2,7 @@ package app.mqttdiscover.ui.profiles
 
 import app.mqttdiscover.core.Qos
 import app.mqttdiscover.core.SubscriptionSpec
+import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.IdentityReference
 import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.profiles.Transport
@@ -85,6 +86,37 @@ class ProfilesDialogStateTest {
         s.update { it.copy(subscriptions = emptyList()) }
         assertEquals(listOf("prod-eu", "staging"), s.save()?.map { it.name })
         assertNull(s.error)
+    }
+
+    @Test
+    fun `a failed save opens and marks the tab holding the invalid field`() {
+        val cases = listOf<Pair<(EnvironmentProfile) -> EnvironmentProfile, ProfileTab>>(
+            { p: EnvironmentProfile -> p.copy(host = "") } to ProfileTab.GENERAL,
+            { p: EnvironmentProfile -> p.copy(transport = Transport.WebSocket("mqtt")) } to ProfileTab.GENERAL,
+            { p: EnvironmentProfile -> p.copy(trust = TrustConfig.CaFile(Path.of(""))) } to ProfileTab.SECURITY,
+            { p: EnvironmentProfile -> p.copy(identity = IdentityReference.Pkcs12(Path.of(""), null)) } to ProfileTab.SECURITY,
+            { p: EnvironmentProfile -> p.copy(subscriptions = List(2) { SubscriptionSpec("a/#", Qos.AT_MOST_ONCE) }) } to
+                ProfileTab.SUBSCRIPTIONS,
+            { p: EnvironmentProfile -> p.copy(options = p.options.copy(keepAliveSeconds = -1)) } to ProfileTab.ADVANCED,
+            { p: EnvironmentProfile -> p.copy(will = p.will.copy(enabled = true, topic = "")) } to ProfileTab.ADVANCED,
+        )
+        for ((breakIt, expected) in cases) {
+            val s = state()
+            s.select("2")
+            s.update(breakIt)
+            s.select("1")
+            s.tab = ProfileTab.SUBSCRIPTIONS.takeIf { expected != it } ?: ProfileTab.GENERAL
+            assertNull(s.save())
+            assertEquals("2", s.selected.id)
+            assertEquals(expected, s.tab, s.error)
+            assertEquals(expected, s.errorTab, s.error)
+        }
+        val s = state()
+        s.update { it.copy(host = "") }
+        s.save()
+        s.select("2")
+        assertNull(s.errorTab, "choosing another profile clears the error")
+        assertEquals(ProfileTab.GENERAL, s.tab, "and keeps the open tab")
     }
 
     @Test
