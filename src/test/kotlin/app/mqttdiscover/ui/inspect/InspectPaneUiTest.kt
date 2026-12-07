@@ -272,8 +272,25 @@ class InspectPaneUiTest {
         onNodeWithText("412 B").assertExists()
         onNodeWithText("10 B · R").assertExists()
         onNodeWithText("08:15:42.623").performClick()
-        onNodeWithText("Follow latest").assertExists()
         assertEquals(listOf("pin:8"), actions.calls)
+    }
+
+    @Test
+    fun `Back to latest in the banner is the only way back to live messages`() = runComposeUiTest {
+        var snap by androidx.compose.runtime.mutableStateOf(snapshot())
+        setContent {
+            AppTheme {
+                Box(Modifier.size(1_000.dp, 800.dp)) {
+                    InspectPane(snap, PayloadView.None(1), SearchState.Idle, MqttVersion.V5, true, Recorder(), ZoneOffset.UTC)
+                }
+            }
+        }
+        onNodeWithText("Back to latest").assertDoesNotExist()
+        onNodeWithText("Follow latest").assertDoesNotExist()
+        snap = snapshot(pinned = true, newer = 3)
+        waitForIdle()
+        onNodeWithText("Back to latest").assertExists()
+        onNodeWithText("Follow latest").assertDoesNotExist()
     }
 
     @Test
