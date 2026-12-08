@@ -99,7 +99,7 @@ spotless {
 
 dependencies {
     implementation(compose.desktop.currentOs)
-    implementation(compose.material3)
+    implementation(libs.compose.material3)
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.swing)
     implementation(libs.hivemq.client)
@@ -122,7 +122,7 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.junit.params)
     testRuntimeOnly(libs.junit.launcher)
-    testImplementation(compose.desktop.uiTestJUnit4)
+    testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.testcontainers.junit)
     testImplementation(libs.testcontainers.hivemq)
@@ -140,7 +140,7 @@ tasks.test {
     useJUnitPlatform { excludeTags("integration") }
 }
 
-val integrationTest by tasks.registering(Test::class) {
+tasks.register<Test>("integrationTest") {
     description = "Runs integration tests against containerized brokers."
     group = "verification"
     testClassesDirs = sourceSets.test.get().output.classesDirs
@@ -154,7 +154,7 @@ val integrationTest by tasks.registering(Test::class) {
     timeout = Duration.ofMinutes(20)
 }
 
-val loadtest: SourceSet by sourceSets.creating {
+val loadtest: SourceSet = sourceSets.create("loadtest") {
     compileClasspath += sourceSets.main.get().output + sourceSets.test.get().output
     runtimeClasspath += sourceSets.main.get().output + sourceSets.test.get().output
 }
@@ -256,7 +256,7 @@ tasks.processResources {
 }
 
 /** App jar plus runtime classpath, the input for packaging routes that do not use the Compose wrapper (plain jpackage, the Arch package). */
-val stageJars by tasks.registering(Sync::class) {
+val stageJars = tasks.register<Sync>("stageJars") {
     description = "Copies the app jar and its runtime dependencies to build/package/jars."
     group = "distribution"
     from(tasks.jar)
@@ -266,7 +266,7 @@ val stageJars by tasks.registering(Sync::class) {
 
 val archJvmArgs = appJvmArgs + "-Dskiko.library.path=/usr/lib/mqtt-discover"
 
-val archLauncher by tasks.registering {
+val archLauncher = tasks.register("archLauncher") {
     description = "Writes the /usr/bin launcher for the Arch Linux package."
     val launcher = layout.buildDirectory.file("package/arch-launcher/mqtt-discover")
     outputs.file(launcher)
@@ -296,7 +296,7 @@ val archLauncher by tasks.registering {
  * Input for packaging/arch/PKGBUILD: jars for /usr/share/java/mqtt-discover, Skiko's native library for
  * /usr/lib/mqtt-discover (so it is not unpacked into each user's ~/.skiko), and the launcher from [archLauncher].
  */
-val stageArch by tasks.registering(Sync::class) {
+val stageArch = tasks.register<Sync>("stageArch") {
     description = "Stages jars, native library and launcher for the Arch Linux package in build/package/arch."
     group = "distribution"
     val skikoRuntime = configurations.runtimeClasspath.map { cp -> cp.filter { it.name.startsWith("skiko-awt-runtime-linux-") } }
