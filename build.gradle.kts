@@ -99,7 +99,7 @@ spotless {
 
 dependencies {
     implementation(compose.desktop.currentOs)
-    implementation(compose.material3)
+    implementation(libs.compose.material3)
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.swing)
     implementation(libs.hivemq.client)
@@ -122,7 +122,7 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.junit.params)
     testRuntimeOnly(libs.junit.launcher)
-    testImplementation(compose.desktop.uiTestJUnit4)
+    testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.testcontainers.junit)
     testImplementation(libs.testcontainers.hivemq)
