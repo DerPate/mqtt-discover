@@ -108,8 +108,9 @@ class CompareJobsTest {
         assertIs<CompareView.Ready>(settled(1))
         assertTrue(compareHolds() > 0)
         jobs.stop()
-        withTimeout(5_000) { while (compareHolds() != 0) delay(10) }
-        assertIs<CompareView.None>(jobs.view.value)
+        // stop() releases the holds before it publishes None, so wait for None; polling the holds raced the publish.
+        withTimeout(5_000) { jobs.view.first { it is CompareView.None } }
+        assertEquals(0, compareHolds())
     }
 
     @Test
