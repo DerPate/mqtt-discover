@@ -30,6 +30,25 @@ enum class FileField(val kind: FileKind) {
     PFX(FileKind.PKCS12),
 }
 
+/** The tabs of the selected profile's settings (D39). */
+enum class ProfileTab(val label: String) {
+    GENERAL("General"),
+    SECURITY("Security"),
+    SUBSCRIPTIONS("Subscriptions"),
+    ADVANCED("Advanced"),
+    ;
+
+    companion object {
+        /** The tab showing the field a [app.mqttdiscover.profiles.FieldError] names. */
+        fun of(field: String) = when (field) {
+            "name", "host", "port", "clientId", "path" -> GENERAL
+            "trust", "identity" -> SECURITY
+            "subscriptions" -> SUBSCRIPTIONS
+            else -> ADVANCED
+        }
+    }
+}
+
 /** Working copy edited by the profile dialog; nothing is persisted until [save] succeeds and the caller stores it. */
 class ProfilesDialogState(
     initial: List<EnvironmentProfile>,
@@ -54,6 +73,13 @@ class ProfilesDialogState(
     val selected: EnvironmentProfile get() = profiles.first { it.id == selectedId }
     var error by mutableStateOf<String?>(null)
         internal set
+
+    /** Kept when another profile is selected, so the same settings can be compared across profiles. */
+    var tab by mutableStateOf(ProfileTab.GENERAL)
+
+    /** The tab holding the field of [error] after a failed [save]; null otherwise. */
+    var errorTab by mutableStateOf<ProfileTab?>(null)
+        private set
     var fileChecks by mutableStateOf<Map<FileField, FileCheck>>(emptyMap())
         private set
 
@@ -75,6 +101,7 @@ class ProfilesDialogState(
     fun select(id: String) {
         selectedId = id
         error = null
+        errorTab = null
         refreshChecks()
     }
 
@@ -102,6 +129,7 @@ class ProfilesDialogState(
     }
 
     fun delete() {
+        errorTab = null
         if (selected.id in openProfileIds) {
             error = "Close the workspace using this profile before deleting it."
             return
@@ -139,10 +167,13 @@ class ProfilesDialogState(
             if (problems.isNotEmpty()) {
                 select(p.id)
                 error = problems.first().message
+                tab = ProfileTab.of(problems.first().field)
+                errorTab = tab
                 return null
             }
         }
         error = null
+        errorTab = null
         return profiles.map { it.normalized() }
     }
 

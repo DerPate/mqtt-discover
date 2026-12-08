@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -32,7 +33,8 @@ class ProfilesDialogUiTest {
     fun `advanced settings expose the saved protocol fields`() = runComposeUiTest {
         val state = ProfilesDialogState(listOf(sampleProfile()), "1", TlsMaterialLoader())
         setContent { AppTheme { ProfilesDialogContent(state, configFile, { null }, {}, {}) } }
-        onNodeWithText("Advanced connection settings").performScrollTo().performClick()
+        onNodeWithText("Advanced").performClick()
+        onNodeWithText("Connection settings").assertExists()
         listOf(
             "Keepalive (s)",
             "Connection timeout (s)",
@@ -53,7 +55,7 @@ class ProfilesDialogUiTest {
         )
         val state = ProfilesDialogState(listOf(withWill), "1", TlsMaterialLoader())
         setContent { AppTheme { ProfilesDialogContent(state, configFile, { null }, {}, {}) } }
-        onNodeWithText("Last Will").performScrollTo().performClick()
+        onNodeWithText("Advanced").performClick()
         listOf(
             "Enable Last Will",
             "Will topic",
@@ -65,6 +67,7 @@ class ProfilesDialogUiTest {
         )
             .forEach { onNodeWithText(it, substring = true).assertExists() }
 
+        onNodeWithText("General").performClick()
         onNodeWithText("MQTT 3.1.1", substring = true).performScrollTo().performClick()
         onNodeWithText("Switch to MQTT 3.1.1 and remove MQTT 5 Will properties and delay?").assertExists()
         onNodeWithText("Keep MQTT 5").performClick()
@@ -108,7 +111,7 @@ class ProfilesDialogUiTest {
     }
 
     @Test
-    fun `profile dialog shows the agreed sections, hints and footer`() = runComposeUiTest {
+    fun `profile dialog shows the agreed tabs, sections, hints and footer`() = runComposeUiTest {
         val state = ProfilesDialogState(listOf(sampleProfile()), "1", TlsMaterialLoader())
         setContent {
             AppTheme {
@@ -117,14 +120,24 @@ class ProfilesDialogUiTest {
                 }, onCancel = {}, onSave = {})
             }
         }
-        listOf(
-            "Connection", "Server trust", "Client certificate (mTLS)", "Subscriptions",
-            "Used as chosen; the connection never falls back to another version.",
-            "The broker's certificate and host name are always verified.",
-            "Only file paths are saved. Keys and passwords stay in their files and are asked for each session.",
-            "Subscribed automatically after each connect.",
-            "Saved to $configFile. No messages, passwords, or keys are stored.",
-        ).forEach { onNodeWithText(it).assertExists() }
+        val tabs = mapOf(
+            "General" to listOf("Connection", "Username (optional)", "Used as chosen; the connection never falls back to another version."),
+            "Security" to listOf(
+                "Server trust",
+                "Client certificate (mTLS)",
+                "The broker's certificate and host name are always verified.",
+                "Only file paths are saved. Keys and passwords stay in their files and are asked for each session.",
+            ),
+            "Subscriptions" to listOf("Add filter", "Subscribed automatically after each connect."),
+            "Advanced" to listOf("Connection settings", "Last Will"),
+        )
+        for ((tab, texts) in tabs) {
+            onNodeWithText(tab).performClick()
+            texts.forEach { onNodeWithText(it).assertExists() }
+            tabs.filterKeys { it != tab }.values.flatten().filter { it !in texts }
+                .forEach { onNodeWithText(it).assertDoesNotExist() }
+        }
+        onNodeWithText("Saved to $configFile. No messages, passwords, or keys are stored.").assertExists()
         onNodeWithText("Delete").performClick()
         onNodeWithText("This is the active profile. Switch to another profile before deleting it.").assertExists()
     }
@@ -135,6 +148,7 @@ class ProfilesDialogUiTest {
         setContent {
             AppTheme { ProfilesDialogContent(state, Path("/p.json"), onPickFile = { null }, onCancel = {}, onSave = {}) }
         }
+        onNodeWithText("Security").performClick()
         onNodeWithText("○ None").performClick()
         onNodeWithText("Server trust").assertDoesNotExist()
         onNodeWithText("Client certificate (mTLS)").assertDoesNotExist()
@@ -142,7 +156,6 @@ class ProfilesDialogUiTest {
         onNodeWithText("○ TLS").performClick()
         onNodeWithText("Server trust").assertExists()
         onNodeWithText("Client certificate (mTLS)").assertDoesNotExist()
-        onNodeWithText("Username (optional)").assertExists()
     }
 
     @Test
@@ -156,6 +169,49 @@ class ProfilesDialogUiTest {
         onNodeWithText("Path").assertExists()
         onNodeWithText("/mqtt").assertExists()
         assertEquals(8443, state.selected.port)
+    }
+
+    @Test
+    fun `list buttons form an even grid and the active profile is a marker, not text`() = runComposeUiTest {
+        val long = sampleProfile(id = "2", name = "eu_prod_with_a_rather_long_profile_name")
+            .copy(host = "eu-mqtt.cloud4machine-production.example.com")
+        setContent {
+            AppTheme {
+                Box(Modifier.size(900.dp, 760.dp)) {
+                    ProfilesDialogContent(ProfilesDialogState(listOf(sampleProfile(), long), "1", TlsMaterialLoader()), configFile, {
+                        null
+                    }, {}, {})
+                }
+            }
+        }
+        val rows = listOf(listOf("New", "Duplicate", "Delete"), listOf("Import…", "Export…"))
+        val widths = rows.map { row -> row.map { onNodeWithText(it).assertIsDisplayed().getBoundsInRoot().let { b -> b.right - b.left } } }
+        val heights = rows.flatten().map { onNodeWithText(it).getBoundsInRoot().let { b -> b.bottom - b.top } }
+        widths.forEach { row -> assertTrue(row.maxOrNull()!! - row.minOrNull()!! <= 1.dp, "uneven buttons: $row") }
+        assertTrue(heights.all { it == heights.first() }, "a button label wraps: $heights")
+        val edges = rows.map { row ->
+            onNodeWithText(row.first()).getBoundsInRoot().left to
+                onNodeWithText(row.last()).getBoundsInRoot().right
+        }
+        assertEquals(edges[0], edges[1], "both rows span the same width")
+
+        onNodeWithText("prod-eu · active").assertDoesNotExist()
+        onNodeWithContentDescription("active").assertExists()
+        val hostHeight = onNodeWithText("eu-mqtt.cloud4machine-production.example.com:8883").getBoundsInRoot().let { it.bottom - it.top }
+        val shortHeight = onNodeWithText("mqtt.prod-eu.internal:8883").getBoundsInRoot().let { it.bottom - it.top }
+        assertEquals(shortHeight, hostHeight, "a long host stays on one line")
+    }
+
+    @Test
+    fun `a failed save opens the tab with the problem and marks it`() = runComposeUiTest {
+        val state = ProfilesDialogState(listOf(sampleProfile().copy(host = "")), "1", TlsMaterialLoader())
+        setContent { AppTheme { ProfilesDialogContent(state, configFile, { null }, {}, {}) } }
+        onNodeWithContentDescription("has an error").assertDoesNotExist()
+        onNodeWithText("Subscriptions").performClick()
+        onNodeWithText("Save").performClick()
+        onNodeWithText("Enter the broker host.").assertExists()
+        onNodeWithText("Broker host").assertExists()
+        onNodeWithContentDescription("has an error").assertExists()
     }
 
     @Test

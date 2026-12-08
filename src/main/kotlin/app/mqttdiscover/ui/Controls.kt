@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -20,13 +21,21 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.ui.theme.Tokens
 
 private val corner = RoundedCornerShape(4.dp)
 
 @Composable
-fun ToolButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true) {
+fun ToolButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+    enabled: Boolean = true,
+    sidePadding: Dp = 10.dp,
+) {
     val bg = when {
         !enabled -> Tokens.panel
         primary -> Tokens.accent
@@ -37,7 +46,8 @@ fun ToolButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
             .background(bg, corner)
             .border(1.dp, if (primary) Tokens.accent else Tokens.line, corner)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = sidePadding, vertical = 4.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Text(text, color = if (enabled) Tokens.text else Tokens.faint, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
     }

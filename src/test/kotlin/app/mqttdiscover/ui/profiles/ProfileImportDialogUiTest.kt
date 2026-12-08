@@ -42,7 +42,7 @@ class ProfileImportDialogUiTest {
                 }
             }
         }
-        onNodeWithText("Export profiles…").performClick()
+        onNodeWithText("Export…").performClick()
         onNodeWithText(
             "Includes connection settings, usernames, Will payloads, subscription defaults and local certificate paths.",
         ).assertExists()
@@ -69,7 +69,7 @@ class ProfileImportDialogUiTest {
                 }
             }
         }
-        onNodeWithText("Import profiles…").performClick()
+        onNodeWithText("Import…").performClick()
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Preview profile import")).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText("in.json · format version 1").assertExists()
         onNodeWithText("prod-v2.example.test · Existing profile ID").assertExists()
@@ -97,7 +97,7 @@ class ProfileImportDialogUiTest {
                 }
             }
         }
-        onNodeWithText("Import profiles…").performClick()
+        onNodeWithText("Import…").performClick()
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Preview profile import")).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText("Replace existing").performClick()
         onNodeWithText("Cancel").performClick()

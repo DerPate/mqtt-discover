@@ -33,39 +33,38 @@ import app.mqttdiscover.ui.theme.Tokens
 internal fun AdvancedConnectionSettings(state: ProfilesDialogState) {
     val profile = state.selected
     val options = profile.options
-    var expanded by remember(profile.id) { mutableStateOf(false) }
     fun set(next: ConnectionOptions) = state.update { it.copy(options = next) }
-    ToolButton("Advanced connection settings", { expanded = !expanded })
-    if (!expanded) return
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NumberField("Keepalive (s)", options.keepAliveSeconds.toLong(), Modifier.weight(1f)) {
-            set(options.copy(keepAliveSeconds = it.asInt()))
-        }
-        NumberField("Connection timeout (s)", options.connectTimeoutSeconds.toLong(), Modifier.weight(1f)) {
-            set(options.copy(connectTimeoutSeconds = it.asInt()))
-        }
-    }
-    Check("Automatic reconnect", options.autoReconnect) { set(options.copy(autoReconnect = it)) }
-    if (options.autoReconnect) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NumberField("Attempts", options.reconnectAttempts.toLong(), Modifier.weight(1f)) {
-                set(options.copy(reconnectAttempts = it.asInt()))
+    Section("Connection settings") {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NumberField("Keepalive (s)", options.keepAliveSeconds.toLong(), Modifier.weight(1f)) {
+                set(options.copy(keepAliveSeconds = it.asInt()))
             }
-            NumberField("Initial delay (s)", options.initialDelaySeconds.toLong(), Modifier.weight(1f)) {
-                set(options.copy(initialDelaySeconds = it.asInt()))
-            }
-            NumberField("Maximum delay (s)", options.maxDelaySeconds.toLong(), Modifier.weight(1f)) {
-                set(options.copy(maxDelaySeconds = it.asInt()))
+            NumberField("Connection timeout (s)", options.connectTimeoutSeconds.toLong(), Modifier.weight(1f)) {
+                set(options.copy(connectTimeoutSeconds = it.asInt()))
             }
         }
-    }
-    if (profile.version == MqttVersion.V5) {
-        Check("Clean start", options.cleanStart) { set(options.copy(cleanStart = it)) }
-        NumberField("Session expiry (s)", options.sessionExpirySeconds, Modifier.fillMaxWidth()) {
-            set(options.copy(sessionExpirySeconds = it))
+        Check("Automatic reconnect", options.autoReconnect) { set(options.copy(autoReconnect = it)) }
+        if (options.autoReconnect) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NumberField("Attempts", options.reconnectAttempts.toLong(), Modifier.weight(1f)) {
+                    set(options.copy(reconnectAttempts = it.asInt()))
+                }
+                NumberField("Initial delay (s)", options.initialDelaySeconds.toLong(), Modifier.weight(1f)) {
+                    set(options.copy(initialDelaySeconds = it.asInt()))
+                }
+                NumberField("Maximum delay (s)", options.maxDelaySeconds.toLong(), Modifier.weight(1f)) {
+                    set(options.copy(maxDelaySeconds = it.asInt()))
+                }
+            }
         }
-    } else {
-        Check("Clean session", options.cleanSession) { set(options.copy(cleanSession = it)) }
+        if (profile.version == MqttVersion.V5) {
+            Check("Clean start", options.cleanStart) { set(options.copy(cleanStart = it)) }
+            NumberField("Session expiry (s)", options.sessionExpirySeconds, Modifier.fillMaxWidth()) {
+                set(options.copy(sessionExpirySeconds = it))
+            }
+        } else {
+            Check("Clean session", options.cleanSession) { set(options.copy(cleanSession = it)) }
+        }
     }
 }
 
@@ -86,30 +85,29 @@ private fun NumberField(label: String, value: Long, modifier: Modifier, change: 
 internal fun LastWillSettings(state: ProfilesDialogState) {
     val profile = state.selected
     val will = profile.will
-    var expanded by remember(profile.id) { mutableStateOf(false) }
     fun set(next: WillOptions) = state.update { it.copy(will = next) }
-    ToolButton("Last Will", { expanded = !expanded })
-    if (!expanded) return
-    Check("Enable Last Will", will.enabled) { set(will.copy(enabled = it)) }
-    if (!will.enabled) return
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.weight(1f)) {
-            Hint("Will topic")
-            TextInput(will.topic, { set(will.copy(topic = it)) }, Modifier.fillMaxWidth(), mono = true, tag = "will-topic")
+    Section("Last Will") {
+        Check("Enable Last Will", will.enabled) { set(will.copy(enabled = it)) }
+        if (!will.enabled) return@Section
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                Hint("Will topic")
+                TextInput(will.topic, { set(will.copy(topic = it)) }, Modifier.fillMaxWidth(), mono = true, tag = "will-topic")
+            }
+            Column {
+                Hint("Encoding")
+                ChoiceRow(PayloadEncoding.entries.map { it to it.label }, will.encoding) { next -> convert(will, next)?.let(::set) }
+            }
         }
-        Column {
-            Hint("Encoding")
-            ChoiceRow(PayloadEncoding.entries.map { it to it.label }, will.encoding) { next -> convert(will, next)?.let(::set) }
+        Hint("Will payload")
+        TextInput(will.payload, { set(will.copy(payload = it)) }, Modifier.fillMaxWidth(), mono = true, tag = "will-payload")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Hint("Will QoS")
+            ChoiceRow(Qos.entries.map { it to it.code.toString() }, will.qos) { set(will.copy(qos = it)) }
+            Check("Retain Will", will.retain) { set(will.copy(retain = it)) }
         }
+        if (profile.version == MqttVersion.V5) WillProperties5(will.properties) { set(will.copy(properties = it)) }
     }
-    Hint("Will payload")
-    TextInput(will.payload, { set(will.copy(payload = it)) }, Modifier.fillMaxWidth(), mono = true, tag = "will-payload")
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Hint("Will QoS")
-        ChoiceRow(Qos.entries.map { it to it.code.toString() }, will.qos) { set(will.copy(qos = it)) }
-        Check("Retain Will", will.retain) { set(will.copy(retain = it)) }
-    }
-    if (profile.version == MqttVersion.V5) WillProperties5(will.properties) { set(will.copy(properties = it)) }
 }
 
 /** Re-encodes the Will payload for [next]; null (no change) when its bytes have no form there. */

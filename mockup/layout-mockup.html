@@ -211,18 +211,30 @@ details.props .pbody { padding: 4px 10px 10px; display: grid; gap: 10px; }
 /* profile dialog */
 dialog { background: var(--panel); color: var(--text); border: 1px solid #4E5157; border-radius: 6px; padding: 0; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
 dialog::backdrop { background: rgba(0,0,0,.45); }
-#profdlg { width: min(860px, 96vw); max-height: 90vh; }
+/* A fixed height keeps the dialog from jumping when tabs or security modes change. */
+#profdlg { width: min(860px, 96vw); height: min(640px, 90vh); }
 #profdlg[open] { display: flex; flex-direction: column; }
 .dlg-head { display: flex; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); font-weight: 600; }
-.dlg-body { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 0; flex: 1; overflow: hidden; }
-.plist { border-right: 1px solid var(--line); display: flex; flex-direction: column; background: var(--bg); }
+.dlg-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 0; flex: 1; overflow: hidden; }
+.plist { border-right: 1px solid var(--line); display: flex; flex-direction: column; background: var(--bg); min-width: 0; }
 .plist ul { list-style: none; margin: 0; padding: 4px 0; flex: 1; overflow: auto; }
-.plist li button { width: 100%; text-align: left; border: none; border-radius: 0; background: none; padding: 5px 12px; display: flex; flex-direction: column; gap: 1px; }
+.plist li button { width: 100%; text-align: left; border: none; border-radius: 0; background: none; padding: 5px 12px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .plist li button:hover { background: var(--hover); }
 .plist li button.cur { background: var(--accent-soft); }
+.plist li .pname { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.plist li .pname .dot { background: var(--accent); flex: none; }
+.plist li .pname > span:first-child, .plist li small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .plist li small { color: var(--faint); font-family: var(--mono); font-size: 11px; }
-.plist .pbtns { display: flex; gap: 4px; padding: 8px; border-top: 1px solid var(--line); flex-wrap: wrap; }
-.pform { overflow: auto; padding: 12px 16px; display: grid; gap: 14px; align-content: start; }
+.plist .pbtns { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 8px; border-top: 1px solid var(--line); }
+.plist .pbtns button { grid-column: span 2; padding-left: 4px; padding-right: 4px; }
+.plist .pbtns button.half { grid-column: span 3; }
+.pside { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.ptabs { display: flex; border-bottom: 1px solid var(--line); padding: 0 8px; flex: none; }
+.ptabs .tab .dot { margin-left: 6px; vertical-align: 1px; }
+.pform { overflow: auto; padding: 12px 16px; display: grid; gap: 14px; align-content: start; flex: 1; }
+.pform fieldset:disabled { opacity: .5; }
+.pform fieldset[hidden] { display: none; }
+.pform label:has(> textarea) { display: grid; gap: 3px; }
 .pform fieldset { border: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .pform legend { font-weight: 600; font-size: 12px; color: var(--muted); padding: 0 0 6px; text-transform: none; }
 .pgrid { display: grid; grid-template-columns: 1fr 90px; gap: 8px; }
@@ -1524,12 +1536,12 @@ function advancedFields(c) {
   const flag = (name, title, initial) => '<label><input type="checkbox" data-adv="' + name + '" ' + ((a[name] ?? initial) ? 'checked' : '') + '> ' + title + '</label>';
   const text = (name, title) => '<label>' + title + '<input data-will5="' + name + '" value="' + esc(props[name] ?? '') + '"></label>';
   const options = (values, selected) => values.map(([value, name]) => '<option value="' + value + '" ' + (value === selected ? 'selected' : '') + '>' + name + '</option>').join('');
-  return '<details class="advanced props"><summary>Advanced connection settings</summary><div class="pbody">' +
+  return '<fieldset><legend>Connection settings</legend>' +
     '<div class="advanced-grid">' + number('keepalive', 'Keepalive (s)', 30, 0, 65535) + number('timeout', 'Connection timeout (s)', 10, 1, 300) + '</div>' +
     flag('reconnect', 'Automatic reconnect', true) + '<fieldset data-dependent="reconnect"><div class="advanced-grid">' +
     number('attempts', 'Attempts', 10, 1, 100) + number('initial', 'Initial delay (s)', 1, 1, 300) + number('maximum', 'Maximum delay (s)', 30, 1, 300) + '</div></fieldset>' +
     (v5 ? flag('cleanStart', 'Clean start', true) + '<div class="advanced-grid">' + number('expiry', 'Session expiry (s)', 0, 0, 4294967295) + '</div>' : flag('cleanSession', 'Clean session', true)) +
-    '</div></details><details class="advanced props"><summary>Last Will</summary><div class="pbody">' +
+    '</fieldset><fieldset><legend>Last Will</legend>' +
     flag('will', 'Enable Last Will', false) + '<fieldset data-dependent="will"><div class="advanced-grid"><label>Will topic<input data-adv="willTopic" value="' + esc(a.willTopic || '') + '"></label>' +
     '<label>Encoding<select data-adv="willFormat">' + options(['text','json','hex','base64'].map(f => [f, formatName(f)]), a.willFormat || 'text') + '</select></label></div>' +
     '<label>Will payload<textarea data-adv="willPayload">' + esc(a.willPayload || '') + '</textarea></label><div class="advanced-grid">' +
@@ -1538,12 +1550,17 @@ function advancedFields(c) {
       text('delay', 'Will delay (s)') + text('expiry', 'Message expiry (s)') + text('contentType', 'Content type') +
       '<label>Payload format indicator<select data-will5="pfi">' + options([['','Omitted'],['0','0 · unspecified'],['1','1 · UTF-8']], props.pfi || '') + '</select></label>' +
       text('response', 'Response topic') + text('correlation', 'Correlation data (Base64)') + '</div><label>User properties (one name=value pair per line)<textarea data-will5="user">' +
-      esc(props.user || '') + '</textarea></label></details>' : '') + '</fieldset></div></details>';
+      esc(props.user || '') + '</textarea></label></details>' : '') + '</fieldset></fieldset>';
 }
 function bindAdvanced(dlg, c) {
   const a = c.advanced ??= {};
   function dependencies() {
-    for (const field of dlg.querySelectorAll('[data-dependent]')) field.disabled = !dlg.querySelector('[data-adv="' + field.dataset.dependent + '"]').checked;
+    for (const field of dlg.querySelectorAll('[data-dependent]')) {
+      const on = dlg.querySelector('[data-adv="' + field.dataset.dependent + '"]').checked;
+      field.disabled = !on;
+      // Will fields stay hidden until enabled, so the Advanced tab fits without scrolling.
+      if (field.dataset.dependent === 'will') field.hidden = !on;
+    }
   }
   dlg.querySelectorAll('[data-adv], [data-will5]').forEach(x => x.oninput = () => {
     if (x.dataset.will5) (c.will5 ??= {})[x.dataset.will5] = x.value;
@@ -1638,8 +1655,9 @@ function exportSelection() {
   $('[data-write]', dlg).onclick = () => { dlg.close(); toast('The native save dialog opens here for the selected profiles.'); };
   dlg.showModal();
 }
+const PTABS = [['general', 'General'], ['security', 'Security'], ['subscriptions', 'Subscriptions'], ['advanced', 'Advanced']];
 function openProfiles() {
-  D = { cur: S.profile, cfg: structuredClone(CFG), err: '' };
+  D = { cur: S.profile, cfg: structuredClone(CFG), err: '', errTab: null, tab: 'general' };
   renderProfiles();
   $('#profdlg').showModal();
 }
@@ -1653,12 +1671,14 @@ function renderProfiles() {
     <div class="dlg-head" id="profdlg-title">Environment profiles</div>
     <div class="dlg-body">
       <nav class="plist" aria-label="Profiles">
-        <ul>${Object.entries(D.cfg).map(([k, p]) => `<li><button type="button" data-sel="${k}" class="${k === D.cur ? 'cur' : ''}"><span>${esc(p.name)}${k === S.profile ? ' <span class="faint">· active</span>' : ''}</span><small>${esc(p.host)}:${esc(p.port)}</small></button></li>`).join('')}</ul>
-        <div class="pbtns"><button type="button" id="pnew">New</button><button type="button" id="pdup">Duplicate</button><button type="button" id="pdel">Delete</button><button type="button" id="import">Import profiles…</button><button type="button" id="transfer-out">Export profiles…</button></div>
+        <ul>${Object.entries(D.cfg).map(([k, p]) => `<li><button type="button" data-sel="${k}" class="${k === D.cur ? 'cur' : ''}" title="${esc(p.name)} · ${esc(p.host)}:${esc(p.port)}"><span class="pname"><span>${esc(p.name)}</span>${k === S.profile ? '<span class="dot" role="img" aria-label="active"></span>' : ''}</span><small>${esc(p.host)}:${esc(p.port)}</small></button></li>`).join('')}</ul>
+        <div class="pbtns"><button type="button" id="pnew">New</button><button type="button" id="pdup">Duplicate</button><button type="button" id="pdel">Delete</button><button type="button" class="half" id="import" title="Import profiles…">Import…</button><button type="button" class="half" id="transfer-out" title="Export profiles…">Export…</button></div>
       </nav>
-      <form class="pform" id="pform" autocomplete="off">
+      <div class="pside">
+      <div class="ptabs" role="tablist" aria-label="Profile settings">${PTABS.map(([id, name]) => `<button type="button" class="tab" role="tab" id="ptab-${id}" data-ptab="${id}" aria-controls="pform" aria-selected="${D.tab === id}">${name}${D.errTab === id ? '<span class="dot err" role="img" aria-label="has an error"></span>' : ''}</button>`).join('')}</div>
+      <form class="pform" id="pform" role="tabpanel" aria-labelledby="ptab-${D.tab}" autocomplete="off">
         ${D.err ? `<div class="err">${esc(D.err)}</div>` : ''}
-        <fieldset><legend>Connection</legend>
+        ${D.tab === 'general' ? `<fieldset><legend>Connection</legend>
           <div class="field"><label for="pf-name">Name</label><input type="text" id="pf-name" data-k="name" value="${esc(c.name)}"></div>
           <div class="pgrid">
             <div class="field"><label for="pf-host">Broker host</label><input type="text" id="pf-host" data-k="host" value="${esc(c.host)}" class="mono"></div>
@@ -1672,8 +1692,11 @@ function renderProfiles() {
             <div class="radios"><label><input type="radio" name="transport" value="tcp" ${c.transport === 'tcp' ? 'checked' : ''}> TCP</label><label><input type="radio" name="transport" value="ws" ${c.transport === 'ws' ? 'checked' : ''}> WebSocket</label></div></div>
           ${c.transport === 'ws' ? `<div class="field"><label for="pf-path">Path</label><input type="text" id="pf-path" data-k="path" value="${esc(c.path)}" class="mono"></div>` : ''}
         </fieldset>
-        ${advancedFields(c)}
-        <fieldset><legend>Security</legend>
+        <fieldset><legend>Username <span class="faint">(optional)</span></legend>
+          <div class="field"><input type="text" id="pf-user" data-k="user" value="${esc(c.user)}" aria-label="Username" placeholder="Leave empty if the broker needs no login"></div>
+          ${c.user ? '<span class="hint">The password is asked when connecting.</span>' : ''}
+        </fieldset>` : ''}
+        ${D.tab === 'security' ? `<fieldset><legend>Security</legend>
           <div class="radios"><label><input type="radio" name="sec" value="none" ${c.sec === 'none' ? 'checked' : ''}> None</label><label><input type="radio" name="sec" value="tls" ${c.sec === 'tls' ? 'checked' : ''}> TLS</label><label><input type="radio" name="sec" value="mtls" ${c.sec === 'mtls' ? 'checked' : ''}> mTLS (client certificate)</label></div>
           <span class="hint">${{ none: 'Unencrypted: anyone on the network can read the traffic.', tls: 'Encrypted; the broker proves its identity, the client does not use a certificate.', mtls: 'Encrypted; broker and client both prove their identity with certificates.' }[c.sec]}</span>
         </fieldset>
@@ -1687,17 +1710,15 @@ function renderProfiles() {
           ${c.idType === 'pem' ? file('cert', 'Certificate or chain', 'cert', c.cert) + file('key', 'Private key', 'key', c.key)
             : file('pfx', 'Bundle file', 'pfx', c.pfx) + `<div class="field"><label for="pf-alias">Identity in bundle</label><select id="pf-alias" data-k="alias">${(c.aliases.length ? c.aliases : ['(read when the password is entered)']).map(a => `<option ${a === c.alias ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div>`}
           <span class="hint">Only file paths are saved. Keys and passwords stay in their files and are asked for each session.</span>
-        </fieldset>` : ''}
-        <fieldset><legend>Username <span class="faint">(optional)</span></legend>
-          <div class="field"><input type="text" id="pf-user" data-k="user" value="${esc(c.user)}" aria-label="Username" placeholder="Leave empty if the broker needs no login"></div>
-          ${c.user ? '<span class="hint">The password is asked when connecting.</span>' : ''}
-        </fieldset>
-        <fieldset><legend>Subscriptions</legend>
+        </fieldset>` : ''}` : ''}
+        ${D.tab === 'subscriptions' ? `<fieldset><legend>Subscriptions</legend>
           <div class="psubs">${c.subs.map((s, i) => `<input aria-label="Filter" data-sf="${i}" value="${esc(s.f)}"><select aria-label="QoS" data-sq="${i}">${[0, 1, 2].map(q => `<option ${s.q === q ? 'selected' : ''}>${q}</option>`).join('')}</select><button type="button" data-srm="${i}" aria-label="Remove filter">×</button>`).join('')}</div>
           <div><button type="button" id="psadd">Add filter</button></div>
           <span class="hint">Desired filters are reconciled when the connection starts or resumes.</span>
-        </fieldset>
+        </fieldset>` : ''}
+        ${D.tab === 'advanced' ? advancedFields(c) : ''}
       </form>
+      </div>
     </div>
     <div class="dlg-foot"><span class="note">Saved to ~/.config/mqtt-discover/profiles.json. Will payloads are saved with their profiles. Passwords and key contents are excluded.</span><button type="button" id="pcancel">Cancel</button><button type="button" class="primary" id="psave">Save</button></div>`;
 
@@ -1705,7 +1726,8 @@ function renderProfiles() {
   bindAdvanced(dlg, c);
   $('#import').onclick = () => transferPreview();
   $('#transfer-out').onclick = () => exportSelection();
-  dlg.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => { D.cur = b.dataset.sel; D.err = ''; renderProfiles(); });
+  dlg.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => { D.cur = b.dataset.sel; D.err = ''; D.errTab = null; renderProfiles(); });
+  dlg.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => { D.tab = b.dataset.ptab; renderProfiles(); });
   dlg.querySelectorAll('[data-k]').forEach(x => x.addEventListener(x.tagName === 'SELECT' ? 'change' : 'input', () => {
     c[x.dataset.k] = x.value;
     if (['ca', 'cert', 'key', 'pfx'].includes(x.dataset.k)) { const [cls, msg] = fileCheck(x.value, x.dataset.k); const fc = x.closest('.field').querySelector('.fcheck'); fc.className = 'fcheck ' + cls; fc.textContent = msg; }
@@ -1724,28 +1746,32 @@ function renderProfiles() {
   dlg.querySelectorAll('[data-sf]').forEach(x => x.oninput = () => c.subs[+x.dataset.sf].f = x.value);
   dlg.querySelectorAll('[data-sq]').forEach(x => x.onchange = () => c.subs[+x.dataset.sq].q = +x.value);
   dlg.querySelectorAll('[data-srm]').forEach(x => x.onclick = () => { c.subs.splice(+x.dataset.srm, 1); renderProfiles(); });
-  $('#psadd').onclick = () => { c.subs.push({ f: '', q: 0 }); renderProfiles(); };
+  if ($('#psadd')) $('#psadd').onclick = () => { c.subs.push({ f: '', q: 0 }); renderProfiles(); };
   $('#pnew').onclick = () => {
     const k = 'profile-' + (Object.keys(D.cfg).length + 1);
     D.cfg[k] = { name: 'New profile', host: '', port: '8883', clientId: 'mqtt-discover-' + Math.floor(rnd(100, 999)), proto: '5', transport: 'tcp', path: '/mqtt', sec: 'mtls', trust: 'file', ca: '', idType: 'pem', pfx: '', alias: '', aliases: [], cert: '', key: '', user: '', subs: [] };
-    D.cur = k; D.err = ''; renderProfiles();
+    D.cur = k; D.err = ''; D.errTab = null; renderProfiles();
   };
-  $('#pdup').onclick = () => { const k = D.cur + '-copy'; D.cfg[k] = structuredClone(c); D.cfg[k].name = c.name + ' (copy)'; D.cur = k; D.err = ''; renderProfiles(); };
+  $('#pdup').onclick = () => { const k = D.cur + '-copy'; D.cfg[k] = structuredClone(c); D.cfg[k].name = c.name + ' (copy)'; D.cur = k; D.err = ''; D.errTab = null; renderProfiles(); };
   $('#pdel').onclick = () => {
-    if (workspaces.has(D.cur)) { D.err = 'Close this profile’s workspace before deleting it.'; return renderProfiles(); }
-    delete D.cfg[D.cur]; D.cur = Object.keys(D.cfg)[0]; D.err = ''; renderProfiles();
+    if (workspaces.has(D.cur)) { D.err = 'Close this profile’s workspace before deleting it.'; D.errTab = null; return renderProfiles(); }
+    delete D.cfg[D.cur]; D.cur = Object.keys(D.cfg)[0]; D.err = ''; D.errTab = null; renderProfiles();
   };
   $('#pcancel').onclick = () => dlg.close();
   $('#psave').onclick = () => {
     for (const [k, p] of Object.entries(D.cfg)) {
       const invalid = advancedError(p);
-      if (invalid) { D.cur = k; D.err = invalid; return renderProfiles(); }
+      if (invalid) { D.cur = k; D.err = invalid; D.tab = D.errTab = 'advanced'; return renderProfiles(); }
       const dups = p.subs.map(s => s.f).filter((f, i, a) => f && a.indexOf(f) !== i);
       const missing = !p.host ? 'a broker host'
         : p.sec !== 'none' && p.trust === 'file' && !p.ca ? 'a CA certificate'
         : p.sec === 'mtls' && (p.idType === 'pem' ? (!p.cert || !p.key) : !p.pfx) ? 'a client certificate' : null;
       const badPath = p.transport === 'ws' && !p.path.startsWith('/') ? 'The WebSocket path must start with /.' : null;
-      if (missing || badPath || dups.length) { D.cur = k; D.err = missing ? `${p.name} needs ${missing} before it can be saved.` : badPath || `${p.name} lists ${dups[0]} twice.`; return renderProfiles(); }
+      if (missing || badPath || dups.length) {
+        D.cur = k; D.err = missing ? `${p.name} needs ${missing} before it can be saved.` : badPath || `${p.name} lists ${dups[0]} twice.`;
+        D.tab = D.errTab = missing === 'a broker host' || (!missing && badPath) ? 'general' : missing ? 'security' : 'subscriptions';
+        return renderProfiles();
+      }
     }
     const activeChanged = JSON.stringify(CFG[S.profile]) !== JSON.stringify(D.cfg[S.profile]);
     for (const k of Object.keys(CFG)) if (!D.cfg[k]) { delete CFG[k]; delete PROFILES[k]; }

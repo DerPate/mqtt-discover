@@ -7,28 +7,37 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.core.Qos
@@ -88,12 +97,27 @@ fun ProfilesDialogContent(
                     scope.launch { transfer.show(path, withContext(Dispatchers.IO) { ProfileTransfer.read(path) }) }
                 }
             }, onExport = transfer::openExport)
-            Column(
-                Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                state.error?.let { Text(it, color = Tokens.err, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont) }
-                ProfileForm(state, onPickFile)
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                ProfileTabs(state)
+                // Each tab starts at the top: a scroll position carried over from a longer tab would hide its first fields.
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(key(state.tab) { rememberScrollState() }).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    state.error?.let { Text(it, color = Tokens.err, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont) }
+                    when (state.tab) {
+                        ProfileTab.GENERAL -> GeneralTab(state)
+
+                        ProfileTab.SECURITY -> SecurityTab(state, onPickFile)
+
+                        ProfileTab.SUBSCRIPTIONS -> SubscriptionsTab(state)
+
+                        ProfileTab.ADVANCED -> {
+                            AdvancedConnectionSettings(state)
+                            LastWillSettings(state)
+                        }
+                    }
+                }
             }
         }
         HorizontalDivider(color = Tokens.line)
@@ -111,41 +135,7 @@ fun ProfilesDialogContent(
 }
 
 @Composable
-private fun ProfileList(state: ProfilesDialogState, onImport: () -> Unit, onExport: () -> Unit) {
-    Column(Modifier.width(220.dp).fillMaxHeight().background(Tokens.bg).padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Column(Modifier.weight(1f)) {
-            state.profiles.forEach { p ->
-                val current = p.id == state.selected.id
-                Column(
-                    Modifier.fillMaxWidth()
-                        .background(if (current) Tokens.accentSoft else Tokens.bg, RoundedCornerShape(4.dp))
-                        .selectable(current, onClick = { state.select(p.id) }, role = Role.Tab)
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
-                ) {
-                    Text(
-                        p.name + if (state.isActive(p.id)) " · active" else "",
-                        color = Tokens.text,
-                        fontSize = Tokens.uiSize,
-                        fontFamily = Tokens.uiFont,
-                    )
-                    Text("${p.host}:${p.port}", color = Tokens.faint, fontSize = Tokens.hintSize, fontFamily = Tokens.monoFont)
-                }
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            ToolButton("New", state::newProfile)
-            ToolButton("Duplicate", state::duplicate)
-            ToolButton("Delete", state::delete)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            ToolButton("Import profiles…", onImport)
-            ToolButton("Export profiles…", onExport)
-        }
-    }
-}
-
-@Composable
-private fun ProfileForm(state: ProfilesDialogState, onPickFile: (FileField) -> Path?) {
+private fun GeneralTab(state: ProfilesDialogState) {
     val p = state.selected
     Section("Connection") {
         Labeled("Name") { TextInput(p.name, { v -> state.update { it.copy(name = v) } }, Modifier.fillMaxWidth()) }
@@ -191,6 +181,17 @@ private fun ProfileForm(state: ProfilesDialogState, onPickFile: (FileField) -> P
             Labeled("Path") { TextInput(ws.path, state::setPath, Modifier.fillMaxWidth(), mono = true) }
         }
     }
+    Section("Username (optional)") {
+        TextInput(p.username.orEmpty(), { v ->
+            state.update { it.copy(username = v.ifBlank { null }) }
+        }, Modifier.fillMaxWidth(), placeholder = "Leave empty if the broker needs no login")
+        if (p.username != null) Hint("The password is asked when connecting.")
+    }
+}
+
+@Composable
+private fun SecurityTab(state: ProfilesDialogState, onPickFile: (FileField) -> Path?) {
+    val p = state.selected
     Section("Security") {
         Radios(
             listOf("None" to SecurityMode.NONE, "TLS" to SecurityMode.TLS, "mTLS (client certificate)" to SecurityMode.MTLS),
@@ -259,14 +260,11 @@ private fun ProfileForm(state: ProfilesDialogState, onPickFile: (FileField) -> P
             Hint("Only file paths are saved. Keys and passwords stay in their files and are asked for each session.")
         }
     }
-    Section("Username (optional)") {
-        TextInput(p.username.orEmpty(), { v ->
-            state.update { it.copy(username = v.ifBlank { null }) }
-        }, Modifier.fillMaxWidth(), placeholder = "Leave empty if the broker needs no login")
-        if (p.username != null) Hint("The password is asked when connecting.")
-    }
-    AdvancedConnectionSettings(state)
-    LastWillSettings(state)
+}
+
+@Composable
+private fun SubscriptionsTab(state: ProfilesDialogState) {
+    val p = state.selected
     Section("Subscriptions") {
         p.subscriptions.forEachIndexed { i, s ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -289,7 +287,7 @@ private fun ProfileForm(state: ProfilesDialogState, onPickFile: (FileField) -> P
 private fun <T> List<T>.replace(i: Int, v: T) = mapIndexed { j, x -> if (j == i) v else x }
 
 @Composable
-private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxWidth().border(1.dp, Tokens.line, RoundedCornerShape(4.dp)).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
