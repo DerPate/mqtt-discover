@@ -4,5 +4,6 @@ Name=MQTT Discover
 Comment=Browse, inspect and publish MQTT messages
 Exec=mqtt-discover
 Icon=mqtt-discover
+StartupWMClass=app-mqttdiscover-MainKt
 Terminal=false
 Categories=Development;Network;

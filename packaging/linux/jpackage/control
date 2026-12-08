@@ -6,6 +6,6 @@ Priority: optional
 Architecture: APPLICATION_ARCH
 Provides: APPLICATION_PACKAGE
 Description: APPLICATION_DESCRIPTION
-Depends: PACKAGE_DEFAULT_DEPENDENCIES PACKAGE_CUSTOM_DEPENDENCIES, libxi6, libxrender1, libxtst6, libasound2t64 | libasound2
+Depends: PACKAGE_DEFAULT_DEPENDENCIES PACKAGE_CUSTOM_DEPENDENCIES, libxi6, libxrender1, libxtst6, libasound2t64 | libasound2, x11-xserver-utils
 Installed-Size: APPLICATION_INSTALLED_SIZE
 APPLICATION_HOMEPAGE

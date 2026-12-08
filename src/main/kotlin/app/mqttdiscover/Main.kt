@@ -20,6 +20,7 @@ import app.mqttdiscover.diag.Logging
 import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.WindowSettings
 import app.mqttdiscover.ui.AppDocument
+import app.mqttdiscover.ui.DisplayScale
 import app.mqttdiscover.ui.WindowsTitleBar
 import app.mqttdiscover.ui.initialWindowSize
 import app.mqttdiscover.ui.primaryScreenArea
@@ -36,6 +37,7 @@ fun main() {
     Logging.configureProviders()
     val logDir = ConfigLocation.logDirectory()
     val logFile = Logging.init(logDir)
+    DisplayScale.apply()
     try {
         if (ConfigLocation.migrateLegacyProfiles()) {
             LOG.infof(
