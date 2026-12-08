@@ -36,7 +36,7 @@ import app.mqttdiscover.ui.theme.Tokens
 import java.time.ZoneId
 
 /** What the history column can ask for; [setBase] comes from an entry's secondary-click menu (design §5.2). */
-class HistoryActions(val pin: (Long) -> Unit, val followLatest: () -> Unit, val setBase: (Long) -> Unit, val clearBase: () -> Unit)
+class HistoryActions(val pin: (Long) -> Unit, val setBase: (Long) -> Unit, val clearBase: () -> Unit)
 
 /**
  * Per-topic history, newest first; clicking an entry pins it (spec §5, §14). The comparison base sits in a fixed slot
@@ -60,18 +60,6 @@ fun HistoryColumn(s: SelectionSnapshot, zone: ZoneId, actions: HistoryActions, m
                 HistoryRow(e, current = e.receiveId == s.shown?.receiveId, previous, zone, actions)
             }
         }
-        HorizontalDivider(color = Tokens.line)
-        Text(
-            "Follow latest",
-            color = if (s.pinned) Tokens.accent else Tokens.faint,
-            fontSize = Tokens.hintSize,
-            fontFamily = Tokens.uiFont,
-            modifier = Modifier.clickable(
-                enabled = s.pinned,
-                role = Role.Button,
-                onClick = actions.followLatest,
-            ).padding(horizontal = 10.dp, vertical = 6.dp),
-        )
     }
 }
 

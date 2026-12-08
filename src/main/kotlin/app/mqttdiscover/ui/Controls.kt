@@ -35,23 +35,32 @@ fun ToolButton(
     primary: Boolean = false,
     enabled: Boolean = true,
     sidePadding: Dp = 10.dp,
+    tint: Color? = null,
 ) {
     val bg = when {
         !enabled -> Tokens.panel
         primary -> Tokens.accent
+        tint != null -> Color.Transparent
         else -> Tokens.hover
+    }
+    val outline = when {
+        primary -> Tokens.accent
+        tint != null -> tint.copy(alpha = TINT_OUTLINE_ALPHA)
+        else -> Tokens.line
     }
     Box(
         modifier
             .background(bg, corner)
-            .border(1.dp, if (primary) Tokens.accent else Tokens.line, corner)
+            .border(1.dp, outline, corner)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = sidePadding, vertical = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (enabled) Tokens.text else Tokens.faint, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
+        Text(text, color = if (enabled) tint ?: Tokens.text else Tokens.faint, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
     }
 }
+
+private const val TINT_OUTLINE_ALPHA = 0.6f
 
 @Composable
 fun TextInput(

@@ -144,7 +144,7 @@ fun InspectPane(
             HistoryColumn(
                 selection,
                 zone,
-                HistoryActions(actions::pin, actions::followLatest, actions::setBase, actions::clearBase),
+                HistoryActions(actions::pin, actions::setBase, actions::clearBase),
                 markPrevious = mode == ViewMode.CHANGES,
             )
             VerticalDivider(color = Tokens.line)
@@ -319,7 +319,8 @@ private fun PinBanner(selection: SelectionSnapshot, shown: MessageRecord, mode: 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("$lead · $since", color = Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont, modifier = Modifier.weight(1f))
-        ToolButton("Back to latest", actions::followLatest)
+        // The only way back to live messages (D40); amber so it belongs to the pinned banner.
+        ToolButton("Back to latest", actions::followLatest, tint = Tokens.warn)
     }
     HorizontalDivider(color = Tokens.line)
 }

@@ -143,10 +143,12 @@ button.danger { background: var(--err); border-color: var(--err); color: #fff; f
 .hist li button:hover { background: var(--hover); }
 .hist li button.cur { background: var(--accent-soft); }
 .hist .r { color: var(--faint); }
-.hist-foot { padding: 6px 10px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--faint); }
 .vwrap { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .banner { padding: 6px 12px; font-size: 12px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
 .banner.pin { background: #3A3427; }
+/* The only way back to live messages; it takes the banner's amber instead of the grey toolbar look. */
+.banner.pin button { background: transparent; border-color: rgba(229,168,75,.6); color: var(--warn); }
+.banner.pin button:hover { background: rgba(229,168,75,.12); }
 .banner.info { color: var(--muted); }
 .banner.warn { color: var(--warn); }
 .vtool { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); flex: none; }
@@ -1179,7 +1181,6 @@ function renderInspect(force) {
       <div class="hist">
         <div class="hist-head" id="histhead"></div>
         <ol id="histlist"></ol>
-        <div class="hist-foot"><button class="link" data-act="latest" ${S.pinned ? '' : 'disabled'}>Follow latest</button></div>
       </div>
       <div class="vwrap">
         <div id="pinbanner"></div>
@@ -1208,7 +1209,6 @@ function renderInspect(force) {
   el.querySelector('[data-act=topub]').onclick = () => copyToPublisher(rec);
   el.querySelector('[data-act=clearret]').onclick = () => prepareClear(n.path);
   el.querySelector('[data-act=export]').onclick = () => openExportDialog('topic', n.path);
-  el.querySelector('[data-act=latest]').onclick = () => { S.pinned = null; renderInspect(true); };
   el.querySelector('[data-act=copydiff]')?.addEventListener('click', () => toast('Diff copied.'));
   const copyAll = el.querySelector('[data-act=copyall]');
   if (copyAll) {
