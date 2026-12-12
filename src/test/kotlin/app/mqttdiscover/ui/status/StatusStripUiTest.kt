@@ -170,6 +170,46 @@ class StatusStripUiTest {
             assertTrue(onNodeWithTag("update:open").getBoundsInRoot().right <= root.right)
         }
 
+    @Test
+    fun `when no browser starts, the downloads link stays until dismissed and can be clicked again`() =
+        runDesktopComposeUiTest(width = 1200, height = 40) {
+            var opened = 0
+            var dismissed = 0
+            setContent {
+                AppTheme {
+                    LinkNotice(
+                        "The downloads page could not be opened. Open it in your browser:",
+                        "https://mqtt-discover.dominikbreu.dev/downloads/",
+                        onOpen = { opened++ },
+                        onDismiss = { dismissed++ },
+                    )
+                }
+            }
+            onNodeWithText("The downloads page could not be opened. Open it in your browser:").assertIsDisplayed()
+            onNodeWithText("https://mqtt-discover.dominikbreu.dev/downloads/").assertIsDisplayed().performClick()
+            onNodeWithText("https://mqtt-discover.dominikbreu.dev/downloads/").performClick()
+            assertEquals(2, opened, "each click tries the browser again")
+            onNodeWithTag("linknote:dismiss").performClick()
+            assertEquals(1, dismissed)
+        }
+
+    @Test
+    fun `the security label is amber, an ordinary one is not`() = runDesktopComposeUiTest(width = 1800, height = 40) {
+        assertEquals(androidx.compose.ui.graphics.Color(0xFFE5A84B), app.mqttdiscover.ui.theme.Tokens.warn)
+        var notice by mutableStateOf(ReleaseNotice("0.3.0", security = true))
+        setContent { AppTheme { StatusStrip(status, 250, flushed = true, updateNotice = notice) } }
+        assertEquals(app.mqttdiscover.ui.theme.Tokens.warn, textColor(onNodeWithTag("update:open")))
+        notice = ReleaseNotice("0.3.0", security = false)
+        waitForIdle()
+        assertEquals(app.mqttdiscover.ui.theme.Tokens.text, textColor(onNodeWithTag("update:open")))
+    }
+
+    private fun textColor(node: SemanticsNodeInteraction): androidx.compose.ui.graphics.Color {
+        val results = mutableListOf<TextLayoutResult>()
+        node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        return results.single().layoutInput.style.color
+    }
+
     /** Whether the text is shown shorter than it is (ellipsized); the paragraph width alone says nothing here. */
     private fun overflows(node: SemanticsNodeInteraction): Boolean {
         val results = mutableListOf<TextLayoutResult>()
