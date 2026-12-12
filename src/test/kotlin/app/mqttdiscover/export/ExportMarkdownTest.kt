@@ -163,6 +163,14 @@ class ExportMarkdownTest {
     }
 
     @Test
+    fun `an early newline does not shrink the shortened excerpt`() {
+        val (m, _) = message(at(rec("plant/a", "{\n" + "a".repeat(60_000))))
+        val shown = block(m)
+        assertTrue(shown.encodeToByteArray().size > ExportMarkdown.SHORTEN_BYTES / 2, "only ${shown.length} chars shown")
+        assertTrue(shown.encodeToByteArray().size <= ExportMarkdown.SHORTEN_BYTES)
+    }
+
+    @Test
     fun `shortening without newlines keeps whole code points`() {
         val (m, _) = message(at(rec("plant/a", "é".repeat(6_000))))
         val shown = block(m)

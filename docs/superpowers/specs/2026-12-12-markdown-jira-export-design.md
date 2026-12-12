@@ -44,7 +44,8 @@ format to the sharing mode. JSON Lines stays available for technical exports.
   payload in a fenced code block. JSON payloads are pretty-printed (`json` fence); other UTF-8 text in a plain fence.
 - Binary (non-UTF-8) payload: "Binary payload, N bytes, not shown." Payload no longer held: "Payload no longer in
   history."
-- Payloads over 10 KB (UTF-8 bytes, after formatting) are cut at a line boundary with "… shortened: N of M bytes shown.
+- Payloads over 10 KB (UTF-8 bytes, after formatting) are cut at a line boundary (only when that keeps at least half
+  the limit; otherwise at a character boundary, so an early line break cannot leave a one-line excerpt) with "… shortened: N of M bytes shown.
   The JSON Lines export has the full payload."
 - MQTT 5 properties when present: user properties as a two-column table, other set properties (content type, payload
   format, expiry, response topic) as a short list; correlation data as "N bytes". "Properties not retained" note when

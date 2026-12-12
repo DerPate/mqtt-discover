@@ -101,9 +101,12 @@ internal object ExportMarkdown {
         }
     }
 
-    /** End index of the shortened text: after the last newline below the limit, else at a code-point boundary. */
+    /**
+     * End index of the shortened text: after the last newline below the limit when that keeps at least half of it, else
+     * at a code-point boundary, so an early line break can't leave only a line or two.
+     */
     private fun cut(text: ByteArray): Int {
-        val newline = (SHORTEN_BYTES - 1 downTo 0).firstOrNull { text[it] == '\n'.code.toByte() }
+        val newline = (SHORTEN_BYTES - 1 downTo SHORTEN_BYTES / 2).firstOrNull { text[it] == '\n'.code.toByte() }
         if (newline != null) return newline + 1
         var end = SHORTEN_BYTES
         while (end > 0 && text[end].toInt() and CONTINUATION_MASK == CONTINUATION_BITS) end--
