@@ -52,6 +52,10 @@ test('the security flag is read from the release-note frontmatter and defaults t
   assert.equal(securityFromReleaseNotes(notes('security: false\n')), false);
   assert.equal(securityFromReleaseNotes(notes('')), false, 'a body line is not frontmatter');
   assert.equal(securityFromReleaseNotes(notes('security: true\n').replaceAll('\n', '\r\n')), true);
+  // The same spellings YAML (and so the site's own schema) reads as true.
+  assert.equal(securityFromReleaseNotes(notes('security: True\n')), true);
+  assert.equal(securityFromReleaseNotes(notes('security: TRUE # CVE-2026-1\n')), true);
+  assert.equal(securityFromReleaseNotes(notes("security: 'true'\n")), false, 'a quoted string is not a boolean');
   assert.equal(securityFromReleaseNotes('## No frontmatter\n\nsecurity: true\n'), false);
   assert.equal(securityFromReleaseNotes(undefined), false);
 });

@@ -2,6 +2,7 @@ package app.mqttdiscover.update
 
 import com.fasterxml.jackson.core.JacksonException
 import com.fasterxml.jackson.databind.ObjectMapper
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -75,7 +76,13 @@ class ReleaseUpdateService(
         recordAttempt(now)
         val manifest = try {
             fetchManifest()
-        } catch (e: IOException) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            // IOException for network, status and manifest errors; anything else HttpClient or Jackson throws must fail
+            // just as quietly (no notice), not reach the app scope.
             LOG.debugf("Release check failed: %s", e.message)
             return
         }

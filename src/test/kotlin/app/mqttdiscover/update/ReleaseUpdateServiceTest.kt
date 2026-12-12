@@ -117,6 +117,19 @@ class ReleaseUpdateServiceTest {
     }
 
     @Test
+    fun `an unexpected error in the fetch shows no notice and does not escape`() = runTest {
+        val service = ReleaseUpdateService("0.2.2", checkFile, clockAt(now), StandardTestDispatcher(testScheduler)) {
+            throw IllegalStateException("broken client")
+        }
+
+        service.checkAtStartup(this)
+        testScheduler.advanceUntilIdle()
+
+        assertNull(service.notice.value)
+        assertTrue(checkFile.exists())
+    }
+
+    @Test
     fun `a restart within 24 hours of an attempt, even a failed one, makes no request`() = runTest {
         ReleaseUpdateService("0.2.2", checkFile, clockAt(now), StandardTestDispatcher(testScheduler)) { throw IOException("down") }
             .checkAtStartup(this)

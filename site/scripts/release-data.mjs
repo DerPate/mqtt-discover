@@ -47,7 +47,8 @@ function linuxPackages(version, core, files) {
 export function securityFromReleaseNotes(markdown) {
   const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(markdown ?? '');
   if (!frontmatter) return false;
-  return frontmatter[1].split(/\r?\n/).some((line) => /^security:\s*true\s*$/.test(line));
+  // Accepts what YAML reads as the boolean true (any letter case, an optional comment), like the site's schema does.
+  return frontmatter[1].split(/\r?\n/).some((line) => /^security:\s*true\s*(#.*)?$/i.test(line));
 }
 
 export function releaseData({ tag, linuxFiles, windowsAssets, security = false }) {
