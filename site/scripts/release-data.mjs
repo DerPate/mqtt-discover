@@ -3,11 +3,14 @@
 // Linux files are read from the Release job's build/release directory, which OneDev publishes as the downloads
 // directory. Windows files stay on the GitHub release of the tag (D31) and are linked, never copied; they are listed
 // only once the Windows workflow has attached them, so the page names no file that does not exist.
+// The same data is written to public/release.json, the endpoint the app checks for a newer release. Its security flag
+// comes from the release note of the tag (frontmatter `security: true`); without one it is false.
 // Usage: node scripts/release-data.mjs --tag vX.Y.Z --linux-dir ../build/release [--out src/data/release.json]
-//        [--wait-seconds 0] [--interval-seconds 30]
+//        [--public-out public/release.json] [--notes-dir src/content/releases] [--wait-seconds 0]
+//        [--interval-seconds 30]
 // The GitHub API is read without credentials: this runs next to npm packages, which must not see any token.
-import { readdirSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -40,7 +43,15 @@ function linuxPackages(version, core, files) {
   };
 }
 
-export function releaseData({ tag, linuxFiles, windowsAssets }) {
+// True only when the frontmatter of a release note says `security: true`; anything else is an ordinary release.
+export function securityFromReleaseNotes(markdown) {
+  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(markdown ?? '');
+  if (!frontmatter) return false;
+  // Accepts what YAML reads as the boolean true (any letter case, an optional comment), like the site's schema does.
+  return frontmatter[1].split(/\r?\n/).some((line) => /^security:\s*true\s*(#.*)?$/i.test(line));
+}
+
+export function releaseData({ tag, linuxFiles, windowsAssets, security = false }) {
   const { version, core } = versionOf(tag);
   const zip = `mqtt-discover-${version}-windows-x64.zip`;
   const msi = `mqtt-discover-${core}.msi`;
@@ -57,6 +68,7 @@ export function releaseData({ tag, linuxFiles, windowsAssets }) {
           files: { zip, msi },
         }
       : null,
+    security,
   };
 }
 
@@ -91,10 +103,16 @@ export async function waitForWindows({ tag, fetch, sleep, waitSeconds, intervalS
 }
 
 function options(args) {
-  const values = { out: 'src/data/release.json', 'wait-seconds': '0', 'interval-seconds': '30' };
+  const values = {
+    out: 'src/data/release.json',
+    'public-out': 'public/release.json',
+    'notes-dir': 'src/content/releases',
+    'wait-seconds': '0',
+    'interval-seconds': '30',
+  };
   for (let i = 0; i < args.length; i += 2) {
     const name = args[i]?.replace(/^--/, '');
-    if (!['tag', 'linux-dir', 'out', 'wait-seconds', 'interval-seconds'].includes(name) || args[i + 1] === undefined) {
+    if (!['tag', 'linux-dir', 'out', 'public-out', 'notes-dir', 'wait-seconds', 'interval-seconds'].includes(name) || args[i + 1] === undefined) {
       throw new Error(`Unknown option or missing value: ${args[i]}`);
     }
     values[name] = args[i + 1];
@@ -116,9 +134,13 @@ export async function run(args, { fetch, sleep, log }) {
     intervalSeconds: Number(values['interval-seconds']),
     log,
   });
-  const data = releaseData({ tag: values.tag, linuxFiles, windowsAssets });
-  writeFileSync(values.out, `${JSON.stringify(data, null, 2)}\n`);
-  log(`Wrote ${values.out}: ${data.tag}, Windows ${data.windows ? 'linked' : 'not listed'}.`);
+  const notes = join(values['notes-dir'], `${versionOf(values.tag).version}.md`);
+  const security = existsSync(notes) && securityFromReleaseNotes(readFileSync(notes, 'utf8'));
+  const data = releaseData({ tag: values.tag, linuxFiles, windowsAssets, security });
+  const json = `${JSON.stringify(data, null, 2)}\n`;
+  writeFileSync(values.out, json);
+  writeFileSync(values['public-out'], json);
+  log(`Wrote ${values.out} and ${values['public-out']}: ${data.tag}, Windows ${data.windows ? 'linked' : 'not listed'}, security ${data.security}.`);
   return data;
 }
 

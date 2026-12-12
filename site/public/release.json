@@ -1,0 +1,25 @@
+{
+  "tag": "v0.1.1",
+  "version": "0.1.1",
+  "linux": {
+    "directory": "https://git.dominikbreu.dev/mqtt-discover/~sites/public/",
+    "checksums": "SHA256SUMS",
+    "files": {
+      "appImage": "mqtt-discover-0.1.1-x86_64.AppImage",
+      "deb": "mqtt-discover_0.1.1-1_amd64.deb",
+      "rpm": "mqtt-discover-0.1.1-1.x86_64.rpm",
+      "arch": "mqtt-discover-0.1.1.r173.g83bb5d0-1-x86_64.pkg.tar.zst",
+      "archive": "mqtt-discover-0.1.1-linux-x64.tar.gz"
+    }
+  },
+  "windows": {
+    "release": "https://github.com/DerPate/mqtt-discover/releases/tag/v0.1.1",
+    "directory": "https://github.com/DerPate/mqtt-discover/releases/download/v0.1.1/",
+    "checksums": "SHA256SUMS-windows",
+    "files": {
+      "zip": "mqtt-discover-0.1.1-windows-x64.zip",
+      "msi": "mqtt-discover-0.1.1.msi"
+    }
+  },
+  "security": false
+}

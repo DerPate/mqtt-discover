@@ -203,6 +203,9 @@ details.props .pbody { padding: 4px 10px 10px; display: grid; gap: 10px; }
 .status { display: flex; align-items: center; gap: 18px; height: 26px; padding: 0 12px; border-top: 1px solid var(--line); background: var(--panel); font-family: var(--mono); font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; position: relative; }
 .status .warn { color: var(--warn); }
 .status .flush { display: inline-flex; align-items: center; gap: 6px; }
+/* release update hint (D42): optional, right end before the activity indicator; the first thing to shorten when the strip is narrow */
+.status .update { font-family: var(--ui); font-size: 11.5px; padding: 0 8px; line-height: 18px; min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.status .update.security { color: var(--warn); }
 .status .flush .dot { background: var(--activity); opacity: .25; transition: opacity .25s; }
 .status .flush .dot.on { opacity: 1; transition: none; }
 
@@ -1477,6 +1480,17 @@ $('#tab-inspect').onclick = () => showTab('inspect');
 $('#tab-publish').onclick = () => showTab('publish');
 
 // ---------- status ----------
+// Release update hint (D42). Shown only when the daily check found a newer final release; the sample shows one.
+// Open the mockup with #security-update to see the label of a release marked security-related.
+const update = { version: '0.3.0', security: location.hash === '#security-update' };
+function updateHtml() {
+  if (!update) return '';
+  const label = `${update.security ? 'Security update' : 'Update available'} · v${update.version}`;
+  return `<button class="update${update.security ? ' security' : ''}" data-u="open" title="Open the downloads page">${label}</button>`;
+}
+$('#status').addEventListener('click', e => {
+  if (e.target.closest('[data-u]')) toast('The downloads page opens in the browser. The hint stays for this run.');
+});
 function renderStatus() {
   let oldest = Infinity;
   (function walk(n) { for (const c of n.kids.values()) { const o = c.hist[c.hist.length - 1]; if (o && o.ts < oldest) oldest = o.ts; walk(c); } })(S.root);
@@ -1490,6 +1504,7 @@ function renderStatus() {
     <span>Ingress loss 0</span>
     <span>App memory ${fmtBytes(mem)} of 4.00 GB</span>
     <span>Display lag ${Math.round(S.lag)} ms</span>
+    ${updateHtml()}
     <span class="flush"><span class="dot${S.flushFlag ? ' on' : ''}"></span>Update every 250 ms</span>`;
 }
 

@@ -245,7 +245,7 @@ compose.desktop {
             // The app directory's lib/mqtt-discover.png, which the DEB and RPM menu entries use.
             linux { iconFile = project.file("packaging/linux/icons/mqtt-discover.png") }
             // From `./gradlew suggestRuntimeModules` (JDK 25: EC crypto lives in java.base, so no jdk.crypto.ec).
-            modules("java.instrument", "java.management", "java.naming", "java.prefs", "java.sql", "jdk.unsupported")
+            modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.prefs", "java.sql", "jdk.unsupported")
         }
     }
 }

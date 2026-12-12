@@ -74,7 +74,9 @@ import app.mqttdiscover.ui.tree.TreeActions
 import app.mqttdiscover.ui.tree.TreeExportEntry
 import app.mqttdiscover.ui.tree.TreeMenu
 import app.mqttdiscover.ui.tree.TreePane
+import app.mqttdiscover.update.DOWNLOADS_PAGE_URI
 import app.mqttdiscover.workspace.WorkspaceRuntime
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -138,6 +140,7 @@ fun App(
     val clearBatch by workspace.retainedClear.batch.collectAsState()
     val exports = ui.exports
     val exportState by exports.state.collectAsState()
+    val updateNotice by graph.releaseUpdates.notice.collectAsState()
     // Unknown while the menu's scope is still being computed; both entries stay disabled until it is known.
     val hasTopics = (treeActions.menuTopics ?: 0) > 0
     LaunchedEffect(inspected?.path) {
@@ -388,6 +391,8 @@ fun App(
                             workspace.retainedClear::dismiss,
                         )
                     },
+                    updateNotice = updateNotice,
+                    onOpenUpdate = { openDownloadsPage(graph.appScope) { ui.notice = it } },
                 )
                 ui.notice?.let {
                     Text(
@@ -595,6 +600,18 @@ internal fun openFile(title: String): Path? {
     val dir = dialog.directory ?: return null
     val file = dialog.file ?: return null
     return Path.of(dir, file)
+}
+
+/** Opens the downloads page off the UI thread (D42); Desktop.browse can block while the browser starts. */
+private fun openDownloadsPage(scope: CoroutineScope, onError: (String) -> Unit) {
+    scope.launch(Dispatchers.IO) {
+        try {
+            Desktop.getDesktop().browse(DOWNLOADS_PAGE_URI)
+        } catch (e: Exception) {
+            // Desktop.browse throws IOException when no browser starts and UnsupportedOperationException without a desktop.
+            withContext(Dispatchers.Main) { onError("The downloads page could not be opened: $DOWNLOADS_PAGE_URI (${e.message})") }
+        }
+    }
 }
 
 private fun showInFolder(file: Path, onError: (String) -> Unit) {

@@ -32,6 +32,18 @@ class ConfigLocationTest {
     }
 
     @Test
+    fun `the update check time is kept in the config directory`() {
+        assertEquals(
+            Path("/x/mqtt-discover/update-check.txt"),
+            ConfigLocation.updateCheckFile(ConfigLocation.profilesFile("Linux", mapOf("XDG_CONFIG_HOME" to "/x"), Path("/h"))),
+        )
+        assertEquals(
+            Path("C:/A/mqtt-discover/update-check.txt"),
+            ConfigLocation.updateCheckFile(ConfigLocation.profilesFile("Windows 11", mapOf("APPDATA" to "C:/A"), Path("/h"))),
+        )
+    }
+
+    @Test
     fun `profiles of the app's former name mqtt-explorer are looked for in the same places`() {
         assertEquals(
             Path("/x/mqtt-explorer/profiles.json"),

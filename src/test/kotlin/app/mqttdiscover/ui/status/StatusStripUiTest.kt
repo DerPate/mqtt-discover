@@ -1,16 +1,29 @@
 package app.mqttdiscover.ui.status
 
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import app.mqttdiscover.runtime.StatusCounters
 import app.mqttdiscover.ui.theme.AppTheme
+import app.mqttdiscover.update.ReleaseNotice
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
@@ -88,5 +101,79 @@ class StatusStripUiTest {
             assertTrue(bounds.right <= root.right, "$label ends at ${bounds.right}, past the strip at ${root.right}")
         }
         onNodeWithText(notice).assertIsDisplayed()
+    }
+
+    @Test
+    fun `no update control without a notice`() = runComposeUiTest {
+        setContent { AppTheme { StatusStrip(status, 250, flushed = true) } }
+        assertEquals(0, onAllNodesWithTag("update:open").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun `an ordinary and a security update have their own labels`() = runComposeUiTest {
+        var notice by mutableStateOf(ReleaseNotice("0.3.0", security = false))
+        setContent { AppTheme { StatusStrip(status, 250, flushed = true, updateNotice = notice, onOpenUpdate = {}) } }
+        onNodeWithText("Update available · v0.3.0").assertExists()
+        notice = ReleaseNotice("0.3.1", security = true)
+        onNodeWithText("Security update · v0.3.1").assertExists()
+        assertEquals(0, onAllNodesWithText("Update available", substring = true).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun `clicking the update control opens the downloads page`() = runDesktopComposeUiTest(width = 1800, height = 40) {
+        var opened = 0
+        setContent {
+            AppTheme { StatusStrip(status, 250, flushed = true, updateNotice = ReleaseNotice("0.3.0", false), onOpenUpdate = { opened++ }) }
+        }
+        onNodeWithTag("update:open").performClick()
+        onNodeWithTag("update:open").performClick()
+        assertEquals(2, opened)
+        onNodeWithText("Update available · v0.3.0").assertExists()
+    }
+
+    @Test
+    fun `the update control sits before the activity indicator and the update interval`() =
+        runDesktopComposeUiTest(width = 1800, height = 40) {
+            setContent {
+                AppTheme { StatusStrip(status, 250, flushed = true, updateNotice = ReleaseNotice("0.3.0", false), onOpenUpdate = {}) }
+            }
+            val lag = onNodeWithText("Display lag 180 ms").getBoundsInRoot()
+            val update = onNodeWithTag("update:open").assertIsDisplayed().getBoundsInRoot()
+            val interval = onNodeWithText("Update every 250 ms").getBoundsInRoot()
+            assertTrue(lag.right <= update.left && update.right <= interval.left, "lag $lag, update $update, interval $interval")
+        }
+
+    @Test
+    fun `a narrow strip shortens the update control first and keeps counters, notices and export results`() =
+        runDesktopComposeUiTest(width = 1820, height = 40) {
+            val notice = "Logging is off: /tmp/x isn’t writable."
+            setContent {
+                AppTheme {
+                    StatusStrip(
+                        status,
+                        250,
+                        flushed = true,
+                        warnings = listOf(notice),
+                        export = { Text("Exported 12 records to a.md.") },
+                        updateNotice = ReleaseNotice("0.3.0", security = true),
+                        onOpenUpdate = {},
+                    )
+                }
+            }
+            val root = onRoot().getBoundsInRoot()
+            listOf("Exported 12 records to a.md.", notice, "App memory 662.6 MB of 4.00 GB", "Update every 250 ms").forEach { label ->
+                val bounds = onNodeWithText(label).assertIsDisplayed().getBoundsInRoot()
+                assertTrue(bounds.right <= root.right, "$label ends at ${bounds.right}, past the strip at ${root.right}")
+            }
+            assertFalse(overflows(onNodeWithText(notice)), "the notice is cut while the update control has room to give")
+            assertTrue(overflows(onNodeWithTag("update:open")), "at this width the update control is the one shortened")
+            assertTrue(onNodeWithTag("update:open").getBoundsInRoot().right <= root.right)
+        }
+
+    /** Whether the text is shown shorter than it is (ellipsized); the paragraph width alone says nothing here. */
+    private fun overflows(node: SemanticsNodeInteraction): Boolean {
+        val results = mutableListOf<TextLayoutResult>()
+        node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        return results.single().let { it.size.width < kotlin.math.ceil(it.multiParagraph.intrinsics.maxIntrinsicWidth) }
     }
 }

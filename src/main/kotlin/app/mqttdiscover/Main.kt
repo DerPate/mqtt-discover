@@ -49,6 +49,7 @@ fun main() {
         LOG.warnf("Could not copy profiles of the former mqtt-explorer from %s: %s", ConfigLocation.legacyProfilesFile(), e.message)
     }
     val graph = AppGraph(loggingWarning = if (logFile == null) Logging.warning(logDir) else null)
+    graph.startReleaseUpdateCheck()
     val document = AppDocument(graph.profileStore.load())
     graph.profileNames = document.doc.profiles.associate { it.id to it.name }
     // Saved tabs come back disconnected; an older document opens its last active profile (D34).
