@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -133,13 +135,15 @@ internal fun Error(text: String?) {
 
 @Composable
 internal fun Check(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Text(
-        (if (checked) "☑ " else "☐ ") + label,
-        color = Tokens.text,
-        fontSize = Tokens.uiSize,
-        fontFamily = Tokens.uiFont,
-        modifier = Modifier.clickable(role = Role.Checkbox) { onChange(!checked) }.padding(vertical = 2.dp),
-    )
+    // The row is the toggle; the Checkbox only draws, so it adds no 48 dp touch target of its own.
+    Row(
+        Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = onChange),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked, onCheckedChange = null)
+        Text(label, color = Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
+    }
 }
 
 @Composable
