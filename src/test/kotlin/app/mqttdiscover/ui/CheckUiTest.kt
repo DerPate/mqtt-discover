@@ -1,4 +1,4 @@
-package app.mqttdiscover.ui.publish
+package app.mqttdiscover.ui
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
