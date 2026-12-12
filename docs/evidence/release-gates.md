@@ -71,6 +71,15 @@ Windows 11 Pro, on `main` after merging `fix/memory-sampling-off-owner-thread` a
 
 Only `site/tests/deploy.test.mjs` changed since `v0.2.1` (no app source). `node --test tests/deploy.test.mjs` in WSL (Node 24): 18 of 18 pass. The app gates of 0.2.1 apply unchanged.
 
+## 0.3.0 (2026-12-12)
+
+Windows 11 Pro, on `main` at `89a49e8` (the release commit only changes the version and release notes):
+
+- `check`: pass, 762 unit tests, 0 failures, 13 skipped.
+- `integrationTest`: pass, 45 of 45 (HiveMQ CE through Testcontainers).
+- Site: `npm test` 38 of 38; build checked in a fresh copy (`site/node_modules` on this machine lacks the Windows rolldown binding).
+- Load runs and platform smoke: not run for this release. The update hint is a single background request at most once a day; the strip layout is covered by `StatusStripUiTest`.
+
 ## Platform smoke
 
 [platform-smoke.md](../release/platform-smoke.md): Linux row 1 (packaged launch without Java on the path) passed; rows 2–10 are manual and open on both OSes.

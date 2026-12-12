@@ -6,6 +6,31 @@ and versions follow [Semantic Versioning](https://semver.org/) (D17). The versio
 
 ## Unreleased
 
+## [0.3.0] - 2026-12-12
+
+### Added
+
+- Update hint: once a day at most, the app checks whether a newer release is available and then shows
+  **Update available · vX.Y.Z** in the status bar, or **Security update · vX.Y.Z** in amber for a release that fixes a
+  security issue. Clicking it opens the downloads page; if no browser starts, the link stays in the status bar to click
+  or copy. Nothing is downloaded or installed automatically, and a failed check shows nothing.
+- Readable Jira export: "For sharing (Jira)" now writes Markdown by default (a summary table, then each message with
+  JSON pretty-printed, binary payloads left out and long payloads shortened); JSON Lines is still available.
+
+### Changed
+
+- The profiles dialog is split into tabs (General, Security, Subscriptions, Advanced) instead of one long form.
+- A pinned message has one way back to live messages: **Back to latest** in the pinned banner. The "Follow latest" link
+  under the history is gone.
+- Checkboxes are smaller, with rounded corners, matching the fields and buttons.
+
+### Fixed
+
+- On Linux HiDPI displays that announce their scale only through `Xft.dpi` (GNOME with XWayland scaling), the app
+  is no longer drawn too small.
+- On Linux, the dock shows the app's icon for its window.
+- A long payload with a line break near its start no longer shrinks to its first line in a shortened export.
+
 ## [0.2.2] - 2026-12-06
 
 ### Fixed
