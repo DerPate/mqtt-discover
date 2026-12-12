@@ -61,7 +61,7 @@ class ExportController(
         val suggested = fileName(mode, source) ?: return
         scope.launch {
             val dest = chooseFile(suggested) ?: return@launch
-            val sharing = mode == ExportMode.SHARING
+            val sharing = mode.sharing
             val j = startExport(ExportRequest(d.scope, mode, dest, source.takeIf { sharing }, gaps.takeIf { sharing }))
             job = j
             _state.value = ExportUiState.Running(d.scope.path, 0, 0)

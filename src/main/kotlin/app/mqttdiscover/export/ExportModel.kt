@@ -16,8 +16,15 @@ sealed interface ExportScope {
     data class Subtree(override val path: String) : ExportScope
 }
 
-/** "For scripts" writes message lines only; "For sharing (Jira)" puts one header line first (design §6.2, §6.3). */
-enum class ExportMode { SCRIPTS, SHARING }
+/**
+ * "For scripts" writes message lines only; "For sharing (Jira)" puts one header line first (design §6.2, §6.3), or, as
+ * [SHARING_MARKDOWN], writes a readable summary and one section per message (D41).
+ */
+enum class ExportMode(val sharing: Boolean, val extension: String) {
+    SCRIPTS(false, "jsonl"),
+    SHARING(true, "jsonl"),
+    SHARING_MARKDOWN(true, "md"),
+}
 
 /**
  * The environment named in a sharing header. It has no field for the client ID, the username, passwords or
@@ -45,7 +52,7 @@ data class ExportSource(
     }
 }
 
-/** [source] and [gaps] fill the header and are used only in [ExportMode.SHARING]. */
+/** [source] and [gaps] fill the header and are used only when [ExportMode.sharing]. */
 data class ExportRequest(
     val scope: ExportScope,
     val mode: ExportMode,
