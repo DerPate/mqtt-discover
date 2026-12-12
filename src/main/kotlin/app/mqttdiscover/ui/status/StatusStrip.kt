@@ -19,9 +19,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.grouped
 import app.mqttdiscover.publisher.ClearBatch
@@ -29,6 +33,7 @@ import app.mqttdiscover.publisher.text
 import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.runtime.StatusCounters
 import app.mqttdiscover.ui.theme.Tokens
+import app.mqttdiscover.update.ReleaseNotice
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToLong
@@ -80,14 +85,13 @@ fun StatusStrip(
     batch: BatchSegment? = null,
     /** Export progress or result (D33); comes first like the batch line. */
     export: (@Composable () -> Unit)? = null,
+    /** A newer release (D42); null shows no update control. */
+    updateNotice: ReleaseNotice? = null,
+    onOpenUpdate: () -> Unit = {},
 ) {
     val segments = StatusSegments.of(status, flushIntervalMs, warnings = warnings)
     val dotAlpha by animateFloatAsState(if (flushed) 1f else 0.25f, tween(if (flushed) 0 else flushIntervalMs.toInt()))
-    Row(
-        Modifier.fillMaxSize().padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    StripRow {
         export?.invoke()
         batch?.let { BatchLine(it) }
         for ((i, seg) in segments.withIndex()) {
@@ -96,7 +100,7 @@ fun StatusStrip(
             val text = @Composable {
                 Text(
                     seg.text,
-                    modifier = if (notice) Modifier.weight(1f, fill = false) else Modifier,
+                    modifier = if (notice) Modifier.layoutId(StripSlot.Notice) else Modifier,
                     color = if (seg.warn) Tokens.warn else Tokens.muted,
                     fontFamily = Tokens.monoFont,
                     fontSize = Tokens.hintSize,
@@ -106,6 +110,7 @@ fun StatusStrip(
                 )
             }
             if (i == segments.lastIndex) {
+                updateNotice?.let { UpdateButton(it, onOpenUpdate) }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(8.dp).alpha(dotAlpha).background(Tokens.activity, CircleShape))
                     text()
@@ -115,6 +120,62 @@ fun StatusStrip(
             }
         }
     }
+}
+
+/** Who gives way when the strip is too narrow: notices take what the rest leaves, the update hint what notices leave. */
+private enum class StripSlot { Fixed, Notice, Update }
+
+/**
+ * A row like `Row(spacedBy(18.dp))` that measures by priority (D42): results, counters and the activity indicator first,
+ * then notices, then the update hint; children are still placed in declaration order.
+ */
+@Composable
+private fun StripRow(content: @Composable () -> Unit) {
+    Layout(content, Modifier.fillMaxSize().padding(horizontal = 12.dp)) { measurables, constraints ->
+        val gap = 18.dp.roundToPx()
+        val slots = measurables.map { it.layoutId as? StripSlot ?: StripSlot.Fixed }
+        val placeables = arrayOfNulls<Placeable>(measurables.size)
+        var remaining = constraints.maxWidth - gap * (measurables.size - 1).coerceAtLeast(0)
+        for (slot in StripSlot.entries) {
+            measurables.forEachIndexed { i, measurable ->
+                if (slots[i] == slot) {
+                    val placeable = measurable.measure(
+                        Constraints(maxWidth = remaining.coerceAtLeast(0), maxHeight = constraints.maxHeight),
+                    )
+                    placeables[i] = placeable
+                    remaining -= placeable.width
+                }
+            }
+        }
+        val placed = placeables.filterNotNull()
+        val height = if (constraints.hasBoundedHeight) constraints.maxHeight else placed.maxOfOrNull { it.height } ?: 0
+        layout(constraints.maxWidth, height) {
+            var x = 0
+            for (placeable in placed) {
+                placeable.placeRelative(x, (height - placeable.height) / 2)
+                x += placeable.width + gap
+            }
+        }
+    }
+}
+
+/** "Update available · vX.Y.Z" or, for a release marked security-related, "Security update · vX.Y.Z" in the warning color. */
+@Composable
+private fun UpdateButton(notice: ReleaseNotice, onOpen: () -> Unit) {
+    Text(
+        "${if (notice.security) "Security update" else "Update available"} · v${notice.version}",
+        color = if (notice.security) Tokens.warn else Tokens.text,
+        fontFamily = Tokens.uiFont,
+        fontSize = Tokens.hintSize,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.layoutId(StripSlot.Update)
+            .border(1.dp, Tokens.line, RoundedCornerShape(4.dp))
+            .clickable(role = Role.Button, onClick = onOpen)
+            .testTag("update:open")
+            .padding(horizontal = 8.dp, vertical = 1.dp),
+    )
 }
 
 // Comes first and keeps its width: the result of a destructive action must not be squeezed by the counters (mockup).

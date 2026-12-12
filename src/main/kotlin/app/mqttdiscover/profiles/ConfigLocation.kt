@@ -29,12 +29,8 @@ object ConfigLocation {
         (env["XDG_STATE_HOME"]?.takeIf { it.isNotBlank() }?.let(::Path) ?: home.resolve(".local/state")).resolve(APP_DIR)
     }
 
-    /** The time of the last release check (D42); nothing else about the check is stored. */
-    fun updateCheckFile(
-        osName: String = System.getProperty("os.name"),
-        env: Map<String, String> = System.getenv(),
-        home: Path = Path(System.getProperty("user.home")),
-    ): Path = configDirectory(osName, env, home).resolve("update-check.txt")
+    /** The time of the last release check lives next to the profiles (D42); nothing else about the check is stored. */
+    fun updateCheckFile(profilesFile: Path): Path = profilesFile.resolveSibling("update-check.txt")
 
     /** Named messages live next to the profiles, in their own file (design §3.6). */
     fun savedMessagesFile(profilesFile: Path): Path = profilesFile.resolveSibling("saved-messages.json")

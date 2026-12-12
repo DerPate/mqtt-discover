@@ -1,6 +1,7 @@
 package app.mqttdiscover
 
 import app.mqttdiscover.core.RuntimeLimits
+import app.mqttdiscover.diag.BuildInfo
 import app.mqttdiscover.diag.CallbackRateRecorder
 import app.mqttdiscover.diag.DiagnosticsReport
 import app.mqttdiscover.diag.FrameStallRecorder
@@ -15,6 +16,8 @@ import app.mqttdiscover.publisher.RecallPool
 import app.mqttdiscover.publisher.SavedMessageStore
 import app.mqttdiscover.runtime.StatusCounters
 import app.mqttdiscover.tls.TlsMaterialLoader
+import app.mqttdiscover.update.ReleaseUpdateService
+import app.mqttdiscover.update.httpManifestFetch
 import app.mqttdiscover.workspace.AppResourceBudget
 import app.mqttdiscover.workspace.ClientIdentityReservations
 import app.mqttdiscover.workspace.WorkspacePressureCoordinator
@@ -26,6 +29,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Path
+import java.time.Clock
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** Process-wide resources shared by the independent workspace lifetimes (D34). */
@@ -44,6 +48,14 @@ class AppGraph(
     val secrets = SessionSecrets()
     val profileStore = ProfileStore(configFile, secrets::retainProfiles)
     val savedMessages = SavedMessageStore(ConfigLocation.savedMessagesFile(configFile))
+
+    /** One release check for the whole process, shared by all workspaces (D42); nothing is fetched until started. */
+    val releaseUpdates = ReleaseUpdateService(
+        BuildInfo.version,
+        ConfigLocation.updateCheckFile(configFile),
+        Clock.systemUTC(),
+        fetchManifest = httpManifestFetch(),
+    )
     val tlsLoader = TlsMaterialLoader()
     val latency = LatencyRecorder()
     val callbackRate = CallbackRateRecorder()
@@ -69,6 +81,11 @@ class AppGraph(
     init {
         memory.start(appScope)
         reportPath?.let { diagnostics.start(appScope, it) }
+    }
+
+    /** Called once by the real app at startup; returns at once, the request runs on `Dispatchers.IO`. */
+    fun startReleaseUpdateCheck() {
+        releaseUpdates.checkAtStartup(appScope)
     }
 
     fun createWorkspace(profileId: String): WorkspaceRuntime =
