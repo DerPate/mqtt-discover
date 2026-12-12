@@ -93,11 +93,10 @@ jobs:
       commands: |
         set -eu
         G="./gradlew --no-daemon --console=plain --max-workers=2"
-        $G classes testClasses
+        $G classes
         pkill -f KotlinCompileDaemon || true
-        # Shared agent: wall-clock budgets in tests (PerfBudget) ×10; compiling here was about 9× slower than locally.
-        $G test -PperfBudgetFactor=10
-        # The image sets ORG_GRADLE_PROJECT_appImageRuntime, so the AppImage runtime comes from the image, not GitHub.
+        # No unit tests here (D43): the CI job ran them on this commit, and reruns on the shared agent failed releases on
+        # timing-sensitive tests. The image sets ORG_GRADLE_PROJECT_appImageRuntime, so the AppImage runtime comes from the image, not GitHub.
         $G appDirArchive appImage linuxPackages
     runAs: 0:0
     useTTY: true
