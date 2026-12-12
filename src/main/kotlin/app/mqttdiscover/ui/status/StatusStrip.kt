@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,7 +25,13 @@ import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.grouped
@@ -199,6 +206,32 @@ private fun BatchLine(b: BatchSegment) {
                 SmallButton("×", "batch:dismiss", true, b.onDismiss)
             }
         }
+    }
+}
+
+/**
+ * [text] and a link to [url] that stay until dismissed (D42). The link can be clicked ([onOpen]) or selected and copied,
+ * for when the system browser cannot be started.
+ */
+@Composable
+fun LinkNotice(text: String, url: String, onOpen: () -> Unit, onDismiss: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        SelectionContainer {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(text, color = Tokens.text, fontFamily = Tokens.uiFont, fontSize = Tokens.hintSize, maxLines = 1, softWrap = false)
+                Text(
+                    buildAnnotatedString {
+                        val style = TextLinkStyles(SpanStyle(color = Tokens.link, textDecoration = TextDecoration.Underline))
+                        withLink(LinkAnnotation.Clickable("open", style) { onOpen() }) { append(url) }
+                    },
+                    fontFamily = Tokens.uiFont,
+                    fontSize = Tokens.hintSize,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+        SmallButton("×", "linknote:dismiss", true, onDismiss)
     }
 }
 

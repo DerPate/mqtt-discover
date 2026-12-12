@@ -3,6 +3,7 @@ package app.mqttdiscover.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -66,6 +67,7 @@ import app.mqttdiscover.ui.publish.PublishPane
 import app.mqttdiscover.ui.publish.PublishUiState
 import app.mqttdiscover.ui.publish.loadDraft
 import app.mqttdiscover.ui.status.BatchSegment
+import app.mqttdiscover.ui.status.LinkNotice
 import app.mqttdiscover.ui.status.StatusStrip
 import app.mqttdiscover.ui.subscriptions.SubscriptionStrip
 import app.mqttdiscover.ui.theme.Tokens
@@ -141,6 +143,8 @@ fun App(
     val exports = ui.exports
     val exportState by exports.state.collectAsState()
     val updateNotice by graph.releaseUpdates.notice.collectAsState()
+    var browserFailed by remember { mutableStateOf(false) }
+    val openDownloads = { openDownloadsPage(graph.appScope) { browserFailed = true } }
     // Unknown while the menu's scope is still being computed; both entries stay disabled until it is known.
     val hasTopics = (treeActions.menuTopics ?: 0) > 0
     LaunchedEffect(inspected?.path) {
@@ -392,7 +396,7 @@ fun App(
                         )
                     },
                     updateNotice = updateNotice,
-                    onOpenUpdate = { openDownloadsPage(graph.appScope) { ui.notice = it } },
+                    onOpenUpdate = openDownloads,
                 )
                 ui.notice?.let {
                     Text(
@@ -402,6 +406,19 @@ fun App(
                         fontFamily = Tokens.uiFont,
                         modifier = Modifier.align(Alignment.CenterEnd).background(Tokens.panel).padding(horizontal = 12.dp),
                     )
+                }
+                if (browserFailed) {
+                    // Stays until dismissed, so the link can be selected and copied (D42).
+                    Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().background(Tokens.panel).padding(horizontal = 12.dp)) {
+                        Box(Modifier.align(Alignment.Center)) {
+                            LinkNotice(
+                                "The downloads page could not be opened. Open it in your browser:",
+                                DOWNLOADS_PAGE_URI.toString(),
+                                onOpen = openDownloads,
+                                onDismiss = { browserFailed = false },
+                            )
+                        }
+                    }
                 }
             },
             initialTreeFraction = treeFraction,
@@ -603,13 +620,13 @@ internal fun openFile(title: String): Path? {
 }
 
 /** Opens the downloads page off the UI thread (D42); Desktop.browse can block while the browser starts. */
-private fun openDownloadsPage(scope: CoroutineScope, onError: (String) -> Unit) {
+private fun openDownloadsPage(scope: CoroutineScope, onFailed: () -> Unit) {
     scope.launch(Dispatchers.IO) {
         try {
             Desktop.getDesktop().browse(DOWNLOADS_PAGE_URI)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             // Desktop.browse throws IOException when no browser starts and UnsupportedOperationException without a desktop.
-            withContext(Dispatchers.Main) { onError("The downloads page could not be opened: $DOWNLOADS_PAGE_URI (${e.message})") }
+            withContext(Dispatchers.Main) { onFailed() }
         }
     }
 }
