@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { releaseData, run, waitForWindows } from '../scripts/release-data.mjs';
+import { releaseData, run, securityFromReleaseNotes, waitForWindows } from '../scripts/release-data.mjs';
 
 const linuxFiles = [
   'SHA256SUMS',
@@ -37,7 +37,23 @@ test('Linux files come from the release directory, Windows files from the GitHub
       checksums: 'SHA256SUMS-windows',
       files: { zip: 'mqtt-discover-0.1.0-windows-x64.zip', msi: 'mqtt-discover-0.1.0.msi' },
     },
+    security: false,
   });
+});
+
+test('a release is security-related only when its release notes say so', () => {
+  assert.equal(releaseData({ tag: 'v0.1.0', linuxFiles, windowsAssets }).security, false);
+  assert.equal(releaseData({ tag: 'v0.1.0', linuxFiles, windowsAssets, security: true }).security, true);
+});
+
+test('the security flag is read from the release-note frontmatter and defaults to false', () => {
+  const notes = (extra) => `---\ntitle: MQTT Discover 0.1.0\ndescription: Fixes.\nversion: 0.1.0\n${extra}date: 2026-12-06\n---\n\n## Changes\n\nsecurity: true\n`;
+  assert.equal(securityFromReleaseNotes(notes('security: true\n')), true);
+  assert.equal(securityFromReleaseNotes(notes('security: false\n')), false);
+  assert.equal(securityFromReleaseNotes(notes('')), false, 'a body line is not frontmatter');
+  assert.equal(securityFromReleaseNotes(notes('security: true\n').replaceAll('\n', '\r\n')), true);
+  assert.equal(securityFromReleaseNotes('## No frontmatter\n\nsecurity: true\n'), false);
+  assert.equal(securityFromReleaseNotes(undefined), false);
 });
 
 test('Windows is left out unless the ZIP, the MSI and their checksums are all attached', () => {
@@ -142,12 +158,22 @@ test('the command writes the data file the downloads page reads', async () => {
     const release = join(directory, 'release');
     mkdirSync(release);
     for (const name of linuxFiles) writeFileSync(join(release, name), '');
+    const notes = join(directory, 'notes');
+    mkdirSync(notes);
     const out = join(directory, 'release.json');
+    const publicOut = join(directory, 'public-release.json');
     const { fetch } = github([windowsAssets]);
-    await run(['--tag', 'v0.1.0', '--linux-dir', release, '--out', out, '--wait-seconds', '0'], { fetch, sleep: async () => {}, log: () => {} });
+    const args = ['--tag', 'v0.1.0', '--linux-dir', release, '--out', out, '--public-out', publicOut, '--notes-dir', notes, '--wait-seconds', '0'];
+    await run(args, { fetch, sleep: async () => {}, log: () => {} });
     const data = JSON.parse(readFileSync(out, 'utf8'));
     assert.equal(data.tag, 'v0.1.0');
     assert.equal(data.windows.files.zip, 'mqtt-discover-0.1.0-windows-x64.zip');
+    assert.equal(data.security, false, 'a release without notes is an ordinary release');
+    assert.equal(readFileSync(publicOut, 'utf8'), readFileSync(out, 'utf8'));
+    writeFileSync(join(notes, '0.1.0.md'), '---\ntitle: MQTT Discover 0.1.0\nversion: 0.1.0\nsecurity: true\n---\n');
+    await run(args, { fetch: github([windowsAssets]).fetch, sleep: async () => {}, log: () => {} });
+    assert.equal(JSON.parse(readFileSync(out, 'utf8')).security, true);
+    assert.equal(JSON.parse(readFileSync(publicOut, 'utf8')).security, true);
     await assert.rejects(run(['--linux-dir', release, '--out', out], { fetch, sleep: async () => {}, log: () => {} }), /tag/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
@@ -158,5 +184,12 @@ test('the committed data file is valid release data', () => {
   const data = JSON.parse(readFileSync(new URL('../src/data/release.json', import.meta.url), 'utf8'));
   const files = [...Object.values(data.linux.files), data.linux.checksums, 'index.html'];
   const assets = data.windows ? [...Object.values(data.windows.files), data.windows.checksums] : [];
-  assert.deepEqual(releaseData({ tag: data.tag, linuxFiles: files, windowsAssets: assets }), data);
+  assert.deepEqual(releaseData({ tag: data.tag, linuxFiles: files, windowsAssets: assets, security: data.security }), data);
+  assert.equal(typeof data.security, 'boolean');
+});
+
+test('the public endpoint the app checks is the same data as the downloads page', () => {
+  const page = readFileSync(new URL('../src/data/release.json', import.meta.url), 'utf8');
+  const endpoint = readFileSync(new URL('../public/release.json', import.meta.url), 'utf8');
+  assert.equal(endpoint, page);
 });

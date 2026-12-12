@@ -91,6 +91,10 @@ Document verified changes.
 Document applicable limitations.
 ```
 
+When the release fixes a security issue, add `security: true` to the frontmatter. The app then
+labels its update hint **Security update** instead of **Update available**; without the field the
+release is an ordinary one (`security` defaults to `false`).
+
 Replace placeholders with real metadata. Astro validates the fields and creates
 `/releases/<version>/`; the index sorts entries by date. Do not add an `#` title inside
 the Markdown body. Historical notes must not imply the latest-run download directory
@@ -110,6 +114,12 @@ package cards. The file is release data taken from the tag, not a second app ver
   server, and listed only when the ZIP, the MSI and `SHA256SUMS-windows` are all attached.
   Otherwise the page shows the build-from-source route. The script reads the public GitHub API
   without a token, because it runs next to npm packages.
+
+The script writes the same JSON to `public/release.json`, served as
+`https://mqtt-discover.dominikbreu.dev/release.json`. The app reads it at most once a day to
+show its update hint; besides the release fields it carries `security`, copied from the release
+note of the tag (`src/content/releases/<version>.md`, false when the note or the field is missing).
+Keep both files identical; a test checks it.
 
 The OneDev Release job runs the script for each `v*` tag, builds and checks the site, and deploys
 it (see "Automatic deployment"). The committed `release.json` is the last release, so local

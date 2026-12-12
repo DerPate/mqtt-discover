@@ -12,6 +12,8 @@ export const collections = {
       description: z.string(),
       version: z.string().regex(/^[0-9A-Za-z.+-]+$/),
       date: z.coerce.date(),
+      // Marks a release that fixes a security issue; the app then says "Security update" (release-data.mjs).
+      security: z.boolean().default(false),
     }),
   }),
 };
