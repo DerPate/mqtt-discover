@@ -141,6 +141,9 @@ class WorkspaceRuntimeTest {
             val tied = assertNotNull(workspace.transportIntent())
             assertEquals(workspace.connections.attemptId, tied.attemptId)
             transport.loseConnection()
+            // The loss is applied under the connection lock, which may still be held just after Connected was published;
+            // waiting for Connected alone could see the old state (failed the v0.3.0 Release job).
+            withTimeout(5.seconds) { workspace.connections.state.first { it is ConnectionState.Reconnecting } }
             withTimeout(5.seconds) { workspace.connections.state.first { it is ConnectionState.Connected } }
             assertFalse(workspace.isCurrent(tied))
             val replacement = assertNotNull(workspace.transportIntent())
