@@ -23,10 +23,10 @@ import app.mqttdiscover.payload.PayloadEncoding
 import app.mqttdiscover.profiles.ConnectionOptions
 import app.mqttdiscover.profiles.WillOptions
 import app.mqttdiscover.profiles.WillProperties
+import app.mqttdiscover.ui.Check
 import app.mqttdiscover.ui.Hint
 import app.mqttdiscover.ui.TextInput
 import app.mqttdiscover.ui.ToolButton
-import app.mqttdiscover.ui.publish.Check
 import app.mqttdiscover.ui.theme.Tokens
 
 @Composable

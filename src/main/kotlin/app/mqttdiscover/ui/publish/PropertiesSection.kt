@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -27,6 +25,7 @@ import app.mqttdiscover.publisher.CorrelationEncoding
 import app.mqttdiscover.publisher.DraftField
 import app.mqttdiscover.publisher.DraftProperties
 import app.mqttdiscover.publisher.PayloadFormatChoice
+import app.mqttdiscover.ui.Check
 import app.mqttdiscover.ui.Hint
 import app.mqttdiscover.ui.TextInput
 import app.mqttdiscover.ui.ToolButton
@@ -131,19 +130,6 @@ internal fun Label(text: String, faint: String? = null) {
 @Composable
 internal fun Error(text: String?) {
     if (text != null) Text(text, color = Tokens.err, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont)
-}
-
-@Composable
-internal fun Check(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    // The row is the toggle; the Checkbox only draws, so it adds no 48 dp touch target of its own.
-    Row(
-        Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = onChange),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked, onCheckedChange = null)
-        Text(label, color = Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
-    }
 }
 
 @Composable

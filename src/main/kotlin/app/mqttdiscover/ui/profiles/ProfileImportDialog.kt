@@ -28,9 +28,9 @@ import app.mqttdiscover.profiles.MergeResult
 import app.mqttdiscover.profiles.ProfileMerge
 import app.mqttdiscover.profiles.ProfileTransfer
 import app.mqttdiscover.profiles.ProfileTransferException
+import app.mqttdiscover.ui.Check
 import app.mqttdiscover.ui.Hint
 import app.mqttdiscover.ui.ToolButton
-import app.mqttdiscover.ui.publish.Check
 import app.mqttdiscover.ui.theme.Tokens
 import java.nio.file.Path
 

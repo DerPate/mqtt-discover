@@ -41,6 +41,7 @@ import app.mqttdiscover.publisher.DraftPayload
 import app.mqttdiscover.publisher.DraftValidator
 import app.mqttdiscover.publisher.PublisherDraft
 import app.mqttdiscover.publisher.TextFormat
+import app.mqttdiscover.ui.Check
 import app.mqttdiscover.ui.Hint
 import app.mqttdiscover.ui.TextInput
 import app.mqttdiscover.ui.ToolButton
