@@ -32,7 +32,7 @@ import java.nio.file.StandardOpenOption.WRITE
 import java.time.Clock
 
 /**
- * Bounded JSON Lines export of runtime history (design §6). The record references are taken and held as
+ * Bounded JSON Lines or Markdown (D41) export of runtime history (design §6). The record references are taken and held as
  * [Holder.EXPORT] in one state-owner call; the file is written on [io] to `<destination>.part` and moved into place,
  * and a failed or cancelled export removes the part file, so the destination never holds half an export.
  */
@@ -101,20 +101,12 @@ class JsonLinesExporter(
         var unavailable = 0
         try {
             Files.deleteIfExists(part)
-            // The stream has its own use, so the file handle is closed even when the generator's flush fails on close.
+            // The stream has its own use, so the file handle is closed even when the writer's flush fails on close.
             open(part).buffered(BUFFER_BYTES).use { out ->
-                factory.createGenerator(out).use { g ->
-                    g.setRootValueSeparator(null)
-                    if (request.mode == ExportMode.SHARING) {
-                        ExportLines.header(g, request, records, clock.instant())
-                        g.writeRaw('\n')
-                    }
-                    records.forEachIndexed { i, r ->
-                        currentCoroutineContext().ensureActive()
-                        if (!ExportLines.message(g, r)) unavailable++
-                        g.writeRaw('\n')
-                        progress.value = ExportProgress.Running(i + 1, records.size)
-                    }
+                unavailable = if (request.mode == ExportMode.SHARING_MARKDOWN) {
+                    writeMarkdown(out, request, records, progress)
+                } else {
+                    writeJsonLines(out, request, records, progress)
                 }
             }
             currentCoroutineContext().ensureActive()
@@ -130,6 +122,49 @@ class JsonLinesExporter(
             deletePart(part)
             return ExportProgress.Failed(dest, reason(e))
         }
+    }
+
+    /** Returns the number of records whose payload was no longer held. */
+    private suspend fun writeJsonLines(
+        out: OutputStream,
+        request: ExportRequest,
+        records: List<MessageRecord>,
+        progress: MutableStateFlow<ExportProgress>,
+    ): Int {
+        var unavailable = 0
+        factory.createGenerator(out).use { g ->
+            g.setRootValueSeparator(null)
+            if (request.mode == ExportMode.SHARING) {
+                ExportLines.header(g, request, records, clock.instant())
+                g.writeRaw('\n')
+            }
+            records.forEachIndexed { i, r ->
+                currentCoroutineContext().ensureActive()
+                if (!ExportLines.message(g, r)) unavailable++
+                g.writeRaw('\n')
+                progress.value = ExportProgress.Running(i + 1, records.size)
+            }
+        }
+        return unavailable
+    }
+
+    /** Returns the number of records whose payload was no longer held. */
+    private suspend fun writeMarkdown(
+        out: OutputStream,
+        request: ExportRequest,
+        records: List<MessageRecord>,
+        progress: MutableStateFlow<ExportProgress>,
+    ): Int {
+        var unavailable = 0
+        out.writer(Charsets.UTF_8).use { w ->
+            ExportMarkdown.header(w, request, records, clock.instant())
+            records.forEachIndexed { i, r ->
+                currentCoroutineContext().ensureActive()
+                if (!ExportMarkdown.message(w, r)) unavailable++
+                progress.value = ExportProgress.Running(i + 1, records.size)
+            }
+        }
+        return unavailable
     }
 
     private fun move(part: Path, dest: Path) {

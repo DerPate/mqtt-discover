@@ -100,7 +100,7 @@ class JsonLinesExporterTest {
         StatusCounters(0.0, 10, 0, 0, ingressLoss = 2, payloadsRejected = 1, untrackedDeliveries = 0, evicted = 5, displayLagMs = 0)
 
     private fun request(scope: ExportScope, mode: ExportMode = ExportMode.SCRIPTS, name: String = "out.jsonl") =
-        ExportRequest(scope, mode, dir.resolve(name), if (mode == ExportMode.SHARING) ExportSource.of(profile) else null, gaps)
+        ExportRequest(scope, mode, dir.resolve(name), if (mode.sharing) ExportSource.of(profile) else null, gaps)
 
     @Test
     fun `every line parses and scripts mode has no header`() = runBlocking<Unit> {
@@ -202,6 +202,30 @@ class JsonLinesExporterTest {
     }
 
     @Test
+    fun `markdown sharing export writes summary then messages oldest first`() = runBlocking<Unit> {
+        receive(rec("plant/a", "first-payload"), rec("plant/a", "second-payload"))
+        val req = request(ExportScope.Topic("plant/a"), ExportMode.SHARING_MARKDOWN, "out.md")
+        val done = assertIs<ExportProgress.Done>(exporter().start(req).end())
+        assertEquals(2, done.records)
+        val text = done.path.readText()
+        assertTrue(text.startsWith("# Export: plant/a\n"), text)
+        assertTrue(text.indexOf("first-payload") in 0 until text.indexOf("second-payload"), text)
+        assertTrue(text.contains("| Environment | staging |"), text)
+        assertFalse(text.contains("secret-client-42"))
+        assertFalse(text.contains("user-7"))
+    }
+
+    @Test
+    fun `markdown export counts unavailable payloads`() = runBlocking<Unit> {
+        receive(rec("t", text = null, size = 30_000_000))
+        val done = assertIs<ExportProgress.Done>(
+            exporter().start(request(ExportScope.Topic("t"), ExportMode.SHARING_MARKDOWN, "out.md")).end(),
+        )
+        assertEquals(1, done.payloadsUnavailable)
+        assertTrue(done.path.readText().contains("Payload no longer in history."))
+    }
+
+    @Test
     fun `payload not kept is marked payloadRetained false with null payload`() = runBlocking<Unit> {
         receive(rec("t", text = null, size = 30_000_000))
         val done = assertIs<ExportProgress.Done>(exporter().start(request(ExportScope.Topic("t"))).end())
@@ -299,7 +323,12 @@ class JsonLinesExporterTest {
     }
 
     @Test
-    fun `cancel leaves no file and releases the records`() = runBlocking<Unit> {
+    fun `cancel leaves no file and releases the records`() = runBlocking<Unit> { cancelLeavesNoFile(ExportMode.SCRIPTS, "out.jsonl") }
+
+    @Test
+    fun `cancelled markdown export leaves no file`() = runBlocking<Unit> { cancelLeavesNoFile(ExportMode.SHARING_MARKDOWN, "out.md") }
+
+    private suspend fun cancelLeavesNoFile(mode: ExportMode, name: String) {
         receive(*Array(5) { rec("t", "z".repeat(10_000)) })
         val gate = CountDownLatch(1)
         val blocked = CountDownLatch(1)
@@ -315,14 +344,14 @@ class JsonLinesExporterTest {
                 override fun close() = real.close()
             }
         }
-        val job = exporter(slow).start(request(ExportScope.Topic("t")))
+        val job = exporter(slow).start(request(ExportScope.Topic("t"), mode, name))
         blocked.await()
         assertEquals(5, owner.withState { ledger.countHeldBy(Holder.EXPORT) })
         job.cancel()
         gate.countDown()
         assertIs<ExportProgress.Cancelled>(job.end())
-        assertFalse(dir.resolve("out.jsonl").exists())
-        assertFalse(dir.resolve("out.jsonl.part").exists())
+        assertFalse(dir.resolve(name).exists())
+        assertFalse(dir.resolve("$name.part").exists())
         assertEquals(0, owner.withState { ledger.countHeldBy(Holder.EXPORT) })
     }
 
