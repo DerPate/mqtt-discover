@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -36,7 +38,7 @@ class ExportDialogUiTest {
                     ExportDialogContent(
                         ExportUiState.Dialog(ExportScope.Subtree("plant/line-2"), 200),
                         source,
-                        fileName = { "staging-plant_line-2-2026-11-28T10-44Z.jsonl" },
+                        fileName = { "staging-plant_line-2-2026-11-28T10-44Z.${it.extension}" },
                         onSave = { saved = it },
                         onCancel = { cancelled = true },
                     )
@@ -46,17 +48,45 @@ class ExportDialogUiTest {
         onNodeWithText("200 messages of the subtree plant/line-2 and the topics below it in history.").assertExists()
         onNodeWithText("For scripts").assertExists()
         onNodeWithText("JSON Lines, one message per line, oldest first. Works with jq as is.").assertExists()
+        onNodeWithText("For sharing (Jira)").performClick()
+        onNodeWithText("Readable (Markdown)").assertIsSelected()
+        onNodeWithText("staging-plant_line-2-2026-11-28T10-44Z.md").assertExists()
+        onNodeWithText(
+            "A summary of the app version, the environment staging (mqtt.staging.internal:8883), the subscriptions, " +
+                "the time range and any missing messages, then each message with its payload. It never includes the client ID, " +
+                "the username, passwords or key files.",
+        ).assertExists()
+        onNodeWithText(
+            "Binary payloads are not shown, and payloads over 10 KB are shortened. History is session-only: " +
+                "export what you need before you close the app.",
+        ).assertExists()
+        onNodeWithText("Save to file…").performClick()
+        assertEquals(ExportMode.SHARING_MARKDOWN, saved)
+        onNodeWithText("Technical (JSON Lines)").performClick()
+        onNodeWithText("staging-plant_line-2-2026-11-28T10-44Z.jsonl").assertExists()
         onNodeWithText(
             "Adds a first line that names the app version, the environment staging (mqtt.staging.internal:8883), " +
                 "the subscriptions, the time range and any missing messages. It never includes the client ID, the username, " +
                 "passwords or key files.",
         ).assertExists()
-        onNodeWithText("For sharing (Jira)").performClick()
-        onNodeWithText("staging-plant_line-2-2026-11-28T10-44Z.jsonl").assertExists()
+        onNodeWithText("Payloads that are not UTF-8 text are written as Base64.", substring = true).assertExists()
         onNodeWithText("Save to file…").performClick()
         assertEquals(ExportMode.SHARING, saved)
         onNodeWithText("Cancel").performClick()
         assertEquals(true, cancelled)
+    }
+
+    @Test
+    fun `format options are disabled while For scripts is selected`() = runComposeUiTest {
+        setContent {
+            AppTheme {
+                Box(Modifier.size(560.dp, 420.dp)) {
+                    ExportDialogContent(ExportUiState.Dialog(ExportScope.Topic("plant/a"), 3), source, { "f" }, {}, {})
+                }
+            }
+        }
+        onNodeWithText("Readable (Markdown)").assertIsNotEnabled()
+        onNodeWithText("Technical (JSON Lines)").assertIsNotEnabled()
     }
 
     @Test

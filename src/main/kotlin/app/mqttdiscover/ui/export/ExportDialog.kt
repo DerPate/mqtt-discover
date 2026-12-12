@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -45,18 +46,36 @@ fun ExportDialogContent(
     onSave: (ExportMode) -> Unit,
     onCancel: () -> Unit,
 ) {
-    var mode by remember { mutableStateOf(ExportMode.SCRIPTS) }
+    var sharing by remember { mutableStateOf(false) }
+    var readable by remember { mutableStateOf(true) }
+    val mode = when {
+        !sharing -> ExportMode.SCRIPTS
+        readable -> ExportMode.SHARING_MARKDOWN
+        else -> ExportMode.SHARING
+    }
     Column(Modifier.fillMaxSize().background(Tokens.panel).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(scopeLine(state), color = Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
         ModeCard(
             "For scripts",
             "JSON Lines, one message per line, oldest first. Works with jq as is.",
-            mode == ExportMode.SCRIPTS,
-        ) { mode = ExportMode.SCRIPTS }
-        ModeCard("For sharing (Jira)", sharingText(source), mode == ExportMode.SHARING) { mode = ExportMode.SHARING }
+            !sharing,
+            { sharing = false },
+        )
+        ModeCard("For sharing (Jira)", sharingText(source, readable), sharing, { sharing = true }) {
+            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                FormatOption("Readable (Markdown)", readable, sharing) { readable = true }
+                FormatOption("Technical (JSON Lines)", !readable, sharing) { readable = false }
+            }
+        }
         Text(fileName(mode), color = Tokens.muted, fontSize = Tokens.hintSize, fontFamily = Tokens.monoFont)
         Text(
-            "Payloads that are not UTF-8 text are written as Base64. History is session-only: export what you need before you close the app.",
+            (
+                if (mode == ExportMode.SHARING_MARKDOWN) {
+                    "Binary payloads are not shown, and payloads over 10 KB are shortened."
+                } else {
+                    "Payloads that are not UTF-8 text are written as Base64."
+                }
+                ) + " History is session-only: export what you need before you close the app.",
             color = Tokens.faint,
             fontSize = Tokens.hintSize,
             fontFamily = Tokens.uiFont,
@@ -78,14 +97,15 @@ private fun scopeLine(s: ExportUiState.Dialog) = buildAnnotatedString {
     }
 }
 
-private fun sharingText(s: ExportSource?): String {
+private fun sharingText(s: ExportSource?, readable: Boolean): String {
     val env = s?.let { "the environment ${it.profileName} (${it.host}:${it.port}), " } ?: ""
-    return "Adds a first line that names the app version, ${env}the subscriptions, the time range and any missing messages. " +
-        "It never includes the client ID, the username, passwords or key files."
+    val facts = "the app version, ${env}the subscriptions, the time range and any missing messages"
+    val what = if (readable) "A summary of $facts, then each message with its payload." else "Adds a first line that names $facts."
+    return "$what It never includes the client ID, the username, passwords or key files."
 }
 
 @Composable
-private fun ModeCard(title: String, text: String, selected: Boolean, onSelect: () -> Unit) {
+private fun ModeCard(title: String, text: String, selected: Boolean, onSelect: () -> Unit, options: @Composable () -> Unit = {}) {
     val shape = RoundedCornerShape(4.dp)
     Row(
         Modifier.fillMaxWidth()
@@ -99,7 +119,26 @@ private fun ModeCard(title: String, text: String, selected: Boolean, onSelect: (
         Column {
             Text(title, color = Tokens.text, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont, fontWeight = FontWeight.Medium)
             Text(text, color = Tokens.muted, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont)
+            options()
         }
+    }
+}
+
+/** One format under the sharing card (D41); enabled only while that card is selected. */
+@Composable
+private fun FormatOption(text: String, selected: Boolean, enabled: Boolean, onSelect: () -> Unit) {
+    Row(
+        Modifier.selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(
+            selected,
+            onClick = null,
+            enabled = enabled,
+            colors = RadioButtonDefaults.colors(selectedColor = Tokens.accent, unselectedColor = Tokens.muted),
+        )
+        Text(text, color = if (enabled) Tokens.text else Tokens.faint, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont)
     }
 }
 

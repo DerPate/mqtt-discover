@@ -111,6 +111,9 @@ button.danger { background: var(--err); border-color: var(--err); color: #fff; f
 .exp .mode:has(input:checked) { border-color: var(--accent); background: rgba(53,116,240,.08); }
 .exp .mode .t { display: block; font-weight: 500; }
 .exp .mode span { color: var(--muted); font-size: 12px; }
+.exp .fmt { display: flex; gap: 14px; margin-top: 6px; }
+.exp .fmt span { display: flex; gap: 4px; align-items: center; color: var(--text); font-size: 12px; cursor: pointer; }
+.exp .fmt span.off { color: var(--faint); cursor: default; }
 .exp .fname { font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .status .batch { display: inline-flex; align-items: center; gap: 8px; color: var(--text); flex: none; max-width: 70%; overflow: hidden; }
 .status .batch.warn { color: var(--warn); }
@@ -872,30 +875,40 @@ function exportRecords(kind, path) {
 function exportName(mode) {
   const d = new Date(), z = n => String(n).padStart(2, '0');
   const stamp = `${d.getUTCFullYear()}-${z(d.getUTCMonth() + 1)}-${z(d.getUTCDate())}T${z(d.getUTCHours())}-${z(d.getUTCMinutes())}Z`;
-  return `${mode === 'sharing' ? S.profile + '-' : ''}${exp.path.replace(/[\/\\<>:"|?*]/g, '_')}-${stamp}.jsonl`;
+  return `${mode === 'sharing' ? S.profile + '-' : ''}${exp.path.replace(/[\/\\<>:"|?*]/g, '_')}-${stamp}.${mode === 'sharing' && exp.fmt === 'md' ? 'md' : 'jsonl'}`;
 }
 function openExportDialog(kind, path) {
-  exp = { kind, path, mode: exp?.mode || 'scripts', n: exportRecords(kind, path).length };
+  exp = { kind, path, mode: exp?.mode || 'scripts', fmt: exp?.fmt || 'md', n: exportRecords(kind, path).length };
   renderExportDialog();
   $('#expdlg').showModal();
 }
 function renderExportDialog() {
   const d = $('#expdlg'), P = activeProfile();
   const what = exp.kind === 'topic' ? 'topic' : 'subtree';
+  const sharing = exp.mode === 'sharing', md = exp.fmt === 'md';
   d.innerHTML = `<div class="dlg-head" id="expdlg-title">Export history</div>
     <div class="clr-body">
       <div>${exp.n ? `<b>${fmtInt(exp.n)} ${exp.n === 1 ? 'message' : 'messages'}</b>` : 'No messages'} of the ${what} <span class="mono">${esc(exp.path)}</span>${exp.kind === 'subtree' ? ' and the topics below it' : ''} in history.</div>
       <label class="mode"><input type="radio" name="expmode" value="scripts"${exp.mode === 'scripts' ? ' checked' : ''}>
         <div><span class="t">For scripts</span><span>JSON Lines, one message per line, oldest first. Works with jq as is.</span></div></label>
       <label class="mode"><input type="radio" name="expmode" value="sharing"${exp.mode === 'sharing' ? ' checked' : ''}>
-        <div><span class="t">For sharing (Jira)</span><span>Adds a first line that names the app version, the environment ${esc(S.profile)} (${esc(P.host || '')}), the subscriptions, the time range and any missing messages. It never includes the client ID, the username, passwords or key files.</span></div></label>
+        <div><span class="t">For sharing (Jira)</span><span>${md
+          ? `A summary of the app version, the environment ${esc(S.profile)} (${esc(P.host || '')}), the subscriptions, the time range and any missing messages, then each message with its payload.`
+          : `Adds a first line that names the app version, the environment ${esc(S.profile)} (${esc(P.host || '')}), the subscriptions, the time range and any missing messages.`} It never includes the client ID, the username, passwords or key files.</span>
+          <div class="fmt">${[['md', 'Readable (Markdown)'], ['jsonl', 'Technical (JSON Lines)']].map(([v, t]) =>
+            `<span class="${sharing ? '' : 'off'}" data-fmt="${v}"><input type="radio" name="expfmt" value="${v}"${exp.fmt === v ? ' checked' : ''}${sharing ? '' : ' disabled'}>${t}</span>`).join('')}</div></div></label>
       <div class="fname">${esc(exportName(exp.mode))}</div>
-      <div class="note">Payloads that are not UTF-8 text are written as Base64. History is session-only: export what you need before you close the app.</div>
+      <div class="note">${sharing && md ? 'Binary payloads are not shown, and payloads over 10 KB are shortened.' : 'Payloads that are not UTF-8 text are written as Base64.'} History is session-only: export what you need before you close the app.</div>
     </div>
     <div class="dlg-foot"><span class="note"></span>
       <button type="button" data-e="cancel">Cancel</button>
       <button type="button" class="primary" data-e="ok"${exp.n ? '' : ' disabled'}>Save to file…</button></div>`;
   d.querySelectorAll('[name=expmode]').forEach(r => r.onchange = () => { exp.mode = r.value; renderExportDialog(); });
+  // The options sit inside the card's label (no nested labels): a click selects the format while the card is selected.
+  d.querySelectorAll('[data-fmt]').forEach(o => o.onclick = e => {
+    e.preventDefault();
+    if (exp.mode === 'sharing') { exp.fmt = o.dataset.fmt; renderExportDialog(); }
+  });
   d.querySelector('[data-e=cancel]').onclick = () => d.close();
   d.querySelector('[data-e=ok]').onclick = () => { d.close(); toast('The native save dialog opens here.'); startExport(); };
 }

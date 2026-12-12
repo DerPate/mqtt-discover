@@ -10,8 +10,8 @@ object ExportNames {
     private val unsafe = Regex("[/\\\\<>:\"|?*\\p{Cntrl}]")
 
     fun defaultFileName(scope: ExportScope, mode: ExportMode, profileName: String?, now: Instant): String {
-        val prefix = if (mode == ExportMode.SHARING && !profileName.isNullOrEmpty()) sanitize(profileName) + "-" else ""
-        return "$prefix${sanitize(scope.path)}-${stamp.format(now)}.jsonl"
+        val prefix = if (mode.sharing && !profileName.isNullOrEmpty()) sanitize(profileName) + "-" else ""
+        return "$prefix${sanitize(scope.path)}-${stamp.format(now)}.${mode.extension}"
     }
 
     private fun sanitize(s: String) = s.replace(unsafe, "_")
