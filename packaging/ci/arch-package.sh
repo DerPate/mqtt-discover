@@ -17,6 +17,16 @@ COMMIT=$(git rev-parse HEAD)
 WORK=$(mktemp -d)
 sed "s|^source=.*|source=(\"\$pkgname::git+file://$REPO#commit=$COMMIT\")|" packaging/arch/PKGBUILD > "$WORK/PKGBUILD"
 chown -R builder "$WORK"
+# makepkg refuses to build when a depends or makedepends entry is missing (it runs as builder, without -s), and the
+# image only has what the PKGBUILD needed when the image was built. Install whatever it lists now and is missing.
+DEPS=$(su builder -c "cd '$WORK' && makepkg --printsrcinfo" | sed -n 's/^\t\(make\)\{0,1\}depends = //p')
+# shellcheck disable=SC2086 # one word per dependency
+MISSING=$(pacman -T $DEPS || true)
+if [ -n "$MISSING" ]; then
+    echo "Installing dependencies missing from the image:" $MISSING
+    # shellcheck disable=SC2086
+    pacman -Syu --noconfirm --needed $(printf '%s\n' $MISSING | sed 's/[<>=].*//') >/dev/null
+fi
 # The image's Gradle home (/opt/gradle-home, owned by builder) is already warm.
 su builder -c "cd '$WORK' && makepkg --noconfirm"
 
