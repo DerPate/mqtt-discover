@@ -84,11 +84,6 @@ private fun externalTarget(broker: String, profiles: Path): Target {
 
 private val windows = System.getProperty("os.name").startsWith("Windows")
 
-/** JVM options the app directory's launcher passes, from `lib/app/mqtt-discover.cfg`. */
-private fun launcherJvmArgs(appDir: Path): List<String> = Files.readAllLines(appDir.resolve("lib/app/mqtt-discover.cfg")).filter {
-    it.startsWith("java-options=")
-}.map { it.removePrefix("java-options=") }
-
 /** Starts the app from the runner's classpath with [jvmArgs] or, with [appDir], through the packaged launcher and its bundled runtime. */
 private fun launchApp(runDir: Path, jvmArgs: List<String>, appDir: Path?, extraProps: List<String> = emptyList()): Process {
     val runProps = listOf("-Dmqttdiscover.report=${runDir.resolve("report.json")}", "-Dmqttdiscover.autoconnect=true") + extraProps
@@ -273,7 +268,7 @@ fun main(argv: Array<String>) = runBlocking {
                     clientVersion = com.hivemq.client.mqtt.MqttClient::class.java.`package`?.implementationVersion,
                     subscription = if (multi) profiles.joinToString(" | ") { p -> p.subscriptions.joinToString { it.filter } } else FILTER,
                     subscriptionQos = 1,
-                    appJvmArgs = args.appDir?.let(::launcherJvmArgs) ?: args.appJvmArgs,
+                    appJvmArgs = args.appDir?.let { readPackagedJvmArgs(it, windows) } ?: args.appJvmArgs,
                     appDir = args.appDir?.toString(),
                     appExitCode = exitCode,
                     generator = GeneratorRecord(

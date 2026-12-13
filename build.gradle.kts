@@ -162,6 +162,21 @@ val loadtest: SourceSet = sourceSets.create("loadtest") {
 configurations[loadtest.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
 configurations[loadtest.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
 
+val loadtestTestSources = sourceSets.create("loadtestTest") {
+    compileClasspath += loadtest.output + sourceSets.main.get().output
+    runtimeClasspath += loadtest.output + sourceSets.main.get().output + sourceSets.test.get().output
+}
+configurations[loadtestTestSources.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
+configurations[loadtestTestSources.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
+val loadtestTest = tasks.register<Test>("loadtestTest") {
+    description = "Tests the load runner without launching an application or broker."
+    group = "verification"
+    testClassesDirs = loadtestTestSources.output.classesDirs
+    classpath = loadtestTestSources.runtimeClasspath
+    useJUnitPlatform()
+}
+tasks.check { dependsOn(loadtestTest) }
+
 /** Compose Desktop builds only for the OS it runs on, so the build OS is the target OS. */
 val buildsOnWindows = System.getProperty("os.name").startsWith("Windows")
 
