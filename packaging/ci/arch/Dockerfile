@@ -1,12 +1,13 @@
 # syntax=docker/dockerfile:1
 # Image for the Release job's Arch package step (packaging/ci/arch-package.sh), pushed to the OneDev built-in registry
 # by the "CI image" job. Build context is the repository root:
-#   docker build -f packaging/ci/arch/Dockerfile -t <server>/mqtt-discover/ci:arch-1 .
+#   docker build -f packaging/ci/arch/Dockerfile -t <server>/mqtt-discover/ci:arch-2 .
 # Bump the tag in the buildspec whenever this file changes.
 FROM archlinux:latest
 
-# The makedepends of packaging/arch/PKGBUILD plus base-devel for makepkg, and procps for pkill.
-RUN pacman -Syu --noconfirm --needed base-devel git jdk25-openjdk procps-ng \
+# The depends and makedepends of packaging/arch/PKGBUILD (arch-package.sh installs any added since), plus base-devel
+# for makepkg and procps for pkill.
+RUN pacman -Syu --noconfirm --needed base-devel git jdk25-openjdk hicolor-icon-theme xorg-xrdb procps-ng \
     && archlinux-java set java-25-openjdk \
     && useradd -m builder \
     && git config --system --add safe.directory '*' \

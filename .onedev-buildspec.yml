@@ -109,7 +109,7 @@ jobs:
   - type: CommandStep
     name: arch package
     runInContainer: true
-    image: '@server@/mqtt-discover/ci:arch-1'
+    image: '@server@/mqtt-discover/ci:arch-2'
     interpreter:
       type: PosixInterpreter
       shell: sh
@@ -272,7 +272,7 @@ jobs:
     output:
       type: RegistryOutput
       # Keep in sync with the image of the Release arch package step.
-      tags: '@server@/mqtt-discover/ci:arch-1'
+      tags: '@server@/mqtt-discover/ci:arch-2'
     registryLogins:
     - registryUrl: '@server_url@'
       userName: '@job_token@'
