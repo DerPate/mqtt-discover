@@ -31,6 +31,8 @@ import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.ui.ToolButton
 import app.mqttdiscover.ui.theme.Tokens
+import app.mqttdiscover.ui.tour.TourStop
+import app.mqttdiscover.ui.tour.tourTarget
 import app.mqttdiscover.workspace.WorkspaceId
 
 internal data class WorkspaceTab(val id: WorkspaceId, val name: String, val state: ConnectionState, val closing: Boolean)
@@ -45,7 +47,7 @@ internal fun WorkspaceTabs(
     onOpen: (EnvironmentProfile) -> Unit = {},
 ) {
     Row(
-        Modifier.fillMaxWidth().background(Tokens.panel).padding(horizontal = 8.dp, vertical = 3.dp),
+        Modifier.fillMaxWidth().background(Tokens.panel).tourTarget(TourStop.WORKSPACES).padding(horizontal = 8.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

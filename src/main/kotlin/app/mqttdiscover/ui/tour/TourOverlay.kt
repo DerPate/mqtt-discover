@@ -70,6 +70,9 @@ class TourTargets internal constructor(internal val reveal: RevealState) {
 
 val LocalTourTargets: ProvidableCompositionLocal<TourTargets?> = staticCompositionLocalOf { null }
 
+/** The window's tour, for starting it from About. */
+val LocalTourController: ProvidableCompositionLocal<TourController?> = staticCompositionLocalOf { null }
+
 /** Marks the region the tour spotlights for [stops]; does nothing outside a [TourOverlay]. */
 @Composable
 fun Modifier.tourTarget(vararg stops: TourStop): Modifier {
@@ -130,7 +133,7 @@ fun TourOverlay(controller: TourController, content: @Composable () -> Unit) {
                 .focusRequester(focus)
                 .focusable(enabled = controller.running),
         ) {
-            CompositionLocalProvider(LocalTourTargets provides targets) { content() }
+            CompositionLocalProvider(LocalTourTargets provides targets, LocalTourController provides controller) { content() }
         }
     }
 }

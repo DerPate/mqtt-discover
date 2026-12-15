@@ -31,6 +31,8 @@ import app.mqttdiscover.ui.ToolButton
 import app.mqttdiscover.ui.connection.ConnectionBar
 import app.mqttdiscover.ui.profiles.ConfigErrorBanner
 import app.mqttdiscover.ui.theme.Tokens
+import app.mqttdiscover.ui.tour.TourController
+import app.mqttdiscover.ui.tour.TourOverlay
 import app.mqttdiscover.workspace.OpenResult
 import app.mqttdiscover.workspace.WorkspaceId
 import app.mqttdiscover.workspace.WorkspaceRegistry
@@ -52,6 +54,7 @@ fun WorkspaceHost(
     treeFraction: Float,
     onTreeFractionChange: (Float) -> Unit,
     startupNotice: String?,
+    tour: TourController = remember { TourController() },
 ) {
     val registry = graph.workspaces
     val tabs by registry.state.collectAsState()
@@ -93,31 +96,33 @@ fun WorkspaceHost(
         notice = null
     }
 
-    Column(Modifier.fillMaxSize().background(Tokens.bg)) {
-        val tabStates = tabsOf(registry, tabs, profiles)
-        WorkspaceTabs(
-            tabStates,
-            tabs.selected,
-            onSelect = {
-                registry.select(it)
-                store()
-            },
-            onClose = { id -> tabStates.firstOrNull { it.id == id }?.let(::requestClose) },
-            profiles = profiles,
-            onOpen = ::open,
-        )
-        pendingClose?.let { (id, message) ->
-            CloseConfirm(message, onCancel = { pendingClose = null }) {
-                pendingClose = null
-                close(id)
+    TourOverlay(tour) {
+        Column(Modifier.fillMaxSize().background(Tokens.bg)) {
+            val tabStates = tabsOf(registry, tabs, profiles)
+            WorkspaceTabs(
+                tabStates,
+                tabs.selected,
+                onSelect = {
+                    registry.select(it)
+                    store()
+                },
+                onClose = { id -> tabStates.firstOrNull { it.id == id }?.let(::requestClose) },
+                profiles = profiles,
+                onOpen = ::open,
+            )
+            pendingClose?.let { (id, message) ->
+                CloseConfirm(message, onCancel = { pendingClose = null }) {
+                    pendingClose = null
+                    close(id)
+                }
             }
-        }
-        notice?.let { Hint(it, Tokens.muted) }
-        val workspace = tabs.selected?.let(registry::get)
-        if (workspace != null && workspace.id !in tabs.closing) {
-            key(workspace.id) { App(graph, workspace, document, treeFraction, onTreeFractionChange, ::open) }
-        } else {
-            NoWorkspace(graph, document, ::open, onEditProfiles = { editingProfiles = true }, onNotice = { notice = it })
+            notice?.let { Hint(it, Tokens.muted) }
+            val workspace = tabs.selected?.let(registry::get)
+            if (workspace != null && workspace.id !in tabs.closing) {
+                key(workspace.id) { App(graph, workspace, document, treeFraction, onTreeFractionChange, ::open) }
+            } else {
+                NoWorkspace(graph, document, ::open, onEditProfiles = { editingProfiles = true }, onNotice = { notice = it })
+            }
         }
     }
 

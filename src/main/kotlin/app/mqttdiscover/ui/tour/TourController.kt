@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /** Which stop the tour shows and how it ended (D45). Nothing is stored. */
-class TourController(private val onEnd: (TourOrigin, TourEnd) -> Unit) {
+class TourController(var onEnd: (TourOrigin, TourEnd) -> Unit = { _, _ -> }) {
     var origin by mutableStateOf<TourOrigin?>(null)
         private set
     var index by mutableStateOf(0)

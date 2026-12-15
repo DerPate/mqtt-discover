@@ -71,6 +71,9 @@ import app.mqttdiscover.ui.status.LinkNotice
 import app.mqttdiscover.ui.status.StatusStrip
 import app.mqttdiscover.ui.subscriptions.SubscriptionStrip
 import app.mqttdiscover.ui.theme.Tokens
+import app.mqttdiscover.ui.tour.LocalTourController
+import app.mqttdiscover.ui.tour.TourController
+import app.mqttdiscover.ui.tour.TourOrigin
 import app.mqttdiscover.ui.tree.ClearRetainedDialogContent
 import app.mqttdiscover.ui.tree.TreeActions
 import app.mqttdiscover.ui.tree.TreeExportEntry
@@ -78,6 +81,7 @@ import app.mqttdiscover.ui.tree.TreeMenu
 import app.mqttdiscover.ui.tree.TreePane
 import app.mqttdiscover.update.DOWNLOADS_PAGE_URI
 import app.mqttdiscover.workspace.WorkspaceRuntime
+import app.mqttdiscover.workspace.WorkspaceUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -236,6 +240,8 @@ fun App(
     }
     LaunchedEffect(doc.profiles) { graph.profileNames = doc.profiles.associate { it.id to it.name } }
     val publishTarget = publishTarget(active, state)
+    val tour = LocalTourController.current
+    TourTabs(tour, ui)
     LaunchedEffect(publishTarget) { workspace.publisher.setTarget(publishTarget) }
 
     LaunchedEffect(ui.notice) {
@@ -546,6 +552,13 @@ fun App(
                     aboutOpen = false
                     aboutNote = null
                 },
+                onTakeTour = tour?.let { t ->
+                    {
+                        aboutOpen = false
+                        aboutNote = null
+                        t.start(TourOrigin.ABOUT)
+                    }
+                },
             )
         }
     }
@@ -651,4 +664,20 @@ internal fun pickFile(field: FileField): Path? {
     val dir = dialog.directory ?: return null
     val file = dialog.file ?: return null
     return Path.of(dir, file)
+}
+
+/** The tour shows Inspect and Publish at their stops and leaves the right pane on the tab it found (D45). */
+@Composable
+private fun TourTabs(tour: TourController?, ui: WorkspaceUiState) {
+    var before by remember { mutableStateOf<RightTab?>(null) }
+    val step = tour?.step
+    LaunchedEffect(step) {
+        if (step != null) {
+            if (before == null) before = ui.rightTab
+            step.tab?.let { ui.rightTab = it }
+        } else {
+            before?.let { ui.rightTab = it }
+            before = null
+        }
+    }
 }
