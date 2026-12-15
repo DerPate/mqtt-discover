@@ -191,7 +191,7 @@ private fun TourCard(controller: TourController) {
     Column(
         Modifier
             .testTag(CARD_TAG)
-            .width(330.dp)
+            .width(360.dp)
             .background(Tokens.panel, shape)
             .border(1.dp, CARD_BORDER, shape)
             .padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 10.dp),
