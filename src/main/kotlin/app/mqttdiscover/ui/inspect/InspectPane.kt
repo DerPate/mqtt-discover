@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -196,6 +198,7 @@ fun InspectPane(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ViewerColumn(
     selection: SelectionSnapshot,
@@ -211,16 +214,18 @@ private fun ViewerColumn(
 ) {
     Column(Modifier.fillMaxHeight()) {
         if (selection.pinned) PinBanner(selection, shown, mode, zone, actions)
-        Row(
+        // Wraps in a narrow pane rather than cutting the size info (D44, mockup .vtool).
+        FlowRow(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             val binary = (view as? PayloadView.Bytes)?.binary == true
             Segmented(mode, binary, actions::setMode)
             if (mode == ViewMode.CHANGES) {
                 ChangesToolbar(compare, zone, actions)
-                return@Row
+                return@FlowRow
             }
             // Search reads text; binary-pattern search is follow-up scope (design §3.5).
             if (view !is PayloadView.Bytes) {

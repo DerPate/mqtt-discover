@@ -494,4 +494,17 @@ class InspectPaneUiTest {
         // The tagged node is the gutter's text area, inside its 12-dp gap to the row.
         kotlin.test.assertTrue(gutter >= probe, "gutter $gutter, label $probe")
     }
+
+    @Test
+    fun `a narrow viewer toolbar wraps instead of cutting the size info`() = runComposeUiTest {
+        sized(600, historyFolded = false)
+        val copy = onNodeWithText("Copy all").getUnclippedBoundsInRoot()
+        kotlin.test.assertTrue(copy.right <= 600.dp, "Copy all ends at ${copy.right}")
+        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        onNodeWithText("10 B · 1 line").fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        val r = results.single()
+        val needed = r.multiParagraph.intrinsics.maxIntrinsicWidth
+        kotlin.test.assertTrue(r.size.width >= kotlin.math.floor(needed), "size info is ${r.size.width} px wide, needs $needed")
+    }
 }
