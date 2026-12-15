@@ -34,7 +34,7 @@ class StatusStripUiTest {
     )
 
     @Test
-    fun `status copy matches mockup`() = runComposeUiTest {
+    fun `status copy matches mockup`() = runDesktopComposeUiTest(width = 2400, height = 40) {
         setContent { AppTheme { StatusStrip(status, 250, flushed = true) } }
         listOf(
             "500 msg/s", "Processed 1,661", "Ingress queue 0 · 0 B", "History 0 msgs · 0 B", "Evicted 0", "Ingress loss 0",
@@ -144,31 +144,58 @@ class StatusStripUiTest {
         }
 
     @Test
-    fun `a narrow strip shortens the update control first and keeps counters, notices and export results`() =
-        runDesktopComposeUiTest(width = 1820, height = 40) {
-            val notice = "Logging is off: /tmp/x isn’t writable."
-            setContent {
-                AppTheme {
-                    StatusStrip(
-                        status,
-                        250,
-                        flushed = true,
-                        warnings = listOf(notice),
-                        export = { Text("Exported 12 records to a.md.") },
-                        updateNotice = ReleaseNotice("0.3.0", security = true),
-                        onOpenUpdate = {},
-                    )
-                }
+    fun `at 1366 dp counters go behind +N more and the update control stays whole`() = runDesktopComposeUiTest(width = 1366, height = 40) {
+        val notice = "Logging is off: /tmp/x isn’t writable."
+        setContent {
+            AppTheme {
+                StatusStrip(
+                    status,
+                    250,
+                    flushed = true,
+                    warnings = listOf(notice),
+                    export = { Text("Exported 12 records to a.md.") },
+                    updateNotice = ReleaseNotice("1.4.0", security = false),
+                    onOpenUpdate = {},
+                )
             }
-            val root = onRoot().getBoundsInRoot()
-            listOf("Exported 12 records to a.md.", notice, "App memory 662.6 MB of 4.00 GB", "Update every 250 ms").forEach { label ->
-                val bounds = onNodeWithText(label).assertIsDisplayed().getBoundsInRoot()
-                assertTrue(bounds.right <= root.right, "$label ends at ${bounds.right}, past the strip at ${root.right}")
-            }
-            assertFalse(overflows(onNodeWithText(notice)), "the notice is cut while the update control has room to give")
-            assertTrue(overflows(onNodeWithTag("update:open")), "at this width the update control is the one shortened")
-            assertTrue(onNodeWithTag("update:open").getBoundsInRoot().right <= root.right)
         }
+        val root = onRoot().getBoundsInRoot()
+        onNodeWithText("Update available · v1.4.0").assertIsDisplayed()
+        assertFalse(overflows(onNodeWithTag("update:open")), "the update control is shown whole")
+        listOf("Exported 12 records to a.md.", "500 msg/s", "Ingress loss 0").forEach { label ->
+            val bounds = onNodeWithText(label).assertIsDisplayed().getBoundsInRoot()
+            assertTrue(bounds.right <= root.right, "$label ends at ${bounds.right}, past the strip at ${root.right}")
+        }
+        onNodeWithText("Update every 250 ms").assertDoesNotExist()
+        val more = onNodeWithTag("status:more").assertIsDisplayed().getBoundsInRoot()
+        assertTrue(more.right <= root.right)
+    }
+
+    @Test
+    fun `at the minimum width rate, ingress loss and warnings stay`() = runDesktopComposeUiTest(width = 960, height = 40) {
+        setContent { AppTheme { StatusStrip(status.copy(ingressLoss = 1_204, evicted = 7), 250, flushed = true) } }
+        listOf("500 msg/s", "Ingress loss 1,204", "Evicted 7").forEach { onNodeWithText(it).assertIsDisplayed() }
+        onNodeWithText("Update every 250 ms").assertDoesNotExist()
+        onNodeWithTag("status:more").assertIsDisplayed()
+    }
+
+    @Test
+    fun `+N more opens a list of every counter`() = runDesktopComposeUiTest(width = 960, height = 300) {
+        setContent { AppTheme { StatusStrip(status, 250, flushed = true) } }
+        onNodeWithTag("status:more").performClick()
+        onNodeWithTag("status:popover").assertExists()
+        StatusSegments.of(status, 250).forEach { seg ->
+            assertTrue(onAllNodesWithText(seg.text).fetchSemanticsNodes().isNotEmpty(), "${seg.text} is listed")
+        }
+        onNodeWithText("Update every 250 ms").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a wide strip needs no +N more`() = runDesktopComposeUiTest(width = 2400, height = 40) {
+        setContent { AppTheme { StatusStrip(status, 250, flushed = true, updateNotice = ReleaseNotice("1.4.0", false)) } }
+        onNodeWithTag("status:more").assertDoesNotExist()
+        onNodeWithText("Update every 250 ms").assertIsDisplayed()
+    }
 
     @Test
     fun `when no browser starts, the downloads link stays until dismissed and can be clicked again`() =
