@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
@@ -46,9 +47,11 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -98,10 +101,11 @@ fun TreePane(
     onQueryChange: ((String) -> Unit)? = null,
     /** Folds the tree to its rail (D44); null shows no fold button. */
     onFold: (() -> Unit)? = null,
+    /** Owned by the caller so folding the tree to its rail and back keeps the scroll position. */
+    listState: LazyListState = rememberLazyListState(),
 ) {
     var query by remember(revision.generation) { mutableStateOf(revision.topicQuery.text) }
     val filtering = query.isNotEmpty() || revision.topicQuery.text.isNotEmpty()
-    val listState = rememberLazyListState()
     var menuAt by remember { mutableStateOf<IntOffset?>(null) }
     var pointer by remember { mutableStateOf(Offset.Zero) }
     val focus = remember { FocusRequester() }
@@ -122,6 +126,7 @@ fun TreePane(
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = TreeColumns.visibleFor(maxWidth)
+        val counts = countWidths(revision.totalTopics, revision.totalMessages)
         // A narrow header has no room for the summary; it moves next to the search instead of being cut off (D44).
         val summaryInHeader = columns.preview || onQueryChange == null
         Column(Modifier.fillMaxSize()) {
@@ -158,7 +163,7 @@ fun TreePane(
                 )
             }
             HorizontalDivider(color = Tokens.line)
-            ColumnHeader(columns)
+            ColumnHeader(columns, counts)
             HorizontalDivider(color = Tokens.line)
             Box(
                 Modifier.weight(1f).fillMaxWidth()
@@ -183,7 +188,7 @@ fun TreePane(
                 ) {
                     items(rows, key = { it.path }) { row ->
                         val selected = menu?.selection?.selected?.contains(row.path) ?: (row.path == selectedPath)
-                        TreeRow(row, selected, nowNanos, onToggle, canExpand = !filtering, columns = columns) { c ->
+                        TreeRow(row, selected, nowNanos, onToggle, canExpand = !filtering, columns = columns, counts = counts) { c ->
                             focus.requestFocus()
                             val anchor = if (menu ==
                                 null
@@ -327,16 +332,16 @@ private fun MenuEntry(text: String, tag: String, enabled: Boolean, onClick: () -
 }
 
 @Composable
-private fun ColumnHeader(columns: VisibleColumns) {
+private fun ColumnHeader(columns: VisibleColumns, counts: CountWidths) {
     val style = monoStyle.copy(color = Tokens.faint, fontFamily = Tokens.uiFont, fontSize = Tokens.hintSize)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(TreeColumns.gap),
     ) {
         Text("Topic", style = style, modifier = Modifier.weight(TreeColumns.TOPIC_WEIGHT).widthIn(min = TreeColumns.minTopic))
-        if (columns.topics) Text("Topics", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(TreeColumns.topics))
+        if (columns.topics) Text("Topics", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(counts.topics))
         if (columns.messages) {
-            Text("Messages", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(TreeColumns.messages))
+            Text("Messages", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(counts.messages))
         }
         Text("Last", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(TreeColumns.last))
         if (columns.preview) {

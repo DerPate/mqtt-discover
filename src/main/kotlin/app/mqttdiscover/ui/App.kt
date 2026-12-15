@@ -292,6 +292,7 @@ fun App(
                     revision = revision,
                     selectedPath = selection.anchor,
                     onFold = { ui.treeFolded = true },
+                    listState = ui.treeListState,
                     onQueryChange = {
                         workspace.stateOwner.setTopicQuery(it)
                         workspace.uiBridge.refresh()

@@ -314,6 +314,45 @@ class TreePaneUiTest {
             }
         }
     }
+
+    @Test
+    fun `the tree keeps the scroll position it is given`() = runComposeUiTest {
+        val many = (1..80).map { row("t$it", 1, false) }
+        val state = androidx.compose.foundation.lazy.LazyListState(firstVisibleItemIndex = 40)
+        setContent {
+            AppTheme {
+                Box(Modifier.size(700.dp, 400.dp)) { TreePane(revision(many), null, 0, { _, _ -> }, {}, {}, {}, listState = state) }
+            }
+        }
+        onNodeWithTag("row:t41").assertExists()
+        onNodeWithTag("row:t1").assertDoesNotExist()
+    }
+
+    @Test
+    fun `count columns widen for large counts instead of cutting them`() = runComposeUiTest {
+        val big = RowSummary("fleet", "fleet", 1, true, false, 1_234_567, 123_456_789, 0, PreviewText.None)
+        setContent {
+            AppTheme {
+                Box(Modifier.size(900.dp, 400.dp)) {
+                    TreePane(revision(listOf(big), topics = 1_234_567, messages = 123_456_789), null, 0, { _, _ -> }, {}, {}, {})
+                }
+            }
+        }
+        for (tag in listOf("topics:fleet", "messages:fleet")) {
+            val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            onNodeWithTag(tag).fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+            val r = results.single()
+            kotlin.test.assertFalse(
+                r.hasVisualOverflow && r.size.width < kotlin.math.floor(r.multiParagraph.intrinsics.maxIntrinsicWidth),
+                "$tag is cut",
+            )
+            kotlin.test.assertTrue(
+                r.multiParagraph.width >= kotlin.math.floor(r.multiParagraph.intrinsics.maxIntrinsicWidth),
+                "$tag is cut: ${r.multiParagraph.width}",
+            )
+        }
+    }
 }
 
 private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertTextEqualsCompat(expected: String) {

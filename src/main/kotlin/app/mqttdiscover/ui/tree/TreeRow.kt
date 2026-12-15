@@ -37,6 +37,7 @@ import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -45,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -74,6 +76,23 @@ internal object TreeColumns {
         topics = paneWidth >= topicsFrom,
         messages = paneWidth >= messagesFrom,
     )
+}
+
+/** Widths of the count columns: at least the defaults, wider when the workspace totals need more digits (D44). */
+internal data class CountWidths(val topics: Dp = TreeColumns.topics, val messages: Dp = TreeColumns.messages)
+
+/** No row counts more than the workspace totals, so columns as wide as the totals hold every row's count. */
+@Composable
+internal fun countWidths(topics: Int, messages: Long): CountWidths {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(topics, messages, measurer, density) {
+        fun width(n: String) = with(density) { measurer.measure(n, monoStyle, softWrap = false).size.width.toDp() }
+        CountWidths(
+            topics = maxOf(TreeColumns.topics, width(topics.grouped())),
+            messages = maxOf(TreeColumns.messages, width(messages.grouped())),
+        )
+    }
 }
 
 /** Which optional tree columns are shown; a hidden column's values stay in the row tooltip. */
@@ -114,10 +133,11 @@ internal fun TreeRow(
     onToggle: (String, Boolean) -> Unit,
     canExpand: Boolean = true,
     columns: VisibleColumns = VisibleColumns.ALL,
+    counts: CountWidths = CountWidths(),
     onClick: (RowClick) -> Unit,
 ) {
     Tooltip(rowTooltip(row, nowNanos - row.lastActivityNanos)) {
-        RowContent(row, selected, nowNanos, onToggle, canExpand, columns, onClick)
+        RowContent(row, selected, nowNanos, onToggle, canExpand, columns, counts, onClick)
     }
 }
 
@@ -130,6 +150,7 @@ private fun RowContent(
     onToggle: (String, Boolean) -> Unit,
     canExpand: Boolean,
     columns: VisibleColumns,
+    counts: CountWidths,
     onClick: (RowClick) -> Unit,
 ) {
     Row(
@@ -153,9 +174,9 @@ private fun RowContent(
         TopicCell(row, canExpand, onToggle)
         if (columns.topics) {
             val none = row.descendantTopics == 0
-            NumberCell(if (none) "–" else row.descendantTopics.grouped(), TreeColumns.topics, "topics:${row.path}", none)
+            NumberCell(if (none) "–" else row.descendantTopics.grouped(), counts.topics, "topics:${row.path}", none)
         }
-        if (columns.messages) NumberCell(row.messages.grouped(), TreeColumns.messages, "messages:${row.path}", false)
+        if (columns.messages) NumberCell(row.messages.grouped(), counts.messages, "messages:${row.path}", false)
         Row(
             Modifier.width(TreeColumns.last),
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),

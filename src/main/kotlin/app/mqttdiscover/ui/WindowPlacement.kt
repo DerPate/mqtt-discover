@@ -42,7 +42,11 @@ fun primaryScreenArea(): DpSize {
     return DpSize(bounds.width.dp, bounds.height.dp)
 }
 
-/** Stops resizing below [MIN_WINDOW_SIZE]; AWT user-space units match dp (see [primaryScreenArea]). */
+/** [MIN_WINDOW_SIZE], but never larger than the usable [screen]: a short work area wins, as in [initialWindowSize]. */
+fun minimumWindowSize(screen: DpSize): DpSize = DpSize(min(MIN_WINDOW_SIZE.width, screen.width), min(MIN_WINDOW_SIZE.height, screen.height))
+
+/** Stops resizing below [minimumWindowSize]; AWT user-space units match dp (see [primaryScreenArea]). */
 fun Window.applyMinimumSize() {
-    minimumSize = Dimension(MIN_WINDOW_SIZE.width.value.toInt(), MIN_WINDOW_SIZE.height.value.toInt())
+    val size = minimumWindowSize(primaryScreenArea())
+    minimumSize = Dimension(size.width.value.toInt(), size.height.value.toInt())
 }

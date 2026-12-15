@@ -532,4 +532,31 @@ class InspectPaneUiTest {
         val gutter = onAllNodes(hasTestTag("gutter")).onFirst().getUnclippedBoundsInRoot().let { it.right - it.left }
         kotlin.test.assertTrue(gutter >= probe, "gutter $gutter, label $probe")
     }
+
+    @Test
+    fun `in the narrow history column the Clear base button is not squeezed`() = runComposeUiTest {
+        val withBase = snapshot().copy(base = app.mqttdiscover.runtime.BaseEntry(3, at, 99, stillInHistory = false))
+        setContent {
+            AppTheme {
+                Box(Modifier.size(700.dp, 700.dp)) {
+                    InspectPane(
+                        withBase,
+                        ready("{}"),
+                        SearchState.Idle,
+                        MqttVersion.V5,
+                        true,
+                        Recorder(),
+                        ZoneOffset.UTC,
+                        historyFolded = false,
+                    )
+                }
+            }
+        }
+        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        onNode(androidx.compose.ui.test.hasText("Clear base"), useUnmergedTree = true).fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        val r = results.single()
+        kotlin.test.assertEquals(1, r.lineCount, "Clear base wraps")
+        kotlin.test.assertTrue(r.size.width >= kotlin.math.floor(r.multiParagraph.intrinsics.maxIntrinsicWidth), "Clear base is cut")
+    }
 }
