@@ -3,6 +3,7 @@ package app.mqttdiscover.ui.about
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -48,6 +49,8 @@ fun AboutDialogContent(
     onOpenFolder: (Path) -> Unit,
     onShowLicenses: () -> Unit,
     onClose: () -> Unit,
+    /** Starts the feature tour (D45); without it the link is not shown. */
+    onTakeTour: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxSize().background(Tokens.panel)) {
         Column(
@@ -62,6 +65,7 @@ fun AboutDialogContent(
                     fontSize = Tokens.uiSize,
                     fontFamily = Tokens.uiFont,
                 )
+                onTakeTour?.let { Box(Modifier.padding(top = 6.dp)) { Link("Take the tour", it) } }
             }
             Group("Build") {
                 Field("Version", info.version)

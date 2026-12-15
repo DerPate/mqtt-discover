@@ -8,6 +8,7 @@ import app.mqttdiscover.profiles.ProfileLoadResult
 import app.mqttdiscover.profiles.ProfilesDocument
 import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.testing.FakeBroker
+import app.mqttdiscover.tour.TourSample
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -30,6 +31,37 @@ class WorkspaceRegistryTest {
         EnvironmentProfile(id, id, "localhost", 1883, id, MqttVersion.V5, null, null, null, emptyList(), security = SecurityMode.NONE)
 
     private fun document(vararg ids: String) = ProfilesDocument(profiles = ids.map(::profile), lastActiveProfileId = null)
+
+    @Test
+    fun `the sample workspace opens with no saved profiles and is focused when opened again`(): Unit = runBlocking {
+        val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
+        try {
+            val registry = graph.workspaces
+            registry.restore(document())
+            val sample = registry.openSample()
+            assertEquals(TourSample.PROFILE_ID, sample.profileId)
+            assertEquals(sample.id, registry.state.value.selected)
+            assertSame(sample, registry.openSample())
+            assertEquals(1, registry.state.value.descriptors.size)
+        } finally {
+            graph.shutdown()
+        }
+    }
+
+    @Test
+    fun `the sample workspace opens even when four workspaces are open`(): Unit = runBlocking {
+        val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
+        try {
+            val registry = graph.workspaces
+            registry.restore(document("a", "b", "c", "d").copy(workspaces = emptyList()))
+            listOf("a", "b", "c", "d").forEach { assertIs<OpenResult.Opened>(registry.open(it)) }
+            val sample = registry.openSample()
+            assertEquals(sample.id, registry.state.value.selected)
+            assertEquals(5, registry.state.value.descriptors.size)
+        } finally {
+            graph.shutdown()
+        }
+    }
 
     @Test
     fun openingAndSelectingBDoesNotDisconnectA(): Unit = runBlocking {

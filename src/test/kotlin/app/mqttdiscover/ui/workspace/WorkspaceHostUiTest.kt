@@ -3,6 +3,7 @@ package app.mqttdiscover.ui.workspace
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -10,16 +11,22 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.AppGraph
 import app.mqttdiscover.mqtt.ConnectionState
+import app.mqttdiscover.profiles.ProfileLoadResult
 import app.mqttdiscover.profiles.ProfilesDocument
 import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.testing.FakeBroker
+import app.mqttdiscover.tour.TourSample
 import app.mqttdiscover.ui.AppDocument
 import app.mqttdiscover.ui.theme.AppTheme
+import app.mqttdiscover.ui.tour.TOUR_KEYS_TAG
+import app.mqttdiscover.ui.tour.TourController
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.test.Test
@@ -79,6 +86,107 @@ class WorkspaceHostUiTest {
             waitUntil(timeoutMillis = 5_000) { a.connections.state.value == ConnectionState.Disconnected }
             assertTrue(b.connections.state.value is ConnectionState.Connected, "Disconnect acts on the selected tab only")
             assertEquals(listOf(a.id, b.id), document.doc.workspaces!!.map { it.id }, "open tabs are kept for the next start")
+        } finally {
+            graph.shutdown()
+        }
+    }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.firstStart(
+        graph: AppGraph,
+        tour: TourController,
+        requests: MutableList<ProfilesRequest>,
+        load: ProfileLoadResult = graph.profileStore.load(),
+    ): AppDocument {
+        val document = AppDocument(load)
+        graph.workspaces.restore(document.doc)
+        setContent {
+            AppTheme {
+                Box(Modifier.size(1_366.dp, 700.dp)) {
+                    WorkspaceHost(graph, document, 0.5f, {}, null, tour, profilesDialog = { r, _, _ -> requests += r })
+                }
+            }
+        }
+        return document
+    }
+
+    @Test
+    fun `first start shows the welcome card`() = runComposeUiTest {
+        val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
+        try {
+            val requests = mutableListOf<ProfilesRequest>()
+            firstStart(graph, TourController(), requests)
+            onNodeWithText("Welcome to MQTT Discover").assertExists()
+            onNodeWithText("Create a profile").performClick()
+            onNodeWithText("Import profiles…").performClick()
+            waitForIdle()
+            assertEquals(listOf(ProfilesRequest.EDIT, ProfilesRequest.IMPORT), requests.distinct())
+        } finally {
+            graph.shutdown()
+        }
+    }
+
+    @Test
+    fun `no welcome card once a profile exists`() = runComposeUiTest {
+        val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
+        try {
+            graph.profileStore.save(ProfilesDocument(profiles = listOf(plant), lastActiveProfileId = "a", workspaces = emptyList()))
+            firstStart(graph, TourController(), mutableListOf())
+            onNodeWithText("Welcome to MQTT Discover").assertDoesNotExist()
+        } finally {
+            graph.shutdown()
+        }
+    }
+
+    @Test
+    fun `no welcome card when the profile file is broken`() = runComposeUiTest {
+        val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
+        try {
+            firstStart(graph, TourController(), mutableListOf(), ProfileLoadResult.Malformed("Line 1: unexpected end of file"))
+            onNodeWithText("Welcome to MQTT Discover").assertDoesNotExist()
+            onNodeWithText("Move the broken file aside and start with no profiles").assertExists()
+        } finally {
+            graph.shutdown()
+        }
+    }
+
+    @Test
+    fun `tour from the welcome card runs on sample data and closes it`() = runComposeUiTest {
+        val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
+        val tour = TourController()
+        try {
+            val requests = mutableListOf<ProfilesRequest>()
+            val document = firstStart(graph, tour, requests)
+            onNodeWithText("Take the tour").performClick()
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodes(hasText("Tour · sample data", substring = true)).fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText("Step 1 of 7").assertExists()
+            val sample = graph.workspaces.get(graph.workspaces.state.value.selected!!)!!
+            waitUntil(timeoutMillis = 5_000) { sample.uiBridge.revisions.value.status.processed > 0 }
+            assertTrue(document.doc.workspaces.orEmpty().none { it.profileId == TourSample.PROFILE_ID }, "the sample tab is never stored")
+            onNodeWithTag(TOUR_KEYS_TAG).performKeyInput { pressKey(Key.Escape) }
+            waitUntil(timeoutMillis = 5_000) { graph.workspaces.state.value.descriptors.isEmpty() }
+            onNodeWithText("Welcome to MQTT Discover").assertExists()
+            assertTrue(requests.isEmpty())
+        } finally {
+            graph.shutdown()
+        }
+    }
+
+    @Test
+    fun `Create a profile on the last stop closes the sample and opens the profile dialog`() = runComposeUiTest {
+        val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
+        val tour = TourController()
+        try {
+            val requests = mutableListOf<ProfilesRequest>()
+            firstStart(graph, tour, requests)
+            onNodeWithText("Take the tour").performClick()
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Step 1 of 7")).fetchSemanticsNodes().isNotEmpty() }
+            repeat(6) { onNodeWithText("Next").performClick() }
+            onNodeWithText("Create a profile").performClick()
+            waitUntil(timeoutMillis = 5_000) { graph.workspaces.state.value.descriptors.isEmpty() }
+            waitForIdle()
+            assertEquals(listOf(ProfilesRequest.EDIT), requests.distinct())
         } finally {
             graph.shutdown()
         }

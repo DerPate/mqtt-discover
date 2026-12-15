@@ -41,6 +41,7 @@ import app.mqttdiscover.profiles.ProfileLoadResult
 import app.mqttdiscover.profiles.ProfilesDocument
 import app.mqttdiscover.publisher.ClearBatch
 import app.mqttdiscover.runtime.PreviewText
+import app.mqttdiscover.tour.TourSample
 import app.mqttdiscover.ui.about.AboutDialogContent
 import app.mqttdiscover.ui.about.AboutInfo
 import app.mqttdiscover.ui.about.LicenseEntry
@@ -71,6 +72,9 @@ import app.mqttdiscover.ui.status.LinkNotice
 import app.mqttdiscover.ui.status.StatusStrip
 import app.mqttdiscover.ui.subscriptions.SubscriptionStrip
 import app.mqttdiscover.ui.theme.Tokens
+import app.mqttdiscover.ui.tour.LocalTourController
+import app.mqttdiscover.ui.tour.TourController
+import app.mqttdiscover.ui.tour.TourOrigin
 import app.mqttdiscover.ui.tree.ClearRetainedDialogContent
 import app.mqttdiscover.ui.tree.TreeActions
 import app.mqttdiscover.ui.tree.TreeExportEntry
@@ -78,6 +82,7 @@ import app.mqttdiscover.ui.tree.TreeMenu
 import app.mqttdiscover.ui.tree.TreePane
 import app.mqttdiscover.update.DOWNLOADS_PAGE_URI
 import app.mqttdiscover.workspace.WorkspaceRuntime
+import app.mqttdiscover.workspace.WorkspaceUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -227,15 +232,19 @@ fun App(
     var licensesOpen by remember { mutableStateOf(false) }
     val doc = document.doc
     val active = doc.profiles.firstOrNull { it.id == workspace.profileId }
+        ?: TourSample.profile.takeIf { workspace.profileId == TourSample.PROFILE_ID }
 
     val session = ui.session
     LaunchedEffect(active?.id) {
         session.onActiveProfileChanged(active?.id)
         // Once per workspace: coming back to its tab must not reload subscriptions or connect again.
-        active?.let { workspace.initializeProfile(it, connect = graph.autoConnect) }
+        // The tour's sample workspace connects at once: its broker is in-process (D45).
+        active?.let { workspace.initializeProfile(it, connect = graph.autoConnect || it.id == TourSample.PROFILE_ID) }
     }
     LaunchedEffect(doc.profiles) { graph.profileNames = doc.profiles.associate { it.id to it.name } }
     val publishTarget = publishTarget(active, state)
+    val tour = LocalTourController.current
+    TourTabs(tour, ui)
     LaunchedEffect(publishTarget) { workspace.publisher.setTarget(publishTarget) }
 
     LaunchedEffect(ui.notice) {
@@ -546,6 +555,13 @@ fun App(
                     aboutOpen = false
                     aboutNote = null
                 },
+                onTakeTour = tour?.let { t ->
+                    {
+                        aboutOpen = false
+                        aboutNote = null
+                        t.start(TourOrigin.ABOUT)
+                    }
+                },
             )
         }
     }
@@ -651,4 +667,20 @@ internal fun pickFile(field: FileField): Path? {
     val dir = dialog.directory ?: return null
     val file = dialog.file ?: return null
     return Path.of(dir, file)
+}
+
+/** The tour shows Inspect and Publish at their stops and leaves the right pane on the tab it found (D45). */
+@Composable
+private fun TourTabs(tour: TourController?, ui: WorkspaceUiState) {
+    var before by remember { mutableStateOf<RightTab?>(null) }
+    val step = tour?.step
+    LaunchedEffect(step) {
+        if (step != null) {
+            if (before == null) before = ui.rightTab
+            step.tab?.let { ui.rightTab = it }
+        } else {
+            before?.let { ui.rightTab = it }
+            before = null
+        }
+    }
 }

@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -76,9 +77,18 @@ fun ProfilesDialogContent(
     onSave: (List<EnvironmentProfile>) -> Unit,
     chooseImport: () -> Path? = { null },
     chooseExport: (suggested: String) -> Path? = { null },
+    /** Opened from the welcome card's Import profiles… (D45): asks for the file once, as the Import… button does. */
+    startWithImport: Boolean = false,
 ) {
     val transfer = remember(state) { ProfileTransferState(state) }
     val scope = rememberCoroutineScope()
+    val import = {
+        chooseImport()?.let { path ->
+            scope.launch { transfer.show(path, withContext(Dispatchers.IO) { ProfileTransfer.read(path) }) }
+        }
+        Unit
+    }
+    LaunchedEffect(Unit) { if (startWithImport) import() }
     transfer.preview?.let {
         ImportPreviewContent(transfer, it)
         return
@@ -92,11 +102,7 @@ fun ProfilesDialogContent(
     }
     Column(Modifier.fillMaxSize().background(Tokens.panel)) {
         Row(Modifier.weight(1f).fillMaxWidth()) {
-            ProfileList(state, onImport = {
-                chooseImport()?.let { path ->
-                    scope.launch { transfer.show(path, withContext(Dispatchers.IO) { ProfileTransfer.read(path) }) }
-                }
-            }, onExport = transfer::openExport)
+            ProfileList(state, onImport = import, onExport = transfer::openExport)
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 ProfileTabs(state)
                 // Each tab starts at the top: a scroll position carried over from a longer tab would hide its first fields.

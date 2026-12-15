@@ -53,6 +53,25 @@ class AboutUiTest {
     }
 
     @Test
+    fun `Take the tour starts the tour`() = runComposeUiTest {
+        var tours = 0
+        setContent {
+            AppTheme {
+                AboutDialogContent(info, note = null, onCopy = {
+                }, onOpenFolder = {}, onShowLicenses = {}, onClose = {}, onTakeTour = { tours++ })
+            }
+        }
+        onNodeWithText("Take the tour").performClick()
+        assertEquals(1, tours)
+    }
+
+    @Test
+    fun `no tour link without a tour`() = runComposeUiTest {
+        setContent { AppTheme { AboutDialogContent(info, note = null, onCopy = {}, onOpenFolder = {}, onShowLicenses = {}, onClose = {}) } }
+        onNodeWithText("Take the tour").assertDoesNotExist()
+    }
+
+    @Test
     fun `About shows the note in place of the footer hint`() = runComposeUiTest {
         setContent {
             AppTheme {

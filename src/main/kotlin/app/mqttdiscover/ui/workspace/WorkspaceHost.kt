@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -23,6 +24,7 @@ import app.mqttdiscover.AppGraph
 import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.ProfileLoadResult
+import app.mqttdiscover.tour.TourSample
 import app.mqttdiscover.ui.App
 import app.mqttdiscover.ui.AppDocument
 import app.mqttdiscover.ui.Hint
@@ -31,6 +33,10 @@ import app.mqttdiscover.ui.ToolButton
 import app.mqttdiscover.ui.connection.ConnectionBar
 import app.mqttdiscover.ui.profiles.ConfigErrorBanner
 import app.mqttdiscover.ui.theme.Tokens
+import app.mqttdiscover.ui.tour.TourController
+import app.mqttdiscover.ui.tour.TourEnd
+import app.mqttdiscover.ui.tour.TourOrigin
+import app.mqttdiscover.ui.tour.TourOverlay
 import app.mqttdiscover.workspace.OpenResult
 import app.mqttdiscover.workspace.WorkspaceId
 import app.mqttdiscover.workspace.WorkspaceRegistry
@@ -52,6 +58,10 @@ fun WorkspaceHost(
     treeFraction: Float,
     onTreeFractionChange: (Float) -> Unit,
     startupNotice: String?,
+    tour: TourController = remember { TourController() },
+    profilesDialog: @Composable (ProfilesRequest, onClose: () -> Unit, onNotice: (String) -> Unit) -> Unit = { request, close, notice ->
+        ProfilesDialogWindow(graph, document, null, close, notice, startWithImport = request == ProfilesRequest.IMPORT)
+    },
 ) {
     val registry = graph.workspaces
     val tabs by registry.state.collectAsState()
@@ -59,7 +69,7 @@ fun WorkspaceHost(
     val scope = rememberCoroutineScope()
     var notice by remember { mutableStateOf(startupNotice) }
     var pendingClose by remember { mutableStateOf<Pair<WorkspaceId, String>?>(null) }
-    var editingProfiles by remember { mutableStateOf(false) }
+    var profilesRequest by remember { mutableStateOf<ProfilesRequest?>(null) }
 
     fun store() = document.storeTabs(registry)
 
@@ -75,6 +85,13 @@ fun WorkspaceHost(
             store()
         }
     }
+
+    fun takeTour() {
+        registry.openSample()
+        tour.start(TourOrigin.WELCOME)
+    }
+
+    WelcomeTourEnding(tour, registry, ::close) { profilesRequest = ProfilesRequest.EDIT }
 
     fun requestClose(tab: WorkspaceTab) {
         val runtime = registry.get(tab.id) ?: return
@@ -93,36 +110,61 @@ fun WorkspaceHost(
         notice = null
     }
 
-    Column(Modifier.fillMaxSize().background(Tokens.bg)) {
-        val tabStates = tabsOf(registry, tabs, profiles)
-        WorkspaceTabs(
-            tabStates,
-            tabs.selected,
-            onSelect = {
-                registry.select(it)
-                store()
-            },
-            onClose = { id -> tabStates.firstOrNull { it.id == id }?.let(::requestClose) },
-            profiles = profiles,
-            onOpen = ::open,
-        )
-        pendingClose?.let { (id, message) ->
-            CloseConfirm(message, onCancel = { pendingClose = null }) {
-                pendingClose = null
-                close(id)
+    TourOverlay(tour) {
+        Column(Modifier.fillMaxSize().background(Tokens.bg)) {
+            val tabStates = tabsOf(registry, tabs, profiles + TourSample.profile)
+            WorkspaceTabs(
+                tabStates,
+                tabs.selected,
+                onSelect = {
+                    registry.select(it)
+                    store()
+                },
+                onClose = { id -> tabStates.firstOrNull { it.id == id }?.let(::requestClose) },
+                profiles = profiles,
+                onOpen = ::open,
+            )
+            pendingClose?.let { (id, message) ->
+                CloseConfirm(message, onCancel = { pendingClose = null }) {
+                    pendingClose = null
+                    close(id)
+                }
             }
-        }
-        notice?.let { Hint(it, Tokens.muted) }
-        val workspace = tabs.selected?.let(registry::get)
-        if (workspace != null && workspace.id !in tabs.closing) {
-            key(workspace.id) { App(graph, workspace, document, treeFraction, onTreeFractionChange, ::open) }
-        } else {
-            NoWorkspace(graph, document, ::open, onEditProfiles = { editingProfiles = true }, onNotice = { notice = it })
+            notice?.let { Hint(it, Tokens.muted) }
+            val workspace = tabs.selected?.let(registry::get)
+            if (workspace != null && workspace.id !in tabs.closing) {
+                key(workspace.id) { App(graph, workspace, document, treeFraction, onTreeFractionChange, ::open) }
+            } else {
+                NoWorkspace(
+                    graph,
+                    document,
+                    ::open,
+                    onProfiles = { profilesRequest = it },
+                    onTakeTour = ::takeTour,
+                    onNotice = { notice = it },
+                )
+            }
         }
     }
 
-    if (editingProfiles) {
-        ProfilesDialogWindow(graph, document, null, onClose = { editingProfiles = false }, onNotice = { notice = it })
+    profilesRequest?.let { request -> profilesDialog(request, { profilesRequest = null }, { notice = it }) }
+}
+
+/** The sample workspace exists only for a tour from the welcome card; it goes when that tour ends (D45). */
+@Composable
+private fun WelcomeTourEnding(
+    tour: TourController,
+    registry: WorkspaceRegistry,
+    close: (WorkspaceId) -> Unit,
+    onCreateProfile: () -> Unit,
+) {
+    SideEffect {
+        tour.onEnd = { origin, end ->
+            if (origin == TourOrigin.WELCOME) {
+                registry.state.value.descriptors.filter { it.profileId == TourSample.PROFILE_ID }.forEach { close(it.id) }
+                if (end == TourEnd.CREATE_PROFILE) onCreateProfile()
+            }
+        }
     }
 }
 
@@ -172,7 +214,7 @@ private const val MILLIS_PER_SECOND = 1_000L
 private fun AppDocument.storeTabs(registry: WorkspaceRegistry) {
     val state = registry.state.value
     doc = doc.copy(
-        workspaces = state.descriptors,
+        workspaces = state.descriptors.filterNot { it.profileId == TourSample.PROFILE_ID },
         selectedWorkspaceId = state.selected,
         lastActiveProfileId = state.selected?.let(registry::get)?.profileId ?: doc.lastActiveProfileId,
     )
@@ -197,7 +239,8 @@ private fun NoWorkspace(
     graph: AppGraph,
     document: AppDocument,
     onOpen: (EnvironmentProfile) -> Unit,
-    onEditProfiles: () -> Unit,
+    onProfiles: (ProfilesRequest) -> Unit,
+    onTakeTour: () -> Unit,
     onNotice: (String) -> Unit,
 ) {
     (document.loadResult as? ProfileLoadResult.Unsupported)?.let { Text(it.message, color = Tokens.err) }
@@ -218,10 +261,22 @@ private fun NoWorkspace(
         onOpen,
         {},
         {},
-        { if (document.loadResult !is ProfileLoadResult.Unsupported) onEditProfiles() },
+        { if (document.loadResult !is ProfileLoadResult.Unsupported) onProfiles(ProfilesRequest.EDIT) },
         onAbout = null,
     )
+    val firstStart = document.doc.profiles.isEmpty() &&
+        document.loadResult.let { it !is ProfileLoadResult.Malformed && it !is ProfileLoadResult.Unsupported }
+    if (firstStart) {
+        WelcomeCard(
+            onCreateProfile = { onProfiles(ProfilesRequest.EDIT) },
+            onTakeTour = onTakeTour,
+            onImport = { onProfiles(ProfilesRequest.IMPORT) },
+        )
+    }
 }
+
+/** What the window's profile dialog opens for: editing, or straight into Import… from the welcome card (D45). */
+enum class ProfilesRequest { EDIT, IMPORT }
 
 private const val NOTICE_MILLIS = 6_000L
 

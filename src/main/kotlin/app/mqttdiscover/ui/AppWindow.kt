@@ -29,6 +29,8 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.ui.theme.Tokens
+import app.mqttdiscover.ui.tour.TourStop
+import app.mqttdiscover.ui.tour.tourTarget
 import java.awt.Cursor
 
 /** Each pane keeps its minimum width; in a window too narrow for both, the splitter can still reach the middle. */
@@ -46,9 +48,9 @@ fun AppWindowContent(
     onTreeFractionChange: (Float) -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().background(Tokens.bg)) {
-        Box(Modifier.fillMaxWidth().background(Tokens.panel)) { topBar() }
+        Box(Modifier.fillMaxWidth().background(Tokens.panel).tourTarget(TourStop.CONNECTION)) { topBar() }
         HorizontalDivider(color = Tokens.line)
-        Box(Modifier.fillMaxWidth()) { subscriptions() }
+        Box(Modifier.fillMaxWidth().tourTarget(TourStop.SUBSCRIPTIONS)) { subscriptions() }
         HorizontalDivider(color = Tokens.line)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val total = constraints.maxWidth.toFloat().coerceAtLeast(1f)
@@ -57,7 +59,7 @@ fun AppWindowContent(
             val interaction = remember { MutableInteractionSource() }
             val hovered by interaction.collectIsHoveredAsState()
             Row(Modifier.fillMaxSize()) {
-                Box(Modifier.width(with(density) { (total * fraction).toDp() }).fillMaxHeight()) { left() }
+                Box(Modifier.width(with(density) { (total * fraction).toDp() }).fillMaxHeight().tourTarget(TourStop.TREE)) { left() }
                 Box(
                     Modifier.width(5.dp).fillMaxHeight()
                         .background(if (hovered) Tokens.accent else Tokens.line)
@@ -74,10 +76,10 @@ fun AppWindowContent(
                             onDragStopped = { onTreeFractionChange(fraction) },
                         ),
                 )
-                Box(Modifier.weight(1f).fillMaxHeight()) { right() }
+                Box(Modifier.weight(1f).fillMaxHeight().tourTarget(TourStop.INSPECT, TourStop.PUBLISH)) { right() }
             }
         }
         HorizontalDivider(color = Tokens.line)
-        Box(Modifier.fillMaxWidth().height(26.dp).background(Tokens.panel)) { status() }
+        Box(Modifier.fillMaxWidth().height(26.dp).background(Tokens.panel).tourTarget(TourStop.STATUS)) { status() }
     }
 }
