@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -42,6 +43,7 @@ import app.mqttdiscover.profiles.Transport
 import app.mqttdiscover.profiles.TrustConfig
 import app.mqttdiscover.profiles.encrypted
 import app.mqttdiscover.ui.ToolButton
+import app.mqttdiscover.ui.Tooltip
 import app.mqttdiscover.ui.liveConnectionOf
 import app.mqttdiscover.ui.theme.Tokens
 
@@ -56,52 +58,81 @@ fun ConnectionBar(
     onEditProfiles: () -> Unit,
     onAbout: (() -> Unit)?,
 ) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("MQTT Discover", color = Tokens.text, fontWeight = FontWeight.SemiBold, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
-        ProfilePicker(profiles, active, onSelectProfile)
-        if (active != null) {
-            // While connected, describe the established connection; saved edits apply at the next connect (R5).
-            val shown = liveConnectionOf(active, state)?.let {
-                active.copy(
-                    host = it.host,
-                    port = it.port,
-                    version = it.version,
-                    transport = it.transport,
-                    security = it.security,
-                    trust = it.trust,
-                    identity = it.identity,
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val compact = maxWidth < TOP_BAR_COMPACT_BELOW
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // The window title still names the app.
+            if (!compact) {
+                Text(
+                    "MQTT Discover",
+                    color = Tokens.text,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = Tokens.uiSize,
+                    fontFamily = Tokens.uiFont,
                 )
-            } ?: active
-            Text(addressLabel(shown), color = Tokens.muted, fontSize = Tokens.monoSize, fontFamily = Tokens.monoFont)
-            Chip(if (shown.version == MqttVersion.V5) "MQTT 5" else "MQTT 3.1.1")
-            Chip(securityLabel(shown))
+            }
+            ProfilePicker(profiles, active, onSelectProfile)
+            if (active != null) {
+                // While connected, describe the established connection; saved edits apply at the next connect (R5).
+                val shown = liveConnectionOf(active, state)?.let {
+                    active.copy(
+                        host = it.host,
+                        port = it.port,
+                        version = it.version,
+                        transport = it.transport,
+                        security = it.security,
+                        trust = it.trust,
+                        identity = it.identity,
+                    )
+                } ?: active
+                val address = addressLabel(shown)
+                if (compact) {
+                    Tooltip(address, Modifier.weight(1f, fill = false)) {
+                        Text(
+                            address,
+                            color = Tokens.muted,
+                            fontSize = Tokens.monoSize,
+                            fontFamily = Tokens.monoFont,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                } else {
+                    Text(address, color = Tokens.muted, fontSize = Tokens.monoSize, fontFamily = Tokens.monoFont)
+                }
+                Chip(if (shown.version == MqttVersion.V5) "MQTT 5" else "MQTT 3.1.1")
+                if (compact) Tooltip(securityLabel(shown)) { Chip(securityShortLabel(shown)) } else Chip(securityLabel(shown))
+            }
+            val (dot, label) = stateLabel(state)
+            Box(Modifier.size(8.dp).background(dot, CircleShape))
+            Text(
+                label,
+                color = if (state is ConnectionState.Error) Tokens.err else Tokens.text,
+                fontSize = Tokens.uiSize,
+                fontFamily = Tokens.uiFont,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            val idle = state is ConnectionState.Disconnected || state is ConnectionState.Error
+            ToolButton(
+                if (idle) "Connect" else "Disconnect",
+                { if (idle) onConnect() else onDisconnect() },
+                primary = idle,
+                enabled = active != null && state !is ConnectionState.Disconnecting,
+            )
+            ToolButton("Edit profiles…", onEditProfiles)
+            onAbout?.let { InfoButton(it) }
         }
-        val (dot, label) = stateLabel(state)
-        Box(Modifier.size(8.dp).background(dot, CircleShape))
-        Text(
-            label,
-            color = if (state is ConnectionState.Error) Tokens.err else Tokens.text,
-            fontSize = Tokens.uiSize,
-            fontFamily = Tokens.uiFont,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        val idle = state is ConnectionState.Disconnected || state is ConnectionState.Error
-        ToolButton(
-            if (idle) "Connect" else "Disconnect",
-            { if (idle) onConnect() else onDisconnect() },
-            primary = idle,
-            enabled = active != null && state !is ConnectionState.Disconnecting,
-        )
-        ToolButton("Edit profiles…", onEditProfiles)
-        onAbout?.let { InfoButton(it) }
     }
 }
+
+/** Below this bar width the brand goes, the address may end in an ellipsis and the security chip shows only its mode (D44). */
+internal val TOP_BAR_COMPACT_BELOW = 1440.dp
 
 @Composable
 private fun InfoButton(onClick: () -> Unit) {
@@ -133,6 +164,12 @@ fun identityLabel(id: IdentityReference): String = when (id) {
 }
 
 private const val MS_PER_SECOND = 1_000L
+
+fun securityShortLabel(p: EnvironmentProfile): String = when (p.security) {
+    SecurityMode.NONE -> "No TLS"
+    SecurityMode.TLS -> "TLS"
+    SecurityMode.MTLS -> "mTLS"
+}
 
 fun securityLabel(p: EnvironmentProfile): String = when (p.security) {
     SecurityMode.NONE -> "No TLS"
