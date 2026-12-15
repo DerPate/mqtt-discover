@@ -306,7 +306,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .workspace-tab button { border: 0; background: transparent; }
 .workspace-tab [aria-selected=true] { color: #a4c4ff; background: var(--accent-soft); }
 .workspace-tab button + button { padding-inline: 5px; }
-@media (min-width: 901px) { .app { height: calc(100dvh - 36px); } }
+@media (min-width: 901px) { .app { height: var(--apph, calc(100dvh - 36px)); } }
 .tree-search, .library-tools { padding: 5px 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .tree-search input { width: min(300px, 72%); }
 .itop, .pub .inline { flex-wrap: wrap; }
@@ -320,6 +320,73 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .library-row .entry { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .library-row small { display: block; color: var(--muted); }
 #library .clr-body, #transfer .clr-body { max-height: 60vh; overflow-y: auto; }
+
+/* Compact layout (D44): a value is shown whole or not at all; nothing numeric is clipped. */
+#frame { margin-left: auto; width: auto; }
+html.framed body { margin: 12px auto; outline: 1px dashed var(--activity); outline-offset: 0; }
+.app { container: app / inline-size; }
+@container app (max-width: 1199px) { .mocknote { display: none; } }
+@container app (max-width: 1440px) {
+  .brand { display: none; }
+  #host { min-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #ident .long { display: none; }
+}
+@container app (min-width: 1441px) { #ident .short { display: none; } }
+.pane.tree { container: tree / inline-size; }
+.hiddencols { display: none; color: var(--faint); font-size: 11.5px; }
+.treesum2 { display: none; }
+.hc-pv, .hc-topics, .hc-msgs { display: none; }
+@container tree (max-width: 559px) {
+  .cols { grid-template-columns: minmax(170px, 1fr) 58px 76px 58px; }
+  .cols > :nth-child(5) { display: none; }
+  .hiddencols, .hc-pv { display: inline; }
+  #treesum { display: none; } .treesum2 { display: inline; }
+}
+@container tree (max-width: 419px) {
+  .cols { grid-template-columns: minmax(170px, 1fr) 76px 58px; }
+  .cols > :nth-child(2) { display: none; }
+  .hc-topics { display: inline; }
+}
+@container tree (max-width: 349px) {
+  .cols { grid-template-columns: minmax(170px, 1fr) 58px; }
+  .cols > :nth-child(3) { display: none; }
+  .hc-msgs { display: inline; }
+}
+.foldbtn { padding: 0 6px; color: var(--muted); }
+.main.folded { grid-template-columns: 26px 0 minmax(0, 1fr); }
+.main.folded .pane.tree > :not(.rail) { display: none; }
+.main.folded .splitter { pointer-events: none; }
+.rail { display: none; }
+.main.folded .rail { display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; border: none; border-radius: 0; background: var(--panel); padding: 8px 0; color: var(--muted); }
+.rail span { writing-mode: vertical-rl; }
+.pane.right { container: right / inline-size; }
+.more { position: relative; }
+.compact-only { display: none; }
+@container right (max-width: 759px) {
+  .wide-only { display: none; }
+  .compact-only { display: inline-block; }
+  .ibody { grid-template-columns: 124px minmax(0, 1fr); }
+  .hist li button { flex-direction: column; gap: 0; }
+}
+.ibody.histfold { grid-template-columns: 26px minmax(0, 1fr); }
+.ibody.histfold .hist > :not(.histrail) { display: none; }
+.histrail { display: none; }
+.ibody.histfold .histrail { display: flex; flex-direction: column; align-items: center; gap: 8px; border: none; border-radius: 0; background: none; padding: 8px 0; color: var(--muted); height: 100%; font-family: var(--mono); font-size: 11.5px; }
+.histrail span { writing-mode: vertical-rl; }
+.hist-head { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.hist-head button { padding: 0 6px; margin-left: auto; color: var(--muted); }
+.metasum { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; padding: 6px 12px; border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 12px; flex: none; }
+.metasum .faint { font-family: var(--ui); }
+.metasum button, .meta-toggle { margin-left: auto; padding: 0 8px; font-family: var(--ui); font-size: 11.5px; }
+.meta { position: relative; }
+.meta-toggle { position: absolute; top: 6px; right: 12px; }
+.gut { width: var(--gutw, 92px); }
+/* D44 over D42: the hint carries a version, so counters go behind "+N more" before it is cut. */
+.status .update { flex: none; }
+.status .moreseg { flex: none; padding: 0 8px; line-height: 18px; font-family: var(--mono); font-size: 11.5px; }
+.statuspop { position: fixed; z-index: 90; background: var(--panel); border: 1px solid #4E5157; border-radius: 5px; box-shadow: 0 8px 24px rgba(0,0,0,.45); padding: 6px 0; font-family: var(--mono); font-size: 12px; color: var(--muted); min-width: 280px; }
+.statuspop div { padding: 2px 14px; white-space: nowrap; }
+.statuspop .warn { color: var(--warn); }
 </style>
 </head>
 <body>
@@ -351,14 +418,16 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 
   <main class="main" id="main">
     <section class="pane tree" data-region="Left pane: topic tree" aria-label="Topic tree">
+      <button class="rail" id="unfold" title="Show topic tree" aria-label="Show topic tree">▶<span>Topics</span></button>
       <div class="pane-head">
+        <button class="foldbtn" id="fold" title="Hide topic tree" aria-label="Hide topic tree">◀</button>
         <strong>Topics</strong>
         <span class="faint" id="treesum"></span>
         <span class="spacer"></span>
         <button id="collapse">Collapse all</button>
         <button id="clear">Clear workspace</button>
       </div>
-      <div class="tree-search"><input type="search" id="tree-query" aria-label="Search observed topic paths" placeholder="Search observed topic paths"><span class="faint" id="matches"></span></div>
+      <div class="tree-search"><input type="search" id="tree-query" aria-label="Search observed topic paths" placeholder="Search observed topic paths"><span class="faint" id="matches"></span><span class="faint treesum2" id="treesum2"></span><span class="hiddencols" title="Hover a row to see its hidden values">Hidden:<span class="hc-pv"> Payload</span><span class="hc-topics"> · Topics</span><span class="hc-msgs"> · Messages</span></span></div>
       <div class="tree-head cols">
         <span>Topic</span><span class="r">Topics</span><span class="r">Messages</span><span class="r">Last</span><span>Payload on this exact topic</span>
       </div>
@@ -478,7 +547,28 @@ function renderWorkspaceTabs() {
   picker.add(new Option('Open workspace…', ''));
   for (const [id, p] of Object.entries(CFG)) picker.add(new Option(p.name, id));
   picker.onchange = () => openWorkspace(picker.value);
-  nav.replaceChildren(list, picker);
+  nav.replaceChildren(list, picker, frameSelect());
+}
+
+// Mockup only: previews the window content area of a maximized window (title bar and taskbar taken off).
+const FRAMES = { full: null, laptop: [1366, 700, 'Laptop 1366×768'], fhd150: [1280, 652, '1920×1080 at 150%'], min: [960, 600, 'Minimum window 960×600'] };
+let frameEl;
+function frameSelect() {
+  if (frameEl) return frameEl;
+  frameEl = document.createElement('select');
+  frameEl.id = 'frame';
+  frameEl.setAttribute('aria-label', 'Preview window size');
+  frameEl.add(new Option('Window: this browser', 'full'));
+  for (const [k, f] of Object.entries(FRAMES)) if (f) frameEl.add(new Option('Window: ' + f[2], k));
+  frameEl.onchange = () => {
+    const f = FRAMES[frameEl.value];
+    document.documentElement.classList.toggle('framed', !!f);
+    document.body.style.width = f ? f[0] + 'px' : '';
+    document.body.style.height = f ? f[1] + 'px' : '';
+    document.body.style.setProperty('--apph', f ? f[1] - 36 + 'px' : '');
+    for (const w of workspaces.values()) w.refresh();
+  };
+  return frameEl;
 }
 
 function createWorkspace(root, key) {
@@ -637,7 +727,10 @@ function renderTop() {
   const P = activeProfile();
   $('#host').textContent = P.host;
   $('#proto').textContent = P.v5 ? 'MQTT 5' : 'MQTT 3.1.1';
-  $('#ident').textContent = P.ident;
+  const short = P.ident.split(' · ')[0];
+  $('#ident').innerHTML = `<span class="long">${esc(P.ident)}</span><span class="short">${esc(short)}</span>`;
+  $('#ident').title = P.ident;
+  $('#host').title = P.host;
   const unenc = S.conn === 'Connected' && P.unenc;
   const cls = unenc ? 'busy' : { Connected: 'ok', Connecting: 'busy', Disconnecting: 'busy', Reconnecting: 'busy', Error: 'err' }[S.conn] || '';
   $('#state').innerHTML = `<span class="dot ${cls}"></span>${unenc ? 'Connected (unencrypted)' : S.conn}`;
@@ -724,7 +817,7 @@ function renderTree() {
   $('#rows').innerHTML = flat.map(([n, d], i) => {
     const age = now - n.last;
     const tw = n.kids.size ? `<span class="twisty" data-tw="${esc(n.path)}">${filtering || S.expanded.has(n.path) ? '▼' : '▶'}</span>` : '<span class="twisty"></span>';
-    return `<div class="row cols${S.multi.has(n.path) ? ' sel' : ''}" role="treeitem" id="r${i}" aria-level="${d + 1}"${n.kids.size ? ` aria-expanded="${filtering || S.expanded.has(n.path)}"` : ''} aria-selected="${S.multi.has(n.path)}" data-p="${esc(n.path)}" title="${esc(n.path)}">
+    return `<div class="row cols${S.multi.has(n.path) ? ' sel' : ''}" role="treeitem" id="r${i}" aria-level="${d + 1}"${n.kids.size ? ` aria-expanded="${filtering || S.expanded.has(n.path)}"` : ''} aria-selected="${S.multi.has(n.path)}" data-p="${esc(n.path)}" title="${esc(n.path)} · ${n.topics ? fmtInt(n.topics) + ' topics · ' : ''}${fmtInt(n.msgs)} messages${n.last ? ' · last ' + fmtAge(age) + ' ago' : ''}">
       <span class="seg" style="padding-left:${d * 14}px">${tw}${esc(n.name)}</span>
       <span class="num r${n.topics ? '' : ' zero'}">${n.topics ? fmtInt(n.topics) : '–'}</span>
       <span class="num r">${fmtInt(n.msgs)}</span>
@@ -733,10 +826,12 @@ function renderTree() {
   }).join('');
   const si = flat.findIndex(([n]) => n.path === S.sel);
   $('#rows').setAttribute('aria-activedescendant', si >= 0 ? 'r' + si : '');
-  $('#treesum').textContent = `${fmtInt(S.root.topics)} topics · ${fmtInt(S.root.msgs)} messages`;
+  $('#treesum').textContent = $('#treesum2').textContent = `${fmtInt(S.root.topics)} topics · ${fmtInt(S.root.msgs)} messages`;
 }
 function select(path, keepMulti) { if (!keepMulti) S.multi = new Set([path]); if (S.sel !== path) { S.sel = path; S.pinned = null; S.base = null; S.search = ''; S.view = 'formatted'; } renderTree(); renderInspect(true); }
 $('#tree-query').oninput = renderTree;
+$('#fold').onclick = () => $('#main').classList.add('folded');
+$('#unfold').onclick = () => $('#main').classList.remove('folded');
 function toggle(path) { if ($('#tree-query').value) return; S.expanded.has(path) ? S.expanded.delete(path) : S.expanded.add(path); renderTree(); }
 $('#rows').addEventListener('click', e => {
   const tw = e.target.closest('[data-tw]');
@@ -1166,6 +1261,18 @@ function propsMeta(rec) {
     `<div class="wide"><dt>User properties (${(p.up || []).length}, in received order)</dt><dd>${(p.up || []).map(([k, v]) => `<span class="up">${esc(k)} = ${esc(v)}</span>`).join('') || '<span class="faint">none</span>'}</dd></div>`;
 }
 
+// The grid takes about a third of the right pane on a 768-pixel-high screen, so it starts as one line there (D44).
+// Below 560 dp the history column would leave the view switch too little room, so it starts folded there (D44).
+function histFolded(el) { return S.histFold ?? el.clientWidth < 560; }
+function metaOpen() { return S.metaOpen ?? root.querySelector('.app').clientHeight >= 760; }
+function propsSummary(rec) {
+  if (!activeProfile().v5) return 'MQTT 3.1.1: no properties';
+  if (rec.propsDropped) return 'Properties not retained';
+  const p = rec.props || {};
+  const set = ['ct', 'pfi', 'exp', 'rt', 'corr'].filter(k => p[k] != null && p[k] !== '').length;
+  const up = (p.up || []).length;
+  return `${set} propert${set === 1 ? 'y' : 'ies'} · ${up} user propert${up === 1 ? 'y' : 'ies'}`;
+}
 let redrawViewer = null;
 function renderInspect(force) {
   const el = $('#inspect');
@@ -1186,19 +1293,26 @@ function renderInspect(force) {
       <span class="topicfield" title="${esc(n.path)}">${esc(n.path)}</span>
       <button data-act="copytopic">Copy topic</button>
       <button data-act="topub">Copy to publisher</button>
-      <button data-act="clearret">Clear retained message…</button>
-      <button data-act="export">Export…</button>
+      <button data-act="clearret" class="wide-only">Clear retained message…</button>
+      <button data-act="export" class="wide-only">Export…</button>
+      <button data-act="more" class="compact-only" aria-haspopup="menu">More ▾</button>
     </div>
-    <dl class="meta">
+    ${metaOpen() ? `<dl class="meta">
       <div><dt>Received</dt><dd>${fmtTime(rec.ts)}</dd></div>
       <div><dt>Size</dt><dd>${fmtInt(rec.size)} bytes</dd></div>
       <div><dt>QoS</dt><dd>${rec.qos}</dd></div>
       <div><dt>Retain flag</dt><dd>${rec.retain ? 'set (retained delivery)' : 'not set'}</dd></div>
       ${propsMeta(rec)}
-    </dl>
-    <div class="ibody">
+      <button class="meta-toggle" data-act="meta">Less ▴</button>
+    </dl>` : `<div class="metasum">
+      <span>${fmtTime(rec.ts)}</span><span>${fmtInt(rec.size)} bytes</span><span>QoS ${rec.qos}</span><span>${rec.retain ? 'Retained' : 'Not retained'}</span>
+      <span class="faint">${propsSummary(rec)}</span>
+      <button data-act="meta">Details ▾</button>
+    </div>`}
+    <div class="ibody${histFolded(el) ? ' histfold' : ''}">
       <div class="hist">
-        <div class="hist-head" id="histhead"></div>
+        <button class="histrail" data-act="histunfold" title="Show history" aria-label="Show history">▶<span id="histrailtext"></span></button>
+        <div class="hist-head"><span id="histhead"></span><button data-act="histfold" title="Hide history" aria-label="Hide history">◀</button></div>
         <ol id="histlist"></ol>
       </div>
       <div class="vwrap">
@@ -1210,7 +1324,7 @@ function renderInspect(force) {
           ${changes || model.binary ? '' : `<input type="search" id="vsearch" placeholder="Find in payload" value="${esc(S.search)}" aria-label="Find in payload">
           <span class="faint" id="vsinfo"></span>`}
           <span class="spacer"></span>
-          <button data-act="saveraw">Save original payload…</button>
+          <button data-act="saveraw" class="wide-only">Save original payload…</button>
           <span class="faint">${model.info}</span>
           ${changes ? `<button data-act="copydiff" ${model.empty ? 'disabled' : ''}>Copy diff</button>` : `<button data-act="copyall" ${model.empty ? 'disabled' : ''}>Copy all</button>`}
         </div>
@@ -1218,7 +1332,22 @@ function renderInspect(force) {
         <div class="viewer" id="viewer" tabindex="0" aria-label="Payload">${model.empty ? `<p class="empty">${model.msg || 'Empty payload (0 bytes).'}</p>` : ''}</div>
       </div>
     </div>`;
+  if (!model.empty) $('#viewer').style.setProperty('--gutw', `calc(${Math.max(3, String(model.get(0).g ?? '').length, String(model.get(model.count - 1).g ?? '').length)}ch + 16px)`);
   redrawViewer = model.empty ? null : mountViewer($('#viewer'), model);
+  el.querySelectorAll('[data-act=meta]').forEach(b => b.onclick = () => { S.metaOpen = !metaOpen(); renderInspect(true); });
+  el.querySelector('[data-act=histfold]').onclick = () => { S.histFold = true; renderInspect(true); };
+  el.querySelector('[data-act=histunfold]').onclick = () => { S.histFold = false; renderInspect(true); };
+  el.querySelector('[data-act=more]').onclick = e => {
+    const r = e.currentTarget.getBoundingClientRect();
+    closeMenu();
+    const m = document.createElement('div');
+    m.className = 'ctxmenu'; m.setAttribute('role', 'menu');
+    m.style.left = Math.max(8, r.right - 220) + 'px'; m.style.top = r.bottom + 2 + 'px';
+    m.innerHTML = '<button role="menuitem" data-m="clearret">Clear retained message…</button><button role="menuitem" data-m="export">Export…</button><button role="menuitem" data-m="saveraw">Save original payload…</button>';
+    root.appendChild(m);
+    m.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { closeMenu(); el.querySelector(`[data-act=${b.dataset.m}]`).click(); });
+    setTimeout(() => document.addEventListener('pointerdown', ev => { if (!m.contains(ev.composedPath()[0])) closeMenu(); }, { once: true }));
+  };
   updateSearchInfo(model);
   updateInspectLive(n);
   el.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { S.view = b.dataset.view; renderInspect(true); });
@@ -1252,6 +1381,7 @@ function updateInspectLive(n) {
   const shown = S.pinned || n.direct;
   const oldest = n.hist[n.hist.length - 1];
   hh.textContent = `History · ${n.hist.length} kept · oldest ${oldest ? fmtTime(oldest.ts) : '–'}`;
+  $('#histrailtext').textContent = `History · ${n.hist.length}`;
   const prev = S.base ? null : n.hist[n.hist.indexOf(shown) + 1];
   $('#histlist').innerHTML = n.hist.map(r => `<li><button data-id="${r.id}" class="${r === shown ? 'cur' : ''}${r === prev && S.view === 'changes' ? ' prev' : ''}"><span>${fmtTime(r.ts)}</span><span class="r">${fmtBytes(r.size)}${r.retain ? ' · R' : ''}</span></button></li>`).join('');
   $('#histlist').querySelectorAll('button').forEach(b => {
@@ -1510,17 +1640,48 @@ function renderStatus() {
   let oldest = Infinity;
   (function walk(n) { for (const c of n.kids.values()) { const o = c.hist[c.hist.length - 1]; if (o && o.ts < oldest) oldest = o.ts; walk(c); } })(S.root);
   const mem = 0.62e9 + [...workspaces.values()].reduce((sum, w) => sum + w.state.histBytes * 1.7, 0);
-  $('#status').innerHTML = `${exportHtml()}${batchHtml()}
-    <span>${fmtInt(Math.round(S.rate))} msg/s</span>
-    <span>Processed ${fmtInt(S.processed)}</span>
-    <span>Ingress queue 0 · 0 B</span>
-    <span>History ${fmtInt(S.histCount)} msgs · ${fmtBytes(S.histBytes)}${oldest < Infinity ? ' · oldest ' + fmtTime(oldest).slice(0, 8) : ''}</span>
-    <span>Evicted ${fmtInt(S.evicted)}</span>
-    <span>Ingress loss 0</span>
-    <span>App memory ${fmtBytes(mem)} of 4.00 GB</span>
-    <span>Display lag ${Math.round(S.lag)} ms</span>
-    ${updateHtml()}
-    <span class="flush"><span class="dot${S.flushFlag ? ' on' : ''}"></span>Update every 250 ms</span>${linkNoteHtml()}`;
+  // Shown in this order; when the strip is too narrow, segments go from the highest rank first. A warning never goes (D44).
+  // The release update hint (D42) is not a counter: it always stays whole.
+  const segs = [
+    { rank: 1, html: `${fmtInt(Math.round(S.rate))} msg/s` },
+    { rank: 5, html: `Processed ${fmtInt(S.processed)}` },
+    { rank: 6, html: 'Ingress queue 0 · 0 B' },
+    { rank: 4, html: `History ${fmtInt(S.histCount)} msgs · ${fmtBytes(S.histBytes)}${oldest < Infinity ? ' · oldest ' + fmtTime(oldest).slice(0, 8) : ''}` },
+    { rank: 7, html: `Evicted ${fmtInt(S.evicted)}`, warn: S.evicted > 0 },
+    { rank: 1, html: 'Ingress loss 0' },
+    { rank: 2, html: `App memory ${fmtBytes(mem)} of 4.00 GB` },
+    { rank: 3, html: `Display lag ${Math.round(S.lag)} ms` },
+    { fixed: true, html: updateHtml() },
+    { rank: 8, html: `<span class="flush"><span class="dot${S.flushFlag ? ' on' : ''}"></span>Update every 250 ms</span>` },
+  ];
+  const el = $('#status');
+  const draw = hidden => {
+    const shown = segs.filter(x => !hidden.has(x));
+    el.innerHTML = exportHtml() + batchHtml() + shown.map(x => x.fixed ? x.html : `<span${x.warn ? ' class="warn"' : ''}>${x.html}</span>`).join('') +
+      (hidden.size ? `<span class="spacer"></span><button class="moreseg" aria-haspopup="dialog" title="Show all counters">+${hidden.size} more</button>` : '') + linkNoteHtml();
+    const more = el.querySelector('.moreseg');
+    if (more) more.onclick = () => openStatusPop(more, segs);
+  };
+  const hidden = new Set();
+  draw(hidden);
+  for (const x of [...segs].filter(x => !x.warn && !x.fixed).sort((a, b) => b.rank - a.rank)) {
+    if (el.scrollWidth <= el.clientWidth) break;
+    hidden.add(x); draw(hidden);
+  }
+  const pop = root.querySelector('.statuspop');
+  if (pop) pop.innerHTML = segs.filter(x => !x.fixed).map(x => `<div${x.warn ? ' class="warn"' : ''}>${x.html}</div>`).join('');
+}
+function openStatusPop(anchor, segs) {
+  const old = root.querySelector('.statuspop');
+  if (old) { old.remove(); return; }
+  const p = document.createElement('div');
+  p.className = 'statuspop'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'All counters');
+  p.innerHTML = segs.filter(x => !x.fixed).map(x => `<div${x.warn ? ' class="warn"' : ''}>${x.html}</div>`).join('');
+  root.appendChild(p);
+  const r = anchor.getBoundingClientRect();
+  p.style.left = Math.max(8, r.right - p.offsetWidth) + 'px';
+  p.style.top = r.top - p.offsetHeight - 4 + 'px';
+  setTimeout(() => document.addEventListener('pointerdown', ev => { if (!p.contains(ev.composedPath()[0]) && !ev.composedPath()[0].classList?.contains('moreseg')) p.remove(); }, { once: true }));
 }
 
 // ---------- periodic flush ----------
