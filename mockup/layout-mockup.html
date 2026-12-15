@@ -387,11 +387,63 @@ html.framed body { margin: 12px auto; outline: 1px dashed var(--activity); outli
 .statuspop { position: fixed; z-index: 90; background: var(--panel); border: 1px solid #4E5157; border-radius: 5px; box-shadow: 0 8px 24px rgba(0,0,0,.45); padding: 6px 0; font-family: var(--mono); font-size: 12px; color: var(--muted); min-width: 280px; }
 .statuspop div { padding: 2px 14px; white-space: nowrap; }
 .statuspop .warn { color: var(--warn); }
+/* D45: first start without profiles, and the feature tour. */
+#welcome { height: var(--apph, calc(100dvh - 36px)); display: flex; flex-direction: column; }
+#welcome[hidden], #workspace-host[hidden] { display: none; }
+.welcome-body { flex: 1; display: grid; place-items: center; padding: 24px; overflow: auto; }
+.welcome-card { width: min(600px, 100%); }
+.welcome-card h1 { font-size: 20px; font-weight: 600; margin: 0 0 6px; }
+.welcome-card > p { margin: 0 0 18px; }
+.welcome-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.choice { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; white-space: normal; padding: 14px 16px; border-radius: 6px; }
+.choice strong { font-size: 14px; }
+.choice span { color: var(--muted); font-size: 12px; line-height: 1.45; }
+.choice.primary span { color: #DCE6FD; }
+.welcome-card .small { font-size: 12px; margin: 0; }
+#tour[hidden] { display: none; }
+.tour-block { position: fixed; inset: 0; z-index: 200; }
+.tour-hole { position: fixed; z-index: 201; border-radius: 6px; box-shadow: 0 0 0 2px var(--accent), 0 0 0 9999px rgba(0,0,0,.6); pointer-events: none; transition: top .2s, left .2s, width .2s, height .2s; }
+.tour-card { position: fixed; z-index: 202; width: 330px; background: var(--panel); border: 1px solid #4E5157; border-radius: 6px; box-shadow: 0 12px 40px rgba(0,0,0,.5); padding: 12px 14px 10px; }
+.tour-card .tour-step { font-size: 11.5px; color: var(--faint); }
+.tour-card h2 { font-size: 14px; font-weight: 600; margin: 2px 0 6px; }
+.tour-card p { margin: 0 0 12px; color: var(--muted); line-height: 1.5; }
+.tour-foot { display: flex; align-items: center; gap: 6px; }
+.tour-dots { display: flex; gap: 4px; margin-right: auto; }
+.tour-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.tour-dots span.on { background: var(--accent); }
+.tour-sample { position: fixed; z-index: 202; top: 8px; left: 50%; transform: translateX(-50%); font-size: 11.5px; color: var(--activity); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1px 10px; }
 </style>
 </head>
 <body>
 <nav id="workspaces" aria-label="Workspaces"></nav>
 <div id="workspace-host"></div>
+<!-- D45: what the window shows when no profile is saved yet (first start). Open the mockup with #first-start. -->
+<div id="welcome" hidden>
+  <header class="topbar">
+    <span class="brand">MQTT Discover</span>
+    <select disabled aria-label="Environment profile"><option>No profile</option></select>
+    <button data-w="profiles">Edit profiles…</button>
+    <span class="spacer"></span>
+    <span class="mocknote">Mockup · first start, no profiles saved</span>
+  </header>
+  <div class="welcome-body">
+    <section class="welcome-card" aria-labelledby="welcome-title">
+      <h1 id="welcome-title">Welcome to MQTT Discover</h1>
+      <p class="muted">Browse the topics on a HiveMQ broker, inspect and compare payloads, and publish test messages. Start with a profile for your broker, or look around first.</p>
+      <div class="welcome-choices">
+        <button class="choice primary" data-w="create" autofocus><strong>Create a profile</strong><span>Broker address, protocol and security. CA and client certificates are checked as you pick them.</span></button>
+        <button class="choice" data-w="tour"><strong>Take the tour</strong><span>Seven stops through the main window, on sample data. Nothing connects to a broker.</span></button>
+      </div>
+      <p class="faint small">Have a profiles file from a colleague? <button class="link" data-w="import">Import profiles…</button> · The tour stays available in About (ⓘ).</p>
+    </section>
+  </div>
+</div>
+<div id="tour" hidden>
+  <div class="tour-block"></div>
+  <div class="tour-hole"></div>
+  <span class="tour-sample" hidden>Tour · sample data, no broker</span>
+  <div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" tabindex="-1"></div>
+</div>
 <template id="workspace-template">
 <div class="app">
   <header class="topbar" data-region="Top connection bar">
@@ -525,6 +577,13 @@ function renderWorkspaceTabs() {
   const list = document.createElement('div');
   list.setAttribute('role', 'tablist');
   list.setAttribute('aria-label', 'Open workspaces');
+  if (firstStart) {
+    const none = document.createElement('select');
+    none.disabled = true;
+    none.setAttribute('aria-label', 'Open workspace');
+    none.add(new Option('Open workspace…', ''));
+    return nav.replaceChildren(list, none, frameSelect(), firstStartButton());
+  }
   for (const [key, w] of workspaces) {
     const group = document.createElement('div');
     group.className = 'workspace-tab';
@@ -547,7 +606,121 @@ function renderWorkspaceTabs() {
   picker.add(new Option('Open workspace…', ''));
   for (const [id, p] of Object.entries(CFG)) picker.add(new Option(p.name, id));
   picker.onchange = () => openWorkspace(picker.value);
-  nav.replaceChildren(list, picker, frameSelect());
+  nav.replaceChildren(list, picker, frameSelect(), firstStartButton());
+}
+
+// ---------- D45: first start and tour ----------
+// Mockup only: the button switches between the sample workspaces and a first start with no profiles saved.
+let firstStart = false;
+function firstStartButton() {
+  const b = document.createElement('button');
+  b.textContent = firstStart ? 'Mockup: back to sample workspaces' : 'Mockup: first start';
+  b.onclick = () => setFirstStart(!firstStart);
+  return b;
+}
+function setFirstStart(on) {
+  firstStart = on;
+  document.getElementById('welcome').hidden = !on;
+  document.getElementById('workspace-host').hidden = on;
+  renderWorkspaceTabs();
+  if (on) document.querySelector('#welcome [data-w=create]').focus();
+  else if (selectedWorkspace) workspaces.get(selectedWorkspace).refresh();
+}
+// In the app the profile dialog opens over the empty window; the mockup's dialog lives in a workspace, so it opens over one.
+function leaveFirstStartFor(then) {
+  setFirstStart(false);
+  openWorkspace('localhost');
+  then(workspaces.get('localhost'));
+}
+document.querySelectorAll('#welcome [data-w]').forEach(b => b.onclick = () => ({
+  create: () => leaveFirstStartFor(w => w.newProfile()),
+  profiles: () => leaveFirstStartFor(w => w.newProfile()),
+  import: () => leaveFirstStartFor(w => w.importProfiles()),
+  tour: () => startTour(true),
+})[b.dataset.w]());
+
+const tourRoot = () => workspaces.get(selectedWorkspace).pane.shadowRoot;
+const TOUR = [
+  { el: () => document.getElementById('workspaces'), title: 'Workspaces',
+    text: 'Each tab is one profile with its own connection, topic tree and drafts. Open up to four and switch between them here.' },
+  { el: () => tourRoot().querySelector('.topbar'), title: 'Connection bar',
+    text: 'Pick a profile and connect. The chips show the MQTT version and how the client identifies itself. Edit profiles… holds the broker, TLS or mTLS and certificate settings.' },
+  { el: () => tourRoot().querySelector('#subs'), title: 'Subscriptions',
+    text: 'The profile’s filters subscribe when you connect. Add a filter for this session here; one the broker refuses shows the reason.' },
+  { el: () => tourRoot().querySelector('.pane.tree'), title: 'Topic tree',
+    text: 'Every topic received so far, with counts, age and the latest payload. Search paths, select several rows, and right-click to copy, export history or clear retained messages.' },
+  { el: () => tourRoot().querySelector('.pane.right'), tab: 'inspect', title: 'Inspect',
+    text: 'The selected topic’s latest message, its history and MQTT 5 properties. Changes compares two messages. Payloads above 1 MB are view-only.' },
+  { el: () => tourRoot().querySelector('.pane.right'), tab: 'publish', title: 'Publish',
+    text: 'Write a message with QoS, retain and MQTT 5 properties. The bar next to Send always names the environment it goes to.' },
+  { el: () => tourRoot().querySelector('#status'), title: 'Status strip',
+    text: 'Message rate, history and memory use. Long jobs, such as clearing retained messages or exporting history, report their progress here.' },
+];
+const tour = { step: 0, fromFirstStart: false, returnTab: 'inspect' };
+function startTour(fromFirstStart) {
+  tour.step = 0;
+  tour.fromFirstStart = fromFirstStart;
+  if (fromFirstStart) {
+    // The app shows the tour on a temporary workspace filled with built-in sample topics; it closes when the tour ends.
+    setFirstStart(false);
+    openWorkspace('localhost');
+    workspaces.get('localhost').demo();
+  }
+  tour.returnTab = workspaces.get(selectedWorkspace).state.tab;
+  document.querySelector('#tour .tour-sample').hidden = !fromFirstStart;
+  document.getElementById('tour').hidden = false;
+  addEventListener('keydown', tourKeys, true);
+  addEventListener('resize', showTourStep);
+  setTimeout(showTourStep, fromFirstStart ? 900 : 0);
+}
+function endTour(createProfile) {
+  document.getElementById('tour').hidden = true;
+  removeEventListener('keydown', tourKeys, true);
+  removeEventListener('resize', showTourStep);
+  const w = workspaces.get(selectedWorkspace);
+  w.showTab(tour.returnTab);
+  if (createProfile) w.newProfile();
+  else if (tour.fromFirstStart) setFirstStart(true);
+}
+function tourKeys(e) {
+  const move = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (e.key === 'Escape') endTour(false);
+  else if (move && TOUR[tour.step + move]) { tour.step += move; showTourStep(); }
+  else return;
+  e.preventDefault();
+  e.stopPropagation();
+}
+function showTourStep() {
+  const s = TOUR[tour.step], last = tour.step === TOUR.length - 1;
+  if (s.tab) workspaces.get(selectedWorkspace).showTab(s.tab);
+  const card = document.querySelector('.tour-card'), hole = document.querySelector('.tour-hole');
+  card.innerHTML = `<div class="tour-step">Step ${tour.step + 1} of ${TOUR.length}</div>
+    <h2 id="tour-title">${s.title}</h2><p>${s.text}</p>
+    <div class="tour-foot"><span class="tour-dots" aria-hidden="true">${TOUR.map((_, i) => `<span${i === tour.step ? ' class="on"' : ''}></span>`).join('')}</span>
+    ${last ? '' : '<button class="link" data-t="skip">Skip tour</button>'}
+    <button data-t="back" ${tour.step ? '' : 'disabled'}>Back</button>
+    ${last ? (tour.fromFirstStart ? '<button data-t="done">Done</button><button class="primary" data-t="create">Create a profile</button>' : '<button class="primary" data-t="done">Done</button>')
+      : '<button class="primary" data-t="next">Next</button>'}</div>`;
+  card.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+    const t = b.dataset.t;
+    if (t === 'next') tour.step++;
+    if (t === 'back') tour.step--;
+    if (t === 'next' || t === 'back') return showTourStep();
+    endTour(t === 'create');
+  });
+  const r = s.el().getBoundingClientRect(), pad = 4, gap = 12;
+  Object.assign(hole.style, { top: r.top - pad + 'px', left: r.left - pad + 'px', width: r.width + 2 * pad + 'px', height: r.height + 2 * pad + 'px' });
+  const cw = card.offsetWidth, ch = card.offsetHeight, vw = innerWidth, vh = innerHeight;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+  let top, left;
+  if (r.bottom + gap + ch < vh) { top = r.bottom + gap; left = r.left + 24; }
+  else if (r.top - gap - ch > 0) { top = r.top - gap - ch; left = r.left + 24; }
+  else if (r.right + gap + cw < vw) { top = r.top + 48; left = r.right + gap; }
+  else if (r.left - gap - cw > 0) { top = r.top + 48; left = r.left - gap - cw; }
+  else { top = r.top + 48; left = r.left + r.width / 2 - cw / 2; }
+  card.style.top = clamp(top, 8, vh - ch - 8) + 'px';
+  card.style.left = clamp(left, 8, vw - cw - 8) + 'px';
+  card.querySelector('.primary').focus();
 }
 
 // Mockup only: previews the window content area of a maximized window (title bar and taskbar taken off).
@@ -2033,7 +2206,7 @@ function openAbout() {
   dlg.innerHTML = `
     <div class="dlg-head" id="aboutdlg-title">About MQTT Discover</div>
     <div class="about">
-      <div><div class="name">MQTT Discover</div><div class="tag">Desktop client for HiveMQ brokers</div></div>
+      <div><div class="name">MQTT Discover</div><div class="tag">Desktop client for HiveMQ brokers</div><button class="link" id="abouttour" style="margin-top:6px">Take the tour</button></div>
       <section><h3>Build</h3><div class="kv">${row('Version', a.version)}${row('Commit', `${a.commit} · ${a.commitDate}`)}</div></section>
       <section><h3>Runtime</h3><div class="kv">${row('Java', a.java)}${row('Operating system', a.os)}${row('HiveMQ MQTT Client', a.hivemq)}</div></section>
       <section><h3>Folders</h3><div class="kv">${row('Configuration', a.config, true)}${row('Logs', a.logs, true)}</div></section>
@@ -2044,6 +2217,7 @@ function openAbout() {
   $('#aboutcopy').onclick = () => { navigator.clipboard?.writeText(aboutText()); toast('Build information copied'); };
   $('#aboutclose').onclick = () => dlg.close();
   $('#aboutlic').onclick = openLicenses;
+  $('#abouttour').onclick = () => { dlg.close(); startTour(false); };
   dlg.querySelectorAll('[data-open]').forEach(b => b.onclick = () => toast(`Opens ${b.dataset.open} in the file manager`));
   dlg.showModal();
 }
@@ -2079,7 +2253,10 @@ S.subs = PROFILES[key].subs.map(s => ({ ...s, st: 'idle' }));
 resetWorkspace();
 renderAll();
 return {
-  pane: root.host, state: S, dirty: draftDirty, refreshPicker: refreshProfilePicker, refresh: renderAll,
+  pane: root.host, state: S, dirty: draftDirty, refreshPicker: refreshProfilePicker, refresh: renderAll, showTab,
+  newProfile() { openProfiles(); $('#pnew').click(); },
+  importProfiles() { openProfiles(); $('#import').click(); },
+  demo() { if (S.conn === 'Disconnected') connect(); },
   dispose() {
     S.gen++;
     S.batch = null;
@@ -2093,6 +2270,7 @@ return {
 
 openWorkspace('staging');
 openWorkspace('localhost');
+if (location.hash === '#first-start') setFirstStart(true);
 </script>
 </body>
 </html>
