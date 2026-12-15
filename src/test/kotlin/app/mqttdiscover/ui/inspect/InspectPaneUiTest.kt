@@ -507,4 +507,29 @@ class InspectPaneUiTest {
         val needed = r.multiParagraph.intrinsics.maxIntrinsicWidth
         kotlin.test.assertTrue(r.size.width >= kotlin.math.floor(needed), "size info is ${r.size.width} px wide, needs $needed")
     }
+
+    @Test
+    fun `a wrapped last line does not shrink the line-number gutter`() = runComposeUiTest {
+        val text = (1..1_200).joinToString("\n") { "l$it" } + "\n" + "y".repeat(250)
+        val view = ready(text)
+        setContent {
+            AppTheme {
+                Box(Modifier.size(1_000.dp, 800.dp)) {
+                    InspectPane(snapshot(), view, SearchState.Idle, MqttVersion.V5, true, Recorder(), ZoneOffset.UTC)
+                }
+                androidx.compose.material3.Text(
+                    "1,201",
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontFamily = app.mqttdiscover.ui.theme.Tokens.monoFont,
+                        fontSize = app.mqttdiscover.ui.theme.Tokens.monoSize,
+                    ),
+                    softWrap = false,
+                    modifier = Modifier.wrapContentSize(unbounded = true).testTag("probe"),
+                )
+            }
+        }
+        val probe = onNodeWithTag("probe").getUnclippedBoundsInRoot().let { it.right - it.left }
+        val gutter = onAllNodes(hasTestTag("gutter")).onFirst().getUnclippedBoundsInRoot().let { it.right - it.left }
+        kotlin.test.assertTrue(gutter >= probe, "gutter $gutter, label $probe")
+    }
 }

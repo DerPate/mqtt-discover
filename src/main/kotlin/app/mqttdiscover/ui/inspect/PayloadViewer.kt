@@ -85,7 +85,9 @@ fun PayloadRows(
 ) {
     val listState = remember(key) { LazyListState() }
     LaunchedEffect(key, firstMatch) { if (firstMatch != null) listState.scrollToItem(firstMatch) }
-    val gutterWidth = gutterWidth(gutterLabel(index, gutter, 0), gutterLabel(index, gutter, index.rowCount - 1))
+    // The last line number, not the last row's label: a wrapped last row is labelled "↪".
+    val widest = if (gutter == GutterMode.BYTE_OFFSETS) gutterLabel(index, gutter, index.rowCount - 1) else index.lineCount.grouped()
+    val gutterWidth = gutterWidth(gutterLabel(index, gutter, 0), widest)
     Box(modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), state = listState) {
             items(index.rowCount) { row -> PayloadRow(src, index, json, gutter, gutterWidth, row, query) }
