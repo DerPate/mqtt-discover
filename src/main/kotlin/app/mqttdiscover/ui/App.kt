@@ -388,13 +388,19 @@ fun App(
                     graph.limits.flushIntervalMs,
                     flushed,
                     listOfNotNull(graph.loggingWarning),
-                    export = {
-                        ExportStatusLine(
-                            exportState,
-                            onCancel = exports::cancel,
-                            onShowFolder = { (exportState as? ExportUiState.Finished)?.file?.let { showInFolder(it) { ui.notice = it } } },
-                            onDismiss = exports::dismiss,
-                        )
+                    export = if (exportState !is ExportUiState.Running && exportState !is ExportUiState.Finished) {
+                        null
+                    } else {
+                        {
+                            ExportStatusLine(
+                                exportState,
+                                onCancel = exports::cancel,
+                                onShowFolder = {
+                                    (exportState as? ExportUiState.Finished)?.file?.let { showInFolder(it) { ui.notice = it } }
+                                },
+                                onDismiss = exports::dismiss,
+                            )
+                        }
                     },
                     batch = clearBatch?.let { b ->
                         val retry = (b as? ClearBatch.Finished)?.takeIf {

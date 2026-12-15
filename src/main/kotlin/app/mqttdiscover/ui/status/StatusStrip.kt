@@ -28,6 +28,7 @@ import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -103,10 +104,19 @@ object StatusFit {
      * Indexes of the counters to hide (D44): highest [ranks] first, never an unranked one, until the shown counters, the
      * [fixedWidth] parts and the "+N more" button ([moreWidth] of N) fit [available]. Each shown counter costs a [gap].
      */
-    fun hidden(widths: List<Int>, ranks: List<Int?>, fixedWidth: Int, available: Int, gap: Int, moreWidth: (Int) -> Int): Set<Int> {
+    fun hidden(
+        widths: List<Int>,
+        ranks: List<Int?>,
+        fixedWidth: Int,
+        available: Int,
+        gap: Int,
+        /** Entries already in the "+N more" list besides hidden counters (a moved export or batch result). */
+        extra: Int = 0,
+        moreWidth: (Int) -> Int,
+    ): Set<Int> {
         val hidden = mutableSetOf<Int>()
         fun total() = fixedWidth + widths.indices.filter { it !in hidden }.sumOf { widths[it] + gap } +
-            if (hidden.isEmpty()) 0 else gap + moreWidth(hidden.size)
+            if (hidden.isEmpty() && extra == 0) 0 else gap + moreWidth(hidden.size + extra)
         val candidates = widths.indices.filter { ranks[it] != null }.sortedByDescending { ranks[it] }
         for (i in candidates) {
             if (total() <= available) break
@@ -126,7 +136,7 @@ fun StatusStrip(
     flushed: Boolean,
     warnings: List<String> = emptyList(),
     batch: BatchSegment? = null,
-    /** Export progress or result (D33); comes first like the batch line. */
+    /** Export progress or result (D33), null while there is none; comes first like the batch line. */
     export: (@Composable () -> Unit)? = null,
     /** A newer release (D42); null shows no update control. */
     updateNotice: ReleaseNotice? = null,
@@ -137,9 +147,13 @@ fun StatusStrip(
     StripLayout(
         segments = segments,
         notices = warnings.size,
-        lead = {
-            export?.invoke()
-            batch?.let { BatchLine(it) }
+        lead = if (export == null && batch == null) {
+            null
+        } else {
+            {
+                export?.invoke()
+                batch?.let { BatchLine(it) }
+            }
         },
         update = { updateNotice?.let { UpdateButton(it, onOpenUpdate) } },
         dot = { Box(Modifier.size(8.dp).alpha(dotAlpha).background(Tokens.activity, CircleShape)) },
@@ -169,16 +183,21 @@ private fun SegmentText(seg: StatusSegment) {
 private fun StripLayout(
     segments: List<StatusSegment>,
     notices: Int,
-    lead: @Composable () -> Unit,
+    lead: (@Composable () -> Unit)?,
     update: @Composable () -> Unit,
     dot: @Composable () -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
     SubcomposeLayout(Modifier.fillMaxSize().padding(horizontal = 12.dp)) { constraints ->
-        val gap = 18.dp.roundToPx()
+        val gap = STRIP_GAP.roundToPx()
         val dotGap = 6.dp.roundToPx()
         val loose = Constraints(maxHeight = constraints.maxHeight)
-        val leads = subcompose("lead", lead).map { it.measure(loose) }
+        // Measured in a probe without semantics, so a result that moves into the list is not also in the strip's tree.
+        val leadWidth = lead?.let { content ->
+            subcompose("leadProbe") {
+                Row(Modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(STRIP_GAP)) { content() }
+            }.single().measure(loose).width + gap
+        } ?: 0
         val updates = subcompose("update", update).map { it.measure(loose) }
         val dotPlaceable = subcompose("dot", dot).single().measure(loose)
         val counters = (notices until segments.size).toList()
@@ -187,17 +206,24 @@ private fun StripLayout(
         fun textWidth(text: String) = measurer.measure(text, SEGMENT_STYLE, softWrap = false, maxLines = 1).size.width
         // A notice keeps a readable width: counters give way behind "+N more" before it shrinks below that (D44).
         val noticeFloor = (0 until notices).sumOf { minOf(textWidth(segments[it].text), NOTICE_MIN.roundToPx()) }
-        val fixed = (leads + updates).sumOf { it.width + gap } + dotPlaceable.width + gap * notices + noticeFloor
-        val hidden = StatusFit.hidden(
-            counters.map { textWidth(segments[it].text) },
-            counters.map { segments[it].rank },
-            fixed,
-            constraints.maxWidth,
-            gap,
-        ) { n -> textWidth("+$n more") + MORE_PADDING.roundToPx() * 2 }.map { counters[it] }.toSet()
+        val base = updates.sumOf { it.width + gap } + dotPlaceable.width + gap * notices + noticeFloor
+        val widths = counters.map { textWidth(segments[it].text) }
+        val unranked = counters.indices.filter { segments[counters[it]].rank == null }.sumOf { widths[it] + gap }
+        // Last resort when even the parts that never give way don't fit (D44): the export or batch result moves into +N more.
+        val inList = lead != null && base + leadWidth + unranked > constraints.maxWidth
+        val leads = if (lead != null && !inList) subcompose("lead", lead).map { it.measure(loose) } else emptyList()
+        val fixed = base + leads.sumOf { it.width + gap }
+        val extra = if (inList) 1 else 0
+        val hidden = StatusFit.hidden(widths, counters.map { segments[it].rank }, fixed, constraints.maxWidth, gap, extra) { n ->
+            textWidth("+$n more") + MORE_PADDING.roundToPx() * 2
+        }.map { counters[it] }.toSet()
         val counterPlaceables = counters.filter { it !in hidden }
             .associateWith { i -> subcompose("seg$i") { SegmentText(segments[i]) }.single().measure(loose) }
-        val more = if (hidden.isEmpty()) null else subcompose("more") { MoreButton(hidden.size, segments) }.single().measure(loose)
+        val more = if (hidden.isEmpty() && !inList) {
+            null
+        } else {
+            subcompose("more") { MoreButton(hidden.size + extra, segments, lead.takeIf { inList }) }.single().measure(loose)
+        }
         val used = fixed - noticeFloor + counterPlaceables.values.sumOf { it.width + gap } + (more?.let { it.width + gap } ?: 0)
         var left = (constraints.maxWidth - used).coerceAtLeast(0)
         val noticePlaceables = (0 until notices).associateWith { i ->
@@ -244,7 +270,7 @@ private fun Placeable.PlacementScope.placeStrip(parts: StripParts, count: Int, s
 
 /** "+N more" at the right end of the strip; it opens a list of every counter, kept live while open (D44). */
 @Composable
-private fun MoreButton(hidden: Int, segments: List<StatusSegment>) {
+private fun MoreButton(hidden: Int, segments: List<StatusSegment>, moved: (@Composable () -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
     Box {
         Text(
@@ -267,6 +293,9 @@ private fun MoreButton(hidden: Int, segments: List<StatusSegment>) {
                     Modifier.background(Tokens.panel, RoundedCornerShape(5.dp)).border(1.dp, Tokens.line, RoundedCornerShape(5.dp))
                         .testTag("status:popover").padding(vertical = 6.dp),
                 ) {
+                    moved?.let {
+                        Box(Modifier.padding(horizontal = 14.dp, vertical = 2.dp)) { it() }
+                    }
                     for (seg in segments) {
                         Text(
                             seg.text,
@@ -298,6 +327,7 @@ private object AboveAnchor : PopupPositionProvider {
 
 private const val POPUP_GAP_PX = 4
 private val MORE_PADDING = 8.dp
+private val STRIP_GAP = 18.dp
 private val NOTICE_MIN = 280.dp
 private val SEGMENT_STYLE = TextStyle(fontFamily = Tokens.monoFont, fontSize = Tokens.hintSize)
 

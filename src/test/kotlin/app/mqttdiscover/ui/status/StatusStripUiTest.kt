@@ -259,6 +259,36 @@ class StatusStripUiTest {
             assertEquals(2, onAllNodesWithText(notice).fetchSemanticsNodes().size, "the tooltip repeats the notice")
         }
 
+    @Test
+    fun `under overload at 960 dp the export result moves into +N more and nothing overlaps`() =
+        runDesktopComposeUiTest(width = 960, height = 300) {
+            val overload = status.copy(ingressLoss = 1_204, evicted = 98_765, latestPayloadsDropped = 4_321)
+            setContent {
+                AppTheme {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.height(26.dp)) {
+                        StatusStrip(
+                            overload,
+                            250,
+                            flushed = true,
+                            export = { Text("Exported 12,345 records to plant-line-1-temperature.md.") },
+                            updateNotice = ReleaseNotice("1.4.0", false),
+                        )
+                    }
+                }
+            }
+            val root = onRoot().getBoundsInRoot()
+            val shown =
+                listOf("500 msg/s", "Ingress loss 1,204", "Evicted 98,765", "Latest payloads dropped 4,321")
+                    .map { onNodeWithText(it).assertIsDisplayed().getBoundsInRoot() } +
+                    onNodeWithTag("update:open").assertIsDisplayed().getBoundsInRoot()
+            val more = onNodeWithTag("status:more").assertIsDisplayed().getBoundsInRoot()
+            (shown + more).forEach { assertTrue(it.right <= root.right, "$it runs past the strip at ${root.right}") }
+            shown.forEach { assertTrue(it.right <= more.left, "$it overlaps +N more at $more") }
+            onNodeWithText("Exported 12,345 records to plant-line-1-temperature.md.").assertDoesNotExist()
+            onNodeWithTag("status:more").performClick()
+            onNodeWithText("Exported 12,345 records to plant-line-1-temperature.md.").assertExists()
+        }
+
     private fun textColor(node: SemanticsNodeInteraction): androidx.compose.ui.graphics.Color {
         val results = mutableListOf<TextLayoutResult>()
         node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)

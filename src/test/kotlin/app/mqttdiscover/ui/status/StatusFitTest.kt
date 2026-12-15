@@ -20,15 +20,22 @@ class StatusFitTest {
     fun `the highest rank goes first and makes room for the more button`() {
         // 50 + (10+100) + (10+100) + (10+100) = 380 > 300; without rank 8: 50 + 220 + (10+41) = 321 > 300; without rank 7 too: 50+110+52 = 212.
         val widths = listOf(100, 100, 100)
-        assertEquals(setOf(2), StatusFit.hidden(widths, listOf(null, 7, 8), 50, 330, 10, more))
-        assertEquals(setOf(1, 2), StatusFit.hidden(widths, listOf(null, 7, 8), 50, 300, 10, more))
+        assertEquals(setOf(2), StatusFit.hidden(widths, listOf(null, 7, 8), 50, 330, 10, moreWidth = more))
+        assertEquals(setOf(1, 2), StatusFit.hidden(widths, listOf(null, 7, 8), 50, 300, 10, moreWidth = more))
     }
 
     @Test
     fun `an unranked counter is never hidden`() {
         val widths = listOf(100, 100, 100)
-        assertEquals(setOf(0, 2), StatusFit.hidden(widths, listOf(6, null, 8), 50, 230, 10, more))
-        assertEquals(setOf(0, 2), StatusFit.hidden(widths, listOf(6, null, 8), 50, 10, 10, more))
+        assertEquals(setOf(0, 2), StatusFit.hidden(widths, listOf(6, null, 8), 50, 230, 10, moreWidth = more))
+        assertEquals(setOf(0, 2), StatusFit.hidden(widths, listOf(6, null, 8), 50, 10, 10, moreWidth = more))
+    }
+
+    @Test
+    fun `a moved result always needs the more button`() {
+        // 50 + 110 + 110 = 270 fits 300 alone, but the moved entry adds 10 + 41: rank 8 goes.
+        assertEquals(setOf(1), StatusFit.hidden(listOf(100, 100), listOf(null, 8), 50, 300, 10, extra = 1, moreWidth = more))
+        assertEquals(emptySet(), StatusFit.hidden(listOf(100, 100), listOf(null, 8), 50, 330, 10, extra = 1, moreWidth = more))
     }
 
     private val calm = StatusCounters.ZERO.copy(receivedPerSecond = 10.0, residentBytes = 1_000)
