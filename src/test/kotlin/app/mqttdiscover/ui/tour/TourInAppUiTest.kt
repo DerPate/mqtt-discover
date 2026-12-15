@@ -3,12 +3,17 @@ package app.mqttdiscover.ui.tour
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.AppGraph
@@ -64,6 +69,45 @@ class TourInAppUiTest {
             onNodeWithText("plant/cmd").assertExists()
             assertEquals("plant/cmd", a.publisher.draft.value.topic)
             assertIs<ConnectionState.Connected>(a.connections.state.value)
+        } finally {
+            graph.shutdown()
+        }
+    }
+
+    @Test
+    fun `keys during the tour never reach the controls underneath`() = runComposeUiTest {
+        val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
+        val tour = TourController()
+        try {
+            graph.profileStore.save(ProfilesDocument(profiles = listOf(plant), lastActiveProfileId = "a"))
+            val document = AppDocument(graph.profileStore.load())
+            graph.workspaces.restore(document.doc)
+            setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null, tour) } } }
+            val a = graph.workspaces.get(graph.workspaces.state.value.selected!!)!!
+            a.connections.connect(plant)
+            waitUntil(timeoutMillis = 5_000) { a.connections.state.value is ConnectionState.Connected }
+            val subscriptions = a.subscriptions.subscriptions.value.map { it.spec }
+            runOnIdle { tour.start(TourOrigin.ABOUT) }
+            repeat(5) { onNodeWithText("Next").performClick() }
+            onNodeWithText("Step 6 of 7").assertExists()
+            onNodeWithTag(TOUR_KEYS_TAG).assertIsFocused()
+            onNodeWithTag(TOUR_KEYS_TAG).performKeyInput { pressKey(Key.Tab) }
+            onNodeWithTag(TOUR_KEYS_TAG).assertIsFocused()
+            onNodeWithTag(TOUR_KEYS_TAG).performKeyInput {
+                repeat(40) {
+                    pressKey(Key.Tab)
+                    pressKey(Key.X)
+                    pressKey(Key.Spacebar)
+                    pressKey(Key.Enter)
+                }
+            }
+            waitForIdle()
+            runOnIdle {
+                assertEquals("", a.publisher.draft.value.topic)
+                assertEquals(subscriptions, a.subscriptions.subscriptions.value.map { it.spec })
+                assertIs<ConnectionState.Connected>(a.connections.state.value)
+                assertEquals(TourStop.PUBLISH, tour.step)
+            }
         } finally {
             graph.shutdown()
         }

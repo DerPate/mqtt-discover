@@ -129,7 +129,12 @@ fun TourOverlay(controller: TourController, content: @Composable () -> Unit) {
                 .fillMaxSize()
                 .onGloballyPositioned { area = it.boundsInWindow().roundToIntRect() }
                 .testTag(TOUR_KEYS_TAG)
-                .onPreviewKeyEvent { e -> controller.running && e.type == KeyEventType.KeyDown && controller.onKey(e.key) }
+                // While the tour runs it takes every key, Tab included: the dim layer stops the mouse, and nothing typed may
+                // reach the controls underneath (a live broker's Send or Subscribe).
+                .onPreviewKeyEvent { e ->
+                    if (controller.running && e.type == KeyEventType.KeyDown) controller.onKey(e.key)
+                    controller.running
+                }
                 .focusRequester(focus)
                 .focusable(enabled = controller.running),
         ) {
@@ -138,14 +143,12 @@ fun TourOverlay(controller: TourController, content: @Composable () -> Unit) {
     }
 }
 
-private fun TourController.onKey(key: Key): Boolean {
+private fun TourController.onKey(key: Key) {
     when (key) {
         Key.Escape -> skip()
         Key.DirectionRight -> next()
         Key.DirectionLeft -> back()
-        else -> return false
     }
-    return true
 }
 
 /** Places the card by [cardPosition] inside [area]; both rectangles are in window coordinates, as is the overlay. */
