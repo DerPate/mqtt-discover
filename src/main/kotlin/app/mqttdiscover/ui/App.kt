@@ -343,6 +343,8 @@ fun App(
                             compare = compareView,
                             mode = ui.viewMode,
                             query = ui.query,
+                            historyFolded = ui.historyFolded,
+                            onHistoryFold = { ui.historyFolded = it },
                         )
                     },
                     publish = {

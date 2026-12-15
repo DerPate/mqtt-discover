@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -31,6 +34,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.compare.CompareAgainst
 import app.mqttdiscover.compare.CompareView
@@ -46,6 +50,7 @@ import app.mqttdiscover.payload.SearchState
 import app.mqttdiscover.payload.ViewMode
 import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.runtime.SelectionSnapshot
+import app.mqttdiscover.ui.Rail
 import app.mqttdiscover.ui.TextInput
 import app.mqttdiscover.ui.ToolButton
 import app.mqttdiscover.ui.theme.Tokens
@@ -85,6 +90,9 @@ fun InspectPane(
     /** The payload view, owned by the caller so it survives leaving Inspect (Publish tab) and coming back. */
     mode: ViewMode = ViewMode.FORMATTED,
     query: String = "",
+    /** The user's history fold choice for this workspace; null folds automatically below 560 dp (D44). */
+    historyFolded: Boolean? = null,
+    onHistoryFold: (Boolean) -> Unit = {},
 ) {
     if (selection == null) {
         Message(
@@ -97,65 +105,85 @@ fun InspectPane(
         return
     }
     val shown = selection.shown
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SelectionContainer(Modifier.weight(1f)) {
-                Text(
-                    selection.path,
-                    color = Tokens.text,
-                    fontFamily = Tokens.monoFont,
-                    fontSize = Tokens.monoSize,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (shown != null) {
-                ToolButton("Copy topic", actions::copyTopic)
-                ToolButton(
-                    "Copy to publisher",
-                    { actions.copyToPublisher(shown) },
-                    enabled = shown.payload != null && shown.propertyRetention != PropertyRetention.NOT_RETAINED,
-                )
-                ToolButton("Clear retained message…", { actions.prepareRetainedClear(selection.path) })
-                ToolButton("Export…", actions::export)
-            }
-        }
-        HorizontalDivider(color = Tokens.line)
-        if (shown == null) {
-            Message(
-                buildAnnotatedString {
-                    withStyle(SpanStyle(fontFamily = Tokens.monoFont)) { append(selection.path) }
-                    append(
-                        " has no message of its own. It groups ${selection.descendantTopics.grouped()} " +
-                            "${plural(selection.descendantTopics.toLong(), "topic", "topics")} with ${selection.messages.grouped()} " +
-                            "${plural(selection.messages, "message", "messages")}. Expand it and pick a topic.",
-                    )
-                },
-            )
-            return@Column
-        }
-        MetadataGrid(shown, version, zone)
-        HorizontalDivider(color = Tokens.line)
-        Row(Modifier.weight(1f).fillMaxWidth()) {
-            HistoryColumn(
-                selection,
-                zone,
-                HistoryActions(actions::pin, actions::setBase, actions::clearBase),
-                markPrevious = mode == ViewMode.CHANGES,
-            )
-            VerticalDivider(color = Tokens.line)
-            val current = if (view.selectionRevision ==
-                selection.selectionRevision
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val compact = maxWidth < INSPECT_COMPACT_BELOW
+        val historyHidden = historyFolded(historyFolded, maxWidth)
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                view
-            } else {
-                PayloadView.Loading(selection.selectionRevision)
+                SelectionContainer(Modifier.weight(1f)) {
+                    Text(
+                        selection.path,
+                        color = Tokens.text,
+                        fontFamily = Tokens.monoFont,
+                        fontSize = Tokens.monoSize,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (shown != null) {
+                    ToolButton("Copy topic", actions::copyTopic)
+                    ToolButton(
+                        "Copy to publisher",
+                        { actions.copyToPublisher(shown) },
+                        enabled = shown.payload != null && shown.propertyRetention != PropertyRetention.NOT_RETAINED,
+                    )
+                    if (compact) {
+                        MoreMenu(
+                            listOf(
+                                MoreEntry("Clear retained message…") { actions.prepareRetainedClear(selection.path) },
+                                MoreEntry("Export…", onClick = actions::export),
+                                MoreEntry("Save original payload…", enabled = shown.payload != null) { actions.saveOriginal(shown) },
+                            ),
+                        )
+                    } else {
+                        ToolButton("Clear retained message…", { actions.prepareRetainedClear(selection.path) })
+                        ToolButton("Export…", actions::export)
+                    }
+                }
             }
-            ViewerColumn(selection, shown, current, search, actions, zone, mode, compare, query)
+            HorizontalDivider(color = Tokens.line)
+            if (shown == null) {
+                Message(
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(fontFamily = Tokens.monoFont)) { append(selection.path) }
+                        append(
+                            " has no message of its own. It groups ${selection.descendantTopics.grouped()} " +
+                                "${plural(selection.descendantTopics.toLong(), "topic", "topics")} with ${selection.messages.grouped()} " +
+                                "${plural(selection.messages, "message", "messages")}. Expand it and pick a topic.",
+                        )
+                    },
+                )
+                return@Column
+            }
+            MetadataGrid(shown, version, zone)
+            HorizontalDivider(color = Tokens.line)
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                if (historyHidden) {
+                    Rail("History · ${selection.history.size}", "history:rail", "Show history", { onHistoryFold(false) }, Tokens.bg)
+                } else {
+                    HistoryColumn(
+                        selection,
+                        zone,
+                        HistoryActions(actions::pin, actions::setBase, actions::clearBase),
+                        markPrevious = mode == ViewMode.CHANGES,
+                        compact = compact,
+                        onFold = { onHistoryFold(true) },
+                    )
+                }
+                VerticalDivider(color = Tokens.line)
+                val current = if (view.selectionRevision ==
+                    selection.selectionRevision
+                ) {
+                    view
+                } else {
+                    PayloadView.Loading(selection.selectionRevision)
+                }
+                ViewerColumn(selection, shown, current, search, actions, zone, mode, compare, query, saveInline = !compact)
+            }
         }
     }
 }
@@ -171,6 +199,7 @@ private fun ViewerColumn(
     mode: ViewMode,
     compare: CompareView,
     query: String,
+    saveInline: Boolean,
 ) {
     Column(Modifier.fillMaxHeight()) {
         if (selection.pinned) PinBanner(selection, shown, mode, zone, actions)
@@ -193,7 +222,7 @@ private fun ViewerColumn(
                 }
             }
             Spacer(Modifier.weight(1f))
-            ToolButton("Save original payload…", { actions.saveOriginal(shown) }, enabled = shown.payload != null)
+            if (saveInline) ToolButton("Save original payload…", { actions.saveOriginal(shown) }, enabled = shown.payload != null)
             SizeInfo(view, shown)
             ToolButton("Copy all", actions::copyAll, enabled = view is PayloadView.Ready)
         }

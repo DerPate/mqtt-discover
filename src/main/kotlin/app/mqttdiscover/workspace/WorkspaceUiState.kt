@@ -28,6 +28,9 @@ class WorkspaceUiState internal constructor(workspace: WorkspaceRuntime) {
     /** The topic tree folded to its rail (D44). */
     var treeFolded by mutableStateOf(false)
 
+    /** History folded by the user, or null to fold automatically in a narrow Inspect (D44). */
+    var historyFolded by mutableStateOf<Boolean?>(null)
+
     /** Recent sends or Saved messages dialog, when open. */
     var library by mutableStateOf<LibraryMode?>(null)
     val session = ProfileSessionController(workspace.subscriptions::load)

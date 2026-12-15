@@ -10,6 +10,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -328,5 +330,76 @@ class InspectPaneUiTest {
         onNodeWithText("Copy to publisher").performClick()
         onNodeWithText("Payload not kept (over the size or memory limit).").assertExists()
         assertEquals(emptyList(), actions.calls)
+    }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.sized(
+        width: Int,
+        actions: Recorder = Recorder(),
+        historyFolded: Boolean? = null,
+        onHistoryFold: (Boolean) -> Unit = {},
+    ) = setContent {
+        AppTheme {
+            Box(Modifier.size(width.dp, 700.dp)) {
+                InspectPane(
+                    snapshot(), ready("{}"), SearchState.Idle, MqttVersion.V5, true, actions, ZoneOffset.UTC,
+                    historyFolded = historyFolded, onHistoryFold = onHistoryFold,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `a narrow Inspect moves secondary actions into More`() = runComposeUiTest {
+        val actions = Recorder()
+        sized(700, actions)
+        onNodeWithText("Clear retained message…").assertDoesNotExist()
+        onNodeWithText("Export…").assertDoesNotExist()
+        onNodeWithText("Save original payload…").assertDoesNotExist()
+        onNodeWithText("More ▾").performClick()
+        onNodeWithText("Clear retained message…").performClick()
+        onNodeWithText("More ▾").performClick()
+        onNodeWithText("Export…").performClick()
+        onNodeWithText("More ▾").performClick()
+        onNodeWithText("Save original payload…").performClick()
+        assertEquals(listOf("clear:plant/line-1/temp", "export", "save:7"), actions.calls)
+    }
+
+    @Test
+    fun `a narrow Inspect shows history entries on two lines in a 124 dp column`() = runComposeUiTest {
+        sized(700)
+        onNodeWithTag("history-column").assertWidthIsEqualTo(124.dp)
+        val inEntry = androidx.compose.ui.test.hasAnyAncestor(hasTestTag("history:7"))
+        val time = onNode(androidx.compose.ui.test.hasText("08:15:42.123") and inEntry, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val size = onNode(androidx.compose.ui.test.hasText("10 B · R") and inEntry, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        kotlin.test.assertTrue(size.top >= time.bottom, "size below time: $time / $size")
+    }
+
+    @Test
+    fun `a wide Inspect keeps its actions inline`() = runComposeUiTest {
+        sized(900)
+        onNodeWithText("Clear retained message…").assertExists()
+        onNodeWithText("Export…").assertExists()
+        onNodeWithText("Save original payload…").assertExists()
+        onNodeWithText("More ▾").assertDoesNotExist()
+        onNodeWithTag("history-column").assertWidthIsEqualTo(190.dp)
+    }
+
+    @Test
+    fun `history starts folded below 560 dp and its rail unfolds it`() = runComposeUiTest {
+        val choices = mutableListOf<Boolean>()
+        sized(500, onHistoryFold = { choices += it })
+        onNodeWithTag("history-column").assertDoesNotExist()
+        onNodeWithText("History · 2").assertExists()
+        onNodeWithTag("history:rail").performClick()
+        assertEquals(listOf(false), choices)
+    }
+
+    @Test
+    fun `the user's unfold wins in a narrow Inspect and the fold button folds again`() = runComposeUiTest {
+        val choices = mutableListOf<Boolean>()
+        sized(500, historyFolded = false, onHistoryFold = { choices += it })
+        onNodeWithTag("history-column").assertExists()
+        onNodeWithTag("history:fold").performClick()
+        assertEquals(listOf(true), choices)
     }
 }

@@ -31,6 +31,7 @@ import app.mqttdiscover.runtime.BaseEntry
 import app.mqttdiscover.runtime.HistoryEntry
 import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.runtime.SelectionSnapshot
+import app.mqttdiscover.ui.FoldButton
 import app.mqttdiscover.ui.ToolButton
 import app.mqttdiscover.ui.theme.Tokens
 import java.time.ZoneId
@@ -43,28 +44,40 @@ class HistoryActions(val pin: (Long) -> Unit, val setBase: (Long) -> Unit, val c
  * above the list, and in the Changes view ([markPrevious]) the entry the shown message is compared with is marked.
  */
 @Composable
-fun HistoryColumn(s: SelectionSnapshot, zone: ZoneId, actions: HistoryActions, markPrevious: Boolean = false) {
-    Column(Modifier.width(190.dp).fillMaxHeight()) {
+fun HistoryColumn(
+    s: SelectionSnapshot,
+    zone: ZoneId,
+    actions: HistoryActions,
+    markPrevious: Boolean = false,
+    /** Narrow column with two-line entries (D44). */
+    compact: Boolean = false,
+    /** Folds history to its rail; null shows no fold button. */
+    onFold: (() -> Unit)? = null,
+) {
+    Column(Modifier.width(if (compact) 124.dp else 190.dp).fillMaxHeight().testTag("history-column")) {
         s.base?.let { BaseSlot(it, zone, actions.clearBase) }
-        Text(
-            "History · ${s.history.size} kept · oldest ${s.historyOldestAt?.clock(zone) ?: "–"}",
-            color = Tokens.faint,
-            fontSize = Tokens.hintSize,
-            fontFamily = Tokens.uiFont,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-        )
+        Row(Modifier.padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "History · ${s.history.size} kept · oldest ${s.historyOldestAt?.clock(zone) ?: "–"}",
+                color = Tokens.faint,
+                fontSize = Tokens.hintSize,
+                fontFamily = Tokens.uiFont,
+                modifier = Modifier.weight(1f),
+            )
+            onFold?.let { FoldButton("history:fold", "Hide history", it) }
+        }
         HorizontalDivider(color = Tokens.line)
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             items(s.history, key = { it.receiveId }) { e ->
                 val previous = markPrevious && e.receiveId == s.previousReceiveId
-                HistoryRow(e, current = e.receiveId == s.shown?.receiveId, previous, zone, actions)
+                HistoryRow(e, current = e.receiveId == s.shown?.receiveId, previous, zone, actions, compact)
             }
         }
     }
 }
 
 @Composable
-private fun HistoryRow(e: HistoryEntry, current: Boolean, previous: Boolean, zone: ZoneId, actions: HistoryActions) {
+private fun HistoryRow(e: HistoryEntry, current: Boolean, previous: Boolean, zone: ZoneId, actions: HistoryActions, compact: Boolean) {
     ContextMenuArea(items = { listOf(ContextMenuItem("Compare with…") { actions.setBase(e.receiveId) }) }) {
         Row(
             Modifier.fillMaxWidth()
@@ -77,17 +90,28 @@ private fun HistoryRow(e: HistoryEntry, current: Boolean, previous: Boolean, zon
                 Modifier.width(3.dp).height(18.dp)
                     .then(if (previous) Modifier.background(Tokens.muted).testTag("history:${e.receiveId}:previous") else Modifier),
             )
-            Row(
-                Modifier.weight(1f).padding(start = 7.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+            val padding = Modifier.weight(1f).padding(start = 7.dp, end = 10.dp, top = 3.dp, bottom = 3.dp)
+            val time = @Composable {
                 Text(e.receivedAt.clock(zone), color = Tokens.text, fontSize = Tokens.hintSize, fontFamily = Tokens.monoFont)
+            }
+            val size = @Composable {
                 Text(
                     PreviewText.sizeLabel(e.size.toLong()) + if (e.retain) " · R" else "",
                     color = Tokens.faint,
                     fontSize = Tokens.hintSize,
                     fontFamily = Tokens.monoFont,
                 )
+            }
+            if (compact) {
+                Column(padding) {
+                    time()
+                    size()
+                }
+            } else {
+                Row(padding, horizontalArrangement = Arrangement.SpaceBetween) {
+                    time()
+                    size()
+                }
             }
         }
     }
