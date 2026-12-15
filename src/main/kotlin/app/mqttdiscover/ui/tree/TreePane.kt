@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -229,21 +231,28 @@ private fun Summary(revision: UiRevision, modifier: Modifier) {
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 private fun TopicSearch(query: String, revision: UiRevision, columns: VisibleColumns, showSummary: Boolean, onChange: (String) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TextInput(query, onChange, Modifier.weight(1f), placeholder = "Search observed topic paths", tag = "topic-search")
-        if (query.isNotEmpty()) {
-            if (query == revision.topicQuery.text) {
-                Hint(if (revision.matchCount == 1) "1 match" else "${revision.matchCount.grouped()} matches")
-            }
-            ToolButton("Clear search", { onChange("") })
+    val matches = if (query.isNotEmpty() && query == revision.topicQuery.text) {
+        if (revision.matchCount == 1) "1 match" else "${revision.matchCount.grouped()} matches"
+    } else {
+        null
+    }
+    val narrow = showSummary || columns.hiddenLabel != null
+    Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextInput(query, onChange, Modifier.weight(1f), placeholder = "Search observed topic paths", tag = "topic-search")
+            if (!narrow) matches?.let { Hint(it) }
+            if (query.isNotEmpty()) ToolButton("Clear search", { onChange("") })
         }
-        if (showSummary) Summary(revision, Modifier.testTag("tree-summary:search"))
-        columns.hiddenLabel?.let { Hint(it) }
+        // A narrow tree keeps the field usable: counts and the hidden columns go to a line of their own, wrapping, never cut (D44).
+        if (narrow) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                matches?.let { Hint(it) }
+                if (showSummary) Summary(revision, Modifier.testTag("tree-summary:search"))
+                columns.hiddenLabel?.let { Hint(it) }
+            }
+        }
     }
 }
 

@@ -276,6 +276,44 @@ class TreePaneUiTest {
         onNodeWithTag("tree:fold").performClick()
         assertEquals(1, folded)
     }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.assertWhole(text: String) {
+        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        onNodeWithText(text).fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        val r = results.single()
+        kotlin.test.assertTrue(r.size.width >= kotlin.math.floor(r.multiParagraph.intrinsics.maxIntrinsicWidth), "$text is cut")
+    }
+
+    @Test
+    fun `in a narrow tree the search field keeps its width and the summary stays whole, also while searching`() {
+        for (width in listOf(340, 400, 540)) {
+            runComposeUiTest {
+                setContent {
+                    AppTheme {
+                        Box(Modifier.size(width.dp, 500.dp)) {
+                            TreePane(
+                                revision(collapsed, topics = 123_456, messages = 98_765_432),
+                                null,
+                                0,
+                                { _, _ -> },
+                                {},
+                                {},
+                                {},
+                                onQueryChange = {},
+                            )
+                        }
+                    }
+                }
+                onNodeWithTag("topic-search").assertWidthIsAtLeast(160.dp)
+                assertWhole("123,456 topics · 98,765,432 messages")
+                onNodeWithTag("topic-search").performTextInput("fleet")
+                onNodeWithTag("topic-search").assertWidthIsAtLeast(160.dp)
+                assertWhole("123,456 topics · 98,765,432 messages")
+                onNodeWithText("Clear search").assertExists()
+            }
+        }
+    }
 }
 
 private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertTextEqualsCompat(expected: String) {
