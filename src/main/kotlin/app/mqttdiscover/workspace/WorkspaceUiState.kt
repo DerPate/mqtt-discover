@@ -25,6 +25,9 @@ class WorkspaceUiState internal constructor(workspace: WorkspaceRuntime) {
     var rightTab by mutableStateOf(RightTab.INSPECT)
     var notice by mutableStateOf<String?>(null)
 
+    /** The topic tree folded to its rail (D44). */
+    var treeFolded by mutableStateOf(false)
+
     /** Recent sends or Saved messages dialog, when open. */
     var library by mutableStateOf<LibraryMode?>(null)
     val session = ProfileSessionController(workspace.subscriptions::load)

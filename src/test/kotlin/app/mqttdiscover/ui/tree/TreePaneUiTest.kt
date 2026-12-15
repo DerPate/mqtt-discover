@@ -268,6 +268,14 @@ class TreePaneUiTest {
         onNodeWithText("Hidden:", substring = true).assertDoesNotExist()
         onNodeWithTag("tree-summary:search").assertDoesNotExist()
     }
+
+    @Test
+    fun `the fold button hides the tree`() = runComposeUiTest {
+        var folded = 0
+        setContent { AppTheme { TreePane(revision(collapsed), null, 0, { _, _ -> }, {}, {}, {}, onFold = { folded++ }) } }
+        onNodeWithTag("tree:fold").performClick()
+        assertEquals(1, folded)
+    }
 }
 
 private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertTextEqualsCompat(expected: String) {

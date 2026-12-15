@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -27,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.ui.theme.Tokens
 import app.mqttdiscover.ui.tour.TourStop
@@ -46,6 +48,9 @@ fun AppWindowContent(
     status: @Composable BoxScope.() -> Unit,
     initialTreeFraction: Float = 0.56f,
     onTreeFractionChange: (Float) -> Unit = {},
+    /** The tree folded to its rail (D44); selection and expansion live in the state owner and are kept. */
+    treeFolded: Boolean = false,
+    onUnfoldTree: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().background(Tokens.bg)) {
         Box(Modifier.fillMaxWidth().background(Tokens.panel).tourTarget(TourStop.CONNECTION)) { topBar() }
@@ -59,9 +64,15 @@ fun AppWindowContent(
             val interaction = remember { MutableInteractionSource() }
             val hovered by interaction.collectIsHoveredAsState()
             Row(Modifier.fillMaxSize()) {
+                if (treeFolded) {
+                    Box(Modifier.tourTarget(TourStop.TREE)) { Rail("Topics", "tree:rail", "Show topic tree", onUnfoldTree) }
+                    VerticalDivider(color = Tokens.line)
+                    Box(Modifier.weight(1f).fillMaxHeight().tourTarget(TourStop.INSPECT, TourStop.PUBLISH)) { right() }
+                    return@Row
+                }
                 Box(Modifier.width(with(density) { (total * fraction).toDp() }).fillMaxHeight().tourTarget(TourStop.TREE)) { left() }
                 Box(
-                    Modifier.width(5.dp).fillMaxHeight()
+                    Modifier.width(5.dp).fillMaxHeight().testTag("splitter")
                         .background(if (hovered) Tokens.accent else Tokens.line)
                         .hoverable(interaction)
                         .pointerHoverIcon(PointerIcon(Cursor(Cursor.E_RESIZE_CURSOR)))

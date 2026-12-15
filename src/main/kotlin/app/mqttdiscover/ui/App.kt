@@ -291,6 +291,7 @@ fun App(
                 TreePane(
                     revision = revision,
                     selectedPath = selection.anchor,
+                    onFold = { ui.treeFolded = true },
                     onQueryChange = {
                         workspace.stateOwner.setTopicQuery(it)
                         workspace.uiBridge.refresh()
@@ -432,6 +433,8 @@ fun App(
             },
             initialTreeFraction = treeFraction,
             onTreeFractionChange = onTreeFractionChange,
+            treeFolded = ui.treeFolded,
+            onUnfoldTree = { ui.treeFolded = false },
         )
     }
 

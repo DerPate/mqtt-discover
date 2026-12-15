@@ -55,6 +55,7 @@ import androidx.compose.ui.window.PopupProperties
 import app.mqttdiscover.core.grouped
 import app.mqttdiscover.runtime.RowSummary
 import app.mqttdiscover.runtime.UiRevision
+import app.mqttdiscover.ui.FoldButton
 import app.mqttdiscover.ui.Hint
 import app.mqttdiscover.ui.TextInput
 import app.mqttdiscover.ui.ToolButton
@@ -93,6 +94,8 @@ fun TreePane(
     onClear: () -> Unit,
     menu: TreeMenu? = null,
     onQueryChange: ((String) -> Unit)? = null,
+    /** Folds the tree to its rail (D44); null shows no fold button. */
+    onFold: (() -> Unit)? = null,
 ) {
     var query by remember(revision.generation) { mutableStateOf(revision.topicQuery.text) }
     val filtering = query.isNotEmpty() || revision.topicQuery.text.isNotEmpty()
@@ -125,6 +128,7 @@ fun TreePane(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                onFold?.let { FoldButton("tree:fold", "Hide topic tree", it) }
                 Text("Topics", color = Tokens.text, fontWeight = FontWeight.SemiBold, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
                 if (summaryInHeader) Summary(revision, Modifier)
                 Spacer(Modifier.weight(1f))
