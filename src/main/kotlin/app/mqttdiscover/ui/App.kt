@@ -41,6 +41,7 @@ import app.mqttdiscover.profiles.ProfileLoadResult
 import app.mqttdiscover.profiles.ProfilesDocument
 import app.mqttdiscover.publisher.ClearBatch
 import app.mqttdiscover.runtime.PreviewText
+import app.mqttdiscover.tour.TourSample
 import app.mqttdiscover.ui.about.AboutDialogContent
 import app.mqttdiscover.ui.about.AboutInfo
 import app.mqttdiscover.ui.about.LicenseEntry
@@ -231,12 +232,14 @@ fun App(
     var licensesOpen by remember { mutableStateOf(false) }
     val doc = document.doc
     val active = doc.profiles.firstOrNull { it.id == workspace.profileId }
+        ?: TourSample.profile.takeIf { workspace.profileId == TourSample.PROFILE_ID }
 
     val session = ui.session
     LaunchedEffect(active?.id) {
         session.onActiveProfileChanged(active?.id)
         // Once per workspace: coming back to its tab must not reload subscriptions or connect again.
-        active?.let { workspace.initializeProfile(it, connect = graph.autoConnect) }
+        // The tour's sample workspace connects at once: its broker is in-process (D45).
+        active?.let { workspace.initializeProfile(it, connect = graph.autoConnect || it.id == TourSample.PROFILE_ID) }
     }
     LaunchedEffect(doc.profiles) { graph.profileNames = doc.profiles.associate { it.id to it.name } }
     val publishTarget = publishTarget(active, state)

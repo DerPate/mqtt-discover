@@ -85,6 +85,26 @@ class ProfileImportDialogUiTest {
     }
 
     @Test
+    fun `opened to import, the dialog asks for the file once and shows the preview`() = runComposeUiTest {
+        val file = dir.resolve("in.json")
+        ProfileTransfer.write(file, listOf(prod))
+        val state = ProfilesDialogState(emptyList(), null, TlsMaterialLoader())
+        var asked = 0
+        setContent {
+            AppTheme {
+                Box(Modifier.size(1_000.dp, 900.dp)) {
+                    ProfilesDialogContent(state, Path("/p.json"), { null }, {}, {}, chooseImport = {
+                        asked++
+                        file
+                    }, chooseExport = { null }, startWithImport = true)
+                }
+            }
+        }
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Preview profile import")).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(1, asked)
+    }
+
+    @Test
     fun `cancelling the preview changes nothing`() = runComposeUiTest {
         val file = dir.resolve("in.json")
         ProfileTransfer.write(file, listOf(prod.copy(host = "other.example.test")))

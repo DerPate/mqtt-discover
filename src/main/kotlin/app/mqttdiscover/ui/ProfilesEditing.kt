@@ -27,6 +27,7 @@ internal fun ProfilesDialogWindow(
     activeId: String?,
     onClose: () -> Unit,
     onNotice: (String) -> Unit,
+    startWithImport: Boolean = false,
 ) {
     DialogWindow(onCloseRequest = onClose, title = "Environment profiles", state = rememberDialogState(size = DpSize(900.dp, 760.dp))) {
         val dialogState = remember {
@@ -46,6 +47,7 @@ internal fun ProfilesDialogWindow(
             },
             chooseImport = { openFile("Import profiles") },
             chooseExport = { saveFile(it, "Export profiles") },
+            startWithImport = startWithImport,
         )
     }
 }
