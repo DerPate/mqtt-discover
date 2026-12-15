@@ -1,6 +1,7 @@
 package app.mqttdiscover.workspace
 
 import app.mqttdiscover.profiles.ProfilesDocument
+import app.mqttdiscover.tour.TourSample
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -74,6 +75,19 @@ class WorkspaceRegistry internal constructor(private val create: (String) -> Wor
                 OpenResult.Opened(runtime)
             }
         }
+    }
+
+    /** The tour's temporary workspace (D45): no saved profile and outside the four-workspace limit. */
+    @Synchronized
+    fun openSample(): WorkspaceRuntime {
+        runtimes.values.firstOrNull { it.profileId == TourSample.PROFILE_ID }?.let {
+            select(it.id)
+            return it
+        }
+        val runtime = create(TourSample.PROFILE_ID)
+        runtimes[runtime.id] = runtime
+        publish(runtime.id)
+        return runtime
     }
 
     @Synchronized

@@ -16,6 +16,8 @@ import app.mqttdiscover.publisher.RecallPool
 import app.mqttdiscover.publisher.SavedMessageStore
 import app.mqttdiscover.runtime.StatusCounters
 import app.mqttdiscover.tls.TlsMaterialLoader
+import app.mqttdiscover.tour.SampleBroker
+import app.mqttdiscover.tour.TourSample
 import app.mqttdiscover.update.ReleaseUpdateService
 import app.mqttdiscover.update.httpManifestFetch
 import app.mqttdiscover.workspace.AppResourceBudget
@@ -42,6 +44,8 @@ class AppGraph(
     val cycleTabsSeconds: Long? = System.getProperty("mqttdiscover.cycleTabs")?.toLongOrNull(),
     val loggingWarning: String? = null,
     private val connectionFactory: MqttConnectionFactory = HiveMqConnectionFactory(),
+    /** Serves the tour's sample workspace only (D45). */
+    private val sampleFactory: MqttConnectionFactory = SampleBroker(),
     val memory: ProcessMemorySampler = ProcessMemorySampler(),
 ) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -88,8 +92,12 @@ class AppGraph(
         releaseUpdates.checkAtStartup(appScope)
     }
 
-    fun createWorkspace(profileId: String): WorkspaceRuntime =
-        WorkspaceRuntime(profileId, this, connectionFactory, runtimes::remove).also(runtimes::add)
+    fun createWorkspace(profileId: String): WorkspaceRuntime = WorkspaceRuntime(
+        profileId,
+        this,
+        if (profileId == TourSample.PROFILE_ID) sampleFactory else connectionFactory,
+        runtimes::remove,
+    ).also(runtimes::add)
 
     fun shutdown() {
         // The JVM shutdown hook may write again after the state-owner thread and its history have been released.
