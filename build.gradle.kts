@@ -110,6 +110,7 @@ dependencies {
     implementation(libs.jackson.core)
     implementation(libs.java.diff.utils)
     implementation(libs.oshi.core)
+    implementation(libs.reveal.core)
     // Windows dark title bar (DwmSetWindowAttribute).
     implementation(libs.jna.platform)
     implementation(libs.jboss.logging)
