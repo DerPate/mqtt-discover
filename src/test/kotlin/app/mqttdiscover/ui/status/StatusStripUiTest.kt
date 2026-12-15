@@ -1,5 +1,6 @@
 package app.mqttdiscover.ui.status
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,9 +16,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import app.mqttdiscover.runtime.StatusCounters
 import app.mqttdiscover.ui.theme.AppTheme
 import app.mqttdiscover.update.ReleaseNotice
@@ -88,7 +91,7 @@ class StatusStripUiTest {
     }
 
     @Test
-    fun `a long notice gives way so the counters stay whole`() = runDesktopComposeUiTest(width = 1400, height = 40) {
+    fun `a long notice and the counters that stay fit the strip`() = runDesktopComposeUiTest(width = 1400, height = 40) {
         val notice = "Logging is off: C:\\Users\\someone\\AppData\\Local\\Temp\\mqd-smoke\\Local\\mqtt-discover\\logs isn’t writable."
         setContent {
             AppTheme {
@@ -96,9 +99,15 @@ class StatusStripUiTest {
             }
         }
         val root = onRoot().getBoundsInRoot()
-        listOf("App memory 662.6 MB of 4.00 GB", "Update every 250 ms").forEach { label ->
+        // Ranked counters may go behind +N more (D44); whatever stays is whole and inside the strip.
+        listOf("500 msg/s", "Ingress loss 0").forEach { label ->
             val bounds = onNodeWithText(label).assertIsDisplayed().getBoundsInRoot()
             assertTrue(bounds.right <= root.right, "$label ends at ${bounds.right}, past the strip at ${root.right}")
+        }
+        StatusSegments.of(status, 250).filter { it.rank != null }.forEach { seg ->
+            onAllNodesWithText(seg.text).fetchSemanticsNodes().forEach { n ->
+                assertTrue(with(density) { n.boundsInRoot.right.toDp() } <= root.right, "${seg.text} runs past the strip")
+            }
         }
         onNodeWithText(notice).assertIsDisplayed()
     }
@@ -230,6 +239,25 @@ class StatusStripUiTest {
         waitForIdle()
         assertEquals(app.mqttdiscover.ui.theme.Tokens.text, textColor(onNodeWithTag("update:open")))
     }
+
+    @Test
+    fun `at 1366 dp a long notice keeps a readable width and shows in full on hover`() =
+        runDesktopComposeUiTest(width = 1366, height = 120) {
+            val notice = "Logging is off: C:\\Users\\someone\\AppData\\Local\\Temp\\mqd-smoke\\Local\\mqtt-discover\\logs isn’t writable."
+            setContent {
+                AppTheme {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.height(26.dp)) {
+                        StatusStrip(status, 250, flushed = true, warnings = listOf(notice), updateNotice = ReleaseNotice("1.4.0", false))
+                    }
+                }
+            }
+            val node = onNodeWithText(notice).assertIsDisplayed()
+            val width = node.getBoundsInRoot().let { it.right - it.left }
+            assertTrue(width >= 280.dp, "the notice is only $width wide")
+            node.performMouseInput { moveTo(center) }
+            mainClock.advanceTimeBy(1_000)
+            assertEquals(2, onAllNodesWithText(notice).fetchSemanticsNodes().size, "the tooltip repeats the notice")
+        }
 
     private fun textColor(node: SemanticsNodeInteraction): androidx.compose.ui.graphics.Color {
         val results = mutableListOf<TextLayoutResult>()

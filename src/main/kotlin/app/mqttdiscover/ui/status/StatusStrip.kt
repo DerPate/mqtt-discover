@@ -51,6 +51,7 @@ import app.mqttdiscover.publisher.ClearBatch
 import app.mqttdiscover.publisher.text
 import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.runtime.StatusCounters
+import app.mqttdiscover.ui.Tooltip
 import app.mqttdiscover.ui.theme.Tokens
 import app.mqttdiscover.update.ReleaseNotice
 import java.time.ZoneId
@@ -184,7 +185,9 @@ private fun StripLayout(
 
         // Widths come from the text measurer: a composed but unplaced counter would still be in the semantics tree.
         fun textWidth(text: String) = measurer.measure(text, SEGMENT_STYLE, softWrap = false, maxLines = 1).size.width
-        val fixed = (leads + updates).sumOf { it.width + gap } + dotPlaceable.width + gap * notices
+        // A notice keeps a readable width: counters give way behind "+N more" before it shrinks below that (D44).
+        val noticeFloor = (0 until notices).sumOf { minOf(textWidth(segments[it].text), NOTICE_MIN.roundToPx()) }
+        val fixed = (leads + updates).sumOf { it.width + gap } + dotPlaceable.width + gap * notices + noticeFloor
         val hidden = StatusFit.hidden(
             counters.map { textWidth(segments[it].text) },
             counters.map { segments[it].rank },
@@ -195,11 +198,12 @@ private fun StripLayout(
         val counterPlaceables = counters.filter { it !in hidden }
             .associateWith { i -> subcompose("seg$i") { SegmentText(segments[i]) }.single().measure(loose) }
         val more = if (hidden.isEmpty()) null else subcompose("more") { MoreButton(hidden.size, segments) }.single().measure(loose)
-        val used = fixed + counterPlaceables.values.sumOf { it.width + gap } + (more?.let { it.width + gap } ?: 0)
+        val used = fixed - noticeFloor + counterPlaceables.values.sumOf { it.width + gap } + (more?.let { it.width + gap } ?: 0)
         var left = (constraints.maxWidth - used).coerceAtLeast(0)
         val noticePlaceables = (0 until notices).associateWith { i ->
+            // Free text may end in "…"; the full notice stays on hover and in the +N more list.
             subcompose("seg$i") {
-                SegmentText(segments[i])
+                Tooltip(segments[i].text) { SegmentText(segments[i]) }
             }.single().measure(Constraints(maxWidth = left, maxHeight = constraints.maxHeight))
                 .also { left -= it.width }
         }
@@ -294,6 +298,7 @@ private object AboveAnchor : PopupPositionProvider {
 
 private const val POPUP_GAP_PX = 4
 private val MORE_PADDING = 8.dp
+private val NOTICE_MIN = 280.dp
 private val SEGMENT_STYLE = TextStyle(fontFamily = Tokens.monoFont, fontSize = Tokens.hintSize)
 
 /** "Update available · vX.Y.Z" or, for a release marked security-related, "Security update · vX.Y.Z" in the warning color. */
