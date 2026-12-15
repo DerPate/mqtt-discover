@@ -234,6 +234,40 @@ class TreePaneUiTest {
         onNodeWithText("Topic capacity reached: 42 deliveries to new topics are not shown.").assertExists()
         onNodeWithText("Topic limit reached: 42 deliveries to new topics are not shown.").assertDoesNotExist()
     }
+
+    @Test
+    fun `a narrow tree drops columns, names them and moves the summary next to the search`() = runComposeUiTest {
+        setContent {
+            AppTheme {
+                Box(Modifier.size(400.dp, 500.dp)) {
+                    TreePane(revision(collapsed), null, 0, { _, _ -> }, {}, {}, {}, onQueryChange = {})
+                }
+            }
+        }
+        onNodeWithTag("preview:plant").assertDoesNotExist()
+        onNodeWithTag("topics:fleet").assertDoesNotExist()
+        onNodeWithTag("messages:fleet").assertExists()
+        onNodeWithText("Last").assertExists()
+        onNodeWithText("Hidden: Payload · Topics").assertExists()
+        onNodeWithText("Payload on this exact topic").assertDoesNotExist()
+        onAllNodesWithText("1,234 topics · 56,789 messages").assertCountEquals(1)
+        onNodeWithTag("tree-summary:search").assertExists()
+    }
+
+    @Test
+    fun `a wide tree shows every column and no hidden line`() = runComposeUiTest {
+        setContent {
+            AppTheme {
+                Box(Modifier.size(700.dp, 500.dp)) {
+                    TreePane(revision(collapsed), null, 0, { _, _ -> }, {}, {}, {}, onQueryChange = {})
+                }
+            }
+        }
+        onNodeWithTag("preview:plant").assertExists()
+        onNodeWithTag("topics:fleet").assertExists()
+        onNodeWithText("Hidden:", substring = true).assertDoesNotExist()
+        onNodeWithTag("tree-summary:search").assertDoesNotExist()
+    }
 }
 
 private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertTextEqualsCompat(expected: String) {
