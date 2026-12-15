@@ -2,18 +2,22 @@ package app.mqttdiscover.ui.inspect
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -401,5 +405,93 @@ class InspectPaneUiTest {
         onNodeWithTag("history-column").assertExists()
         onNodeWithTag("history:fold").performClick()
         assertEquals(listOf(true), choices)
+    }
+
+    @Test
+    fun `a short window starts the metadata as one line with Details`() = runComposeUiTest {
+        val opens = mutableListOf<Boolean>()
+        setContent {
+            AppTheme {
+                androidx.compose.runtime.CompositionLocalProvider(app.mqttdiscover.ui.LocalAppContentHeight provides 700.dp) {
+                    Box(Modifier.size(1_000.dp, 700.dp)) {
+                        InspectPane(
+                            snapshot(),
+                            ready("{}"),
+                            SearchState.Idle,
+                            MqttVersion.V5,
+                            true,
+                            Recorder(),
+                            ZoneOffset.UTC,
+                            onMetadataOpen = { opens += it },
+                        )
+                    }
+                }
+            }
+        }
+        onNodeWithTag("metadata-summary").assertExists()
+        onNodeWithText("Content type").assertDoesNotExist()
+        listOf("08:15:42.123", "10 bytes", "QoS 1", "Retained", "3 properties · 3 user properties").forEach {
+            onNode(
+                androidx.compose.ui.test.hasText(it) and androidx.compose.ui.test.hasAnyAncestor(hasTestTag("metadata-summary")),
+                useUnmergedTree = true,
+            )
+                .assertExists()
+        }
+        onNodeWithText("Details ▾").performClick()
+        assertEquals(listOf(true), opens)
+    }
+
+    @Test
+    fun `the open metadata grid offers Less`() = runComposeUiTest {
+        val opens = mutableListOf<Boolean>()
+        setContent {
+            AppTheme {
+                Box(Modifier.size(1_000.dp, 700.dp)) {
+                    InspectPane(
+                        snapshot(), ready("{}"), SearchState.Idle, MqttVersion.V5, true, Recorder(), ZoneOffset.UTC,
+                        metadataOpen = true, onMetadataOpen = { opens += it },
+                    )
+                }
+            }
+        }
+        onNodeWithText("Content type").assertExists()
+        onNodeWithText("Less ▴").performClick()
+        assertEquals(listOf(false), opens)
+    }
+
+    @Test
+    fun `the gutter fits its digits`() = runComposeUiTest {
+        pane(snapshot(), ready("a\nb\nc"))
+        val width = onAllNodes(hasTestTag("gutter")).onFirst().getUnclippedBoundsInRoot().let { it.right - it.left }
+        // 80 dp is the text area of the former fixed 92-dp gutter.
+        kotlin.test.assertTrue(width < 80.dp, "gutter $width")
+    }
+
+    @Test
+    fun `a long byte-offset gutter is wide enough for its last offset`() = runComposeUiTest {
+        val text = "x".repeat(2_000_000)
+        val view = ready(text, GutterMode.BYTE_OFFSETS)
+        val label = view.index.rowStarts[view.index.rowCount - 1].let { "%,d".format(java.util.Locale.US, it) }
+        kotlin.test.assertTrue(label.length >= 9, label)
+        setContent {
+            AppTheme {
+                Box(Modifier.size(1_000.dp, 800.dp)) {
+                    InspectPane(snapshot(), view, SearchState.Idle, MqttVersion.V5, true, Recorder(), ZoneOffset.UTC)
+                }
+                androidx.compose.material3.Text(
+                    label,
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontFamily = app.mqttdiscover.ui.theme.Tokens.monoFont,
+                        fontSize = app.mqttdiscover.ui.theme.Tokens.monoSize,
+                    ),
+                    softWrap = false,
+                    modifier = Modifier.wrapContentSize(unbounded = true).testTag("probe"),
+                )
+            }
+        }
+        val probe = onNodeWithTag("probe").getUnclippedBoundsInRoot().let { it.right - it.left }
+        val gutter = onAllNodes(hasTestTag("gutter")).onFirst().getUnclippedBoundsInRoot().let { it.right - it.left }
+        // The tagged node is the gutter's text area, inside its 12-dp gap to the row.
+        kotlin.test.assertTrue(gutter >= probe, "gutter $gutter, label $probe")
     }
 }

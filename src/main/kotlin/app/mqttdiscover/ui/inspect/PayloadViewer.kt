@@ -17,9 +17,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.ByteSource
 import app.mqttdiscover.core.grouped
@@ -47,6 +51,7 @@ fun PayloadViewer(view: PayloadView.Ready, search: SearchState, query: String, m
 fun EncodedPayloadViewer(view: PayloadView.Bytes, modifier: Modifier = Modifier) {
     val rows = view.rows
     val listState = remember(view.record, rows.encoding) { LazyListState() }
+    val gutterWidth = gutterWidth("0", if (rows.rowCount == 0) "0" else rows.rowStart(rows.rowCount - 1).grouped())
     Box(modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), state = listState) {
             items(rows.rowCount) { row ->
@@ -54,7 +59,7 @@ fun EncodedPayloadViewer(view: PayloadView.Bytes, modifier: Modifier = Modifier)
                 Row(Modifier.fillMaxWidth().height(18.dp)) {
                     PaintedRowText(
                         AnnotatedString(rows.rowStart(row).grouped()),
-                        Modifier.width(92.dp).padding(end = 12.dp).testTag("gutter"),
+                        Modifier.width(gutterWidth).padding(end = 12.dp).testTag("gutter"),
                         color = Tokens.faint,
                         alignEnd = true,
                     )
@@ -80,27 +85,18 @@ fun PayloadRows(
 ) {
     val listState = remember(key) { LazyListState() }
     LaunchedEffect(key, firstMatch) { if (firstMatch != null) listState.scrollToItem(firstMatch) }
+    val gutterWidth = gutterWidth(gutterLabel(index, gutter, 0), gutterLabel(index, gutter, index.rowCount - 1))
     Box(modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), state = listState) {
-            items(index.rowCount) { row -> PayloadRow(src, index, json, gutter, row, query) }
+            items(index.rowCount) { row -> PayloadRow(src, index, json, gutter, gutterWidth, row, query) }
         }
         VerticalScrollbar(rememberScrollbarAdapter(listState), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
     }
 }
 
 @Composable
-private fun PayloadRow(src: ByteSource, index: RowIndex, json: Boolean, gutterMode: GutterMode, row: Int, query: String) {
-    val gutter = when (gutterMode) {
-        GutterMode.BYTE_OFFSETS -> index.rowStarts[row].grouped()
-
-        GutterMode.LINE_NUMBERS -> if (row > 0 &&
-            index.lineOfRow[row] == index.lineOfRow[row - 1]
-        ) {
-            "↪"
-        } else {
-            (index.lineOfRow[row] + 1).grouped()
-        }
-    }
+private fun PayloadRow(src: ByteSource, index: RowIndex, json: Boolean, gutterMode: GutterMode, gutterWidth: Dp, row: Int, query: String) {
+    val gutter = gutterLabel(index, gutterMode, row)
     val text = remember(src, index, row, query, json) {
         val raw = index.rowText(src, row)
         val base = if (json) JsonRowHighlighter.highlight(raw, index.inJsonStringAtRowStart[row]) else AnnotatedString(raw)
@@ -109,12 +105,41 @@ private fun PayloadRow(src: ByteSource, index: RowIndex, json: Boolean, gutterMo
     Row(Modifier.fillMaxWidth().height(18.dp)) {
         PaintedRowText(
             AnnotatedString(gutter),
-            Modifier.width(92.dp).padding(end = 12.dp).testTag("gutter"),
+            Modifier.width(gutterWidth).padding(end = 12.dp).testTag("gutter"),
             color = Tokens.faint,
             alignEnd = true,
         )
         PaintedRowText(text, Modifier.weight(1f).testTag("payload-row"))
     }
+}
+
+private fun gutterLabel(index: RowIndex, mode: GutterMode, row: Int): String = when {
+    row < 0 -> "0"
+    mode == GutterMode.BYTE_OFFSETS -> index.rowStarts[row].grouped()
+    row > 0 && index.lineOfRow[row] == index.lineOfRow[row - 1] -> "↪"
+    else -> (index.lineOfRow[row] + 1).grouped()
+}
+
+/** Digits the gutter must hold: the wider of its first and last labels, never fewer than three (D44). */
+internal fun gutterChars(first: String, last: String): Int = maxOf(MIN_GUTTER_CHARS, first.length, last.length)
+
+private const val MIN_GUTTER_CHARS = 3
+
+/** Width for [gutterChars] monospace digits plus the 12-dp gap to the row and a little slack, instead of a fixed 92 dp. */
+@Composable
+private fun gutterWidth(first: String, last: String): Dp {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val chars = gutterChars(first, last)
+    // The whole run is measured: one digit's width rounded to pixels, times ten, can come out short.
+    val width = remember(measurer, density, chars) {
+        measurer.measure(
+            "0".repeat(chars),
+            TextStyle(fontFamily = Tokens.monoFont, fontSize = Tokens.monoSize),
+            softWrap = false,
+        ).size.width
+    }
+    return with(density) { width.toDp() } + 16.dp
 }
 
 private fun markMatches(base: AnnotatedString, query: String): AnnotatedString {

@@ -31,6 +31,9 @@ class WorkspaceUiState internal constructor(workspace: WorkspaceRuntime) {
     /** History folded by the user, or null to fold automatically in a narrow Inspect (D44). */
     var historyFolded by mutableStateOf<Boolean?>(null)
 
+    /** Metadata opened or closed by the user, or null to follow the window height (D44). */
+    var metadataOpen by mutableStateOf<Boolean?>(null)
+
     /** Recent sends or Saved messages dialog, when open. */
     var library by mutableStateOf<LibraryMode?>(null)
     val session = ProfileSessionController(workspace.subscriptions::load)

@@ -50,6 +50,7 @@ import app.mqttdiscover.payload.SearchState
 import app.mqttdiscover.payload.ViewMode
 import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.runtime.SelectionSnapshot
+import app.mqttdiscover.ui.LocalAppContentHeight
 import app.mqttdiscover.ui.Rail
 import app.mqttdiscover.ui.TextInput
 import app.mqttdiscover.ui.ToolButton
@@ -93,6 +94,9 @@ fun InspectPane(
     /** The user's history fold choice for this workspace; null folds automatically below 560 dp (D44). */
     historyFolded: Boolean? = null,
     onHistoryFold: (Boolean) -> Unit = {},
+    /** The user's metadata choice for this workspace; null starts as one line on a short window (D44). */
+    metadataOpen: Boolean? = null,
+    onMetadataOpen: (Boolean) -> Unit = {},
 ) {
     if (selection == null) {
         Message(
@@ -159,7 +163,11 @@ fun InspectPane(
                 )
                 return@Column
             }
-            MetadataGrid(shown, version, zone)
+            if (metadataOpen(metadataOpen, LocalAppContentHeight.current)) {
+                MetadataDetails(shown, version, zone, onLess = { onMetadataOpen(false) })
+            } else {
+                MetadataSummary(shown, version, zone, onDetails = { onMetadataOpen(true) })
+            }
             HorizontalDivider(color = Tokens.line)
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 if (historyHidden) {

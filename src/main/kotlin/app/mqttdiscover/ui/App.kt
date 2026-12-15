@@ -345,6 +345,8 @@ fun App(
                             query = ui.query,
                             historyFolded = ui.historyFolded,
                             onHistoryFold = { ui.historyFolded = it },
+                            metadataOpen = ui.metadataOpen,
+                            onMetadataOpen = { ui.metadataOpen = it },
                         )
                     },
                     publish = {
