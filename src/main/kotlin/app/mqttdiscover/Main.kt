@@ -22,6 +22,7 @@ import app.mqttdiscover.profiles.WindowSettings
 import app.mqttdiscover.ui.AppDocument
 import app.mqttdiscover.ui.DisplayScale
 import app.mqttdiscover.ui.WindowsTitleBar
+import app.mqttdiscover.ui.applyMinimumSize
 import app.mqttdiscover.ui.initialWindowSize
 import app.mqttdiscover.ui.primaryScreenArea
 import app.mqttdiscover.ui.theme.AppTheme
@@ -71,14 +72,7 @@ fun main() {
             onCloseRequest = {
                 if (closing) return@Window
                 closing = true
-                if (document.writable) {
-                    val window = WindowSettings(windowState.size.width.value.toInt(), windowState.size.height.value.toInt(), treeFraction)
-                    try {
-                        graph.profileStore.save(document.doc.copy(window = window))
-                    } catch (_: IOException) {
-                        // Window size is a convenience; failing to store it must not block closing the app.
-                    }
-                }
+                if (document.writable) saveWindow(graph, document, windowState.size, treeFraction)
                 scope.launch {
                     try {
                         withContext(Dispatchers.IO) { graph.shutdown() }
@@ -92,8 +86,18 @@ fun main() {
             state = windowState,
         ) {
             LaunchedEffect(window) { WindowsTitleBar.applyDark(window) }
+            LaunchedEffect(window) { window.applyMinimumSize() }
             AppTheme { WorkspaceHost(graph, document, treeFraction, { treeFraction = it }, startupNotice) }
         }
+    }
+}
+
+private fun saveWindow(graph: AppGraph, document: AppDocument, size: DpSize, treeFraction: Float) {
+    val window = WindowSettings(size.width.value.toInt(), size.height.value.toInt(), treeFraction)
+    try {
+        graph.profileStore.save(document.doc.copy(window = window))
+    } catch (_: IOException) {
+        // Window size is a convenience; failing to store it must not block closing the app.
     }
 }
 

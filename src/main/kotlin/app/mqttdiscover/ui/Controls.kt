@@ -1,5 +1,7 @@
 package app.mqttdiscover.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -105,3 +107,26 @@ fun TextInput(
 fun Hint(text: String, color: Color = Tokens.faint) {
     Text(text, color = color, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont)
 }
+
+/** Shows [text] on hover: the full value of something shortened to fit (D44). */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun Tooltip(text: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    TooltipArea(
+        tooltip = {
+            Text(
+                text,
+                color = Tokens.text,
+                fontSize = Tokens.hintSize,
+                fontFamily = Tokens.uiFont,
+                modifier = Modifier.background(Tokens.panel, corner).border(1.dp, Tokens.line, corner)
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        },
+        modifier = modifier,
+        delayMillis = TOOLTIP_DELAY_MS,
+        content = content,
+    )
+}
+
+private const val TOOLTIP_DELAY_MS = 500
