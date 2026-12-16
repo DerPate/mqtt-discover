@@ -160,10 +160,14 @@ class WorkspaceHostUiTest {
             waitUntil(timeoutMillis = 5_000) {
                 onAllNodes(hasText("Tour · sample data", substring = true)).fetchSemanticsNodes().isNotEmpty()
             }
-            onNodeWithText("Step 1 of 7").assertExists()
+            onNodeWithText("Step 1 of 8").assertExists()
             val sample = graph.workspaces.get(graph.workspaces.state.value.selected!!)!!
             waitUntil(timeoutMillis = 5_000) { sample.uiBridge.revisions.value.status.processed > 0 }
             assertTrue(document.doc.workspaces.orEmpty().none { it.profileId == TourSample.PROFILE_ID }, "the sample tab is never stored")
+            repeat(4) { onNodeWithText("Next").performClick() }
+            onNodeWithText("Step 5 of 8").assertExists()
+            onNodeWithTag("columns:menu").assertExists()
+            onNodeWithTag("columns:keep").assertDoesNotExist() // the sample stores nothing (D45)
             onNodeWithTag(TOUR_KEYS_TAG).performKeyInput { pressKey(Key.Escape) }
             waitUntil(timeoutMillis = 5_000) { graph.workspaces.state.value.descriptors.isEmpty() }
             onNodeWithText("Welcome to MQTT Discover").assertExists()
@@ -181,8 +185,8 @@ class WorkspaceHostUiTest {
             val requests = mutableListOf<ProfilesRequest>()
             firstStart(graph, tour, requests)
             onNodeWithText("Take the tour").performClick()
-            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Step 1 of 7")).fetchSemanticsNodes().isNotEmpty() }
-            repeat(6) { onNodeWithText("Next").performClick() }
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Step 1 of 8")).fetchSemanticsNodes().isNotEmpty() }
+            repeat(7) { onNodeWithText("Next").performClick() }
             onNodeWithText("Create a profile").performClick()
             waitUntil(timeoutMillis = 5_000) { graph.workspaces.state.value.descriptors.isEmpty() }
             waitForIdle()

@@ -56,11 +56,17 @@ class TourInAppUiTest {
 
             runOnIdle { tour.start(TourOrigin.ABOUT) }
             repeat(4) { onNodeWithText("Next").performClick() }
-            onNodeWithText("Step 5 of 7").assertExists()
+            onNodeWithText("Step 5 of 8").assertExists()
+            onNode(hasText("Tree columns") and hasAnyAncestor(hasTestTag("tour-card"))).assertExists()
+            onNodeWithTag("columns:menu").assertExists()
+            onNodeWithTag("columns:keep").assertExists()
+            onNodeWithText("Next").performClick()
+            onNodeWithTag("columns:menu").assertDoesNotExist()
+            onNodeWithText("Step 6 of 8").assertExists()
             onNodeWithText("Find in payload", substring = true).assertDoesNotExist()
             onNodeWithText("Select a topic in the tree to inspect its latest message.").assertExists()
             onNodeWithText("Next").performClick()
-            onNodeWithText("Step 6 of 7").assertExists()
+            onNodeWithText("Step 7 of 8").assertExists()
             onNodeWithText("plant/cmd").assertExists()
             onNodeWithText("Next").performClick()
             onNodeWithText("Done").performClick()
@@ -88,8 +94,8 @@ class TourInAppUiTest {
             waitUntil(timeoutMillis = 5_000) { a.connections.state.value is ConnectionState.Connected }
             val subscriptions = a.subscriptions.subscriptions.value.map { it.spec }
             runOnIdle { tour.start(TourOrigin.ABOUT) }
-            repeat(5) { onNodeWithText("Next").performClick() }
-            onNodeWithText("Step 6 of 7").assertExists()
+            repeat(6) { onNodeWithText("Next").performClick() }
+            onNodeWithText("Step 7 of 8").assertExists()
             onNodeWithTag(TOUR_KEYS_TAG).assertIsFocused()
             onNodeWithTag(TOUR_KEYS_TAG).performKeyInput { pressKey(Key.Tab) }
             onNodeWithTag(TOUR_KEYS_TAG).assertIsFocused()
@@ -114,6 +120,32 @@ class TourInAppUiTest {
     }
 
     @Test
+    fun `the columns stop leaves the keys with the tour and Esc closes tour and menu`() = runComposeUiTest {
+        val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
+        val tour = TourController()
+        try {
+            graph.profileStore.save(ProfilesDocument(profiles = listOf(plant), lastActiveProfileId = "a"))
+            val document = AppDocument(graph.profileStore.load())
+            graph.workspaces.restore(document.doc)
+            setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null, tour) } } }
+            runOnIdle { tour.start(TourOrigin.ABOUT) }
+            repeat(4) { onNodeWithText("Next").performClick() }
+            onNodeWithTag("columns:menu").assertExists()
+            onNodeWithTag(TOUR_KEYS_TAG).assertIsFocused()
+            onNodeWithTag(TOUR_KEYS_TAG).performKeyInput { pressKey(Key.DirectionLeft) }
+            runOnIdle { assertEquals(TourStop.TREE, tour.step) }
+            onNodeWithTag("columns:menu").assertDoesNotExist()
+            onNodeWithTag(TOUR_KEYS_TAG).performKeyInput { pressKey(Key.DirectionRight) }
+            onNodeWithTag("columns:menu").assertExists()
+            onNodeWithTag(TOUR_KEYS_TAG).performKeyInput { pressKey(Key.Escape) }
+            runOnIdle { assertEquals(null, tour.step) }
+            onNodeWithTag("columns:menu").assertDoesNotExist()
+        } finally {
+            graph.shutdown()
+        }
+    }
+
+    @Test
     fun `every stop has a target in the main window`() = runComposeUiTest {
         val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
         val tour = TourController()
@@ -124,7 +156,7 @@ class TourInAppUiTest {
             setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null, tour) } } }
             runOnIdle { tour.start(TourOrigin.ABOUT) }
             for ((i, stop) in TourStop.entries.withIndex()) {
-                onNodeWithText("Step ${i + 1} of 7").assertExists()
+                onNodeWithText("Step ${i + 1} of 8").assertExists()
                 onNode(hasText(stop.title) and hasAnyAncestor(hasTestTag("tour-card"))).assertExists()
                 if (i < TourStop.entries.lastIndex) onNodeWithText("Next").performClick()
             }

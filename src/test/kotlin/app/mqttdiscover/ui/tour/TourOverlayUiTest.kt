@@ -27,12 +27,13 @@ class TourOverlayUiTest {
     private val tour = TourController { origin, end -> ends += origin to end }
     private var clicks = 0
 
-    /** Seven targets in a 960×600 window: the four corners, the middle, a full-width strip at the bottom. */
+    /** Eight targets in a 960×600 window: the four corners, the middle, a full-width strip at the bottom. */
     private val spots = mapOf(
         TourStop.WORKSPACES to Triple(0, 0, 200),
         TourStop.CONNECTION to Triple(760, 0, 200),
         TourStop.SUBSCRIPTIONS to Triple(0, 520, 200),
         TourStop.TREE to Triple(760, 520, 200),
+        TourStop.COLUMNS to Triple(560, 300, 200),
         TourStop.INSPECT to Triple(380, 260, 200),
         TourStop.PUBLISH to Triple(380, 100, 200),
         TourStop.STATUS to Triple(0, 570, 960),
@@ -60,14 +61,14 @@ class TourOverlayUiTest {
     fun `card shows the stop and moves with Next and Back`() = runComposeUiTest {
         window()
         runOnIdle { tour.start(TourOrigin.ABOUT) }
-        onNodeWithText("Step 1 of 7").assertExists()
+        onNodeWithText("Step 1 of 8").assertExists()
         onNodeWithText("Workspaces").assertExists()
         onNodeWithText("Back").assertIsNotEnabled()
         onNodeWithText("Next").performClick()
-        onNodeWithText("Step 2 of 7").assertExists()
+        onNodeWithText("Step 2 of 8").assertExists()
         onNodeWithText("Connection bar").assertExists()
         onNodeWithText("Back").performClick()
-        onNodeWithText("Step 1 of 7").assertExists()
+        onNodeWithText("Step 1 of 8").assertExists()
     }
 
     @Test
@@ -75,14 +76,14 @@ class TourOverlayUiTest {
         window()
         runOnIdle {
             tour.start(TourOrigin.ABOUT)
-            repeat(6) { tour.next() }
+            repeat(7) { tour.next() }
         }
         onNodeWithText("Done").assertExists()
         onNodeWithText("Create a profile").assertDoesNotExist()
         onNodeWithText("Skip tour").assertDoesNotExist()
         runOnIdle {
             tour.start(TourOrigin.WELCOME)
-            repeat(6) { tour.next() }
+            repeat(7) { tour.next() }
         }
         onNodeWithText("Done").assertExists()
         onNodeWithText("Create a profile").performClick()
@@ -96,9 +97,9 @@ class TourOverlayUiTest {
         runOnIdle { tour.start(TourOrigin.ABOUT) }
         waitForIdle()
         onNodeWithTag(TOUR_KEYS_TAG).performKeyInput { pressKey(Key.DirectionRight) }
-        onNodeWithText("Step 2 of 7").assertExists()
+        onNodeWithText("Step 2 of 8").assertExists()
         onNodeWithTag(TOUR_KEYS_TAG).performKeyInput { pressKey(Key.DirectionLeft) }
-        onNodeWithText("Step 1 of 7").assertExists()
+        onNodeWithText("Step 1 of 8").assertExists()
         onNodeWithTag(TOUR_KEYS_TAG).performKeyInput { pressKey(Key.Escape) }
         runOnIdle { assertEquals(listOf(TourOrigin.ABOUT to TourEnd.SKIPPED), ends) }
         onNodeWithTag("tour-card").assertDoesNotExist()

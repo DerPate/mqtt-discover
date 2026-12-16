@@ -2,8 +2,11 @@ package app.mqttdiscover.ui.tour
 
 import app.mqttdiscover.ui.RightTab
 
-/** The tour's stops in order (D45, spec §14); copy as in the mockup. [tab] is the right-pane tab the stop shows. */
-enum class TourStop(val title: String, val text: String, val tab: RightTab? = null) {
+/**
+ * The tour's stops in order (D45, spec §14); copy as in the mockup. [tab] is the right-pane tab the stop shows;
+ * [columnsMenu] opens the tree's Columns menu while the stop shows (D47).
+ */
+enum class TourStop(val title: String, val text: String, val tab: RightTab? = null, val columnsMenu: Boolean = false) {
     WORKSPACES(
         "Workspaces",
         "Each tab is one profile with its own connection, topic tree and drafts. Open up to four and switch between them here.",
@@ -21,6 +24,12 @@ enum class TourStop(val title: String, val text: String, val tab: RightTab? = nu
         "Topic tree",
         "Every topic received so far, with counts, age and the latest payload. Search paths, select several rows, " +
             "and right-click to copy, export history or clear retained messages.",
+    ),
+    COLUMNS(
+        "Tree columns",
+        "Choose which columns the tree shows. Drag the line after Topic to set its width; double-click it for automatic. " +
+            "Keep this layout saves it with the profile, otherwise every start begins fresh.",
+        columnsMenu = true,
     ),
     INSPECT(
         "Inspect",

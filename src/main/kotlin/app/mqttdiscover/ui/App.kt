@@ -39,6 +39,7 @@ import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.ProfileLoadResult
 import app.mqttdiscover.profiles.ProfilesDocument
+import app.mqttdiscover.profiles.TreeLayout
 import app.mqttdiscover.publisher.ClearBatch
 import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.tour.TourSample
@@ -77,6 +78,8 @@ import app.mqttdiscover.ui.tour.TourController
 import app.mqttdiscover.ui.tour.TourOrigin
 import app.mqttdiscover.ui.tree.ClearRetainedDialogContent
 import app.mqttdiscover.ui.tree.TreeActions
+import app.mqttdiscover.ui.tree.TreeColumnsControl
+import app.mqttdiscover.ui.tree.TreeColumnsState
 import app.mqttdiscover.ui.tree.TreeExportEntry
 import app.mqttdiscover.ui.tree.TreeMenu
 import app.mqttdiscover.ui.tree.TreePane
@@ -104,6 +107,36 @@ class AppDocument(initial: ProfileLoadResult) {
         (initial as? ProfileLoadResult.Loaded)?.doc ?: ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null),
     )
     val writable: Boolean get() = loadResult is ProfileLoadResult.Loaded || loadResult == ProfileLoadResult.NotFound
+}
+
+/** The tour's sample workspace stores nothing (D45): its columns last for the tour and it offers no Keep. */
+private fun treeColumnsControl(
+    profileId: String,
+    state: TreeColumnsState,
+    document: AppDocument,
+    names: Map<String, String>,
+): TreeColumnsControl {
+    if (profileId == TourSample.PROFILE_ID) {
+        return TreeColumnsControl(state.layout, { state.change(it) {} }, false, {}, TourSample.profile.name, canKeep = false)
+    }
+    state.seed(document.savedTreeLayout(profileId))
+    val store: (TreeLayout?) -> Unit = { document.keepTreeLayout(profileId, it) }
+    return TreeColumnsControl(
+        layout = state.layout,
+        onLayoutChange = { state.change(it, store) },
+        keep = state.keep,
+        onKeepChange = { state.setKeep(it, store) },
+        profileName = names[profileId] ?: profileId,
+    )
+}
+
+/** The tree layout kept for [profileId] (D47), or null when its workspaces start fresh. */
+fun AppDocument.savedTreeLayout(profileId: String): TreeLayout? = doc.treeLayouts?.get(profileId)
+
+/** Keeps [layout] for [profileId], or forgets it when null; written with the window size when the app closes. */
+fun AppDocument.keepTreeLayout(profileId: String, layout: TreeLayout?) {
+    val next = (doc.treeLayouts.orEmpty() - profileId).let { if (layout == null) it else it + (profileId to layout) }
+    doc = doc.copy(treeLayouts = next.takeIf { it.isNotEmpty() })
 }
 
 @Composable
@@ -293,6 +326,8 @@ fun App(
                     selectedPath = selection.anchor,
                     onFold = { ui.treeFolded = true },
                     listState = ui.treeListState,
+                    columns = treeColumnsControl(workspace.profileId, ui.treeColumns, document, graph.profileNames),
+                    columnsMenuOpen = LocalTourController.current?.step?.columnsMenu == true,
                     onQueryChange = {
                         workspace.stateOwner.setTopicQuery(it)
                         workspace.uiBridge.refresh()

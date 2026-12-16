@@ -11,8 +11,14 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.moveBy
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -21,9 +27,12 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.Generation
+import app.mqttdiscover.profiles.TreeColumn
+import app.mqttdiscover.profiles.TreeLayout
 import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.runtime.RowSummary
 import app.mqttdiscover.runtime.StatusCounters
@@ -32,6 +41,7 @@ import app.mqttdiscover.runtime.UiRevision
 import app.mqttdiscover.ui.theme.AppTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class TreePaneUiTest {
@@ -352,6 +362,164 @@ class TreePaneUiTest {
                 "$tag is cut: ${r.multiParagraph.width}",
             )
         }
+    }
+
+    private var layout by mutableStateOf(TreeLayout())
+    private var keep by mutableStateOf(false)
+
+    private fun androidx.compose.ui.test.ComposeUiTest.columnsPane(width: Int = 530) = setContent {
+        AppTheme {
+            Box(Modifier.size(width.dp, 500.dp)) {
+                TreePane(
+                    revision(collapsed),
+                    null,
+                    0,
+                    { _, _ -> },
+                    {},
+                    {},
+                    {},
+                    onQueryChange = {},
+                    columns = TreeColumnsControl(layout, { layout = it }, keep, { keep = it }, "eu_prod"),
+                )
+            }
+        }
+    }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.dragGrip(byDp: Int) = onNodeWithTag("columns:grip").performMouseInput {
+        moveTo(center)
+        press()
+        moveBy(Offset(byDp.dp.toPx() / 2, 0f))
+        moveBy(Offset(byDp.dp.toPx() / 2, 0f))
+        release()
+    }
+
+    @Test
+    fun `dragging the grip sets the Topic width and brings the preview back`() = runComposeUiTest {
+        columnsPane()
+        onNodeWithTag("preview:plant").assertDoesNotExist()
+        dragGrip(-150)
+        // Automatic at 530 dp: 510 - (58 + 76 + 58) - 3 × 10 = 288; the edge follows the pointer exactly.
+        assertEquals(138, layout.topicWidthDp)
+        onNodeWithTag("preview:plant").assertExists()
+    }
+
+    @Test
+    fun `the grip shows a line at rest that thickens while hovered`() = runComposeUiTest {
+        columnsPane()
+        onNodeWithTag("columns:grip-line", useUnmergedTree = true).assertWidthIsEqualTo(1.dp).assertHeightIsAtLeast(12.dp)
+        onNodeWithTag("columns:grip").assertWidthIsEqualTo(8.dp).performMouseInput { moveTo(center) }
+        onNodeWithTag("columns:grip-line", useUnmergedTree = true).assertWidthIsEqualTo(2.dp)
+    }
+
+    @Test
+    fun `the grip stops at 100 dp`() = runComposeUiTest {
+        columnsPane()
+        dragGrip(-1_000)
+        assertEquals(100, layout.topicWidthDp)
+    }
+
+    @Test
+    fun `double-clicking the grip returns to automatic width`() = runComposeUiTest {
+        layout = TreeLayout(topicWidthDp = 120)
+        columnsPane()
+        onNodeWithTag("columns:grip").performMouseInput { doubleClick() }
+        assertEquals(null, layout.topicWidthDp)
+    }
+
+    @Test
+    fun `unticking Last hides the column, names it, gives the preview its room and keeps the menu open`() = runComposeUiTest {
+        columnsPane()
+        onNodeWithTag("columns:button").performClick()
+        onNodeWithTag("columns:box:LAST").performClick()
+        assertEquals(setOf(TreeColumn.LAST), layout.off)
+        onNodeWithText("Hidden: Last (off)").assertExists()
+        onNodeWithTag("preview:plant").assertExists()
+        onAllNodesWithText("Last").assertCountEquals(1) // the menu entry; the column header is gone
+        onNodeWithTag("columns:menu").assertExists()
+    }
+
+    @Test
+    fun `the hidden line opens the menu`() = runComposeUiTest {
+        columnsPane()
+        onNodeWithTag("columns:hidden").performClick()
+        onNodeWithTag("columns:menu").assertExists()
+    }
+
+    @Test
+    fun `ticking the last hidden column from the hidden-line menu keeps the menu open and it never reopens on its own`() =
+        runComposeUiTest {
+            layout = TreeLayout(off = setOf(TreeColumn.LAST))
+            columnsPane(width = 700)
+            onNodeWithTag("columns:hidden").performClick()
+            onNodeWithTag("columns:box:LAST").performClick()
+            onNodeWithText("Hidden:", substring = true).assertDoesNotExist()
+            onNodeWithTag("columns:menu").assertExists()
+            onNodeWithTag("row:fleet").performMouseInput { click(Offset(600.dp.toPx(), center.y)) }
+            onNodeWithTag("columns:menu").assertDoesNotExist()
+            layout = TreeLayout(off = setOf(TreeColumn.TOPICS))
+            waitForIdle()
+            onNodeWithTag("columns:menu").assertDoesNotExist()
+        }
+
+    @Test
+    fun `a right-click on the column header opens the menu`() = runComposeUiTest {
+        columnsPane()
+        onNodeWithTag("columns:header").performMouseInput { rightClick(center) }
+        onNodeWithTag("columns:menu").assertExists()
+    }
+
+    @Test
+    fun `the width row names the Topic width and offers Automatic only for a set width`() = runComposeUiTest {
+        columnsPane()
+        onNodeWithTag("columns:button").performClick()
+        onNodeWithText("Topic width: automatic").assertExists()
+        onNodeWithText("· drag the line after Topic").assertExists()
+        onNodeWithTag("columns:auto").assertDoesNotExist()
+        layout = TreeLayout(topicWidthDp = 150)
+        waitForIdle()
+        onNodeWithText("Topic width: 150 dp").assertExists()
+        onNodeWithTag("columns:auto").assertTextEquals("Automatic").performClick()
+        assertEquals(null, layout.topicWidthDp)
+        onNodeWithTag("columns:menu").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the keep hint names the profile`() = runComposeUiTest {
+        columnsPane()
+        onNodeWithTag("columns:button").performClick()
+        onNodeWithText("Off: every start begins with all columns and automatic width.").assertExists()
+        onNodeWithTag("columns:keep").performClick()
+        assertTrue(keep)
+        onNodeWithText("Columns and Topic width are saved with the profile eu_prod.").assertExists()
+    }
+
+    @Test
+    fun `a control that can't keep shows no Keep box`() = runComposeUiTest {
+        setContent {
+            AppTheme {
+                Box(Modifier.size(700.dp, 400.dp)) {
+                    TreePane(
+                        revision(collapsed), null, 0, { _, _ -> }, {}, {}, {}, onQueryChange = {},
+                        columns = TreeColumnsControl(layout, { layout = it }, false, {}, "Tour sample", canKeep = false),
+                        columnsMenuOpen = true,
+                    )
+                }
+            }
+        }
+        onNodeWithTag("columns:menu").assertExists()
+        onNodeWithTag("columns:keep").assertDoesNotExist()
+        onNodeWithText("Off: every start", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `without a columns control there is no button and no grip`() = runComposeUiTest {
+        setContent {
+            AppTheme {
+                Box(Modifier.size(700.dp, 400.dp)) { TreePane(revision(collapsed), null, 0, { _, _ -> }, {}, {}, {}, onQueryChange = {}) }
+            }
+        }
+        onNodeWithTag("columns:button").assertDoesNotExist()
+        onNodeWithTag("columns:grip").assertDoesNotExist()
     }
 }
 
