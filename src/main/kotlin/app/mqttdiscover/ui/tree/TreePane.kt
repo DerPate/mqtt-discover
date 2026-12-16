@@ -7,7 +7,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
@@ -43,9 +47,11 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -54,6 +60,7 @@ import androidx.compose.ui.window.PopupProperties
 import app.mqttdiscover.core.grouped
 import app.mqttdiscover.runtime.RowSummary
 import app.mqttdiscover.runtime.UiRevision
+import app.mqttdiscover.ui.FoldButton
 import app.mqttdiscover.ui.Hint
 import app.mqttdiscover.ui.TextInput
 import app.mqttdiscover.ui.ToolButton
@@ -92,10 +99,13 @@ fun TreePane(
     onClear: () -> Unit,
     menu: TreeMenu? = null,
     onQueryChange: ((String) -> Unit)? = null,
+    /** Folds the tree to its rail (D44); null shows no fold button. */
+    onFold: (() -> Unit)? = null,
+    /** Owned by the caller so folding the tree to its rail and back keeps the scroll position. */
+    listState: LazyListState = rememberLazyListState(),
 ) {
     var query by remember(revision.generation) { mutableStateOf(revision.topicQuery.text) }
     val filtering = query.isNotEmpty() || revision.topicQuery.text.isNotEmpty()
-    val listState = rememberLazyListState()
     var menuAt by remember { mutableStateOf<IntOffset?>(null) }
     var pointer by remember { mutableStateOf(Offset.Zero) }
     val focus = remember { FocusRequester() }
@@ -114,114 +124,139 @@ fun TreePane(
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Topics", color = Tokens.text, fontWeight = FontWeight.SemiBold, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
-            Text(
-                "${revision.totalTopics.grouped()} ${if (revision.totalTopics == 1) "topic" else "topics"} · ${revision.totalMessages.grouped()} ${if (revision.totalMessages == 1L) "message" else "messages"}",
-                color = Tokens.faint,
-                fontSize = Tokens.uiSize,
-                fontFamily = Tokens.uiFont,
-            )
-            Spacer(Modifier.weight(1f))
-            ToolButton("Collapse all", onCollapseAll, enabled = !filtering)
-            ToolButton("Clear workspace", {
-                query = ""
-                onClear()
-            })
-        }
-        if (onQueryChange != null) {
-            TopicSearch(query, revision) {
-                query = it
-                onQueryChange(it)
-            }
-        }
-        if (!revision.inventoryComplete) {
-            val what = if (revision.topicCapacityReached) "Topic capacity reached" else "Topic limit reached"
-            Banner("$what: ${revision.status.untrackedDeliveries.grouped()} deliveries to new topics are not shown.")
-        }
-        revision.status.countsIncompleteSince?.let { since ->
-            val n = revision.status.ingressLoss
-            Banner(
-                "Counts incomplete since ${INCOMPLETE_TIME.format(since.atZone(ZoneId.systemDefault()))}: " +
-                    "${n.grouped()} ${if (n == 1L) "message was" else "messages were"} dropped before processing.",
-            )
-        }
-        HorizontalDivider(color = Tokens.line)
-        ColumnHeader()
-        HorizontalDivider(color = Tokens.line)
-        Box(
-            Modifier.weight(1f).fillMaxWidth()
-                .onReleaseFirst { pointer = it },
-        ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize()
-                    .testTag("tree")
-                    .focusRequester(focus)
-                    .focusable()
-                    .onPreviewKeyEvent { e ->
-                        if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                        if (menu?.onEscape(e.key) == true) return@onPreviewKeyEvent true
-                        when (val a = TreeKeyboard.action(e.key, rows, selectedPath)) {
-                            is TreeAction.Select -> select(a.path)
-                            is TreeAction.Toggle -> if (!filtering) onToggle(a.path, a.expand)
-                            null -> return@onPreviewKeyEvent false
-                        }
-                        true
-                    },
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val columns = TreeColumns.visibleFor(maxWidth)
+        val counts = countWidths(revision.totalTopics, revision.totalMessages)
+        // A narrow header has no room for the summary; it moves next to the search instead of being cut off (D44).
+        val summaryInHeader = columns.preview || onQueryChange == null
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                items(rows, key = { it.path }) { row ->
-                    val selected = menu?.selection?.selected?.contains(row.path) ?: (row.path == selectedPath)
-                    TreeRow(row, selected, nowNanos, onToggle, canExpand = !filtering) { c ->
-                        focus.requestFocus()
-                        val anchor = if (menu ==
-                            null
-                        ) {
-                            c.path.takeUnless { c.secondary }
-                        } else {
-                            menu.apply(c, rows) { menuAt = pointer.rounded() }
+                onFold?.let { FoldButton("tree:fold", "Hide topic tree", it) }
+                Text("Topics", color = Tokens.text, fontWeight = FontWeight.SemiBold, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
+                if (summaryInHeader) Summary(revision, Modifier)
+                Spacer(Modifier.weight(1f))
+                ToolButton("Collapse all", onCollapseAll, enabled = !filtering)
+                ToolButton("Clear workspace", {
+                    query = ""
+                    onClear()
+                })
+            }
+            if (onQueryChange != null) {
+                TopicSearch(query, revision, columns, showSummary = !summaryInHeader) {
+                    query = it
+                    onQueryChange(it)
+                }
+            }
+            if (!revision.inventoryComplete) {
+                val what = if (revision.topicCapacityReached) "Topic capacity reached" else "Topic limit reached"
+                Banner("$what: ${revision.status.untrackedDeliveries.grouped()} deliveries to new topics are not shown.")
+            }
+            revision.status.countsIncompleteSince?.let { since ->
+                val n = revision.status.ingressLoss
+                Banner(
+                    "Counts incomplete since ${INCOMPLETE_TIME.format(since.atZone(ZoneId.systemDefault()))}: " +
+                        "${n.grouped()} ${if (n == 1L) "message was" else "messages were"} dropped before processing.",
+                )
+            }
+            HorizontalDivider(color = Tokens.line)
+            ColumnHeader(columns, counts)
+            HorizontalDivider(color = Tokens.line)
+            Box(
+                Modifier.weight(1f).fillMaxWidth()
+                    .onReleaseFirst { pointer = it },
+            ) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize()
+                        .testTag("tree")
+                        .focusRequester(focus)
+                        .focusable()
+                        .onPreviewKeyEvent { e ->
+                            if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            if (menu?.onEscape(e.key) == true) return@onPreviewKeyEvent true
+                            when (val a = TreeKeyboard.action(e.key, rows, selectedPath)) {
+                                is TreeAction.Select -> select(a.path)
+                                is TreeAction.Toggle -> if (!filtering) onToggle(a.path, a.expand)
+                                null -> return@onPreviewKeyEvent false
+                            }
+                            true
+                        },
+                ) {
+                    items(rows, key = { it.path }) { row ->
+                        val selected = menu?.selection?.selected?.contains(row.path) ?: (row.path == selectedPath)
+                        TreeRow(row, selected, nowNanos, onToggle, canExpand = !filtering, columns = columns, counts = counts) { c ->
+                            focus.requestFocus()
+                            val anchor = if (menu ==
+                                null
+                            ) {
+                                c.path.takeUnless { c.secondary }
+                            } else {
+                                menu.apply(c, rows) { menuAt = pointer.rounded() }
+                            }
+                            anchor?.let(onSelect)
                         }
-                        anchor?.let(onSelect)
+                    }
+                }
+                VerticalScrollbar(rememberScrollbarAdapter(listState), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                val at = menuAt
+                if (menu != null && at != null) {
+                    Popup(offset = at, onDismissRequest = { menuAt = null }, properties = PopupProperties(focusable = true)) {
+                        ContextMenu(menu) { menuAt = null }
                     }
                 }
             }
-            VerticalScrollbar(rememberScrollbarAdapter(listState), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
-            val at = menuAt
-            if (menu != null && at != null) {
-                Popup(offset = at, onDismissRequest = { menuAt = null }, properties = PopupProperties(focusable = true)) {
-                    ContextMenu(menu) { menuAt = null }
-                }
-            }
+            HorizontalDivider(color = Tokens.line)
+            Text(
+                "Counts are received deliveries since the workspace started. Structural rows show no payload.",
+                color = Tokens.faint,
+                fontSize = Tokens.hintSize,
+                fontFamily = Tokens.uiFont,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            )
         }
-        HorizontalDivider(color = Tokens.line)
-        Text(
-            "Counts are received deliveries since the workspace started. Structural rows show no payload.",
-            color = Tokens.faint,
-            fontSize = Tokens.hintSize,
-            fontFamily = Tokens.uiFont,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-        )
     }
 }
 
 @Composable
-private fun TopicSearch(query: String, revision: UiRevision, onChange: (String) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TextInput(query, onChange, Modifier.weight(1f), placeholder = "Search observed topic paths", tag = "topic-search")
-        if (query.isNotEmpty()) {
-            if (query == revision.topicQuery.text) {
-                Hint(if (revision.matchCount == 1) "1 match" else "${revision.matchCount.grouped()} matches")
+private fun Summary(revision: UiRevision, modifier: Modifier) {
+    Text(
+        "${revision.totalTopics.grouped()} ${if (revision.totalTopics == 1) "topic" else "topics"} · " +
+            "${revision.totalMessages.grouped()} ${if (revision.totalMessages == 1L) "message" else "messages"}",
+        color = Tokens.faint,
+        fontSize = Tokens.uiSize,
+        fontFamily = Tokens.uiFont,
+        maxLines = 1,
+        softWrap = false,
+        modifier = modifier,
+    )
+}
+
+@Composable
+@OptIn(ExperimentalLayoutApi::class)
+private fun TopicSearch(query: String, revision: UiRevision, columns: VisibleColumns, showSummary: Boolean, onChange: (String) -> Unit) {
+    val matches = if (query.isNotEmpty() && query == revision.topicQuery.text) {
+        if (revision.matchCount == 1) "1 match" else "${revision.matchCount.grouped()} matches"
+    } else {
+        null
+    }
+    val narrow = showSummary || columns.hiddenLabel != null
+    Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextInput(query, onChange, Modifier.weight(1f), placeholder = "Search observed topic paths", tag = "topic-search")
+            if (!narrow) matches?.let { Hint(it) }
+            if (query.isNotEmpty()) ToolButton("Clear search", { onChange("") })
+        }
+        // A narrow tree keeps the field usable: counts and the hidden columns go to a line of their own, wrapping, never cut (D44).
+        if (narrow) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                matches?.let { Hint(it) }
+                if (showSummary) Summary(revision, Modifier.testTag("tree-summary:search"))
+                columns.hiddenLabel?.let { Hint(it) }
             }
-            ToolButton("Clear search", { onChange("") })
         }
     }
 }
@@ -297,17 +332,21 @@ private fun MenuEntry(text: String, tag: String, enabled: Boolean, onClick: () -
 }
 
 @Composable
-private fun ColumnHeader() {
+private fun ColumnHeader(columns: VisibleColumns, counts: CountWidths) {
     val style = monoStyle.copy(color = Tokens.faint, fontFamily = Tokens.uiFont, fontSize = Tokens.hintSize)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(TreeColumns.gap),
     ) {
         Text("Topic", style = style, modifier = Modifier.weight(TreeColumns.TOPIC_WEIGHT).widthIn(min = TreeColumns.minTopic))
-        Text("Topics", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(TreeColumns.topics))
-        Text("Messages", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(TreeColumns.messages))
+        if (columns.topics) Text("Topics", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(counts.topics))
+        if (columns.messages) {
+            Text("Messages", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(counts.messages))
+        }
         Text("Last", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(TreeColumns.last))
-        Text("Payload on this exact topic", style = style, maxLines = 1, modifier = Modifier.weight(TreeColumns.PREVIEW_WEIGHT))
+        if (columns.preview) {
+            Text("Payload on this exact topic", style = style, maxLines = 1, modifier = Modifier.weight(TreeColumns.PREVIEW_WEIGHT))
+        }
     }
 }
 

@@ -29,7 +29,11 @@ internal fun ProfilesDialogWindow(
     onNotice: (String) -> Unit,
     startWithImport: Boolean = false,
 ) {
-    DialogWindow(onCloseRequest = onClose, title = "Environment profiles", state = rememberDialogState(size = DpSize(900.dp, 760.dp))) {
+    DialogWindow(
+        onCloseRequest = onClose,
+        title = "Environment profiles",
+        state = rememberDialogState(size = dialogSize(DpSize(900.dp, 760.dp))),
+    ) {
         val dialogState = remember {
             val open = graph.workspaces.state.value.descriptors.map { it.profileId }.toSet()
             ProfilesDialogState(document.doc.profiles, activeId, graph.tlsLoader, openProfileIds = open)

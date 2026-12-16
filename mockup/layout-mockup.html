@@ -337,6 +337,8 @@ html.framed body { margin: 12px auto; outline: 1px dashed var(--activity); outli
 .treesum2 { display: none; }
 .hc-pv, .hc-topics, .hc-msgs { display: none; }
 @container tree (max-width: 559px) {
+  /* D44 review: the field keeps its line; counts and "Hidden:" wrap below it instead of squeezing it. */
+  .tree-search input { flex: 1 0 100%; min-width: 160px; }
   .cols { grid-template-columns: minmax(170px, 1fr) 58px 76px 58px; }
   .cols > :nth-child(5) { display: none; }
   .hiddencols, .hc-pv { display: inline; }
@@ -1830,26 +1832,35 @@ function renderStatus() {
   const el = $('#status');
   const draw = hidden => {
     const shown = segs.filter(x => !hidden.has(x));
-    el.innerHTML = exportHtml() + batchHtml() + shown.map(x => x.fixed ? x.html : `<span${x.warn ? ' class="warn"' : ''}>${x.html}</span>`).join('') +
-      (hidden.size ? `<span class="spacer"></span><button class="moreseg" aria-haspopup="dialog" title="Show all counters">+${hidden.size} more</button>` : '') + linkNoteHtml();
+    const n = hidden.size + (movedLead ? 1 : 0);
+    el.innerHTML = (movedLead ? '' : exportHtml() + batchHtml()) + shown.map(x => x.fixed ? x.html : `<span${x.warn ? ' class="warn"' : ''}>${x.html}</span>`).join('') +
+      (n ? `<span class="spacer"></span><button class="moreseg" aria-haspopup="dialog" title="Show all counters">+${n} more</button>` : '') + linkNoteHtml();
     const more = el.querySelector('.moreseg');
     if (more) more.onclick = () => openStatusPop(more, segs);
   };
   const hidden = new Set();
+  movedLead = false;
   draw(hidden);
   for (const x of [...segs].filter(x => !x.warn && !x.fixed).sort((a, b) => b.rank - a.rank)) {
     if (el.scrollWidth <= el.clientWidth) break;
     hidden.add(x); draw(hidden);
   }
+  // Last resort (D44 review): when warnings alone don't fit, the export or batch result moves into "+N more".
+  movedLead = el.scrollWidth > el.clientWidth && !!(exportHtml() + batchHtml());
+  if (movedLead) draw(hidden);
   const pop = root.querySelector('.statuspop');
-  if (pop) pop.innerHTML = segs.filter(x => !x.fixed).map(x => `<div${x.warn ? ' class="warn"' : ''}>${x.html}</div>`).join('');
+  if (pop) pop.innerHTML = statusPopHtml(segs);
+}
+var movedLead = false;
+function statusPopHtml(segs) {
+  return (movedLead ? `<div>${exportHtml()}${batchHtml()}</div>` : '') + segs.filter(x => !x.fixed).map(x => `<div${x.warn ? ' class="warn"' : ''}>${x.html}</div>`).join('');
 }
 function openStatusPop(anchor, segs) {
   const old = root.querySelector('.statuspop');
   if (old) { old.remove(); return; }
   const p = document.createElement('div');
   p.className = 'statuspop'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'All counters');
-  p.innerHTML = segs.filter(x => !x.fixed).map(x => `<div${x.warn ? ' class="warn"' : ''}>${x.html}</div>`).join('');
+  p.innerHTML = statusPopHtml(segs);
   root.appendChild(p);
   const r = anchor.getBoundingClientRect();
   p.style.left = Math.max(8, r.right - p.offsetWidth) + 'px';

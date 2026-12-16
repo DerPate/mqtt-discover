@@ -291,6 +291,8 @@ fun App(
                 TreePane(
                     revision = revision,
                     selectedPath = selection.anchor,
+                    onFold = { ui.treeFolded = true },
+                    listState = ui.treeListState,
                     onQueryChange = {
                         workspace.stateOwner.setTopicQuery(it)
                         workspace.uiBridge.refresh()
@@ -342,6 +344,10 @@ fun App(
                             compare = compareView,
                             mode = ui.viewMode,
                             query = ui.query,
+                            historyFolded = ui.historyFolded,
+                            onHistoryFold = { ui.historyFolded = it },
+                            metadataOpen = ui.metadataOpen,
+                            onMetadataOpen = { ui.metadataOpen = it },
                         )
                     },
                     publish = {
@@ -383,13 +389,19 @@ fun App(
                     graph.limits.flushIntervalMs,
                     flushed,
                     listOfNotNull(graph.loggingWarning),
-                    export = {
-                        ExportStatusLine(
-                            exportState,
-                            onCancel = exports::cancel,
-                            onShowFolder = { (exportState as? ExportUiState.Finished)?.file?.let { showInFolder(it) { ui.notice = it } } },
-                            onDismiss = exports::dismiss,
-                        )
+                    export = if (exportState !is ExportUiState.Running && exportState !is ExportUiState.Finished) {
+                        null
+                    } else {
+                        {
+                            ExportStatusLine(
+                                exportState,
+                                onCancel = exports::cancel,
+                                onShowFolder = {
+                                    (exportState as? ExportUiState.Finished)?.file?.let { showInFolder(it) { ui.notice = it } }
+                                },
+                                onDismiss = exports::dismiss,
+                            )
+                        }
                     },
                     batch = clearBatch?.let { b ->
                         val retry = (b as? ClearBatch.Finished)?.takeIf {
@@ -432,6 +444,8 @@ fun App(
             },
             initialTreeFraction = treeFraction,
             onTreeFractionChange = onTreeFractionChange,
+            treeFolded = ui.treeFolded,
+            onUnfoldTree = { ui.treeFolded = false },
         )
     }
 
@@ -439,7 +453,7 @@ fun App(
         val entries = graph.recallPool.all.collectAsState().value.filter { it.workspaceId == workspace.id }
         DialogWindow(onCloseRequest = {
             ui.library = null
-        }, title = "Recent sends", state = rememberDialogState(size = DpSize(640.dp, 520.dp))) {
+        }, title = "Recent sends", state = rememberDialogState(size = dialogSize(DpSize(640.dp, 520.dp)))) {
             MessageLibraryContent(
                 title = "Recent sends · ${active?.name.orEmpty()}",
                 empty = "Messages accepted by Send appear here during this workspace session.",
@@ -471,7 +485,7 @@ fun App(
         val saved = ui.savedMessages
         DialogWindow(onCloseRequest = {
             ui.library = null
-        }, title = "Saved messages", state = rememberDialogState(size = DpSize(640.dp, 520.dp))) {
+        }, title = "Saved messages", state = rememberDialogState(size = dialogSize(DpSize(640.dp, 520.dp)))) {
             MessageLibraryContent(
                 title = "Saved messages · ${active?.name.orEmpty()}",
                 empty = "Use “Save draft as…” to keep a named message for this profile.",
@@ -493,7 +507,7 @@ fun App(
         DialogWindow(
             onCloseRequest = ui.savedMessages::cancel,
             title = prompt.title,
-            state = rememberDialogState(size = DpSize(420.dp, 200.dp)),
+            state = rememberDialogState(size = dialogSize(DpSize(420.dp, 200.dp))),
         ) {
             NamePromptContent(prompt, onSubmit = ui.savedMessages::submit, onCancel = ui.savedMessages::cancel)
         }
@@ -504,7 +518,7 @@ fun App(
         DialogWindow(
             onCloseRequest = exports::dismiss,
             title = "Export history",
-            state = rememberDialogState(size = DpSize(580.dp, 460.dp)),
+            state = rememberDialogState(size = dialogSize(DpSize(580.dp, 460.dp))),
         ) {
             ExportDialogContent(
                 d,
@@ -527,7 +541,7 @@ fun App(
                 aboutNote = null
             },
             title = "About MQTT Discover",
-            state = rememberDialogState(size = DpSize(580.dp, 720.dp)),
+            state = rememberDialogState(size = dialogSize(DpSize(580.dp, 720.dp))),
         ) {
             val info = remember { AboutInfo.current(graph.profileStore.file.parent, ConfigLocation.logDirectory()) }
             AboutDialogContent(
@@ -570,7 +584,7 @@ fun App(
         DialogWindow(
             onCloseRequest = treeActions::cancel,
             title = "Clear retained messages",
-            state = rememberDialogState(size = DpSize(560.dp, 480.dp)),
+            state = rememberDialogState(size = dialogSize(DpSize(560.dp, 480.dp))),
         ) {
             // Reads `state`, so the dialog re-evaluates when the connection changes while it is open.
             val current = state is ConnectionState.Connected && workspace.retainedClear.isCurrent(d.target)
@@ -582,7 +596,7 @@ fun App(
         DialogWindow(
             onCloseRequest = { licensesOpen = false },
             title = "Third-party licenses",
-            state = rememberDialogState(size = DpSize(760.dp, 640.dp)),
+            state = rememberDialogState(size = dialogSize(DpSize(760.dp, 640.dp))),
         ) {
             val entries by produceState(emptyList<LicenseEntry>()) { value = withContext(Dispatchers.IO) { ThirdPartyLicenses.load() } }
             LicensesContent(entries, onClose = { licensesOpen = false })
@@ -594,7 +608,7 @@ fun App(
         DialogWindow(
             onCloseRequest = workspace.connections::cancelSecretPrompt,
             title = "Password",
-            state = rememberDialogState(size = DpSize(440.dp, 240.dp)),
+            state = rememberDialogState(size = dialogSize(DpSize(440.dp, 240.dp))),
             resizable = false,
         ) {
             PasswordPromptContent(

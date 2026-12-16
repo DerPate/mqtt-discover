@@ -234,6 +234,125 @@ class TreePaneUiTest {
         onNodeWithText("Topic capacity reached: 42 deliveries to new topics are not shown.").assertExists()
         onNodeWithText("Topic limit reached: 42 deliveries to new topics are not shown.").assertDoesNotExist()
     }
+
+    @Test
+    fun `a narrow tree drops columns, names them and moves the summary next to the search`() = runComposeUiTest {
+        setContent {
+            AppTheme {
+                Box(Modifier.size(400.dp, 500.dp)) {
+                    TreePane(revision(collapsed), null, 0, { _, _ -> }, {}, {}, {}, onQueryChange = {})
+                }
+            }
+        }
+        onNodeWithTag("preview:plant").assertDoesNotExist()
+        onNodeWithTag("topics:fleet").assertDoesNotExist()
+        onNodeWithTag("messages:fleet").assertExists()
+        onNodeWithText("Last").assertExists()
+        onNodeWithText("Hidden: Payload · Topics").assertExists()
+        onNodeWithText("Payload on this exact topic").assertDoesNotExist()
+        onAllNodesWithText("1,234 topics · 56,789 messages").assertCountEquals(1)
+        onNodeWithTag("tree-summary:search").assertExists()
+    }
+
+    @Test
+    fun `a wide tree shows every column and no hidden line`() = runComposeUiTest {
+        setContent {
+            AppTheme {
+                Box(Modifier.size(700.dp, 500.dp)) {
+                    TreePane(revision(collapsed), null, 0, { _, _ -> }, {}, {}, {}, onQueryChange = {})
+                }
+            }
+        }
+        onNodeWithTag("preview:plant").assertExists()
+        onNodeWithTag("topics:fleet").assertExists()
+        onNodeWithText("Hidden:", substring = true).assertDoesNotExist()
+        onNodeWithTag("tree-summary:search").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the fold button hides the tree`() = runComposeUiTest {
+        var folded = 0
+        setContent { AppTheme { TreePane(revision(collapsed), null, 0, { _, _ -> }, {}, {}, {}, onFold = { folded++ }) } }
+        onNodeWithTag("tree:fold").performClick()
+        assertEquals(1, folded)
+    }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.assertWhole(text: String) {
+        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        onNodeWithText(text).fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        val r = results.single()
+        kotlin.test.assertTrue(r.size.width >= kotlin.math.floor(r.multiParagraph.intrinsics.maxIntrinsicWidth), "$text is cut")
+    }
+
+    @Test
+    fun `in a narrow tree the search field keeps its width and the summary stays whole, also while searching`() {
+        for (width in listOf(340, 400, 540)) {
+            runComposeUiTest {
+                setContent {
+                    AppTheme {
+                        Box(Modifier.size(width.dp, 500.dp)) {
+                            TreePane(
+                                revision(collapsed, topics = 123_456, messages = 98_765_432),
+                                null,
+                                0,
+                                { _, _ -> },
+                                {},
+                                {},
+                                {},
+                                onQueryChange = {},
+                            )
+                        }
+                    }
+                }
+                onNodeWithTag("topic-search").assertWidthIsAtLeast(160.dp)
+                assertWhole("123,456 topics · 98,765,432 messages")
+                onNodeWithTag("topic-search").performTextInput("fleet")
+                onNodeWithTag("topic-search").assertWidthIsAtLeast(160.dp)
+                assertWhole("123,456 topics · 98,765,432 messages")
+                onNodeWithText("Clear search").assertExists()
+            }
+        }
+    }
+
+    @Test
+    fun `the tree keeps the scroll position it is given`() = runComposeUiTest {
+        val many = (1..80).map { row("t$it", 1, false) }
+        val state = androidx.compose.foundation.lazy.LazyListState(firstVisibleItemIndex = 40)
+        setContent {
+            AppTheme {
+                Box(Modifier.size(700.dp, 400.dp)) { TreePane(revision(many), null, 0, { _, _ -> }, {}, {}, {}, listState = state) }
+            }
+        }
+        onNodeWithTag("row:t41").assertExists()
+        onNodeWithTag("row:t1").assertDoesNotExist()
+    }
+
+    @Test
+    fun `count columns widen for large counts instead of cutting them`() = runComposeUiTest {
+        val big = RowSummary("fleet", "fleet", 1, true, false, 1_234_567, 123_456_789, 0, PreviewText.None)
+        setContent {
+            AppTheme {
+                Box(Modifier.size(900.dp, 400.dp)) {
+                    TreePane(revision(listOf(big), topics = 1_234_567, messages = 123_456_789), null, 0, { _, _ -> }, {}, {}, {})
+                }
+            }
+        }
+        for (tag in listOf("topics:fleet", "messages:fleet")) {
+            val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            onNodeWithTag(tag).fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+            val r = results.single()
+            kotlin.test.assertFalse(
+                r.hasVisualOverflow && r.size.width < kotlin.math.floor(r.multiParagraph.intrinsics.maxIntrinsicWidth),
+                "$tag is cut",
+            )
+            kotlin.test.assertTrue(
+                r.multiParagraph.width >= kotlin.math.floor(r.multiParagraph.intrinsics.maxIntrinsicWidth),
+                "$tag is cut: ${r.multiParagraph.width}",
+            )
+        }
+    }
 }
 
 private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertTextEqualsCompat(expected: String) {

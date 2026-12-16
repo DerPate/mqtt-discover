@@ -2,16 +2,22 @@ package app.mqttdiscover.ui.inspect
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -328,5 +334,229 @@ class InspectPaneUiTest {
         onNodeWithText("Copy to publisher").performClick()
         onNodeWithText("Payload not kept (over the size or memory limit).").assertExists()
         assertEquals(emptyList(), actions.calls)
+    }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.sized(
+        width: Int,
+        actions: Recorder = Recorder(),
+        historyFolded: Boolean? = null,
+        onHistoryFold: (Boolean) -> Unit = {},
+    ) = setContent {
+        AppTheme {
+            Box(Modifier.size(width.dp, 700.dp)) {
+                InspectPane(
+                    snapshot(), ready("{}"), SearchState.Idle, MqttVersion.V5, true, actions, ZoneOffset.UTC,
+                    historyFolded = historyFolded, onHistoryFold = onHistoryFold,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `a narrow Inspect moves secondary actions into More`() = runComposeUiTest {
+        val actions = Recorder()
+        sized(700, actions)
+        onNodeWithText("Clear retained message…").assertDoesNotExist()
+        onNodeWithText("Export…").assertDoesNotExist()
+        onNodeWithText("Save original payload…").assertDoesNotExist()
+        onNodeWithText("More ▾").performClick()
+        onNodeWithText("Clear retained message…").performClick()
+        onNodeWithText("More ▾").performClick()
+        onNodeWithText("Export…").performClick()
+        onNodeWithText("More ▾").performClick()
+        onNodeWithText("Save original payload…").performClick()
+        assertEquals(listOf("clear:plant/line-1/temp", "export", "save:7"), actions.calls)
+    }
+
+    @Test
+    fun `a narrow Inspect shows history entries on two lines in a 124 dp column`() = runComposeUiTest {
+        sized(700)
+        onNodeWithTag("history-column").assertWidthIsEqualTo(124.dp)
+        val inEntry = androidx.compose.ui.test.hasAnyAncestor(hasTestTag("history:7"))
+        val time = onNode(androidx.compose.ui.test.hasText("08:15:42.123") and inEntry, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val size = onNode(androidx.compose.ui.test.hasText("10 B · R") and inEntry, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        kotlin.test.assertTrue(size.top >= time.bottom, "size below time: $time / $size")
+    }
+
+    @Test
+    fun `a wide Inspect keeps its actions inline`() = runComposeUiTest {
+        sized(900)
+        onNodeWithText("Clear retained message…").assertExists()
+        onNodeWithText("Export…").assertExists()
+        onNodeWithText("Save original payload…").assertExists()
+        onNodeWithText("More ▾").assertDoesNotExist()
+        onNodeWithTag("history-column").assertWidthIsEqualTo(190.dp)
+    }
+
+    @Test
+    fun `history starts folded below 560 dp and its rail unfolds it`() = runComposeUiTest {
+        val choices = mutableListOf<Boolean>()
+        sized(500, onHistoryFold = { choices += it })
+        onNodeWithTag("history-column").assertDoesNotExist()
+        onNodeWithText("History · 2").assertExists()
+        onNodeWithTag("history:rail").performClick()
+        assertEquals(listOf(false), choices)
+    }
+
+    @Test
+    fun `the user's unfold wins in a narrow Inspect and the fold button folds again`() = runComposeUiTest {
+        val choices = mutableListOf<Boolean>()
+        sized(500, historyFolded = false, onHistoryFold = { choices += it })
+        onNodeWithTag("history-column").assertExists()
+        onNodeWithTag("history:fold").performClick()
+        assertEquals(listOf(true), choices)
+    }
+
+    @Test
+    fun `a short window starts the metadata as one line with Details`() = runComposeUiTest {
+        val opens = mutableListOf<Boolean>()
+        setContent {
+            AppTheme {
+                androidx.compose.runtime.CompositionLocalProvider(app.mqttdiscover.ui.LocalAppContentHeight provides 700.dp) {
+                    Box(Modifier.size(1_000.dp, 700.dp)) {
+                        InspectPane(
+                            snapshot(),
+                            ready("{}"),
+                            SearchState.Idle,
+                            MqttVersion.V5,
+                            true,
+                            Recorder(),
+                            ZoneOffset.UTC,
+                            onMetadataOpen = { opens += it },
+                        )
+                    }
+                }
+            }
+        }
+        onNodeWithTag("metadata-summary").assertExists()
+        onNodeWithText("Content type").assertDoesNotExist()
+        listOf("08:15:42.123", "10 bytes", "QoS 1", "Retained", "3 properties · 3 user properties").forEach {
+            onNode(
+                androidx.compose.ui.test.hasText(it) and androidx.compose.ui.test.hasAnyAncestor(hasTestTag("metadata-summary")),
+                useUnmergedTree = true,
+            )
+                .assertExists()
+        }
+        onNodeWithText("Details ▾").performClick()
+        assertEquals(listOf(true), opens)
+    }
+
+    @Test
+    fun `the open metadata grid offers Less`() = runComposeUiTest {
+        val opens = mutableListOf<Boolean>()
+        setContent {
+            AppTheme {
+                Box(Modifier.size(1_000.dp, 700.dp)) {
+                    InspectPane(
+                        snapshot(), ready("{}"), SearchState.Idle, MqttVersion.V5, true, Recorder(), ZoneOffset.UTC,
+                        metadataOpen = true, onMetadataOpen = { opens += it },
+                    )
+                }
+            }
+        }
+        onNodeWithText("Content type").assertExists()
+        onNodeWithText("Less ▴").performClick()
+        assertEquals(listOf(false), opens)
+    }
+
+    @Test
+    fun `the gutter fits its digits`() = runComposeUiTest {
+        pane(snapshot(), ready("a\nb\nc"))
+        val width = onAllNodes(hasTestTag("gutter")).onFirst().getUnclippedBoundsInRoot().let { it.right - it.left }
+        // 80 dp is the text area of the former fixed 92-dp gutter.
+        kotlin.test.assertTrue(width < 80.dp, "gutter $width")
+    }
+
+    @Test
+    fun `a long byte-offset gutter is wide enough for its last offset`() = runComposeUiTest {
+        val text = "x".repeat(2_000_000)
+        val view = ready(text, GutterMode.BYTE_OFFSETS)
+        val label = view.index.rowStarts[view.index.rowCount - 1].let { "%,d".format(java.util.Locale.US, it) }
+        kotlin.test.assertTrue(label.length >= 9, label)
+        setContent {
+            AppTheme {
+                Box(Modifier.size(1_000.dp, 800.dp)) {
+                    InspectPane(snapshot(), view, SearchState.Idle, MqttVersion.V5, true, Recorder(), ZoneOffset.UTC)
+                }
+                androidx.compose.material3.Text(
+                    label,
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontFamily = app.mqttdiscover.ui.theme.Tokens.monoFont,
+                        fontSize = app.mqttdiscover.ui.theme.Tokens.monoSize,
+                    ),
+                    softWrap = false,
+                    modifier = Modifier.wrapContentSize(unbounded = true).testTag("probe"),
+                )
+            }
+        }
+        val probe = onNodeWithTag("probe").getUnclippedBoundsInRoot().let { it.right - it.left }
+        val gutter = onAllNodes(hasTestTag("gutter")).onFirst().getUnclippedBoundsInRoot().let { it.right - it.left }
+        // The tagged node is the gutter's text area, inside its 12-dp gap to the row.
+        kotlin.test.assertTrue(gutter >= probe, "gutter $gutter, label $probe")
+    }
+
+    @Test
+    fun `a narrow viewer toolbar wraps instead of cutting the size info`() = runComposeUiTest {
+        sized(600, historyFolded = false)
+        val copy = onNodeWithText("Copy all").getUnclippedBoundsInRoot()
+        kotlin.test.assertTrue(copy.right <= 600.dp, "Copy all ends at ${copy.right}")
+        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        onNodeWithText("10 B · 1 line").fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        val r = results.single()
+        val needed = r.multiParagraph.intrinsics.maxIntrinsicWidth
+        kotlin.test.assertTrue(r.size.width >= kotlin.math.floor(needed), "size info is ${r.size.width} px wide, needs $needed")
+    }
+
+    @Test
+    fun `a wrapped last line does not shrink the line-number gutter`() = runComposeUiTest {
+        val text = (1..1_200).joinToString("\n") { "l$it" } + "\n" + "y".repeat(250)
+        val view = ready(text)
+        setContent {
+            AppTheme {
+                Box(Modifier.size(1_000.dp, 800.dp)) {
+                    InspectPane(snapshot(), view, SearchState.Idle, MqttVersion.V5, true, Recorder(), ZoneOffset.UTC)
+                }
+                androidx.compose.material3.Text(
+                    "1,201",
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontFamily = app.mqttdiscover.ui.theme.Tokens.monoFont,
+                        fontSize = app.mqttdiscover.ui.theme.Tokens.monoSize,
+                    ),
+                    softWrap = false,
+                    modifier = Modifier.wrapContentSize(unbounded = true).testTag("probe"),
+                )
+            }
+        }
+        val probe = onNodeWithTag("probe").getUnclippedBoundsInRoot().let { it.right - it.left }
+        val gutter = onAllNodes(hasTestTag("gutter")).onFirst().getUnclippedBoundsInRoot().let { it.right - it.left }
+        kotlin.test.assertTrue(gutter >= probe, "gutter $gutter, label $probe")
+    }
+
+    @Test
+    fun `in the narrow history column the Clear base button is not squeezed`() = runComposeUiTest {
+        val withBase = snapshot().copy(base = app.mqttdiscover.runtime.BaseEntry(3, at, 99, stillInHistory = false))
+        setContent {
+            AppTheme {
+                Box(Modifier.size(700.dp, 700.dp)) {
+                    InspectPane(
+                        withBase,
+                        ready("{}"),
+                        SearchState.Idle,
+                        MqttVersion.V5,
+                        true,
+                        Recorder(),
+                        ZoneOffset.UTC,
+                        historyFolded = false,
+                    )
+                }
+            }
+        }
+        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        onNode(androidx.compose.ui.test.hasText("Clear base"), useUnmergedTree = true).fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        val r = results.single()
+        kotlin.test.assertEquals(1, r.lineCount, "Clear base wraps")
+        kotlin.test.assertTrue(r.size.width >= kotlin.math.floor(r.multiParagraph.intrinsics.maxIntrinsicWidth), "Clear base is cut")
     }
 }

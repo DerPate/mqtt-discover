@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.mqtt.BrokerCapabilities
@@ -95,5 +96,53 @@ class ConnectionBarUiTest {
         val edited = sampleProfile().copy(host = "b.example", port = 1883)
         setContent { AppTheme { ConnectionBar(listOf(edited), edited, ConnectionState.Disconnected, {}, {}, {}, {}, {}) } }
         onNodeWithText("b.example:1883").assertIsDisplayed()
+    }
+
+    @Test
+    fun `below 1440 dp the brand goes and the security chip is short`() = runDesktopComposeUiTest(width = 1600, height = 60) {
+        setContent {
+            AppTheme {
+                Box(Modifier.width(1366.dp)) {
+                    ConnectionBar(listOf(sampleProfile()), sampleProfile(), ConnectionState.Disconnected, {}, {}, {}, {}, {})
+                }
+            }
+        }
+        onNodeWithText("MQTT Discover").assertDoesNotExist()
+        onNodeWithText("mTLS").assertIsDisplayed()
+        onNodeWithText("mTLS · prod-eu-client.pfx (alias explorer)").assertDoesNotExist()
+        onNodeWithText("mqtt.prod-eu.internal:8883").assertIsDisplayed()
+        onNodeWithText("Connect").assertIsDisplayed()
+        onNodeWithText("Edit profiles…").assertIsDisplayed()
+        onNodeWithContentDescription("About MQTT Discover").assertIsDisplayed()
+    }
+
+    @Test
+    fun `from 1440 dp the brand and the full security label are shown`() = runDesktopComposeUiTest(width = 1600, height = 60) {
+        setContent {
+            AppTheme {
+                Box(Modifier.width(1500.dp)) {
+                    ConnectionBar(listOf(sampleProfile()), sampleProfile(), ConnectionState.Disconnected, {}, {}, {}, {}, {})
+                }
+            }
+        }
+        onNodeWithText("MQTT Discover").assertIsDisplayed()
+        onNodeWithText("mTLS · prod-eu-client.pfx (alias explorer)").assertIsDisplayed()
+    }
+
+    @Test
+    fun `at 960 dp the reconnect countdown is shown whole and the address gives way`() = runDesktopComposeUiTest(width = 960, height = 60) {
+        val state = ConnectionState.Reconnecting("1", 12, 30_000)
+        val p = sampleProfile().copy(host = "mqtt-broker.production.eu-central-1.example-company.internal")
+        setContent { AppTheme { ConnectionBar(listOf(p), p, state, {}, {}, {}, {}, {}) } }
+        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        onNodeWithText("Reconnecting (attempt 12, next in 30 s)").assertIsDisplayed().fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        val r = results.single()
+        kotlin.test.assertTrue(
+            r.size.width >= kotlin.math.floor(r.multiParagraph.intrinsics.maxIntrinsicWidth),
+            "state cut: ${r.size.width}",
+        )
+        onNodeWithText("Disconnect").assertIsDisplayed()
+        onNodeWithText("Edit profiles…").assertIsDisplayed()
     }
 }

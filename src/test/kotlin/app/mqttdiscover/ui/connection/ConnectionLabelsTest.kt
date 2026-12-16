@@ -44,4 +44,11 @@ class ConnectionLabelsTest {
         assertEquals("ws://h:8080/mqtt", addressLabel(plain("h").copy(port = 8080, transport = Transport.WebSocket())))
         assertEquals("wss://h:8443/mqtt", addressLabel(p.copy(port = 8443, transport = Transport.WebSocket(), security = SecurityMode.TLS)))
     }
+
+    @Test
+    fun `short security chip names only the mode`() {
+        assertEquals("No TLS", securityShortLabel(plain("h")))
+        assertEquals("TLS", securityShortLabel(sampleProfile().copy(security = SecurityMode.TLS, trust = TrustConfig.SystemStore)))
+        assertEquals("mTLS", securityShortLabel(sampleProfile()))
+    }
 }

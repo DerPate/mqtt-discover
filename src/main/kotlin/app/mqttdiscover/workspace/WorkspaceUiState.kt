@@ -1,5 +1,6 @@
 package app.mqttdiscover.workspace
 
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -24,6 +25,18 @@ class WorkspaceUiState internal constructor(workspace: WorkspaceRuntime) {
     var viewMode by mutableStateOf(ViewMode.FORMATTED)
     var rightTab by mutableStateOf(RightTab.INSPECT)
     var notice by mutableStateOf<String?>(null)
+
+    /** The topic tree folded to its rail (D44). */
+    var treeFolded by mutableStateOf(false)
+
+    /** The tree's scroll position, kept while it is folded to its rail. */
+    val treeListState = LazyListState()
+
+    /** History folded by the user, or null to fold automatically in a narrow Inspect (D44). */
+    var historyFolded by mutableStateOf<Boolean?>(null)
+
+    /** Metadata opened or closed by the user, or null to follow the window height (D44). */
+    var metadataOpen by mutableStateOf<Boolean?>(null)
 
     /** Recent sends or Saved messages dialog, when open. */
     var library by mutableStateOf<LibraryMode?>(null)

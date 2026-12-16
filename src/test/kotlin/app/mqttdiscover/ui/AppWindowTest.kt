@@ -4,8 +4,12 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import app.mqttdiscover.ui.theme.AppTheme
 import app.mqttdiscover.ui.theme.Tokens
 import kotlin.test.Test
@@ -27,6 +31,40 @@ class AppWindowTest {
             }
         }
         listOf("top", "subs", "left", "right", "status").forEach { onNodeWithText(it).assertIsDisplayed() }
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `a folded tree is a Topics rail that unfolds it`() = runComposeUiTest {
+        var unfolded = 0
+        setContent {
+            AppTheme {
+                AppWindowContent(
+                    topBar = {},
+                    subscriptions = {},
+                    left = { Text("left") },
+                    right = { Text("right") },
+                    status = {},
+                    treeFolded = true,
+                    onUnfoldTree = { unfolded++ },
+                )
+            }
+        }
+        onNodeWithText("left").assertDoesNotExist()
+        onNodeWithTag("splitter").assertDoesNotExist()
+        onNodeWithTag("tree:rail").assertWidthIsEqualTo(26.dp)
+        onNodeWithText("Topics").assertExists()
+        onNodeWithText("right").assertIsDisplayed()
+        onNodeWithTag("tree:rail").performClick()
+        assertEquals(1, unfolded)
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `an unfolded tree has its splitter`() = runComposeUiTest {
+        setContent { AppTheme { AppWindowContent({}, {}, { Text("left") }, { Text("right") }, {}) } }
+        onNodeWithTag("splitter").assertExists()
+        onNodeWithTag("tree:rail").assertDoesNotExist()
     }
 
     @Test

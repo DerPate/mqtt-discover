@@ -1,5 +1,6 @@
 package app.mqttdiscover.ui.status
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,9 +16,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import app.mqttdiscover.runtime.StatusCounters
 import app.mqttdiscover.ui.theme.AppTheme
 import app.mqttdiscover.update.ReleaseNotice
@@ -34,7 +37,7 @@ class StatusStripUiTest {
     )
 
     @Test
-    fun `status copy matches mockup`() = runComposeUiTest {
+    fun `status copy matches mockup`() = runDesktopComposeUiTest(width = 2400, height = 40) {
         setContent { AppTheme { StatusStrip(status, 250, flushed = true) } }
         listOf(
             "500 msg/s", "Processed 1,661", "Ingress queue 0 · 0 B", "History 0 msgs · 0 B", "Evicted 0", "Ingress loss 0",
@@ -88,7 +91,7 @@ class StatusStripUiTest {
     }
 
     @Test
-    fun `a long notice gives way so the counters stay whole`() = runDesktopComposeUiTest(width = 1400, height = 40) {
+    fun `a long notice and the counters that stay fit the strip`() = runDesktopComposeUiTest(width = 1400, height = 40) {
         val notice = "Logging is off: C:\\Users\\someone\\AppData\\Local\\Temp\\mqd-smoke\\Local\\mqtt-discover\\logs isn’t writable."
         setContent {
             AppTheme {
@@ -96,9 +99,15 @@ class StatusStripUiTest {
             }
         }
         val root = onRoot().getBoundsInRoot()
-        listOf("App memory 662.6 MB of 4.00 GB", "Update every 250 ms").forEach { label ->
+        // Ranked counters may go behind +N more (D44); whatever stays is whole and inside the strip.
+        listOf("500 msg/s", "Ingress loss 0").forEach { label ->
             val bounds = onNodeWithText(label).assertIsDisplayed().getBoundsInRoot()
             assertTrue(bounds.right <= root.right, "$label ends at ${bounds.right}, past the strip at ${root.right}")
+        }
+        StatusSegments.of(status, 250).filter { it.rank != null }.forEach { seg ->
+            onAllNodesWithText(seg.text).fetchSemanticsNodes().forEach { n ->
+                assertTrue(with(density) { n.boundsInRoot.right.toDp() } <= root.right, "${seg.text} runs past the strip")
+            }
         }
         onNodeWithText(notice).assertIsDisplayed()
     }
@@ -144,31 +153,58 @@ class StatusStripUiTest {
         }
 
     @Test
-    fun `a narrow strip shortens the update control first and keeps counters, notices and export results`() =
-        runDesktopComposeUiTest(width = 1820, height = 40) {
-            val notice = "Logging is off: /tmp/x isn’t writable."
-            setContent {
-                AppTheme {
-                    StatusStrip(
-                        status,
-                        250,
-                        flushed = true,
-                        warnings = listOf(notice),
-                        export = { Text("Exported 12 records to a.md.") },
-                        updateNotice = ReleaseNotice("0.3.0", security = true),
-                        onOpenUpdate = {},
-                    )
-                }
+    fun `at 1366 dp counters go behind +N more and the update control stays whole`() = runDesktopComposeUiTest(width = 1366, height = 40) {
+        val notice = "Logging is off: /tmp/x isn’t writable."
+        setContent {
+            AppTheme {
+                StatusStrip(
+                    status,
+                    250,
+                    flushed = true,
+                    warnings = listOf(notice),
+                    export = { Text("Exported 12 records to a.md.") },
+                    updateNotice = ReleaseNotice("1.4.0", security = false),
+                    onOpenUpdate = {},
+                )
             }
-            val root = onRoot().getBoundsInRoot()
-            listOf("Exported 12 records to a.md.", notice, "App memory 662.6 MB of 4.00 GB", "Update every 250 ms").forEach { label ->
-                val bounds = onNodeWithText(label).assertIsDisplayed().getBoundsInRoot()
-                assertTrue(bounds.right <= root.right, "$label ends at ${bounds.right}, past the strip at ${root.right}")
-            }
-            assertFalse(overflows(onNodeWithText(notice)), "the notice is cut while the update control has room to give")
-            assertTrue(overflows(onNodeWithTag("update:open")), "at this width the update control is the one shortened")
-            assertTrue(onNodeWithTag("update:open").getBoundsInRoot().right <= root.right)
         }
+        val root = onRoot().getBoundsInRoot()
+        onNodeWithText("Update available · v1.4.0").assertIsDisplayed()
+        assertFalse(overflows(onNodeWithTag("update:open")), "the update control is shown whole")
+        listOf("Exported 12 records to a.md.", "500 msg/s", "Ingress loss 0").forEach { label ->
+            val bounds = onNodeWithText(label).assertIsDisplayed().getBoundsInRoot()
+            assertTrue(bounds.right <= root.right, "$label ends at ${bounds.right}, past the strip at ${root.right}")
+        }
+        onNodeWithText("Update every 250 ms").assertDoesNotExist()
+        val more = onNodeWithTag("status:more").assertIsDisplayed().getBoundsInRoot()
+        assertTrue(more.right <= root.right)
+    }
+
+    @Test
+    fun `at the minimum width rate, ingress loss and warnings stay`() = runDesktopComposeUiTest(width = 960, height = 40) {
+        setContent { AppTheme { StatusStrip(status.copy(ingressLoss = 1_204, evicted = 7), 250, flushed = true) } }
+        listOf("500 msg/s", "Ingress loss 1,204", "Evicted 7").forEach { onNodeWithText(it).assertIsDisplayed() }
+        onNodeWithText("Update every 250 ms").assertDoesNotExist()
+        onNodeWithTag("status:more").assertIsDisplayed()
+    }
+
+    @Test
+    fun `+N more opens a list of every counter`() = runDesktopComposeUiTest(width = 960, height = 300) {
+        setContent { AppTheme { StatusStrip(status, 250, flushed = true) } }
+        onNodeWithTag("status:more").performClick()
+        onNodeWithTag("status:popover").assertExists()
+        StatusSegments.of(status, 250).forEach { seg ->
+            assertTrue(onAllNodesWithText(seg.text).fetchSemanticsNodes().isNotEmpty(), "${seg.text} is listed")
+        }
+        onNodeWithText("Update every 250 ms").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a wide strip needs no +N more`() = runDesktopComposeUiTest(width = 2400, height = 40) {
+        setContent { AppTheme { StatusStrip(status, 250, flushed = true, updateNotice = ReleaseNotice("1.4.0", false)) } }
+        onNodeWithTag("status:more").assertDoesNotExist()
+        onNodeWithText("Update every 250 ms").assertIsDisplayed()
+    }
 
     @Test
     fun `when no browser starts, the downloads link stays until dismissed and can be clicked again`() =
@@ -203,6 +239,55 @@ class StatusStripUiTest {
         waitForIdle()
         assertEquals(app.mqttdiscover.ui.theme.Tokens.text, textColor(onNodeWithTag("update:open")))
     }
+
+    @Test
+    fun `at 1366 dp a long notice keeps a readable width and shows in full on hover`() =
+        runDesktopComposeUiTest(width = 1366, height = 120) {
+            val notice = "Logging is off: C:\\Users\\someone\\AppData\\Local\\Temp\\mqd-smoke\\Local\\mqtt-discover\\logs isn’t writable."
+            setContent {
+                AppTheme {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.height(26.dp)) {
+                        StatusStrip(status, 250, flushed = true, warnings = listOf(notice), updateNotice = ReleaseNotice("1.4.0", false))
+                    }
+                }
+            }
+            val node = onNodeWithText(notice).assertIsDisplayed()
+            val width = node.getBoundsInRoot().let { it.right - it.left }
+            assertTrue(width >= 280.dp, "the notice is only $width wide")
+            node.performMouseInput { moveTo(center) }
+            mainClock.advanceTimeBy(1_000)
+            assertEquals(2, onAllNodesWithText(notice).fetchSemanticsNodes().size, "the tooltip repeats the notice")
+        }
+
+    @Test
+    fun `under overload at 960 dp the export result moves into +N more and nothing overlaps`() =
+        runDesktopComposeUiTest(width = 960, height = 300) {
+            val overload = status.copy(ingressLoss = 1_204, evicted = 98_765, latestPayloadsDropped = 4_321)
+            setContent {
+                AppTheme {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.height(26.dp)) {
+                        StatusStrip(
+                            overload,
+                            250,
+                            flushed = true,
+                            export = { Text("Exported 12,345 records to plant-line-1-temperature.md.") },
+                            updateNotice = ReleaseNotice("1.4.0", false),
+                        )
+                    }
+                }
+            }
+            val root = onRoot().getBoundsInRoot()
+            val shown =
+                listOf("500 msg/s", "Ingress loss 1,204", "Evicted 98,765", "Latest payloads dropped 4,321")
+                    .map { onNodeWithText(it).assertIsDisplayed().getBoundsInRoot() } +
+                    onNodeWithTag("update:open").assertIsDisplayed().getBoundsInRoot()
+            val more = onNodeWithTag("status:more").assertIsDisplayed().getBoundsInRoot()
+            (shown + more).forEach { assertTrue(it.right <= root.right, "$it runs past the strip at ${root.right}") }
+            shown.forEach { assertTrue(it.right <= more.left, "$it overlaps +N more at $more") }
+            onNodeWithText("Exported 12,345 records to plant-line-1-temperature.md.").assertDoesNotExist()
+            onNodeWithTag("status:more").performClick()
+            onNodeWithText("Exported 12,345 records to plant-line-1-temperature.md.").assertExists()
+        }
 
     private fun textColor(node: SemanticsNodeInteraction): androidx.compose.ui.graphics.Color {
         val results = mutableListOf<TextLayoutResult>()
