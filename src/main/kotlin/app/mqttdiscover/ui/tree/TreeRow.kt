@@ -53,6 +53,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.grouped
+import app.mqttdiscover.profiles.TreeColumn
+import app.mqttdiscover.profiles.TreeLayout
 import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.runtime.RowSummary
 import app.mqttdiscover.ui.Tooltip
@@ -63,20 +65,59 @@ internal object TreeColumns {
     val topics = 58.dp
     val messages = 76.dp
     val last = 58.dp
+    val padding = 10.dp
+
+    /** The Topic column's minimum with automatic width. */
     val minTopic = 170.dp
+
+    /** The narrowest Topic width the grip sets (D47). */
+    val minTopicSet = 100.dp
+    val minPreview = 120.dp
     const val TOPIC_WEIGHT = 1.1f
     const val PREVIEW_WEIGHT = 1.5f
-    private val previewFrom = 560.dp
-    private val topicsFrom = 420.dp
-    private val messagesFrom = 350.dp
 
-    /** Columns that fit a tree pane [paneWidth] wide (D44); Topic and Last always stay. */
-    fun visibleFor(paneWidth: Dp) = VisibleColumns(
-        preview = paneWidth >= previewFrom,
-        topics = paneWidth >= topicsFrom,
-        messages = paneWidth >= messagesFrom,
-    )
+    /**
+     * Columns and Topic width for a tree pane [paneWidth] wide (D47, replacing D44's fixed widths): Topic and Last stay
+     * unless switched off; Payload, then Topics, then Messages give way when they don't fit next to the Topic column.
+     */
+    fun layout(paneWidth: Dp, counts: CountWidths, layout: TreeLayout): ColumnLayout {
+        val inner = paneWidth - padding * 2
+        val show = TreeColumn.entries.associateWith { it !in layout.off }.toMutableMap()
+        val topicWidth = layout.topicWidthDp?.dp?.coerceAtMost(maxTopicWidth(paneWidth, counts, layout))
+        fun need(): Dp {
+            var w = topicWidth ?: minTopic
+            if (show.getValue(TreeColumn.TOPICS)) w += counts.topics + gap
+            if (show.getValue(TreeColumn.MESSAGES)) w += counts.messages + gap
+            if (show.getValue(TreeColumn.LAST)) w += last + gap
+            if (show.getValue(TreeColumn.PREVIEW)) w += minPreview + gap
+            return w
+        }
+        for (c in listOf(TreeColumn.PREVIEW, TreeColumn.TOPICS, TreeColumn.MESSAGES)) {
+            if (show.getValue(c) && need() > inner) show[c] = false
+        }
+        return ColumnLayout(
+            VisibleColumns(
+                preview = show.getValue(TreeColumn.PREVIEW),
+                topics = show.getValue(TreeColumn.TOPICS),
+                messages = show.getValue(TreeColumn.MESSAGES),
+                last = show.getValue(TreeColumn.LAST),
+                off = layout.off,
+            ),
+            topicWidth,
+        )
+    }
+
+    /** The widest Topic column that still leaves Messages and Last (when switched on) their room. */
+    fun maxTopicWidth(paneWidth: Dp, counts: CountWidths, layout: TreeLayout): Dp {
+        var w = paneWidth - padding * 2
+        if (TreeColumn.MESSAGES !in layout.off) w -= counts.messages + gap
+        if (TreeColumn.LAST !in layout.off) w -= last + gap
+        return w.coerceAtLeast(minTopicSet)
+    }
 }
+
+/** Visible columns and the Topic width; a null width shares the free space with the preview by weight. */
+internal data class ColumnLayout(val visible: VisibleColumns, val topicWidth: Dp?)
 
 /** Widths of the count columns: at least the defaults, wider when the workspace totals need more digits (D44). */
 internal data class CountWidths(val topics: Dp = TreeColumns.topics, val messages: Dp = TreeColumns.messages)
@@ -96,14 +137,35 @@ internal fun countWidths(topics: Int, messages: Long): CountWidths {
 }
 
 /** Which optional tree columns are shown; a hidden column's values stay in the row tooltip. */
-internal data class VisibleColumns(val preview: Boolean, val topics: Boolean, val messages: Boolean) {
-    /** "Hidden: Payload · Topics", or null when every column is shown. */
+internal data class VisibleColumns(
+    val preview: Boolean,
+    val topics: Boolean,
+    val messages: Boolean,
+    val last: Boolean = true,
+    /** Columns the user switched off; the rest of the hidden ones didn't fit. */
+    val off: Set<TreeColumn> = emptySet(),
+) {
+    /** "Hidden: Payload · Last (off)", or null when every column is shown. */
     val hiddenLabel: String?
-        get() = listOfNotNull("Payload".takeIf { !preview }, "Topics".takeIf { !topics }, "Messages".takeIf { !messages })
+        get() = TreeColumn.entries.filter { !shows(it) }
+            .map { NAMES.getValue(it) + if (it in off) " (off)" else "" }
             .takeIf { it.isNotEmpty() }?.joinToString(" · ", prefix = "Hidden: ")
+
+    private fun shows(c: TreeColumn) = when (c) {
+        TreeColumn.PREVIEW -> preview
+        TreeColumn.TOPICS -> topics
+        TreeColumn.MESSAGES -> messages
+        TreeColumn.LAST -> last
+    }
 
     companion object {
         val ALL = VisibleColumns(preview = true, topics = true, messages = true)
+        private val NAMES = mapOf(
+            TreeColumn.PREVIEW to "Payload",
+            TreeColumn.TOPICS to "Topics",
+            TreeColumn.MESSAGES to "Messages",
+            TreeColumn.LAST to "Last",
+        )
     }
 }
 
@@ -114,6 +176,13 @@ internal fun rowTooltip(row: RowSummary, ageNanos: Long): String = buildList {
     add("${row.messages.grouped()} ${if (row.messages == 1L) "message" else "messages"}")
     add("last ${AgeFormat.format(ageNanos)} ago")
 }.joinToString(" · ")
+
+/** A set Topic width is fixed; automatic shares the free space with the preview by weight, at least [TreeColumns.minTopic]. */
+internal fun RowScope.topicModifier(width: Dp?): Modifier =
+    if (width != null) Modifier.width(width) else Modifier.weight(TreeColumns.TOPIC_WEIGHT).widthIn(min = TreeColumns.minTopic)
+
+/** With a set Topic width the preview takes all the rest. */
+internal fun previewWeight(topicWidth: Dp?) = if (topicWidth != null) 1f else TreeColumns.PREVIEW_WEIGHT
 
 internal val monoStyle get() = TextStyle(
     fontFamily = Tokens.monoFont,
@@ -134,10 +203,11 @@ internal fun TreeRow(
     canExpand: Boolean = true,
     columns: VisibleColumns = VisibleColumns.ALL,
     counts: CountWidths = CountWidths(),
+    topicWidth: Dp? = null,
     onClick: (RowClick) -> Unit,
 ) {
     Tooltip(rowTooltip(row, nowNanos - row.lastActivityNanos)) {
-        RowContent(row, selected, nowNanos, onToggle, canExpand, columns, counts, onClick)
+        RowContent(row, selected, nowNanos, onToggle, canExpand, columns, counts, topicWidth, onClick)
     }
 }
 
@@ -151,6 +221,7 @@ private fun RowContent(
     canExpand: Boolean,
     columns: VisibleColumns,
     counts: CountWidths,
+    topicWidth: Dp?,
     onClick: (RowClick) -> Unit,
 ) {
     Row(
@@ -171,30 +242,32 @@ private fun RowContent(
         horizontalArrangement = Arrangement.spacedBy(TreeColumns.gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TopicCell(row, canExpand, onToggle)
+        TopicCell(row, canExpand, onToggle, topicModifier(topicWidth))
         if (columns.topics) {
             val none = row.descendantTopics == 0
             NumberCell(if (none) "–" else row.descendantTopics.grouped(), counts.topics, "topics:${row.path}", none)
         }
         if (columns.messages) NumberCell(row.messages.grouped(), counts.messages, "messages:${row.path}", false)
-        Row(
-            Modifier.width(TreeColumns.last),
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val age = nowNanos - row.lastActivityNanos
-            Box(Modifier.size(6.dp).alpha(AgeFormat.activityAlpha(age)).background(Tokens.activity, CircleShape))
-            Text(AgeFormat.format(age), style = monoStyle.copy(color = Tokens.muted), maxLines = 1)
+        if (columns.last) {
+            Row(
+                Modifier.width(TreeColumns.last),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val age = nowNanos - row.lastActivityNanos
+                Box(Modifier.size(6.dp).alpha(AgeFormat.activityAlpha(age)).background(Tokens.activity, CircleShape))
+                Text(AgeFormat.format(age), style = monoStyle.copy(color = Tokens.muted), maxLines = 1)
+            }
         }
-        if (columns.preview) Preview(row)
+        if (columns.preview) Preview(row, previewWeight(topicWidth))
     }
 }
 
 /** Indent, twisty and the topic segment; the indent and the twisty form one toggle target. */
 @Composable
-private fun RowScope.TopicCell(row: RowSummary, canExpand: Boolean, onToggle: (String, Boolean) -> Unit, modifier: Modifier = Modifier) {
+private fun TopicCell(row: RowSummary, canExpand: Boolean, onToggle: (String, Boolean) -> Unit, modifier: Modifier) {
     Row(
-        modifier.weight(TreeColumns.TOPIC_WEIGHT).widthIn(min = TreeColumns.minTopic).fillMaxHeight(),
+        modifier.fillMaxHeight(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The indent and the triangle form one target over the full row height; the glyph alone is too small to hit with a mouse.
@@ -269,7 +342,7 @@ private fun NumberCell(text: String, width: androidx.compose.ui.unit.Dp, tag: St
 }
 
 @Composable
-private fun RowScope.Preview(row: RowSummary) {
+private fun RowScope.Preview(row: RowSummary, weight: Float) {
     val faint = SpanStyle(color = Tokens.faint)
     val text = buildAnnotatedString {
         when (val p = row.preview) {
@@ -294,6 +367,6 @@ private fun RowScope.Preview(row: RowSummary) {
         style = monoStyle.copy(color = Tokens.muted),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(TreeColumns.PREVIEW_WEIGHT).testTag("preview:${row.path}"),
+        modifier = Modifier.weight(weight).testTag("preview:${row.path}"),
     )
 }

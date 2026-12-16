@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import app.mqttdiscover.core.grouped
+import app.mqttdiscover.profiles.TreeLayout
 import app.mqttdiscover.runtime.RowSummary
 import app.mqttdiscover.runtime.UiRevision
 import app.mqttdiscover.ui.FoldButton
@@ -103,6 +104,7 @@ fun TreePane(
     onFold: (() -> Unit)? = null,
     /** Owned by the caller so folding the tree to its rail and back keeps the scroll position. */
     listState: LazyListState = rememberLazyListState(),
+    layout: TreeLayout = TreeLayout(),
 ) {
     var query by remember(revision.generation) { mutableStateOf(revision.topicQuery.text) }
     val filtering = query.isNotEmpty() || revision.topicQuery.text.isNotEmpty()
@@ -125,8 +127,9 @@ fun TreePane(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val columns = TreeColumns.visibleFor(maxWidth)
         val counts = countWidths(revision.totalTopics, revision.totalMessages)
+        val arranged = TreeColumns.layout(maxWidth, counts, layout)
+        val columns = arranged.visible
         // A narrow header has no room for the summary; it moves next to the search instead of being cut off (D44).
         val summaryInHeader = columns.preview || onQueryChange == null
         Column(Modifier.fillMaxSize()) {
@@ -163,7 +166,7 @@ fun TreePane(
                 )
             }
             HorizontalDivider(color = Tokens.line)
-            ColumnHeader(columns, counts)
+            ColumnHeader(arranged, counts)
             HorizontalDivider(color = Tokens.line)
             Box(
                 Modifier.weight(1f).fillMaxWidth()
@@ -188,7 +191,16 @@ fun TreePane(
                 ) {
                     items(rows, key = { it.path }) { row ->
                         val selected = menu?.selection?.selected?.contains(row.path) ?: (row.path == selectedPath)
-                        TreeRow(row, selected, nowNanos, onToggle, canExpand = !filtering, columns = columns, counts = counts) { c ->
+                        TreeRow(
+                            row,
+                            selected,
+                            nowNanos,
+                            onToggle,
+                            canExpand = !filtering,
+                            columns = columns,
+                            counts = counts,
+                            topicWidth = arranged.topicWidth,
+                        ) { c ->
                             focus.requestFocus()
                             val anchor = if (menu ==
                                 null
@@ -332,20 +344,21 @@ private fun MenuEntry(text: String, tag: String, enabled: Boolean, onClick: () -
 }
 
 @Composable
-private fun ColumnHeader(columns: VisibleColumns, counts: CountWidths) {
+private fun ColumnHeader(arranged: ColumnLayout, counts: CountWidths) {
+    val columns = arranged.visible
     val style = monoStyle.copy(color = Tokens.faint, fontFamily = Tokens.uiFont, fontSize = Tokens.hintSize)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(TreeColumns.gap),
     ) {
-        Text("Topic", style = style, modifier = Modifier.weight(TreeColumns.TOPIC_WEIGHT).widthIn(min = TreeColumns.minTopic))
+        Text("Topic", style = style, modifier = topicModifier(arranged.topicWidth))
         if (columns.topics) Text("Topics", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(counts.topics))
         if (columns.messages) {
             Text("Messages", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(counts.messages))
         }
-        Text("Last", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(TreeColumns.last))
+        if (columns.last) Text("Last", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(TreeColumns.last))
         if (columns.preview) {
-            Text("Payload on this exact topic", style = style, maxLines = 1, modifier = Modifier.weight(TreeColumns.PREVIEW_WEIGHT))
+            Text("Payload on this exact topic", style = style, maxLines = 1, modifier = Modifier.weight(previewWeight(arranged.topicWidth)))
         }
     }
 }
