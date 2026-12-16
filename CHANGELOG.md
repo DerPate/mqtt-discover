@@ -6,6 +6,31 @@ and versions follow [Semantic Versioning](https://semver.org/) (D17). The versio
 
 ## Unreleased
 
+## [0.4.0] - 2026-12-16
+
+### Added
+
+- Small screens: the window fits a 1366×768 laptop (minimum 960×600). Below 1440 dp the top bar gets compact, the topic
+  tree drops columns as it narrows and names what it hid, and the tree can fold to a rail. In a narrow Inspect pane, the
+  history folds, the payload toolbar wraps and extra actions move into a **More** menu. Status counters that don't fit
+  go behind **+N more**, while the connection state and the update hint always stay whole.
+- First start: until a profile is saved, a welcome card offers **Create a profile**, **Take the tour** and **Import
+  profiles…**. The tour runs in eight steps on sample data, connects to no broker and stores nothing. You can take it
+  again from About.
+- Tree columns: drag the line after **Topic** to set its width (double-click for automatic). **Columns ▾** next to the
+  search field, or a right-click on the column header, switches Topics, Messages, Last and the payload preview on or
+  off. **Keep this layout after restart** saves the layout with the profile; otherwise every start begins with all
+  columns and automatic width.
+
+### Changed
+
+- Dialogs fit the screen, and tooltips look the same everywhere.
+
+### Fixed
+
+- On Windows, upgrading with the MSI installs into the existing folder without asking whether to use a folder that
+  already exists.
+
 ## [0.3.0] - 2026-12-12
 
 ### Added
