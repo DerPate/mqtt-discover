@@ -224,6 +224,7 @@ mapOf(
 
 val appVendor = "MQTT Discover"
 val appDescription = "MQTT client for exploring HiveMQ brokers"
+val windowsIcon = "packaging/windows/mqtt-discover.ico"
 
 compose.desktop {
     application {
@@ -236,7 +237,7 @@ compose.desktop {
         jvmArgs += appJvmArgs
         // Compose runs ProGuard in its "release" tasks (packageReleaseMsi, createReleaseDistributable, …) by default.
         // There are no rules for OSHI, HiveMQ or Netty, so it failed on hundreds of thousands of unresolved references,
-        // and shrinking could break their reflection. Off: the release tasks build the same app as packageMsi.
+        // and shrinking could break their reflection. Off: the release tasks build the same app as createDistributable.
         buildTypes.release.proguard {
             isEnabled = false
         }
@@ -247,16 +248,10 @@ compose.desktop {
             packageVersion = installerVersion
             vendor = appVendor
             description = appDescription
+            // The MSI itself is built by windowsMsi below; Compose's packageMsi is blocked.
             windows {
-                // D16: per-user install, no administrator rights; %LOCALAPPDATA%\mqtt-discover.
-                perUserInstall = true
-                // Fixed for the life of the product: Windows upgrades an installed MSI in place only when this matches.
-                upgradeUuid = "D91ACF02-BF89-4CF2-80CC-6EC85BAF7C4F"
-                menu = true
-                menuGroup = "MQTT Discover"
-                shortcut = true
                 // Without it jpackage uses the Compose logo for the exe, the shortcuts and Add/Remove Programs.
-                iconFile = project.file("packaging/windows/mqtt-discover.ico")
+                iconFile = project.file(windowsIcon)
             }
             // The app directory's lib/mqtt-discover.png, which the DEB and RPM menu entries use.
             linux { iconFile = project.file("packaging/linux/icons/mqtt-discover.png") }
@@ -418,6 +413,48 @@ tasks.register<Copy>("linuxPackages") {
     from(linuxDeb) { include("*.deb") }
     from(linuxRpm) { include("*.rpm") }
     into(layout.buildDirectory.dir("release"))
+}
+
+// MSI (D16): jpackage packs the createDistributable app directory, like linuxDeb/linuxRpm and for the same reason:
+// Compose's packageMsi clears the --resource-dir it is given, and packaging/windows/jpackage holds the WiX template
+// overrides that let an upgrade reuse the installed folder without the existing-folder warning (README.md there).
+// WiX 3.11 comes from Compose's downloadWix/unzipWix; jpackage finds candle and light on PATH.
+if (osTag == "windows") {
+    val windowsTemplates = layout.projectDirectory.dir("packaging/windows/jpackage")
+    tasks.register<Exec>("windowsMsi") {
+        description = "Builds the MSI from the app directory into build/windows-packages/msi."
+        group = "distribution"
+        val appImage = tasks.named("createDistributable")
+        val wix = tasks.named<Copy>("unzipWix")
+        val out = layout.buildDirectory.dir("windows-packages/msi")
+        val appDirPath = layout.buildDirectory.dir("compose/binaries/main/app/mqtt-discover")
+        dependsOn(appImage, wix)
+        inputs.files(appImage)
+        inputs.dir(windowsTemplates)
+        inputs.files(windowsIcon)
+        inputs.property("version", installerVersion)
+        outputs.dir(out)
+        val tool = jpackageTool
+        doFirst {
+            delete(out)
+            environment("PATH", wix.get().destinationDir.path + File.pathSeparator + System.getenv("PATH").orEmpty())
+            commandLine(
+                tool.get(), "--type", "msi", "--dest", out.get().asFile.path,
+                "--app-image", appDirPath.get().asFile.path, "--name", "mqtt-discover",
+                "--app-version", installerVersion, "--vendor", appVendor, "--description", appDescription,
+                "--icon", file(windowsIcon).path, "--resource-dir", windowsTemplates.asFile.path,
+                // D16: per-user install, no administrator rights; %LOCALAPPDATA%\mqtt-discover.
+                "--win-per-user-install", "--win-dir-chooser", "--win-menu", "--win-menu-group", "MQTT Discover",
+                "--win-shortcut",
+                // Fixed for the life of the product: Windows upgrades an installed MSI in place only when this matches.
+                "--win-upgrade-uuid", "D91ACF02-BF89-4CF2-80CC-6EC85BAF7C4F",
+            )
+        }
+    }
+}
+// Compose's MSI would come without the template overrides and bring the existing-folder warning back on upgrades.
+tasks.matching { it.name == "packageMsi" || it.name == "packageReleaseMsi" }.configureEach {
+    doFirst { throw GradleException("Use windowsMsi; see packaging/windows/jpackage/README.md.") }
 }
 
 // AppImage (D16 route D): the Compose app directory inside an AppDir, packed as squashfs behind the AppImage type-2

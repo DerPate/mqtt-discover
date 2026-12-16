@@ -12,7 +12,7 @@ How to build, run, test and package the app on Linux and Windows. Background for
 | Docker | `integrationTest`, load runs | Testcontainers starts `hivemq/hivemq-ce` with mTLS. |
 | `mksquashfs` (squashfs-tools) | `appImage` | Linux only. |
 | `makepkg` | Arch package | Arch Linux only. |
-| — | `packageMsi` | Windows only. No WiX install needed: the Compose plugin downloads WiX 3.11 into the build (`downloadWix`, `unzipWix`) and hands it to jpackage. |
+| — | `windowsMsi` | Windows only. No WiX install needed: the Compose plugin downloads WiX 3.11 into the build (`downloadWix`, `unzipWix`) and `windowsMsi` puts it on jpackage's `PATH`. |
 | `dpkg-deb`, `fakeroot` / `rpmbuild` | `linuxDeb` / `linuxRpm` / `linuxPackages` | Debian/Ubuntu: `dpkg-dev fakeroot`; for the RPM also `rpm` (Debian/Ubuntu) or `rpm-build` (Fedora). The CI image has all three. |
 
 Compose Desktop cannot cross-build: Windows artifacts are built on Windows, Linux artifacts on Linux.
@@ -62,7 +62,7 @@ All release artifacts land in `build/release/`.
 | AppImage | Linux x86_64 | `./gradlew appImage` | `mqtt-discover-<version>-x86_64.AppImage` |
 | DEB, RPM | Linux x86_64 | `./gradlew linuxPackages` | `mqtt-discover_<version>-1_amd64.deb`, `mqtt-discover-<version>-1.x86_64.rpm`: the app directory with its bundled runtime under `/opt/mqtt-discover`, menu entry, numeric version core |
 | Arch package | Arch Linux | `./package-arch.sh` (add `-si` to install) | `mqtt-discover-<version>.r<N>.g<hash>-1-x86_64.pkg.tar.zst` |
-| MSI | Windows | `gradlew.bat packageMsi` | `build\compose\binaries\main\msi\mqtt-discover-<version>.msi`, per-user install (D16) |
+| MSI | Windows | `gradlew.bat windowsMsi` | `build\windows-packages\msi\mqtt-discover-<version>.msi`, per-user install (D16) |
 
 ### App directory
 
@@ -102,10 +102,10 @@ Running it needs FUSE; without FUSE use `./mqtt-discover-<version>-x86_64.AppIma
 ```
 gradlew.bat createDistributable
 gradlew.bat appDirArchive
-gradlew.bat packageMsi
+gradlew.bat windowsMsi
 ```
 
-The MSI installs per user without administrator rights into `%LOCALAPPDATA%\mqtt-discover`, with a Start menu entry and a desktop shortcut. Its `upgradeUuid` in `build.gradle.kts` is fixed for the life of the product: a new MSI with the same value upgrades the installed one in place, so never change it. Vendor is "MQTT Discover" (D16).
+The MSI installs per user without administrator rights into `%LOCALAPPDATA%\mqtt-discover`, with a Start menu entry and a desktop shortcut. Its `--win-upgrade-uuid` in `build.gradle.kts` is fixed for the life of the product: a new MSI with the same value upgrades the installed one in place, so never change it. Vendor is "MQTT Discover" (D16). `windowsMsi` calls jpackage directly on the app directory, as `linuxDeb`/`linuxRpm` do, because Compose's `packageMsi` clears the `--resource-dir` it is given; `packageMsi` is blocked. The WiX template overrides in `packaging/windows/jpackage` let an upgrade go into the installed folder without the existing-folder warning (D46, README.md there).
 
 `appJvmArgs` depends on the build OS (Compose cannot cross-build): `-XX:TrimNativeHeapInterval` is left out on Windows, where the JVM does not support native heap trimming and would print a warning (D15).
 
@@ -132,7 +132,7 @@ OneDev is the primary repository and CI; GitHub (`DerPate/mqtt-discover`) is a r
 | CI image | `main`, when `packaging/ci/*/Dockerfile`, the Gradle files or `site/package-lock.json` change | builds and pushes the images below to the OneDev registry (`ci:jdk25-3`, `ci:arch-2`, `ci:site-2`) |
 | GitHub mirror | `main` updated | pushes `main` to GitHub, without force: a diverged mirror fails the job instead of being overwritten |
 
-On GitHub, `.github/workflows/release-windows.yml` runs for each `v*` tag on `windows-latest` (free for public repositories): `test -PperfBudgetFactor=10`, `appDirArchive packageMsi`, then attaches the zip, the MSI and `SHA256SUMS-windows` to the same release. Whichever side gets there first creates the release. It can also be started by hand (workflow_dispatch) and then only keeps the files as a workflow artifact.
+On GitHub, `.github/workflows/release-windows.yml` runs for each `v*` tag on `windows-latest` (free for public repositories): `test -PperfBudgetFactor=10`, `appDirArchive windowsMsi`, then attaches the zip, the MSI and `SHA256SUMS-windows` to the same release. Whichever side gets there first creates the release. It can also be started by hand (workflow_dispatch) and then only keeps the files as a workflow artifact.
 
 Setup, once:
 
