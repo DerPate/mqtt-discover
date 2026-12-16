@@ -86,11 +86,11 @@ From the repository root in PowerShell:
 .\gradlew.bat test
 .\gradlew.bat appDirArchive
 # Or build the per-user installer:
-.\gradlew.bat packageMsi
+.\gradlew.bat windowsMsi
 ```
 
-The portable ZIP is written under `build\release\`. The MSI is produced by the Compose packaging task;
-see [BUILDING.md](https://git.dominikbreu.dev/mqtt-discover/~files/main/BUILDING.md) for its output paths.
+The portable ZIP is written under `build\release\`. The MSI is written under `build\windows-packages\msi\`;
+see [BUILDING.md](https://git.dominikbreu.dev/mqtt-discover/~files/main/BUILDING.md) for all output paths.
 Compose cannot build Windows packages on Linux.
 
 ## Create a profile

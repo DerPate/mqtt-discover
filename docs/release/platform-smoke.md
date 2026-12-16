@@ -22,3 +22,10 @@ Windows runs on 2026-11-07: Windows 11 Pro, 125 % display scaling, app version 0
 | 8 | Log directory not writable (e.g. `chmod a-w` / deny write ACL): app starts, status strip shows "Logging is off: <dir> isn’t writable." | Open | Pass 2026-11-07 (deny-write ACL on the log folder via `icacls`: the app starts, no file is created, the strip shows "Logging is off: …\logs isn’t writable."; the long path used to push the counters off the strip, fixed: notices now give way to the counters) |
 | 9 | HiDPI at 150 % and 200 %: tree columns, history column and publish bar stay usable and readable (Review Focus 4) | n/a | Open; at 125 % the main window opened wider than the screen and the profile dialog lost its Save/Cancel buttons to a long path, both fixed 2026-11-07 |
 | 10 | Restart restores profiles and window size, but no message history, tree or draft | Open | Open |
+
+## MSI upgrade into the installed folder (D46), open for the user
+
+| # | Check | Windows |
+| --- | --- | --- |
+| U1 | MSI upgrade from the released 0.2.0 and 0.3.0 MSIs, installed at the default and at a custom folder, in a disposable account or VM, never over a real installation. Build the candidate above 0.3.0 (`gradlew.bat windowsMsi -Pversion=0.3.1`, never committed): jpackage derives the ProductCode from name and version, so a 0.3.0 candidate would install as maintenance of the released 0.3.0, not as an upgrade. Install with `msiexec /i <msi> /l*v upgrade.log` and record `JP_UPGRADABLE_FOUND`, `JP_RECOVERED_INSTALLDIR` and `INSTALLDIR` from the log. Expected: no "folder exists" warning, the new version lands in the old folder, one entry in Installed apps, profiles and saved messages kept | Open |
+| U2 | Fresh install into a non-empty unrelated folder still asks; fresh install into an empty folder does not | Open |

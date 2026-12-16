@@ -31,13 +31,13 @@ jobs:
         run: ./gradlew.bat --no-daemon --console=plain test -PperfBudgetFactor=10
 
       - name: Package
-        run: ./gradlew.bat --no-daemon --console=plain appDirArchive packageMsi
+        run: ./gradlew.bat --no-daemon --console=plain appDirArchive windowsMsi
 
       - name: Collect artifacts
         shell: bash
         run: |
           mkdir dist
-          cp build/release/*-windows-*.zip build/compose/binaries/main/msi/*.msi dist/
+          cp build/release/*-windows-*.zip build/windows-packages/msi/*.msi dist/
           cd dist && sha256sum -- * > SHA256SUMS-windows && cat SHA256SUMS-windows
 
       - name: Upload workflow artifact
