@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -62,8 +63,10 @@ import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -85,6 +88,7 @@ import app.mqttdiscover.ui.TextInput
 import app.mqttdiscover.ui.ToolButton
 import app.mqttdiscover.ui.Tooltip
 import app.mqttdiscover.ui.theme.Tokens
+import app.mqttdiscover.ui.tour.TourStop
 import kotlinx.coroutines.launch
 import java.awt.Cursor
 import java.time.ZoneId
@@ -127,6 +131,8 @@ fun TreePane(
     listState: LazyListState = rememberLazyListState(),
     /** Columns ▾, the Topic grip and the clickable hidden line (D47); null shows none of them. */
     columns: TreeColumnsControl? = null,
+    /** The tour's columns stop shows the menu (D47); it doesn't take focus, so the tour keeps its keys. */
+    columnsMenuOpen: Boolean = false,
 ) {
     var query by remember(revision.generation) { mutableStateOf(revision.topicQuery.text) }
     val filtering = query.isNotEmpty() || revision.topicQuery.text.isNotEmpty()
@@ -149,14 +155,22 @@ fun TreePane(
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    var columnsRegion by remember { mutableStateOf(Rect.Zero) }
+    var menuBounds by remember { mutableStateOf<Rect?>(null) }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInWindow() }) {
         val counts = countWidths(revision.totalTopics, revision.totalMessages)
         val layout = columns?.layout ?: TreeLayout()
         val arranged = TreeColumns.layout(maxWidth, counts, layout)
         val visible = arranged.visible
         val paneWidth = maxWidth
         val columnsMenuAt: @Composable (ColumnsAnchor, IntOffset) -> Unit = { anchor, offset ->
-            if (columns != null && columnsMenu == anchor) ColumnsMenuPopup(columns, offset) { columnsMenu = null }
+            val open = if (columnsMenuOpen) (if (onQueryChange != null) ColumnsAnchor.BUTTON else ColumnsAnchor.HEADER) else columnsMenu
+            if (columns != null && open == anchor) {
+                ColumnsMenuPopup(columns, offset, focusable = !columnsMenuOpen, onBounds = { menuBounds = it }) {
+                    if (!columnsMenuOpen) columnsMenu = null
+                }
+            }
         }
         val openColumns: ((ColumnsAnchor) -> Unit)? = columns?.let { { a: ColumnsAnchor -> columnsMenu = a } }
         // A narrow header has no room for the summary; it moves next to the search instead of being cut off (D44).
@@ -177,31 +191,33 @@ fun TreePane(
                     onClear()
                 })
             }
-            if (onQueryChange != null) {
-                TopicSearch(query, revision, visible, showSummary = !summaryInHeader, openColumns, columnsMenuAt) {
-                    query = it
-                    onQueryChange(it)
+            Column(Modifier.fillMaxWidth().onGloballyPositioned { columnsRegion = it.boundsInWindow() }) {
+                if (onQueryChange != null) {
+                    TopicSearch(query, revision, visible, showSummary = !summaryInHeader, openColumns, columnsMenuAt) {
+                        query = it
+                        onQueryChange(it)
+                    }
                 }
-            }
-            if (!revision.inventoryComplete) {
-                val what = if (revision.topicCapacityReached) "Topic capacity reached" else "Topic limit reached"
-                Banner("$what: ${revision.status.untrackedDeliveries.grouped()} deliveries to new topics are not shown.")
-            }
-            revision.status.countsIncompleteSince?.let { since ->
-                val n = revision.status.ingressLoss
-                Banner(
-                    "Counts incomplete since ${INCOMPLETE_TIME.format(since.atZone(ZoneId.systemDefault()))}: " +
-                        "${n.grouped()} ${if (n == 1L) "message was" else "messages were"} dropped before processing.",
-                )
-            }
-            HorizontalDivider(color = Tokens.line)
-            val onTopicWidth: ((Dp?) -> Unit)? = columns?.let { c ->
-                { width ->
-                    val w = width?.coerceIn(TreeColumns.minTopicSet, TreeColumns.maxTopicWidth(paneWidth, counts, layout))
-                    c.onLayoutChange(layout.copy(topicWidthDp = w?.value?.roundToInt()))
+                if (!revision.inventoryComplete) {
+                    val what = if (revision.topicCapacityReached) "Topic capacity reached" else "Topic limit reached"
+                    Banner("$what: ${revision.status.untrackedDeliveries.grouped()} deliveries to new topics are not shown.")
                 }
+                revision.status.countsIncompleteSince?.let { since ->
+                    val n = revision.status.ingressLoss
+                    Banner(
+                        "Counts incomplete since ${INCOMPLETE_TIME.format(since.atZone(ZoneId.systemDefault()))}: " +
+                            "${n.grouped()} ${if (n == 1L) "message was" else "messages were"} dropped before processing.",
+                    )
+                }
+                HorizontalDivider(color = Tokens.line)
+                val onTopicWidth: ((Dp?) -> Unit)? = columns?.let { c ->
+                    { width ->
+                        val w = width?.coerceIn(TreeColumns.minTopicSet, TreeColumns.maxTopicWidth(paneWidth, counts, layout))
+                        c.onLayoutChange(layout.copy(topicWidthDp = w?.value?.roundToInt()))
+                    }
+                }
+                ColumnHeader(arranged, counts, openColumns, columnsMenuAt, onTopicWidth)
             }
-            ColumnHeader(arranged, counts, openColumns, columnsMenuAt, onTopicWidth)
             HorizontalDivider(color = Tokens.line)
             Box(
                 Modifier.weight(1f).fillMaxWidth()
@@ -265,6 +281,20 @@ fun TreePane(
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
+        // The tour's columns stop spotlights the search line, the column header and, while it shows, the menu (D47).
+        val menu = menuBounds?.takeIf { columnsMenuOpen }
+        TourSpot(
+            TourStop.COLUMNS,
+            menu?.let {
+                Rect(
+                    minOf(it.left, columnsRegion.left),
+                    minOf(it.top, columnsRegion.top),
+                    maxOf(it.right, columnsRegion.right),
+                    maxOf(it.bottom, columnsRegion.bottom),
+                )
+            } ?: columnsRegion,
+            origin,
+        )
     }
 }
 

@@ -11,12 +11,12 @@ class TourControllerTest {
     private val tour = TourController { origin, end -> ends += origin to end }
 
     @Test
-    fun `walks seven stops in order and ends with done`() {
+    fun `walks eight stops in order and ends with done`() {
         tour.start(TourOrigin.ABOUT)
         assertTrue(tour.running)
         assertEquals(TourStop.WORKSPACES, tour.step)
         assertEquals(0, tour.index)
-        repeat(6) { tour.next() }
+        repeat(7) { tour.next() }
         assertEquals(TourStop.STATUS, tour.step)
         tour.next()
         assertEquals(TourStop.STATUS, tour.step, "Next on the last stop does nothing")
@@ -49,7 +49,7 @@ class TourControllerTest {
     @Test
     fun `create profile is offered only from the welcome card`() {
         tour.start(TourOrigin.ABOUT)
-        repeat(6) { tour.next() }
+        repeat(7) { tour.next() }
         tour.createProfile()
         assertTrue(ends.isEmpty())
         assertTrue(tour.running)
@@ -59,7 +59,7 @@ class TourControllerTest {
         tour.start(TourOrigin.WELCOME)
         tour.createProfile()
         assertTrue(ends.isEmpty(), "only on the last stop")
-        repeat(6) { tour.next() }
+        repeat(7) { tour.next() }
         tour.createProfile()
         assertEquals(listOf(TourOrigin.WELCOME to TourEnd.CREATE_PROFILE), ends)
     }

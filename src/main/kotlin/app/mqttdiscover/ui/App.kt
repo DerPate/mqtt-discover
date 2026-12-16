@@ -109,14 +109,16 @@ class AppDocument(initial: ProfileLoadResult) {
     val writable: Boolean get() = loadResult is ProfileLoadResult.Loaded || loadResult == ProfileLoadResult.NotFound
 }
 
-/** The tour's sample workspace stores nothing (D45), so it gets no column controls. */
+/** The tour's sample workspace stores nothing (D45): its columns last for the tour and it offers no Keep. */
 private fun treeColumnsControl(
     profileId: String,
     state: TreeColumnsState,
     document: AppDocument,
     names: Map<String, String>,
-): TreeColumnsControl? {
-    if (profileId == TourSample.PROFILE_ID) return null
+): TreeColumnsControl {
+    if (profileId == TourSample.PROFILE_ID) {
+        return TreeColumnsControl(state.layout, { state.change(it) {} }, false, {}, TourSample.profile.name, canKeep = false)
+    }
     state.seed(document.savedTreeLayout(profileId))
     val store: (TreeLayout?) -> Unit = { document.keepTreeLayout(profileId, it) }
     return TreeColumnsControl(
@@ -325,6 +327,7 @@ fun App(
                     onFold = { ui.treeFolded = true },
                     listState = ui.treeListState,
                     columns = treeColumnsControl(workspace.profileId, ui.treeColumns, document, graph.profileNames),
+                    columnsMenuOpen = LocalTourController.current?.step?.columnsMenu == true,
                     onQueryChange = {
                         workspace.stateOwner.setTopicQuery(it)
                         workspace.uiBridge.refresh()

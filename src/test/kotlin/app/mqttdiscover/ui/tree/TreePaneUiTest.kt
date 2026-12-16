@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
@@ -468,18 +469,46 @@ class TreePaneUiTest {
     }
 
     @Test
-    fun `Automatic Topic width is offered only for a set width and the keep hint names the profile`() = runComposeUiTest {
+    fun `the width row names the Topic width and offers Automatic only for a set width`() = runComposeUiTest {
         columnsPane()
         onNodeWithTag("columns:button").performClick()
-        onNodeWithTag("columns:auto").assertIsNotEnabled()
+        onNodeWithText("Topic width: automatic").assertExists()
+        onNodeWithText("· drag the line after Topic").assertExists()
+        onNodeWithTag("columns:auto").assertDoesNotExist()
+        layout = TreeLayout(topicWidthDp = 150)
+        waitForIdle()
+        onNodeWithText("Topic width: 150 dp").assertExists()
+        onNodeWithTag("columns:auto").assertTextEquals("Automatic").performClick()
+        assertEquals(null, layout.topicWidthDp)
+        onNodeWithTag("columns:menu").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the keep hint names the profile`() = runComposeUiTest {
+        columnsPane()
+        onNodeWithTag("columns:button").performClick()
         onNodeWithText("Off: every start begins with all columns and automatic width.").assertExists()
         onNodeWithTag("columns:keep").performClick()
         assertTrue(keep)
         onNodeWithText("Columns and Topic width are saved with the profile eu_prod.").assertExists()
-        layout = TreeLayout(topicWidthDp = 150)
-        waitForIdle()
-        onNodeWithTag("columns:auto").assertIsEnabled().performClick()
-        assertEquals(null, layout.topicWidthDp)
+    }
+
+    @Test
+    fun `a control that can't keep shows no Keep box`() = runComposeUiTest {
+        setContent {
+            AppTheme {
+                Box(Modifier.size(700.dp, 400.dp)) {
+                    TreePane(
+                        revision(collapsed), null, 0, { _, _ -> }, {}, {}, {}, onQueryChange = {},
+                        columns = TreeColumnsControl(layout, { layout = it }, false, {}, "Tour sample", canKeep = false),
+                        columnsMenuOpen = true,
+                    )
+                }
+            }
+        }
+        onNodeWithTag("columns:menu").assertExists()
+        onNodeWithTag("columns:keep").assertDoesNotExist()
+        onNodeWithText("Off: every start", substring = true).assertDoesNotExist()
     }
 
     @Test
