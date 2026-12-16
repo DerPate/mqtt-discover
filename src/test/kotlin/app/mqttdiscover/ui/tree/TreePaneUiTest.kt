@@ -436,6 +436,22 @@ class TreePaneUiTest {
     }
 
     @Test
+    fun `ticking the last hidden column from the hidden-line menu keeps the menu open and it never reopens on its own`() =
+        runComposeUiTest {
+            layout = TreeLayout(off = setOf(TreeColumn.LAST))
+            columnsPane(width = 700)
+            onNodeWithTag("columns:hidden").performClick()
+            onNodeWithTag("columns:box:LAST").performClick()
+            onNodeWithText("Hidden:", substring = true).assertDoesNotExist()
+            onNodeWithTag("columns:menu").assertExists()
+            onNodeWithTag("row:fleet").performMouseInput { click(Offset(600.dp.toPx(), center.y)) }
+            onNodeWithTag("columns:menu").assertDoesNotExist()
+            layout = TreeLayout(off = setOf(TreeColumn.TOPICS))
+            waitForIdle()
+            onNodeWithTag("columns:menu").assertDoesNotExist()
+        }
+
+    @Test
     fun `a right-click on the column header opens the menu`() = runComposeUiTest {
         columnsPane()
         onNodeWithTag("columns:header").performMouseInput { rightClick(center) }

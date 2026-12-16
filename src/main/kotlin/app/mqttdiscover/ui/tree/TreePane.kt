@@ -299,6 +299,26 @@ private fun TopicSearch(
         null
     }
     val narrow = showSummary || columns.hiddenLabel != null
+    // The hidden-line menu hangs on the whole search block: ticking the last hidden column removes the line, and the
+    // menu must stay open (D47).
+    Anchored(ColumnsAnchor.HIDDEN, columnsMenuAt) {
+        SearchBlock(query, matches, narrow, revision, columns, showSummary, openColumns, columnsMenuAt, onChange)
+    }
+}
+
+@Composable
+@OptIn(ExperimentalLayoutApi::class)
+private fun SearchBlock(
+    query: String,
+    matches: String?,
+    narrow: Boolean,
+    revision: UiRevision,
+    columns: VisibleColumns,
+    showSummary: Boolean,
+    openColumns: ((ColumnsAnchor) -> Unit)?,
+    columnsMenuAt: @Composable (ColumnsAnchor, IntOffset) -> Unit,
+    onChange: (String) -> Unit,
+) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextInput(query, onChange, Modifier.weight(1f), placeholder = "Search observed topic paths", tag = "topic-search")
@@ -319,17 +339,15 @@ private fun TopicSearch(
                     if (openColumns == null) {
                         Hint(label)
                     } else {
-                        Anchored(ColumnsAnchor.HIDDEN, columnsMenuAt) {
-                            Text(
-                                label,
-                                color = Tokens.faint,
-                                fontSize = Tokens.hintSize,
-                                fontFamily = Tokens.uiFont,
-                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
-                                    .clickable(role = Role.Button) { openColumns(ColumnsAnchor.HIDDEN) }
-                                    .testTag("columns:hidden"),
-                            )
-                        }
+                        Text(
+                            label,
+                            color = Tokens.faint,
+                            fontSize = Tokens.hintSize,
+                            fontFamily = Tokens.uiFont,
+                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                                .clickable(role = Role.Button) { openColumns(ColumnsAnchor.HIDDEN) }
+                                .testTag("columns:hidden"),
+                        )
                     }
                 }
             }
