@@ -13,6 +13,8 @@ data class ProfilesDocument(
     val window: WindowSettings? = null,
     val workspaces: List<WorkspaceDescriptor>? = null,
     val selectedWorkspaceId: WorkspaceId? = null,
+    /** Tree column layouts the user chose to keep, by profile id (D47). Optional, so no schema bump. */
+    val treeLayouts: Map<String, TreeLayout>? = null,
 )
 
 data class WindowSettings(val width: Int, val height: Int, val treeWidthFraction: Float)

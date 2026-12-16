@@ -6,6 +6,8 @@ import app.mqttdiscover.core.Qos
 import app.mqttdiscover.payload.PayloadEncoding
 import app.mqttdiscover.profiles.ProfileLoadResult
 import app.mqttdiscover.profiles.ProfilesDocument
+import app.mqttdiscover.profiles.TreeColumn
+import app.mqttdiscover.profiles.TreeLayout
 import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.publisher.DraftProperties
 import app.mqttdiscover.publisher.SavedMessage
@@ -37,6 +39,25 @@ class ProfilesEditingTest {
             assertEquals("Profiles saved.", document.saveProfiles(graph, listOf(b), "b"))
             assertEquals(emptyList(), graph.savedMessages.forProfile("a"))
             assertEquals(listOf(kept.id), graph.savedMessages.forProfile("b").map { it.id })
+        } finally {
+            graph.shutdown()
+        }
+    }
+
+    @Test
+    fun `deleting a profile drops its saved tree layout`() {
+        val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null)
+        try {
+            val a = sampleProfile(id = "a", name = "A")
+            val b = sampleProfile(id = "b", name = "B")
+            val layouts = mapOf("a" to TreeLayout(topicWidthDp = 150), "b" to TreeLayout(setOf(TreeColumn.LAST)))
+            graph.profileStore.save(ProfilesDocument(profiles = listOf(a, b), lastActiveProfileId = "b", treeLayouts = layouts))
+            val document = AppDocument(graph.profileStore.load())
+
+            document.saveProfiles(graph, listOf(b), "b")
+            assertEquals(mapOf("b" to TreeLayout(setOf(TreeColumn.LAST))), document.doc.treeLayouts)
+            document.saveProfiles(graph, emptyList(), null)
+            assertEquals(null, document.doc.treeLayouts)
         } finally {
             graph.shutdown()
         }

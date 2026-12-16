@@ -94,6 +94,18 @@ class ProfileStoreTest {
     }
 
     @Test
+    fun `tree layouts round-trip and an older document reads none`(@TempDir dir: Path) {
+        val store = ProfileStore(dir.resolve("profiles.json"))
+        val layouts = mapOf("1" to TreeLayout(setOf(TreeColumn.LAST, TreeColumn.PREVIEW), 150), "2" to TreeLayout())
+        store.save(ProfilesDocument(profiles = listOf(sampleProfile()), lastActiveProfileId = "1", treeLayouts = layouts))
+        assertEquals(layouts, (store.load() as ProfileLoadResult.Loaded).doc.treeLayouts)
+        store.save(ProfilesDocument(profiles = listOf(sampleProfile()), lastActiveProfileId = "1"))
+        val older = (store.load() as ProfileLoadResult.Loaded).doc
+        assertEquals(null, older.treeLayouts)
+        assertEquals(CURRENT_SCHEMA_VERSION, older.schemaVersion)
+    }
+
+    @Test
     fun `missing file is NotFound`(@TempDir dir: Path) {
         assertEquals(ProfileLoadResult.NotFound, ProfileStore(dir.resolve("nested/profiles.json")).load())
     }

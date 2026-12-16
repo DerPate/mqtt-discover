@@ -63,7 +63,12 @@ internal fun AppDocument.saveProfiles(graph: AppGraph, profiles: List<Environmen
     if (loadResult is ProfileLoadResult.Unsupported) return null
     val before = doc.profiles.associateBy { it.id }
     val selected = activeId?.takeIf { id -> profiles.any { it.id == id } } ?: profiles.firstOrNull()?.id
-    val next = doc.copy(profiles = profiles, lastActiveProfileId = selected)
+    val kept = profiles.map { it.id }.toSet()
+    val next = doc.copy(
+        profiles = profiles,
+        lastActiveProfileId = selected,
+        treeLayouts = doc.treeLayouts?.filterKeys { it in kept }?.takeIf { it.isNotEmpty() },
+    )
     try {
         if (!writable) {
             graph.profileStore.quarantineBrokenFile()
