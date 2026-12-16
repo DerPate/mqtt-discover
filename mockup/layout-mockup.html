@@ -354,6 +354,8 @@ html.framed body { margin: 12px auto; outline: 1px dashed var(--activity); outli
 .ctxmenu label { display: flex; align-items: center; gap: 8px; padding: 4px 14px; cursor: pointer; }
 .ctxmenu label.dis { color: var(--faint); cursor: default; }
 .ctxmenu .sep { border-top: 1px solid var(--line); margin: 4px 0; }
+.ctxmenu .widthrow { display: flex; align-items: center; gap: 6px; padding: 3px 14px; min-height: 26px; flex-wrap: wrap; }
+.ctxmenu .widthrow .autow { display: inline-block; width: auto; margin-left: auto; padding: 1px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
 .foldbtn { padding: 0 6px; color: var(--muted); }
 .main.folded { grid-template-columns: 26px 0 minmax(0, 1fr); }
 .main.folded .pane.tree > :not(.rail) { display: none; }
@@ -1046,7 +1048,7 @@ function openColsMenu(x, y) {
   m.innerHTML = `<label class="dis" role="menuitemcheckbox" aria-checked="true" aria-disabled="true"><input type="checkbox" checked disabled> Topic</label>
     ${box('topics', 'Topics')}${box('msgs', 'Messages')}${box('last', 'Last')}${box('pv', 'Payload preview')}
     <div class="sep"></div>
-    <button role="menuitem" data-m="autow"${C.topicW ? '' : ' disabled'}>Automatic Topic width</button>
+    <div class="widthrow">${C.topicW ? `<span>Topic width: ${C.topicW} px</span><button class="autow" role="menuitem" data-m="autow">Automatic</button>` : '<span>Topic width: automatic</span><span class="faint">· drag the line after Topic</span>'}</div>
     <div class="sep"></div>
     <label role="menuitemcheckbox" aria-checked="${C.keep}"><input type="checkbox" data-k="keep"${C.keep ? ' checked' : ''}> Keep this layout after restart</label>
     <div class="hint">${C.keep ? `Columns and Topic width are saved with the profile ${esc(CFG[S.profile].name)}.` : 'Off: every start begins with all columns and automatic width.'}</div>`;
