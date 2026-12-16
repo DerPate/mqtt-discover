@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.moveBy
@@ -399,6 +400,14 @@ class TreePaneUiTest {
         // Automatic at 530 dp: 510 - (58 + 76 + 58) - 3 × 10 = 288; the edge follows the pointer exactly.
         assertEquals(138, layout.topicWidthDp)
         onNodeWithTag("preview:plant").assertExists()
+    }
+
+    @Test
+    fun `the grip shows a line at rest that thickens while hovered`() = runComposeUiTest {
+        columnsPane()
+        onNodeWithTag("columns:grip-line", useUnmergedTree = true).assertWidthIsEqualTo(1.dp).assertHeightIsAtLeast(12.dp)
+        onNodeWithTag("columns:grip").assertWidthIsEqualTo(8.dp).performMouseInput { moveTo(center) }
+        onNodeWithTag("columns:grip-line", useUnmergedTree = true).assertWidthIsEqualTo(2.dp)
     }
 
     @Test

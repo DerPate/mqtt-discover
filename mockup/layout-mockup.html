@@ -346,8 +346,10 @@ html.framed body { margin: 12px auto; outline: 1px dashed var(--activity); outli
 .pane.tree.h-topics .cols > :nth-child(2), .pane.tree.h-msgs .cols > :nth-child(3),
 .pane.tree.h-last .cols > :nth-child(4), .pane.tree.h-pv .cols > :nth-child(5) { display: none; }
 .th-topic { position: relative; }
-.colgrip { position: absolute; top: -4px; bottom: -4px; right: -8px; width: 6px; cursor: col-resize; border-radius: 2px; }
-.colgrip:hover, .colgrip.drag { background: var(--accent); }
+/* Always visible, so the edge reads as draggable before it is hovered. */
+.colgrip { position: absolute; top: -2px; bottom: -2px; right: -9px; width: 8px; cursor: col-resize; display: flex; justify-content: center; }
+.colgrip::before { content: ''; width: 1px; background: var(--faint); }
+.colgrip:hover::before, .colgrip.drag::before { width: 2px; background: var(--accent); }
 .colsbtn { margin-left: auto; padding: 0 6px; font-size: 11.5px; color: var(--muted); }
 .ctxmenu label { display: flex; align-items: center; gap: 8px; padding: 4px 14px; cursor: pointer; }
 .ctxmenu label.dis { color: var(--faint); cursor: default; }

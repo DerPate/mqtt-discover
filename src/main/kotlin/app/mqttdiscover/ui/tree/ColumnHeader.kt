@@ -10,11 +10,11 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -96,7 +95,7 @@ internal fun ColumnHeader(
             var cellWidth by remember { mutableIntStateOf(0) }
             val density = LocalDensity.current
             Box(topicModifier(arranged.topicWidth).onSizeChanged { cellWidth = it.width }) {
-                Text("Topic", style = style)
+                Text("Topic", style = style, modifier = Modifier.align(Alignment.CenterStart))
                 onTopicWidth?.let { set ->
                     TopicGrip(Modifier.align(Alignment.CenterEnd), { arranged.topicWidth ?: with(density) { cellWidth.toDp() } }, set)
                 }
@@ -134,8 +133,7 @@ private fun TopicGrip(modifier: Modifier, startWidth: () -> Dp, onWidth: (Dp?) -
     val currentOnWidth by rememberUpdatedState(onWidth)
     Tooltip("Drag to set the Topic width · double-click for automatic", modifier) {
         Box(
-            Modifier.width(6.dp).height(18.dp)
-                .background(if (hovered || dragging) Tokens.accent else Color.Transparent, RoundedCornerShape(2.dp))
+            Modifier.width(8.dp).height(18.dp)
                 .hoverable(interaction)
                 .pointerHoverIcon(PointerIcon(Cursor(Cursor.E_RESIZE_CURSOR)))
                 .onGloballyPositioned { coordinates = it }
@@ -161,6 +159,15 @@ private fun TopicGrip(modifier: Modifier, startWidth: () -> Dp, onWidth: (Dp?) -
                     }
                 }
                 .testTag("columns:grip"),
-        )
+            contentAlignment = Alignment.Center,
+        ) {
+            // Always visible, so the edge reads as draggable before it is hovered.
+            val active = hovered || dragging
+            Box(
+                Modifier.width(if (active) 2.dp else 1.dp).fillMaxHeight()
+                    .background(if (active) Tokens.accent else Tokens.faint)
+                    .testTag("columns:grip-line"),
+            )
+        }
     }
 }
