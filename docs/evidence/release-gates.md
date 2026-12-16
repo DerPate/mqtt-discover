@@ -80,6 +80,15 @@ Windows 11 Pro, on `main` at `89a49e8` (the release commit only changes the vers
 - Site: `npm test` 38 of 38; build checked in a fresh copy (`site/node_modules` on this machine lacks the Windows rolldown binding).
 - Load runs and platform smoke: not run for this release. The update hint is a single background request at most once a day; the strip layout is covered by `StatusStripUiTest`.
 
+## 0.4.0 (2026-12-16)
+
+Arch Linux, on `main` at `be71f84` (the release commit; the next commit only adds this section):
+
+- `check`: pass, 867 unit tests, 0 failures, 1 skipped.
+- `integrationTest`: pass, 45 of 45 (HiveMQ CE through Testcontainers).
+- Site: `npm test` 38 of 38 after `npm run build`; the 0.4.0 release page is generated.
+- Load runs and platform smoke: not run for this release. The compact layout, the tour and tree columns are covered by Compose UI tests and headless renders. Tree rows now lay out their columns from the pane width, which may cost time per frame while scrolling; `loadBurst -PappDir` would measure it. The MSI upgrade fix (D46) needs an upgrade over an installed 0.3.0 on Windows with the MSI from the Windows release workflow.
+
 ## Platform smoke
 
 [platform-smoke.md](../release/platform-smoke.md): Linux row 1 (packaged launch without Java on the path) passed; rows 2–10 are manual and open on both OSes.
