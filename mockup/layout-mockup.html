@@ -341,7 +341,7 @@ html.framed body { margin: 12px auto; outline: 1px dashed var(--activity); outli
   .tree-search input { flex: 1 0 100%; min-width: 160px; }
   #treesum { display: none; } .treesum2 { display: inline; }
 }
-/* Tree columns (D47, proposal): which columns show is computed in layoutCols(); a column is hidden by
+/* Tree columns (D47): which columns show is computed in layoutCols(); a column is hidden by
    the user (Columns ▾) or because it does not fit next to the Topic width. */
 .pane.tree.h-topics .cols > :nth-child(2), .pane.tree.h-msgs .cols > :nth-child(3),
 .pane.tree.h-last .cols > :nth-child(4), .pane.tree.h-pv .cols > :nth-child(5) { display: none; }
@@ -1003,7 +1003,7 @@ function renderTree() {
   $('#treesum').textContent = $('#treesum2').textContent = `${fmtInt(S.root.topics)} topics · ${fmtInt(S.root.msgs)} messages`;
   layoutCols();
 }
-// ---------- tree columns (D47, proposal) ----------
+// ---------- tree columns (D47) ----------
 // Topic and Last stay unless switched off; Payload, then Topics, then Messages give way when they do not fit
 // next to the Topic column (its set width, or 170 px when automatic). The preview needs at least 120 px.
 const COLW = { topics: 58, msgs: 76, last: 58 }, COLGAP = 10, PV_MIN = 120, TOPIC_MIN = 100, TOPIC_AUTO_MIN = 170;
