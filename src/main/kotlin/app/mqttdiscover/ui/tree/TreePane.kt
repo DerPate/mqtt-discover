@@ -5,6 +5,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -29,9 +36,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -39,20 +48,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
@@ -65,10 +83,13 @@ import app.mqttdiscover.ui.FoldButton
 import app.mqttdiscover.ui.Hint
 import app.mqttdiscover.ui.TextInput
 import app.mqttdiscover.ui.ToolButton
+import app.mqttdiscover.ui.Tooltip
 import app.mqttdiscover.ui.theme.Tokens
 import kotlinx.coroutines.launch
+import java.awt.Cursor
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** "Export messages…" for a node without children, "Export subtree…" otherwise (D33). */
@@ -104,11 +125,13 @@ fun TreePane(
     onFold: (() -> Unit)? = null,
     /** Owned by the caller so folding the tree to its rail and back keeps the scroll position. */
     listState: LazyListState = rememberLazyListState(),
-    layout: TreeLayout = TreeLayout(),
+    /** Columns ▾, the Topic grip and the clickable hidden line (D47); null shows none of them. */
+    columns: TreeColumnsControl? = null,
 ) {
     var query by remember(revision.generation) { mutableStateOf(revision.topicQuery.text) }
     val filtering = query.isNotEmpty() || revision.topicQuery.text.isNotEmpty()
     var menuAt by remember { mutableStateOf<IntOffset?>(null) }
+    var columnsMenu by remember { mutableStateOf<ColumnsAnchor?>(null) }
     var pointer by remember { mutableStateOf(Offset.Zero) }
     val focus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
@@ -128,10 +151,16 @@ fun TreePane(
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val counts = countWidths(revision.totalTopics, revision.totalMessages)
+        val layout = columns?.layout ?: TreeLayout()
         val arranged = TreeColumns.layout(maxWidth, counts, layout)
-        val columns = arranged.visible
+        val visible = arranged.visible
+        val paneWidth = maxWidth
+        val columnsMenuAt: @Composable (ColumnsAnchor, IntOffset) -> Unit = { anchor, offset ->
+            if (columns != null && columnsMenu == anchor) ColumnsMenuPopup(columns, offset) { columnsMenu = null }
+        }
+        val openColumns: ((ColumnsAnchor) -> Unit)? = columns?.let { { a: ColumnsAnchor -> columnsMenu = a } }
         // A narrow header has no room for the summary; it moves next to the search instead of being cut off (D44).
-        val summaryInHeader = columns.preview || onQueryChange == null
+        val summaryInHeader = visible.preview || onQueryChange == null
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
@@ -149,7 +178,7 @@ fun TreePane(
                 })
             }
             if (onQueryChange != null) {
-                TopicSearch(query, revision, columns, showSummary = !summaryInHeader) {
+                TopicSearch(query, revision, visible, showSummary = !summaryInHeader, openColumns, columnsMenuAt) {
                     query = it
                     onQueryChange(it)
                 }
@@ -166,7 +195,13 @@ fun TreePane(
                 )
             }
             HorizontalDivider(color = Tokens.line)
-            ColumnHeader(arranged, counts)
+            val onTopicWidth: ((Dp?) -> Unit)? = columns?.let { c ->
+                { width ->
+                    val w = width?.coerceIn(TreeColumns.minTopicSet, TreeColumns.maxTopicWidth(paneWidth, counts, layout))
+                    c.onLayoutChange(layout.copy(topicWidthDp = w?.value?.roundToInt()))
+                }
+            }
+            ColumnHeader(arranged, counts, openColumns, columnsMenuAt, onTopicWidth)
             HorizontalDivider(color = Tokens.line)
             Box(
                 Modifier.weight(1f).fillMaxWidth()
@@ -197,7 +232,7 @@ fun TreePane(
                             nowNanos,
                             onToggle,
                             canExpand = !filtering,
-                            columns = columns,
+                            columns = visible,
                             counts = counts,
                             topicWidth = arranged.topicWidth,
                         ) { c ->
@@ -249,7 +284,15 @@ private fun Summary(revision: UiRevision, modifier: Modifier) {
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-private fun TopicSearch(query: String, revision: UiRevision, columns: VisibleColumns, showSummary: Boolean, onChange: (String) -> Unit) {
+private fun TopicSearch(
+    query: String,
+    revision: UiRevision,
+    columns: VisibleColumns,
+    showSummary: Boolean,
+    openColumns: ((ColumnsAnchor) -> Unit)?,
+    columnsMenuAt: @Composable (ColumnsAnchor, IntOffset) -> Unit,
+    onChange: (String) -> Unit,
+) {
     val matches = if (query.isNotEmpty() && query == revision.topicQuery.text) {
         if (revision.matchCount == 1) "1 match" else "${revision.matchCount.grouped()} matches"
     } else {
@@ -261,13 +304,34 @@ private fun TopicSearch(query: String, revision: UiRevision, columns: VisibleCol
             TextInput(query, onChange, Modifier.weight(1f), placeholder = "Search observed topic paths", tag = "topic-search")
             if (!narrow) matches?.let { Hint(it) }
             if (query.isNotEmpty()) ToolButton("Clear search", { onChange("") })
+            if (openColumns != null) {
+                Anchored(ColumnsAnchor.BUTTON, columnsMenuAt) {
+                    ToolButton("Columns ▾", { openColumns(ColumnsAnchor.BUTTON) }, Modifier.testTag("columns:button"))
+                }
+            }
         }
         // A narrow tree keeps the field usable: counts and the hidden columns go to a line of their own, wrapping, never cut (D44).
         if (narrow) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 matches?.let { Hint(it) }
                 if (showSummary) Summary(revision, Modifier.testTag("tree-summary:search"))
-                columns.hiddenLabel?.let { Hint(it) }
+                columns.hiddenLabel?.let { label ->
+                    if (openColumns == null) {
+                        Hint(label)
+                    } else {
+                        Anchored(ColumnsAnchor.HIDDEN, columnsMenuAt) {
+                            Text(
+                                label,
+                                color = Tokens.faint,
+                                fontSize = Tokens.hintSize,
+                                fontFamily = Tokens.uiFont,
+                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                                    .clickable(role = Role.Button) { openColumns(ColumnsAnchor.HIDDEN) }
+                                    .testTag("columns:hidden"),
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -332,7 +396,7 @@ private fun ContextMenu(menu: TreeMenu, close: () -> Unit) {
 }
 
 @Composable
-private fun MenuEntry(text: String, tag: String, enabled: Boolean, onClick: () -> Unit) {
+internal fun MenuEntry(text: String, tag: String, enabled: Boolean, onClick: () -> Unit) {
     Text(
         text,
         color = if (enabled) Tokens.text else Tokens.faint,
@@ -341,26 +405,6 @@ private fun MenuEntry(text: String, tag: String, enabled: Boolean, onClick: () -
         modifier = Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .testTag(tag).padding(horizontal = 14.dp, vertical = 4.dp),
     )
-}
-
-@Composable
-private fun ColumnHeader(arranged: ColumnLayout, counts: CountWidths) {
-    val columns = arranged.visible
-    val style = monoStyle.copy(color = Tokens.faint, fontFamily = Tokens.uiFont, fontSize = Tokens.hintSize)
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(TreeColumns.gap),
-    ) {
-        Text("Topic", style = style, modifier = topicModifier(arranged.topicWidth))
-        if (columns.topics) Text("Topics", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(counts.topics))
-        if (columns.messages) {
-            Text("Messages", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(counts.messages))
-        }
-        if (columns.last) Text("Last", style = style.copy(textAlign = TextAlign.End), modifier = Modifier.width(TreeColumns.last))
-        if (columns.preview) {
-            Text("Payload on this exact topic", style = style, maxLines = 1, modifier = Modifier.weight(previewWeight(arranged.topicWidth)))
-        }
-    }
 }
 
 private val INCOMPLETE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
