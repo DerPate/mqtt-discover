@@ -14,6 +14,7 @@ import app.mqttdiscover.ui.publish.LibraryMode
 import app.mqttdiscover.ui.publish.PayloadFileController
 import app.mqttdiscover.ui.publish.SavedMessagesController
 import app.mqttdiscover.ui.saveFile
+import app.mqttdiscover.ui.tree.TreeColumnsState
 import app.mqttdiscover.ui.tree.TreeSelection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -28,6 +29,9 @@ class WorkspaceUiState internal constructor(workspace: WorkspaceRuntime) {
 
     /** The topic tree folded to its rail (D44). */
     var treeFolded by mutableStateOf(false)
+
+    /** Tree columns and Topic width (D47). */
+    val treeColumns = TreeColumnsState()
 
     /** The tree's scroll position, kept while it is folded to its rail. */
     val treeListState = LazyListState()
