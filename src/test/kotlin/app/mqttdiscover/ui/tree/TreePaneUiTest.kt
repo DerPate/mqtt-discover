@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
@@ -409,6 +410,19 @@ class TreePaneUiTest {
         onNodeWithTag("columns:grip-line", useUnmergedTree = true).assertWidthIsEqualTo(1.dp).assertHeightIsAtLeast(12.dp)
         onNodeWithTag("columns:grip").assertWidthIsEqualTo(8.dp).performMouseInput { moveTo(center) }
         onNodeWithTag("columns:grip-line", useUnmergedTree = true).assertWidthIsEqualTo(2.dp)
+    }
+
+    @Test
+    fun `dragging the grip with the right button leaves the width alone`() = runComposeUiTest {
+        columnsPane()
+        onNodeWithTag("columns:grip").performMouseInput {
+            moveTo(center)
+            press(MouseButton.Secondary)
+            moveBy(Offset(-75.dp.toPx(), 0f))
+            moveBy(Offset(-75.dp.toPx(), 0f))
+            release(MouseButton.Secondary)
+        }
+        assertEquals(null, layout.topicWidthDp)
     }
 
     @Test
