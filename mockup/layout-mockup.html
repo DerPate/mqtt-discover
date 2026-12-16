@@ -75,7 +75,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .pane-head { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-bottom: 1px solid var(--line); background: var(--panel); flex: none; }
 
 /* tree */
-.cols { display: grid; grid-template-columns: minmax(170px, 1.1fr) 58px 76px 58px minmax(120px, 1.5fr); column-gap: 10px; align-items: center; }
+.cols { display: grid; grid-template-columns: var(--cols, minmax(170px, 1.1fr) 58px 76px 58px minmax(120px, 1.5fr)); column-gap: 10px; align-items: center; }
 .tree-head { padding: 4px 10px; border-bottom: 1px solid var(--line); color: var(--faint); font-size: 11.5px; flex: none; }
 .tree-head .r, .row .r { text-align: right; }
 .rows { overflow: auto; flex: 1; outline: none; }
@@ -333,27 +333,25 @@ html.framed body { margin: 12px auto; outline: 1px dashed var(--activity); outli
 }
 @container app (min-width: 1441px) { #ident .short { display: none; } }
 .pane.tree { container: tree / inline-size; }
-.hiddencols { display: none; color: var(--faint); font-size: 11.5px; }
+.hiddencols { color: var(--faint); font-size: 11.5px; padding: 0; }
+.hiddencols:hover { color: var(--text); }
 .treesum2 { display: none; }
-.hc-pv, .hc-topics, .hc-msgs { display: none; }
 @container tree (max-width: 559px) {
   /* D44 review: the field keeps its line; counts and "Hidden:" wrap below it instead of squeezing it. */
   .tree-search input { flex: 1 0 100%; min-width: 160px; }
-  .cols { grid-template-columns: minmax(170px, 1fr) 58px 76px 58px; }
-  .cols > :nth-child(5) { display: none; }
-  .hiddencols, .hc-pv { display: inline; }
   #treesum { display: none; } .treesum2 { display: inline; }
 }
-@container tree (max-width: 419px) {
-  .cols { grid-template-columns: minmax(170px, 1fr) 76px 58px; }
-  .cols > :nth-child(2) { display: none; }
-  .hc-topics { display: inline; }
-}
-@container tree (max-width: 349px) {
-  .cols { grid-template-columns: minmax(170px, 1fr) 58px; }
-  .cols > :nth-child(3) { display: none; }
-  .hc-msgs { display: inline; }
-}
+/* Tree columns (D47, proposal): which columns show is computed in layoutCols(); a column is hidden by
+   the user (Columns ▾) or because it does not fit next to the Topic width. */
+.pane.tree.h-topics .cols > :nth-child(2), .pane.tree.h-msgs .cols > :nth-child(3),
+.pane.tree.h-last .cols > :nth-child(4), .pane.tree.h-pv .cols > :nth-child(5) { display: none; }
+.th-topic { position: relative; }
+.colgrip { position: absolute; top: -4px; bottom: -4px; right: -8px; width: 6px; cursor: col-resize; border-radius: 2px; }
+.colgrip:hover, .colgrip.drag { background: var(--accent); }
+.colsbtn { margin-left: auto; padding: 0 6px; font-size: 11.5px; color: var(--muted); }
+.ctxmenu label { display: flex; align-items: center; gap: 8px; padding: 4px 14px; cursor: pointer; }
+.ctxmenu label.dis { color: var(--faint); cursor: default; }
+.ctxmenu .sep { border-top: 1px solid var(--line); margin: 4px 0; }
 .foldbtn { padding: 0 6px; color: var(--muted); }
 .main.folded { grid-template-columns: 26px 0 minmax(0, 1fr); }
 .main.folded .pane.tree > :not(.rail) { display: none; }
@@ -481,9 +479,9 @@ html.framed body { margin: 12px auto; outline: 1px dashed var(--activity); outli
         <button id="collapse">Collapse all</button>
         <button id="clear">Clear workspace</button>
       </div>
-      <div class="tree-search"><input type="search" id="tree-query" aria-label="Search observed topic paths" placeholder="Search observed topic paths"><span class="faint" id="matches"></span><span class="faint treesum2" id="treesum2"></span><span class="hiddencols" title="Hover a row to see its hidden values">Hidden:<span class="hc-pv"> Payload</span><span class="hc-topics"> · Topics</span><span class="hc-msgs"> · Messages</span></span></div>
+      <div class="tree-search"><input type="search" id="tree-query" aria-label="Search observed topic paths" placeholder="Search observed topic paths"><span class="faint" id="matches"></span><span class="faint treesum2" id="treesum2"></span><button class="link hiddencols" id="hiddencols" title="Hover a row to see its hidden values · click to choose columns" hidden></button><button class="colsbtn" id="colsbtn" title="Choose tree columns" aria-haspopup="menu">Columns ▾</button></div>
       <div class="tree-head cols">
-        <span>Topic</span><span class="r">Topics</span><span class="r">Messages</span><span class="r">Last</span><span>Payload on this exact topic</span>
+        <span class="th-topic">Topic<i class="colgrip" id="colgrip" role="separator" aria-orientation="vertical" aria-label="Resize Topic column" title="Drag to set the Topic width · double-click for automatic"></i></span><span class="r">Topics</span><span class="r">Messages</span><span class="r">Last</span><span>Payload on this exact topic</span>
       </div>
       <div class="rows" id="rows" role="tree" tabindex="0" aria-label="Topics"></div>
       <div class="tree-foot">Counts are received deliveries since the workspace started. Structural rows show no payload.</div>
@@ -807,6 +805,7 @@ function largeRow(i) {
 // ---------- state ----------
 const S = {
   profile: key, conn: 'Disconnected', gen: 0, root: null,
+  cols: { off: new Set(), topicW: null, keep: false },
   expanded: new Set(['plant', 'plant/line-2', 'plant/line-2/press']),
   sel: null, pinned: null, base: null, tab: 'inspect', view: 'formatted', search: '',
   subs: [], subsOpen: true, subErr: '',
@@ -1002,7 +1001,77 @@ function renderTree() {
   const si = flat.findIndex(([n]) => n.path === S.sel);
   $('#rows').setAttribute('aria-activedescendant', si >= 0 ? 'r' + si : '');
   $('#treesum').textContent = $('#treesum2').textContent = `${fmtInt(S.root.topics)} topics · ${fmtInt(S.root.msgs)} messages`;
+  layoutCols();
 }
+// ---------- tree columns (D47, proposal) ----------
+// Topic and Last stay unless switched off; Payload, then Topics, then Messages give way when they do not fit
+// next to the Topic column (its set width, or 170 px when automatic). The preview needs at least 120 px.
+const COLW = { topics: 58, msgs: 76, last: 58 }, COLGAP = 10, PV_MIN = 120, TOPIC_MIN = 100, TOPIC_AUTO_MIN = 170;
+const COLNAMES = { pv: 'Payload', topics: 'Topics', msgs: 'Messages', last: 'Last' };
+function colsInner() { return $('.pane.tree').clientWidth - 20; }
+function fixedWidth(show) { return Object.keys(COLW).filter(k => show[k]).reduce((a, k) => a + COLW[k] + COLGAP, 0); }
+function layoutCols() {
+  const C = S.cols, inner = colsInner();
+  if (inner <= 0) return;
+  const show = { topics: !C.off.has('topics'), msgs: !C.off.has('msgs'), last: !C.off.has('last'), pv: !C.off.has('pv') };
+  const tmin = C.topicW ?? TOPIC_AUTO_MIN, auto = [];
+  const need = () => tmin + fixedWidth(show) + (show.pv ? PV_MIN + COLGAP : 0);
+  for (const k of ['pv', 'topics', 'msgs']) if (show[k] && need() > inner) { show[k] = false; auto.push(k); }
+  const topic = C.topicW ? C.topicW + 'px' : `minmax(${TOPIC_AUTO_MIN}px, ${show.pv ? '1.1fr' : '1fr'})`;
+  const pv = C.topicW ? `minmax(${PV_MIN}px, 1fr)` : `minmax(${PV_MIN}px, 1.5fr)`;
+  const pane = $('.pane.tree');
+  pane.style.setProperty('--cols', [topic, ...Object.keys(COLW).filter(k => show[k]).map(k => COLW[k] + 'px'), show.pv ? pv : null].filter(Boolean).join(' '));
+  for (const k of ['topics', 'msgs', 'last', 'pv']) pane.classList.toggle('h-' + k, !show[k]);
+  const hidden = ['pv', 'topics', 'msgs', 'last'].filter(k => !show[k]).map(k => COLNAMES[k] + (C.off.has(k) ? ' (off)' : ''));
+  const hc = $('#hiddencols');
+  hc.hidden = !hidden.length;
+  hc.textContent = 'Hidden: ' + hidden.join(' · ');
+}
+function openColsMenu(x, y) {
+  closeMenu();
+  const C = S.cols, m = document.createElement('div');
+  m.className = 'ctxmenu'; m.setAttribute('role', 'menu');
+  const box = (k, label) => `<label role="menuitemcheckbox" aria-checked="${!C.off.has(k)}"><input type="checkbox" data-c="${k}"${C.off.has(k) ? '' : ' checked'}> ${label}</label>`;
+  m.innerHTML = `<label class="dis" role="menuitemcheckbox" aria-checked="true" aria-disabled="true"><input type="checkbox" checked disabled> Topic</label>
+    ${box('topics', 'Topics')}${box('msgs', 'Messages')}${box('last', 'Last')}${box('pv', 'Payload preview')}
+    <div class="sep"></div>
+    <button role="menuitem" data-m="autow"${C.topicW ? '' : ' disabled'}>Automatic Topic width</button>
+    <div class="sep"></div>
+    <label role="menuitemcheckbox" aria-checked="${C.keep}"><input type="checkbox" data-k="keep"${C.keep ? ' checked' : ''}> Keep this layout after restart</label>
+    <div class="hint">${C.keep ? `Columns and Topic width are saved with the profile ${esc(CFG[S.profile].name)}.` : 'Off: every start begins with all columns and automatic width.'}</div>`;
+  root.appendChild(m);
+  m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + 'px';
+  m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + 'px';
+  m.onchange = e => {
+    const c = e.target.dataset.c;
+    if (c) e.target.checked ? C.off.delete(c) : C.off.add(c);
+    if (e.target.dataset.k) C.keep = e.target.checked;
+    layoutCols(); openColsMenu(x, y);
+  };
+  m.onclick = e => { if (e.target.closest('[data-m="autow"]:not(:disabled)')) { C.topicW = null; layoutCols(); closeMenu(); } };
+}
+$('#colsbtn').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); openColsMenu(r.left, r.bottom + 2); };
+$('#hiddencols').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); openColsMenu(r.left, r.bottom + 2); };
+$('.tree-head').addEventListener('contextmenu', e => { e.preventDefault(); openColsMenu(e.clientX, e.clientY); });
+(() => {
+  const g = $('#colgrip');
+  g.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    g.setPointerCapture(e.pointerId); g.classList.add('drag');
+    const x0 = e.clientX, w0 = $('.th-topic').getBoundingClientRect().width;
+    const show = { topics: !S.cols.off.has('topics'), msgs: !S.cols.off.has('msgs'), last: !S.cols.off.has('last') };
+    const move = ev => {
+      // Topic can never push Messages or Last out; the preview and Topics give way first.
+      const max = colsInner() - fixedWidth({ topics: false, msgs: show.msgs, last: show.last });
+      S.cols.topicW = Math.round(Math.min(Math.max(w0 + ev.clientX - x0, TOPIC_MIN), max));
+      layoutCols();
+    };
+    const up = () => { g.classList.remove('drag'); g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); };
+    g.addEventListener('pointermove', move); g.addEventListener('pointerup', up);
+  });
+  g.addEventListener('dblclick', () => { S.cols.topicW = null; layoutCols(); });
+  new ResizeObserver(() => layoutCols()).observe($('.pane.tree'));
+})();
 function select(path, keepMulti) { if (!keepMulti) S.multi = new Set([path]); if (S.sel !== path) { S.sel = path; S.pinned = null; S.base = null; S.search = ''; S.view = 'formatted'; } renderTree(); renderInspect(true); }
 $('#tree-query').oninput = renderTree;
 $('#fold').onclick = () => $('#main').classList.add('folded');
