@@ -651,6 +651,9 @@ const TOUR = [
     text: 'The profile’s filters subscribe when you connect. Add a filter for this session here; one the broker refuses shows the reason.' },
   { el: () => tourRoot().querySelector('.pane.tree'), title: 'Topic tree',
     text: 'Every topic received so far, with counts, age and the latest payload. Search paths, select several rows, and right-click to copy, export history or clear retained messages.' },
+  // D47: the step opens the Columns menu and spotlights it together with the column header.
+  { el: () => tourRoot().querySelector('.tree-search'), also: () => tourRoot().querySelector('.ctxmenu'), cols: true, title: 'Tree columns',
+    text: 'Choose which columns the tree shows. Drag the line after Topic to set its width; double-click it for automatic. Keep this layout saves it with the profile, otherwise every start begins fresh.' },
   { el: () => tourRoot().querySelector('.pane.right'), tab: 'inspect', title: 'Inspect',
     text: 'The selected topic’s latest message, its history and MQTT 5 properties. Changes compares two messages. Payloads above 1 MB are view-only.' },
   { el: () => tourRoot().querySelector('.pane.right'), tab: 'publish', title: 'Publish',
@@ -680,6 +683,7 @@ function endTour(createProfile) {
   removeEventListener('keydown', tourKeys, true);
   removeEventListener('resize', showTourStep);
   const w = workspaces.get(selectedWorkspace);
+  w.columnsMenu(false);
   w.showTab(tour.returnTab);
   if (createProfile) w.newProfile();
   else if (tour.fromFirstStart) setFirstStart(true);
@@ -695,6 +699,7 @@ function tourKeys(e) {
 function showTourStep() {
   const s = TOUR[tour.step], last = tour.step === TOUR.length - 1;
   if (s.tab) workspaces.get(selectedWorkspace).showTab(s.tab);
+  workspaces.get(selectedWorkspace).columnsMenu(!!s.cols);
   const card = document.querySelector('.tour-card'), hole = document.querySelector('.tour-hole');
   card.innerHTML = `<div class="tour-step">Step ${tour.step + 1} of ${TOUR.length}</div>
     <h2 id="tour-title">${s.title}</h2><p>${s.text}</p>
@@ -710,7 +715,11 @@ function showTourStep() {
     if (t === 'next' || t === 'back') return showTourStep();
     endTour(t === 'create');
   });
-  const r = s.el().getBoundingClientRect(), pad = 4, gap = 12;
+  const a = s.el().getBoundingClientRect(), b = s.also?.()?.getBoundingClientRect() ?? a;
+  const head = s.cols ? tourRoot().querySelector('.tree-head').getBoundingClientRect() : a;
+  const r = { top: Math.min(a.top, b.top), left: Math.min(a.left, b.left, head.left), right: Math.max(a.right, b.right, head.right), bottom: Math.max(a.bottom, b.bottom, head.bottom) };
+  r.width = r.right - r.left; r.height = r.bottom - r.top;
+  const pad = 4, gap = 12;
   Object.assign(hole.style, { top: r.top - pad + 'px', left: r.left - pad + 'px', width: r.width + 2 * pad + 'px', height: r.height + 2 * pad + 'px' });
   const cw = card.offsetWidth, ch = card.offsetHeight, vw = innerWidth, vh = innerHeight;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
@@ -2336,6 +2345,7 @@ resetWorkspace();
 renderAll();
 return {
   pane: root.host, state: S, dirty: draftDirty, refreshPicker: refreshProfilePicker, refresh: renderAll, showTab,
+  columnsMenu(open) { if (open) { const r = $('#colsbtn').getBoundingClientRect(); openColsMenu(r.left, r.bottom + 2); } else closeMenu(); },
   newProfile() { openProfiles(); $('#pnew').click(); },
   importProfiles() { openProfiles(); $('#import').click(); },
   demo() { if (S.conn === 'Disconnected') connect(); },
