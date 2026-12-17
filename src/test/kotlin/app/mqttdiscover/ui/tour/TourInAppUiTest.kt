@@ -25,6 +25,7 @@ import app.mqttdiscover.testing.FakeBroker
 import app.mqttdiscover.ui.AppDocument
 import app.mqttdiscover.ui.theme.AppTheme
 import app.mqttdiscover.ui.workspace.WorkspaceHost
+import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.test.Test
@@ -32,6 +33,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 @OptIn(ExperimentalTestApi::class)
+// Below runComposeUiTest's own 60 s, so a hang on the CI agent fails here with the stuck thread's stack.
+@Timeout(45, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 class TourInAppUiTest {
     @TempDir
     lateinit var dir: Path

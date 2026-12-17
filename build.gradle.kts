@@ -139,6 +139,13 @@ tasks.withType<Test>().configureEach {
 
 tasks.test {
     useJUnitPlatform { excludeTags("integration") }
+    // CI shows only the console: print a failure's message, causes and stack, not just the exception's class.
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showCauses = true
+        showStackTraces = true
+    }
 }
 
 tasks.register<Test>("integrationTest") {
