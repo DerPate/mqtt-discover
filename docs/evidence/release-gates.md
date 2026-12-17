@@ -89,6 +89,8 @@ Arch Linux, on `main` at `be71f84` (the release commit; the next commit only add
 - Site: `npm test` 38 of 38 after `npm run build`; the 0.4.0 release page is generated.
 - Load runs and platform smoke: not run for this release. The compact layout, the tour and tree columns are covered by Compose UI tests and headless renders. Tree rows now lay out their columns from the pane width, which may cost time per frame while scrolling; `loadBurst -PappDir` would measure it. The MSI upgrade fix (D46) needs an upgrade over an installed 0.3.0 on Windows with the MSI from the Windows release workflow.
 
+CI on `13804a0` failed: six tour UI tests hung until the 60 s test timeout on the CI agent (two workers, little CPU). Cause: the status strip's activity dot restarts a fade on every 250 ms real-time UI flush, while the fade runs on the virtual test clock, so on a slow agent the UI never became idle during the tour. The app is unchanged; the six tour tests now hold the test clock once the tour starts and advance it after each step (`fix/tour-columns-hang`, `76a5058`), with a 150 s timeout and a stack report on a hang. Reproduced in the CI image at 0.3 CPU before the fix; all six pass there after it. `check` on `76a5058`: pass, 867 unit tests, 0 failures, 1 skipped; the OneDev CI job on the branch passed. Merged into `main` as `7425ac9`.
+
 ## Platform smoke
 
 [platform-smoke.md](../release/platform-smoke.md): Linux row 1 (packaged launch without Java on the path) passed; rows 2–10 are manual and open on both OSes.
