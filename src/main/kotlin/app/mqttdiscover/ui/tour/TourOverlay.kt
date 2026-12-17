@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.getValue
@@ -65,8 +66,11 @@ private const val CARD_TAG = "tour-card"
 
 /** Where each stop's region is in the window, for placing the card; Reveal keeps its own copy for the spotlight. */
 class TourTargets internal constructor(internal val reveal: RevealState) {
-    internal val bounds = mutableStateMapOf<TourStop, IntRect>()
+    internal val bounds = mutableStateMapOf<Any, IntRect>()
 }
+
+/** A second region of [stop], spotlighted with it: the columns stop's menu, which is a popup of its own (D47). */
+internal data class TourPart(val stop: TourStop)
 
 val LocalTourTargets: ProvidableCompositionLocal<TourTargets?> = staticCompositionLocalOf { null }
 
@@ -75,12 +79,24 @@ val LocalTourController: ProvidableCompositionLocal<TourController?> = staticCom
 
 /** Marks the region the tour spotlights for [stops]; does nothing outside a [TourOverlay]. */
 @Composable
-fun Modifier.tourTarget(vararg stops: TourStop): Modifier {
+fun Modifier.tourTarget(vararg stops: TourStop): Modifier = tourRegion(stops.toList())
+
+/**
+ * Marks a second region the tour spotlights together with [stop]'s own. Inside a popup this still lines up: a popup's
+ * root coordinates are window coordinates.
+ */
+@Composable
+fun Modifier.tourTargetPart(stop: TourStop): Modifier = tourRegion(listOf(TourPart(stop)))
+
+@Composable
+private fun Modifier.tourRegion(keys: List<Any>): Modifier {
     val targets = LocalTourTargets.current ?: return this
+    // A region that leaves (the menu closing) is no longer one to reveal or to place the card beside.
+    DisposableEffect(targets, keys) { onDispose { keys.forEach(targets.bounds::remove) } }
     return this
-        .onGloballyPositioned { c -> stops.forEach { targets.bounds[it] = c.boundsInWindow().roundToIntRect() } }
+        .onGloballyPositioned { c -> keys.forEach { targets.bounds[it] = c.boundsInWindow().roundToIntRect() } }
         .revealable(
-            keys = stops.toList(),
+            keys = keys,
             state = targets.reveal,
             shape = RevealShape.RoundRect(6.dp),
             padding = PaddingValues(4.dp),
@@ -100,11 +116,14 @@ fun TourOverlay(controller: TourController, content: @Composable () -> Unit) {
     val focus = remember { FocusRequester() }
     val step = controller.step
 
-    LaunchedEffect(step) {
+    // A part (the columns menu) can appear a frame after its stop, so the reveal runs again once it is there.
+    val part = step?.let(::TourPart)
+    val partShown = part != null && targets.bounds.containsKey(part)
+    LaunchedEffect(step, partShown) {
         when {
             step == null -> revealState.hide()
 
-            revealState.tryReveal(step) -> focus.requestFocus()
+            (partShown && revealState.tryReveal(listOf(step, part))) || revealState.tryReveal(step) -> focus.requestFocus()
 
             // A stop whose region is not on screen is passed over rather than leaving a tour with no card.
             controller.isLast -> controller.done()
@@ -119,8 +138,10 @@ fun TourOverlay(controller: TourController, content: @Composable () -> Unit) {
             DimRevealOverlayEffect(tween(TOUR_FADE_MILLIS), Color.Black.copy(alpha = 0.6f), tween(TOUR_FADE_MILLIS))
         },
         overlayContent = { key ->
-            if (key == controller.step) {
-                CardPlacement(targets.bounds[key] ?: area, area) { TourCard(controller) }
+            if (key is TourStop && key == controller.step) {
+                val own = targets.bounds[key] ?: area
+                val part = targets.bounds[TourPart(key)]
+                CardPlacement(if (part == null) own else own.union(part), area) { TourCard(controller) }
             }
         },
     ) {
@@ -253,3 +274,6 @@ private const val TOUR_FADE_MILLIS = 200
 
 // The mockup's border for floating cards and dialogs.
 private val CARD_BORDER = Color(0xFF4E5157)
+
+private fun IntRect.union(other: IntRect) =
+    IntRect(minOf(left, other.left), minOf(top, other.top), maxOf(right, other.right), maxOf(bottom, other.bottom))

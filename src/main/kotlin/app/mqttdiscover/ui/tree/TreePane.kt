@@ -70,6 +70,7 @@ import app.mqttdiscover.ui.TextInput
 import app.mqttdiscover.ui.ToolButton
 import app.mqttdiscover.ui.theme.Tokens
 import app.mqttdiscover.ui.tour.TourStop
+import app.mqttdiscover.ui.tour.tourTarget
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -134,10 +135,7 @@ fun TreePane(
         }
     }
 
-    var columnsRegion by remember { mutableStateOf(Rect.Zero) }
-    var menuBounds by remember { mutableStateOf<Rect?>(null) }
-    var origin by remember { mutableStateOf(Offset.Zero) }
-    BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInWindow() }) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val counts = countWidths(revision.totalTopics, revision.totalMessages)
         val layout = columns?.layout ?: TreeLayout()
         val arranged = TreeColumns.layout(maxWidth, counts, layout)
@@ -146,7 +144,7 @@ fun TreePane(
         val columnsMenuAt: @Composable (ColumnsAnchor, IntOffset) -> Unit = { anchor, offset ->
             val open = if (columnsMenuOpen) (if (onQueryChange != null) ColumnsAnchor.BUTTON else ColumnsAnchor.HEADER) else columnsMenu
             if (columns != null && open == anchor) {
-                ColumnsMenuPopup(columns, offset, focusable = !columnsMenuOpen, onBounds = { menuBounds = it }) {
+                ColumnsMenuPopup(columns, offset, focusable = !columnsMenuOpen) {
                     if (!columnsMenuOpen) columnsMenu = null
                 }
             }
@@ -170,7 +168,8 @@ fun TreePane(
                     onClear()
                 })
             }
-            Column(Modifier.fillMaxWidth().onGloballyPositioned { columnsRegion = it.boundsInWindow() }) {
+            // The tour's columns stop spotlights the search line, the column header and the open menu (D47).
+            Column(Modifier.fillMaxWidth().tourTarget(TourStop.COLUMNS)) {
                 if (onQueryChange != null) {
                     TopicSearch(query, revision, visible, showSummary = !summaryInHeader, openColumns, columnsMenuAt) {
                         query = it
@@ -260,20 +259,6 @@ fun TreePane(
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
-        // The tour's columns stop spotlights the search line, the column header and, while it shows, the menu (D47).
-        val menu = menuBounds?.takeIf { columnsMenuOpen }
-        TourSpot(
-            TourStop.COLUMNS,
-            menu?.let {
-                Rect(
-                    minOf(it.left, columnsRegion.left),
-                    minOf(it.top, columnsRegion.top),
-                    maxOf(it.right, columnsRegion.right),
-                    maxOf(it.bottom, columnsRegion.bottom),
-                )
-            } ?: columnsRegion,
-            origin,
-        )
     }
 }
 

@@ -41,7 +41,7 @@ import app.mqttdiscover.ui.Hint
 import app.mqttdiscover.ui.ToolButton
 import app.mqttdiscover.ui.theme.Tokens
 import app.mqttdiscover.ui.tour.TourStop
-import app.mqttdiscover.ui.tour.tourTarget
+import app.mqttdiscover.ui.tour.tourTargetPart
 import kotlin.math.roundToInt
 
 /** The user's column choices for one tree (D47); [keep] saves them with the profile [profileName]. */
@@ -67,20 +67,13 @@ private val LABELS = listOf(
  * it is not [focusable], so the tour keeps its keys.
  */
 @Composable
-internal fun ColumnsMenuPopup(
-    control: TreeColumnsControl,
-    offset: IntOffset,
-    focusable: Boolean = true,
-    /** The menu's bounds in the window while it shows, null once it closes; the tour spotlights it (D47). */
-    onBounds: (Rect?) -> Unit = {},
-    onDismiss: () -> Unit,
-) {
-    DisposableEffect(Unit) { onDispose { onBounds(null) } }
+internal fun ColumnsMenuPopup(control: TreeColumnsControl, offset: IntOffset, focusable: Boolean = true, onDismiss: () -> Unit) {
     Popup(offset = offset, onDismissRequest = onDismiss, properties = PopupProperties(focusable = focusable)) {
         Column(
             Modifier.width(260.dp).background(Tokens.panel, RoundedCornerShape(5.dp))
                 .border(1.dp, Tokens.line, RoundedCornerShape(5.dp)).padding(vertical = 4.dp).testTag("columns:menu")
-                .onGloballyPositioned { onBounds(it.boundsInWindow()) },
+                // The tour's columns stop spotlights the menu with the search line and header (D47).
+                .tourTargetPart(TourStop.COLUMNS),
         ) {
             CheckEntry("Topic", "columns:box:TOPIC", checked = true, enabled = false) {}
             val layout = control.layout
@@ -132,22 +125,6 @@ private fun WidthRow(widthDp: Int?, onAutomatic: () -> Unit) {
             ToolButton("Automatic", onAutomatic, Modifier.testTag("columns:auto"))
         }
     }
-}
-
-/**
- * An invisible box over [window] (window coordinates) that the tour spotlights for [stop]: the columns stop covers the
- * search line, the header and the open menu, which is a popup of its own and would otherwise sit under the dim layer.
- */
-@Composable
-internal fun TourSpot(stop: TourStop, window: Rect, origin: Offset) {
-    if (window.isEmpty) return
-    val density = LocalDensity.current
-    Box(
-        Modifier.offset { IntOffset((window.left - origin.x).roundToInt(), (window.top - origin.y).roundToInt()) }
-            .wrapContentSize(Alignment.TopStart, unbounded = true)
-            .requiredSize(with(density) { window.width.toDp() }, with(density) { window.height.toDp() })
-            .tourTarget(stop),
-    )
 }
 
 @Composable
