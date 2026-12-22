@@ -34,6 +34,7 @@ import app.mqttdiscover.export.ExportScope
 import app.mqttdiscover.export.ExportSource
 import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.mqtt.SecretKind
+import app.mqttdiscover.payload.RowWrap
 import app.mqttdiscover.payload.ViewMode
 import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.EnvironmentProfile
@@ -235,6 +236,7 @@ fun App(
                 ui.query = q
                 workspace.payloadJobs.find(q)
             }
+            override fun wrap(wrap: RowWrap) = workspace.payloadJobs.wrap(wrap)
             override fun setBase(id: Long) {
                 workspace.stateOwner.setBase(id)
                 workspace.uiBridge.refresh()
@@ -421,6 +423,7 @@ fun App(
                                     override fun saveDraftAs() = ui.savedMessages.openSave()
                                 }
                             },
+                            onOriginalWrap = p.originalRows::wrap,
                         )
                     },
                 )

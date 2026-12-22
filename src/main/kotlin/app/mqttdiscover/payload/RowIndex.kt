@@ -7,8 +7,22 @@ import java.util.BitSet
  * Row offsets for the virtualized viewer (spec §5): a row ends after a line break or after `wrapColumns` UTF-8 code
  * points, never inside a code point. Built in one linear pass, so a single 25 MB minified line costs one scan.
  */
-class RowIndex(val rowStarts: IntArray, val lineOfRow: IntArray, val inJsonStringAtRowStart: BitSet, val lineCount: Int) {
+class RowIndex private constructor(
+    val rowStarts: IntArray,
+    val lineOfRow: IntArray,
+    val inJsonStringAtRowStart: BitSet,
+    val lineCount: Int,
+    val wrapColumns: Int,
+    /** Characters in the longest row. */
+    val widestRow: Int,
+) {
     val rowCount: Int get() = rowStarts.size
+
+    /** One wrapped line has only one line number, so its rows show byte offsets. */
+    val gutter: GutterMode get() = if (lineCount == 1 && rowCount > 1) GutterMode.BYTE_OFFSETS else GutterMode.LINE_NUMBERS
+
+    /** The row that holds byte [offset]. */
+    fun rowOf(offset: Int): Int = rowStarts.binarySearch(offset).let { if (it >= 0) it else maxOf(0, -it - 2) }
 
     /** The first row of [line], or [rowCount] past the last line. */
     fun firstRowOfLine(line: Int): Int {
@@ -47,6 +61,7 @@ class RowIndex(val rowStarts: IntArray, val lineOfRow: IntArray, val inJsonStrin
             var rows = 0
             var line = 0
             var codePoints = 0
+            var widest = 0
             var stringState = false
             var escaped = false
 
@@ -76,7 +91,7 @@ class RowIndex(val rowStarts: IntArray, val lineOfRow: IntArray, val inJsonStrin
                 } else if (isLead && !isLineBreak && codePoints == wrapColumns) {
                     startRow(i)
                 }
-                if (isLead && !isLineBreak) codePoints++
+                if (isLead && !isLineBreak && ++codePoints > widest) widest = codePoints
                 if (escaped) {
                     escaped = false
                 } else if (b == QUOTE) {
@@ -91,7 +106,7 @@ class RowIndex(val rowStarts: IntArray, val lineOfRow: IntArray, val inJsonStrin
                 i++
             }
             val lineCount = if (rows == 0) 1 else lines[rows - 1] + 1
-            return RowIndex(starts.copyOf(rows), lines.copyOf(rows), inString, lineCount)
+            return RowIndex(starts.copyOf(rows), lines.copyOf(rows), inString, lineCount, wrapColumns, widest)
         }
     }
 }

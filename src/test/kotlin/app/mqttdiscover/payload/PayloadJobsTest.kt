@@ -103,6 +103,33 @@ class PayloadJobsTest {
     }
 
     @Test
+    fun `a new pane width rewraps the text, its notice and the search, but keeps the formatted copy`() = runBlocking<Unit> {
+        jobs.show(rec("j", payload = """{"a":"${"x".repeat(300)}y"}""".encodeToByteArray()), ViewMode.FORMATTED, 1)
+        jobs.find("y")
+        val old = ready(1)
+        assertEquals(100, old.index.wrapColumns)
+        val before = done()
+        assertSame(old.index, before.index)
+        jobs.wrap(RowWrap(203, 40))
+        val v = withTimeout(20_000) { jobs.view.first { it is PayloadView.Ready && it.index !== old.index } } as PayloadView.Ready
+        assertEquals(200, v.index.wrapColumns)
+        assertSame(old.src, v.src)
+        assertSame(old.blocks, v.blocks)
+        val found = withTimeout(20_000) { jobs.search.first { it is SearchState.Done && it.index === v.index } } as SearchState.Done
+        assertEquals(listOf(2), found.result.matchRows.toList())
+        jobs.show(v.record, ViewMode.FORMATTED, 2)
+        assertEquals(200, ready(2).index.wrapColumns)
+    }
+
+    @Test
+    fun `a width that arrives while a message is prepared still applies`() = runBlocking<Unit> {
+        jobs.show(rec("big", payload = json(8_000_000)), ViewMode.FORMATTED, 1)
+        jobs.wrap(RowWrap(183, 40))
+        jobs.wrap(RowWrap(210, 40))
+        withTimeout(20_000) { jobs.view.first { it is PayloadView.Ready && it.index.wrapColumns == RowWrap(210, 40).columnsFor(it.src) } }
+    }
+
+    @Test
     fun `without storage for the blocks the formatted text is shown without folding`() = runBlocking<Unit> {
         val payload = """{"a":[1,2]}""".encodeToByteArray()
         jobs.show(rec("j", payload = payload), ViewMode.FORMATTED, 1)
@@ -248,11 +275,11 @@ class PayloadJobsTest {
         ready(1)
         jobs.find("SENSOR")
         jobs.show(rec("b", "one sensor\ntwo Sensor"), ViewMode.RAW, 2)
-        ready(2)
+        val second = ready(2)
         val d = done()
         assertEquals(2, d.result.total)
         assertEquals(listOf(0, 1), d.result.matchRows.toList())
-        assertEquals(2, d.selectionRevision)
+        assertSame(second.index, d.index)
         jobs.find("")
         assertIs<SearchState.Idle>(jobs.search.value)
     }

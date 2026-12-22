@@ -20,6 +20,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -53,6 +54,8 @@ class PayloadJobs(
     private var searchToken = 0L
     private var query = ""
     private var viewJob: Job? = null
+    private var wrap: RowWrap? = null
+    private var rewrapJob: Job? = null
     private var searchJob: Job? = null
 
     // Touched only by view jobs, which run one after another (each joins its predecessor first).
@@ -67,19 +70,54 @@ class PayloadJobs(
             val prev = viewJob
             cancelSearchLocked()
             prev?.cancel()
+            rewrapJob?.cancel()
             viewJob = scope.launch {
                 // A cancellable join would let a cancelled successor finish early and break the one-at-a-time chain.
                 withContext(NonCancellable) { prev?.join() }
                 ensureActive()
                 releaseFormatted()
-                val result = compute(record, mode, selectionRevision, token) ?: return@launch
+                val used = synchronized(lock) { wrap }
+                val result = compute(record, mode, selectionRevision, token, used) ?: return@launch
                 val publish = synchronized(lock) {
                     if (token != viewToken) return@synchronized false
                     _view.value = result
+                    // The pane was resized while this was computed.
+                    if (wrap != used) rewrapLocked(0)
                     true
                 }
-                if (publish && result is PayloadView.Ready) startSearchIfQueried(token)
+                if (publish && result is PayloadView.Ready) synchronized(lock) { if (token == viewToken) startSearchLocked(token) }
             }.also(::countCancellation)
+        }
+    }
+
+    /** The pane's width changed (D50): the shown text gets new rows, once the width has been still for a moment. */
+    fun wrap(wrap: RowWrap) {
+        synchronized(lock) {
+            if (wrap == this.wrap) return
+            val wait = if (this.wrap == null) 0 else REWRAP_AFTER_MS
+            this.wrap = wrap
+            rewrapLocked(wait)
+        }
+    }
+
+    private fun rewrapLocked(waitMs: Long) {
+        val w = wrap ?: return
+        val v = _view.value as? PayloadView.Ready ?: return
+        val token = viewToken
+        rewrapJob?.cancel()
+        rewrapJob = scope.launch {
+            delay(waitMs)
+            val job = currentCoroutineContext().job
+            val columns = w.columnsFor(v.src)
+            if (columns == v.index.wrapColumns) return@launch
+            val index = RowIndex.build(v.src, columns) { job.isActive } ?: return@launch
+            val notice = v.notice?.takeIf { it.kind == NoticeKind.WARN } ?: longLine(v.src, index, limits.editLimitBytes)
+            synchronized(lock) {
+                if (token != viewToken || _view.value !== v) return@synchronized
+                cancelSearchLocked()
+                _view.value = v.copy(index = index, gutter = index.gutter, notice = notice)
+                startSearchLocked(token)
+            }
         }
     }
 
@@ -97,8 +135,6 @@ class PayloadJobs(
         }
     }
 
-    private fun startSearchIfQueried(token: Long) = synchronized(lock) { if (token == viewToken) startSearchLocked(token) }
-
     private fun startSearchLocked(token: Long) {
         val v = _view.value as? PayloadView.Ready ?: return
         if (query.isEmpty()) return
@@ -109,7 +145,7 @@ class PayloadJobs(
             val job = currentCoroutineContext().job
             val result = PayloadSearch.find(v.src, v.index, q) { job.isActive } ?: return@launch
             synchronized(lock) {
-                if (sToken == searchToken && token == viewToken) _search.value = SearchState.Done(v.selectionRevision, q, result)
+                if (sToken == searchToken && token == viewToken) _search.value = SearchState.Done(v.index, q, result)
             }
         }.also(::countCancellation)
     }
@@ -125,7 +161,7 @@ class PayloadJobs(
         job.invokeOnCompletion { if (it is CancellationException) cancelled.incrementAndGet() }
     }
 
-    private suspend fun compute(record: MessageRecord?, mode: ViewMode, rev: Long, token: Long): PayloadView? {
+    private suspend fun compute(record: MessageRecord?, mode: ViewMode, rev: Long, token: Long, wrap: RowWrap?): PayloadView? {
         if (record == null || mode == ViewMode.CHANGES) return PayloadView.None(rev)
         val payload = record.payload ?: return if (record.payloadSize == 0) PayloadView.Empty(rev) else PayloadView.NotRetained(rev)
         if (payload.size == 0) return PayloadView.Empty(rev)
@@ -174,16 +210,16 @@ class PayloadJobs(
                 FormatResult.Cancelled -> return null
             }
         }
-        val index = RowIndex.build(src, limits.wrapColumns, isActive) ?: return null
-        val gutter = if (index.lineCount == 1 && index.rowCount > 1) GutterMode.BYTE_OFFSETS else GutterMode.LINE_NUMBERS
-        if (notice == null && gutter == GutterMode.BYTE_OFFSETS && src.size > limits.editLimitBytes) {
-            notice = Notice(
-                NoticeKind.INFO,
-                "${src.size.grouped()} bytes · one line, wrapped into ${index.rowCount.grouped()} rows of ${limits.wrapColumns} " +
-                    "characters · rows are decoded as you scroll · gutter shows byte offset",
-            )
-        }
-        return PayloadView.Ready(rev, record, src, index, mode, json, gutter, notice, blocks)
+        val index = RowIndex.build(src, wrap?.columnsFor(src) ?: limits.wrapColumns, isActive) ?: return null
+        return PayloadView.Ready(
+            rev, record, src, index, mode, json, index.gutter,
+            notice ?: longLine(
+                src,
+                index,
+                limits.editLimitBytes,
+            ),
+            blocks,
+        )
     }
 
     /** The formatted copy is new bytes; the governor makes room for it or refuses (D34). */
@@ -198,19 +234,24 @@ class PayloadJobs(
         withContext(NonCancellable) { owner.withState { ledger.release(f, Holder.FORMATTED) } }
         heldFormatted = null
     }
+}
 
-    /** Highlighting hint only: the first non-whitespace byte opens an object or array. */
-    private fun looksLikeJson(src: ByteSource): Boolean {
-        val n = minOf(src.size, 1_024)
-        for (i in 0 until n) {
-            when (src.byteAt(i).toInt().toChar()) {
-                ' ', '\t', '\r', '\n' -> continue
-                '{', '[' -> return true
-                else -> return false
-            }
-        }
-        return false
+/** Explains the rows of a large text that is one line. */
+private fun longLine(src: ByteSource, index: RowIndex, aboveBytes: Int): Notice? =
+    if (index.gutter == GutterMode.BYTE_OFFSETS && src.size > aboveBytes) {
+        Notice(
+            NoticeKind.INFO,
+            "${src.size.grouped()} bytes · one line, wrapped into ${index.rowCount.grouped()} rows of ${index.wrapColumns} " +
+                "characters · rows are decoded as you scroll · gutter shows byte offset",
+        )
+    } else {
+        null
     }
+
+/** Highlighting hint only: the first non-whitespace byte opens an object or array. */
+private fun looksLikeJson(src: ByteSource): Boolean {
+    val first = (0 until minOf(src.size, 1_024)).firstOrNull { src.byteAt(it).toInt().toChar() !in " \t\r\n" } ?: return false
+    return src.byteAt(first).toInt().toChar() in "{["
 }
 
 private fun unsupported(limit: FormatLimit): Notice {
@@ -235,6 +276,9 @@ private fun byteView(record: MessageRecord, payload: ByteSource, mode: ViewMode,
 
 /** Indentation grows JSON; four times the input bounds the formatter's working buffers. */
 private const val FORMAT_GROWTH = 4L
+
+/** Pause after the last width change before the rows are rebuilt; a drag changes it on every frame. */
+internal const val REWRAP_AFTER_MS = 150L
 
 private val NO_MEMORY = Notice(
     NoticeKind.WARN,

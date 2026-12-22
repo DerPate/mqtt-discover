@@ -9,6 +9,7 @@ import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.core.UserProperty
 import app.mqttdiscover.mqtt.BrokerCapabilities
 import app.mqttdiscover.payload.PayloadEncoding
+import app.mqttdiscover.payload.RowWrap
 import app.mqttdiscover.publisher.CorrelationEncoding
 import app.mqttdiscover.publisher.DraftFactory
 import app.mqttdiscover.publisher.DraftField
@@ -391,6 +392,20 @@ class PublisherControllerTest {
         assertSame(big, original.payload)
         assertEquals(OriginalReason.ABOVE_EDIT_LIMIT, original.reason)
         assertEquals(0, r.sink.sent.size)
+    }
+
+    @Test
+    fun `the read-only payload is wrapped at the width of its pane`() = runTest {
+        val r = rig()
+        val big = Payload.takeOwnership(ByteArray(limits.editLimitBytes + 1) { 'x'.code.toByte() })
+        assertTrue(r.c.replacePayload(big, PayloadEncoding.HEX, r.c.payloadTicket))
+        runCurrent()
+        assertEquals(100, r.c.original.value!!.index.wrapColumns)
+        r.c.originalRows.wrap(RowWrap(209, 40))
+        testScheduler.advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(200, r.c.original.value!!.index.wrapColumns)
+        assertSame(big, r.c.original.value!!.src)
     }
 
     @Test

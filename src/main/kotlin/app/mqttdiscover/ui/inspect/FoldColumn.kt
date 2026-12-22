@@ -33,10 +33,12 @@ import app.mqttdiscover.ui.Tooltip
 import app.mqttdiscover.ui.Triangle
 import app.mqttdiscover.ui.theme.Tokens
 
+internal val FOLD_COLUMN = 18.dp
+
 /** The column between line number and text: a triangle where a block opens (D49). */
 @Composable
 internal fun FoldColumn(folding: JsonFolding, index: RowIndex, row: Int) {
-    Box(Modifier.width(18.dp).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
+    Box(Modifier.width(FOLD_COLUMN).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
         val line = index.lineOfRow[row]
         val block = if (index.firstRowOfLine(line) == row) folding.blocks.blockAtLine(line) else -1
         if (block >= 0) {

@@ -51,5 +51,7 @@ sealed interface PayloadView {
 sealed interface SearchState {
     data object Idle : SearchState
     data object Running : SearchState
-    data class Done(val selectionRevision: Long, val query: String, val result: SearchResult) : SearchState
+
+    /** [result] holds rows of [index]; a view with another index must not use them. */
+    data class Done(val index: RowIndex, val query: String, val result: SearchResult) : SearchState
 }
