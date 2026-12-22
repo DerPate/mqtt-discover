@@ -1,6 +1,6 @@
 # Folding JSON in the payload viewer — design
 
-Status: Proposed 2026-12-22 (D49 once approved). The user asked for collapsible JSON, agreed to the behavior below, and asked to follow other editors and to use the block positions known while the JSON is rendered. Mockup: `mockup/layout-mockup.html`, Inspect → Formatted.
+Status: Decided 2026-12-22 (D49); the user approved this design and the mockup. The user asked for collapsible JSON, agreed to the behavior below, and asked to follow other editors and to use the block positions known while the JSON is rendered. Mockup: `mockup/layout-mockup.html`, Inspect → Formatted.
 
 ## Intent
 
