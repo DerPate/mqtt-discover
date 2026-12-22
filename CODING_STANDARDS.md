@@ -25,7 +25,7 @@ How code in MQTT Discover is written. `AGENTS.md` holds the working process (bra
 - **Visibility**: the narrowest that works: `private`, then `internal`. Public only for what other packages use.
 - **Comments say why, not what**: a KDoc on public types and non-obvious functions, with the spec section or decision it implements (`spec §16`, `D19`). No comments that restate the code; no commented-out code.
 - **No hardcoded configuration**: limits and tunables live in `RuntimeLimits` or a named constant; paths come from `ConfigLocation`; the version only from `gradle.properties` (via `BuildInfo`); JVM options only from `appJvmArgs` in `build.gradle.kts`.
-- **Wiring**: manual, in `AppGraph`. Dependencies go in through the constructor; no service locators, no global mutable singletons. `object` is fine for stateless helpers and read-only build data.
+- **Wiring**: manual, in `AppGraph`. Dependencies go in through the constructor; no service locators, no global mutable singletons. The one exception is `Tokens.theme` (D48). `object` is fine for stateless helpers and read-only build data.
 - **Concurrency**: coroutines and virtual threads are allowed (D1). Never block the UI thread: file, TLS and clipboard work of any size runs on `Dispatchers.IO` or the owning worker.
 
 ## Architecture rules (enforced in review)
@@ -38,7 +38,7 @@ How code in MQTT Discover is written. `AGENTS.md` holds the working process (bra
 ## Compose UI
 
 - Composables are stateless where possible: data in, callbacks out (`onConnect`, `onAbout`). State holders (`ProfilesDialogState`, `SelectionState`) are plain classes and are tested on their own.
-- Colors, fonts and text sizes come from `Tokens` only; they mirror `mockup/layout-mockup.html`. A visible change needs the mockup first, then the spec (§14), then code.
+- Colors, fonts and text sizes come from `Tokens` only. Colors change with the theme (D48): read them where they are used, never into a top-level or `object` `val`, and key a `remember` that holds colored text on `Tokens.theme`. They mirror `mockup/layout-mockup.html`. A visible change needs the mockup first, then the spec (§14), then code.
 - Literal dp/sp values (`12.dp`) are fine; detekt's `MagicNumber` ignores extension-function receivers. Other numbers (durations, fractions, limits) get a named constant; values used in more than one place become a `Tokens` entry.
 - Every interactive element has a role and an accessible name (`Role.Button`, `contentDescription` for icon-only buttons), so UI tests and screen readers can find it.
 

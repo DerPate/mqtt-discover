@@ -26,6 +26,8 @@ import app.mqttdiscover.ui.applyMinimumSize
 import app.mqttdiscover.ui.initialWindowSize
 import app.mqttdiscover.ui.primaryScreenArea
 import app.mqttdiscover.ui.theme.AppTheme
+import app.mqttdiscover.ui.theme.Theme
+import app.mqttdiscover.ui.theme.Tokens
 import app.mqttdiscover.ui.workspace.WorkspaceHost
 import app.mqttdiscover.ui.workspace.missingWorkspacesNotice
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +54,7 @@ fun main() {
     val graph = AppGraph(loggingWarning = if (logFile == null) Logging.warning(logDir) else null)
     graph.startReleaseUpdateCheck()
     val document = AppDocument(graph.profileStore.load())
+    Tokens.theme = Theme.byId(document.doc.theme)
     graph.profileNames = document.doc.profiles.associate { it.id to it.name }
     // Saved tabs come back disconnected; an older document opens its last active profile (D34).
     val startupNotice = missingWorkspacesNotice(graph.workspaces.restore(document.doc))
@@ -85,7 +88,7 @@ fun main() {
             icon = remember { appIcon() },
             state = windowState,
         ) {
-            LaunchedEffect(window) { WindowsTitleBar.applyDark(window) }
+            LaunchedEffect(window, Tokens.theme) { WindowsTitleBar.apply(window) }
             LaunchedEffect(window) { window.applyMinimumSize() }
             AppTheme { WorkspaceHost(graph, document, treeFraction, { treeFraction = it }, startupNotice) }
         }

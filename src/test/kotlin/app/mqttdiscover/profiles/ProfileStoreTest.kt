@@ -94,6 +94,15 @@ class ProfileStoreTest {
     }
 
     @Test
+    fun `the theme round-trips and an older document reads none`(@TempDir dir: Path) {
+        val store = ProfileStore(dir.resolve("profiles.json"))
+        store.save(ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null, theme = "catppuccin-mocha"))
+        assertEquals("catppuccin-mocha", (store.load() as ProfileLoadResult.Loaded).doc.theme)
+        store.file.writeText("""{"schemaVersion": 3, "profiles": []}""")
+        assertEquals(null, (store.load() as ProfileLoadResult.Loaded).doc.theme)
+    }
+
+    @Test
     fun `tree layouts round-trip and an older document reads none`(@TempDir dir: Path) {
         val store = ProfileStore(dir.resolve("profiles.json"))
         val layouts = mapOf("1" to TreeLayout(setOf(TreeColumn.LAST, TreeColumn.PREVIEW), 150), "2" to TreeLayout())

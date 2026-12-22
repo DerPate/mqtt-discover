@@ -217,7 +217,7 @@ private fun TourCard(controller: TourController) {
             .testTag(CARD_TAG)
             .width(360.dp)
             .background(Tokens.panel, shape)
-            .border(1.dp, CARD_BORDER, shape)
+            .border(1.dp, Tokens.border, shape)
             .padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 10.dp),
     ) {
         Text(
@@ -271,9 +271,6 @@ private fun Dots(current: Int) {
 }
 
 private const val TOUR_FADE_MILLIS = 200
-
-// The mockup's border for floating cards and dialogs.
-private val CARD_BORDER = Color(0xFF4E5157)
 
 private fun IntRect.union(other: IntRect) =
     IntRect(minOf(left, other.left), minOf(top, other.top), maxOf(right, other.right), maxOf(bottom, other.bottom))

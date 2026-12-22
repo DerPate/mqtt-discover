@@ -107,6 +107,12 @@ class AppDocument(initial: ProfileLoadResult) {
         (initial as? ProfileLoadResult.Loaded)?.doc ?: ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null),
     )
     val writable: Boolean get() = loadResult is ProfileLoadResult.Loaded || loadResult == ProfileLoadResult.NotFound
+
+    /** Begins an empty document after a broken file was moved away; the theme picked meanwhile stays (D48). */
+    fun startOver() {
+        loadResult = ProfileLoadResult.NotFound
+        doc = ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null, theme = doc.theme)
+    }
 }
 
 /** The tour's sample workspace stores nothing (D45): its columns last for the tour and it offers no Keep. */
@@ -293,9 +299,8 @@ fun App(
             ConfigErrorBanner(bad.message) {
                 try {
                     graph.profileStore.quarantineBrokenFile()
-                    document.loadResult = ProfileLoadResult.NotFound
                     workspace.associateProfile("")
-                    document.doc = ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null)
+                    document.startOver()
                 } catch (e: IOException) {
                     ui.notice = "The file could not be moved: ${e.message}"
                 }
@@ -317,6 +322,7 @@ fun App(
                     onDisconnect = workspace.connections::disconnect,
                     onEditProfiles = { editingProfiles = document.loadResult !is ProfileLoadResult.Unsupported },
                     onAbout = { aboutOpen = true },
+                    onPickTheme = { document.chooseTheme(it, graph.profileStore) },
                 )
             },
             subscriptions = { SubscriptionStrip(subs, workspace.subscriptions::add, workspace.subscriptions::remove) },

@@ -21,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -88,14 +87,14 @@ private fun Choice(title: String, text: String, primary: Boolean, onClick: () ->
     ) {
         Text(
             title,
-            color = if (primary) Color.White else Tokens.text,
+            color = if (primary) Tokens.onAccentTitle else Tokens.text,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             fontFamily = Tokens.uiFont,
         )
         Text(
             text,
-            color = if (primary) PRIMARY_DETAIL else Tokens.muted,
+            color = if (primary) Tokens.onAccentDetail else Tokens.muted,
             fontSize = Tokens.hintSize,
             lineHeight = 17.sp,
             fontFamily = Tokens.uiFont,
@@ -107,6 +106,3 @@ private fun Choice(title: String, text: String, primary: Boolean, onClick: () ->
 private fun Small(text: String) {
     Text(text, color = Tokens.faint, fontSize = Tokens.hintSize, fontFamily = Tokens.uiFont)
 }
-
-// The mockup's light blue for the description on the accent background.
-private val PRIMARY_DETAIL = Color(0xFFDCE6FD)

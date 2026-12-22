@@ -99,7 +99,7 @@ fun PayloadRows(
 @Composable
 private fun PayloadRow(src: ByteSource, index: RowIndex, json: Boolean, gutterMode: GutterMode, gutterWidth: Dp, row: Int, query: String) {
     val gutter = gutterLabel(index, gutterMode, row)
-    val text = remember(src, index, row, query, json) {
+    val text = remember(src, index, row, query, json, Tokens.theme) {
         val raw = index.rowText(src, row)
         val base = if (json) JsonRowHighlighter.highlight(raw, index.inJsonStringAtRowStart[row]) else AnnotatedString(raw)
         markMatches(base, query)
@@ -149,7 +149,7 @@ private fun markMatches(base: AnnotatedString, query: String): AnnotatedString {
     val b = AnnotatedString.Builder(base)
     var i = base.text.indexOf(query, ignoreCase = true)
     while (i >= 0) {
-        b.addStyle(SpanStyle(background = Tokens.warn.copy(alpha = 0.35f)), i, i + query.length)
+        b.addStyle(SpanStyle(background = Tokens.searchMatch), i, i + query.length)
         i = base.text.indexOf(query, i + query.length, ignoreCase = true)
     }
     return b.toAnnotatedString()

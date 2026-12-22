@@ -58,7 +58,13 @@ fun ToolButton(
             .padding(horizontal = sidePadding, vertical = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (enabled) tint ?: Tokens.text else Tokens.faint, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
+        val color = when {
+            !enabled -> Tokens.faint
+            tint != null -> tint
+            primary -> Tokens.onAccent
+            else -> Tokens.text
+        }
+        Text(text, color = color, fontSize = Tokens.uiSize, fontFamily = Tokens.uiFont)
     }
 }
 
