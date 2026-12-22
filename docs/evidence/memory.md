@@ -97,6 +97,17 @@ Cause: every Compose text layout holds a Skia paragraph (plus one native text st
 
 Rendering parity is a test, not a promise: `RowPainterTest` compares a painted row (JSON colors plus a search-match background) and a right-aligned gutter with Compose `Text` of the same styles, pixel by pixel (≤ 2 % of inked pixels may differ by more than 24 per channel). Font fallback (umlauts, CJK, symbols) comes from the same system font manager Compose uses. Manual re-check by the user (hand-scroll of the minified JSON in `loadLarge`, as in iteration 2) is open.
 
+## Folding JSON in the Formatted view (D49, 2026-12-22)
+
+`viewerProbe` variants `formatted` (no folding) and `folding` (fold column, plus Collapse all or Expand all every 100 frames), run side by side with the shipped JVM settings for 10,000 frames. Text: 14,667,390 bytes formatted, 1,129,724 lines, 205,405 blocks, near the 16 MB limit of the Formatted view.
+
+| Variant | Peak RSS | RSS from frame 2,500 on (sampled) | Time for 10,000 frames |
+| --- | --- | --- | --- |
+| `formatted` | 1,275 MB | 1.22–1.26 GB | 26 s |
+| `folding` | 1,345 MB | 1.28–1.33 GB | 31 s |
+
+The blocks take 4,962,488 bytes, counted in the storage budget with the formatted copy; both variants hold them, so the difference is the fold column and the visible-row mapping. Rebuilding that mapping for Collapse all on this text takes 8 ms (median of 20) and 42 ms the first time, before the JVM has compiled it; it runs on the UI thread.
+
 ## Verdict (Linux)
 
 - **4 GB ceiling: pass.** Highest RSS in any automated run 1.29 GB with the shipped settings; 2.6 GB while hand-scrolling a 25 MB JSON payload before iteration 4, and 1.25 GB in the faster off-screen scroll probe after it (7.4 GB before).
