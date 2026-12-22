@@ -26,6 +26,7 @@ import app.mqttdiscover.ui.applyMinimumSize
 import app.mqttdiscover.ui.initialWindowSize
 import app.mqttdiscover.ui.primaryScreenArea
 import app.mqttdiscover.ui.theme.AppTheme
+import app.mqttdiscover.ui.theme.Tokens
 import app.mqttdiscover.ui.workspace.WorkspaceHost
 import app.mqttdiscover.ui.workspace.missingWorkspacesNotice
 import kotlinx.coroutines.Dispatchers
@@ -85,7 +86,7 @@ fun main() {
             icon = remember { appIcon() },
             state = windowState,
         ) {
-            LaunchedEffect(window) { WindowsTitleBar.applyDark(window) }
+            LaunchedEffect(window, Tokens.theme) { WindowsTitleBar.apply(window) }
             LaunchedEffect(window) { window.applyMinimumSize() }
             AppTheme { WorkspaceHost(graph, document, treeFraction, { treeFraction = it }, startupNotice) }
         }

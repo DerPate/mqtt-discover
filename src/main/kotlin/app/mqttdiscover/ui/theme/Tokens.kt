@@ -1,34 +1,49 @@
 package app.mqttdiscover.ui.theme
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.sp
 
-/** Design tokens from the agreed mockup (mockup/layout-mockup.html, spec §14). */
+/** Design tokens (mockup/layout-mockup.html, spec §14): the current theme's colors, the fonts and text sizes. */
 object Tokens {
-    val bg = Color(0xFF1E1F22)
-    val panel = Color(0xFF2B2D30)
-    val hover = Color(0xFF2E3034)
-    val line = Color(0xFF393B40)
-    val text = Color(0xFFDFE1E5)
-    val muted = Color(0xFF9DA0A8)
-    val faint = Color(0xFF6F737A)
-    val accent = Color(0xFF3574F0)
-    val accentSoft = Color(0xFF2E436E)
-    val ok = Color(0xFF5FB865)
-    val warn = Color(0xFFE5A84B)
-    val err = Color(0xFFF75464)
-    val activity = Color(0xFFE0B45A)
-    val pinnedBanner = Color(0xFF3A3427)
-    val diffRemovedBg = Color(0x24F75464)
-    val diffAddedBg = Color(0x245FB865)
-    val link = Color(0xFF548AF7)
-    val jsonKey = Color(0xFFC77DBB)
-    val jsonString = Color(0xFF6AAB73)
-    val jsonNumber = Color(0xFF2AACB8)
-    val jsonLiteral = Color(0xFFCF8E6D)
+    /**
+     * The app-wide theme (D48). Colors are read through it, so whatever read one while composing or drawing runs again
+     * when it changes. A color copied into a `val` or a `remember` does not: read it on use, or key the `remember` on this.
+     */
+    var theme by mutableStateOf(Theme.DEFAULT_DARK)
+
+    val bg: Color get() = theme.colors.bg
+    val panel: Color get() = theme.colors.panel
+    val hover: Color get() = theme.colors.hover
+    val line: Color get() = theme.colors.line
+    val border: Color get() = theme.colors.border
+    val menu: Color get() = theme.colors.menu
+    val text: Color get() = theme.colors.text
+    val muted: Color get() = theme.colors.muted
+    val faint: Color get() = theme.colors.faint
+    val accent: Color get() = theme.colors.accent
+    val accentSoft: Color get() = theme.colors.accentSoft
+    val onAccent: Color get() = theme.colors.onAccent
+    val onAccentTitle: Color get() = theme.colors.onAccentTitle
+    val onAccentDetail: Color get() = theme.colors.onAccentDetail
+    val ok: Color get() = theme.colors.ok
+    val warn: Color get() = theme.colors.warn
+    val err: Color get() = theme.colors.err
+    val activity: Color get() = theme.colors.activity
+    val pinnedBanner: Color get() = theme.colors.pinnedBanner
+    val searchMatch: Color get() = theme.colors.searchMatch
+    val diffRemovedBg: Color get() = theme.colors.diffRemovedBg
+    val diffAddedBg: Color get() = theme.colors.diffAddedBg
+    val link: Color get() = theme.colors.link
+    val jsonKey: Color get() = theme.colors.jsonKey
+    val jsonString: Color get() = theme.colors.jsonString
+    val jsonNumber: Color get() = theme.colors.jsonNumber
+    val jsonLiteral: Color get() = theme.colors.jsonLiteral
 
     val uiFont = FontFamily(
         Font("fonts/Inter-Regular.ttf", FontWeight.Normal),

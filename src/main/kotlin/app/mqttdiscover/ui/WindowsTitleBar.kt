@@ -11,8 +11,8 @@ import org.jboss.logging.Logger
 import java.awt.Window
 
 /**
- * Asks the Windows desktop window manager to draw the native title bar dark, in the app background, so it does not
- * stand out as a light strip above the dark UI. Windows 11 takes the caption and text colours; Windows 10 (20H1+)
+ * Asks the Windows desktop window manager to draw the native title bar in the theme's background, so it does not stand
+ * out as a strip of another color above the UI. Windows 11 takes the caption and text colours; Windows 10 (20H1+)
  * only the dark mode flag. Elsewhere the window manager owns the title bar and follows the desktop theme.
  */
 object WindowsTitleBar {
@@ -28,18 +28,18 @@ object WindowsTitleBar {
         fun DwmSetWindowAttribute(hwnd: WinDef.HWND, attribute: Int, value: IntByReference, size: Int): Int
     }
 
-    fun applyDark(window: Window) {
+    fun apply(window: Window) {
         if (!isWindows) return
         // A missing dwmapi or an older Windows only leaves the default title bar; never fail the window over it.
         runCatching {
             val dwm = Native.load("dwmapi", Dwmapi::class.java)
             val hwnd = WinDef.HWND(Native.getWindowPointer(window))
             fun set(attribute: Int, value: Int) = dwm.DwmSetWindowAttribute(hwnd, attribute, IntByReference(value), Int.SIZE_BYTES)
-            set(DWMWA_USE_IMMERSIVE_DARK_MODE, 1)
+            set(DWMWA_USE_IMMERSIVE_DARK_MODE, if (Tokens.theme.light) 0 else 1)
             set(DWMWA_CAPTION_COLOR, colorRef(Tokens.bg))
             set(DWMWA_TEXT_COLOR, colorRef(Tokens.text))
             set(DWMWA_BORDER_COLOR, colorRef(Tokens.line))
-        }.onFailure { LOG.debugf(it, "Could not set a dark title bar") }
+        }.onFailure { LOG.debugf(it, "Could not color the title bar") }
     }
 
     /** Win32 COLORREF 0x00BBGGRR from 0xAARRGGBB: byte-swap to 0xBBGGRRAA, then drop the alpha byte. */

@@ -48,7 +48,7 @@ fun DiffViewer(view: CompareView.Ready, modifier: Modifier = Modifier) {
 private fun DiffLine(row: DiffRow, json: Boolean) {
     val style = DiffStyle.of(row.kind)
     val gutter = (if (row.kind == DiffKind.REMOVED) row.leftLine else row.rightLine)?.grouped().orEmpty()
-    val text = remember(row, json) {
+    val text = remember(row, json, Tokens.theme) {
         when {
             row.kind == DiffKind.GAP -> AnnotatedString(DiffText.gapLabel(row.gapLines))
             json -> JsonRowHighlighter.highlight(row.text, false)
@@ -77,14 +77,10 @@ private fun DiffLine(row: DiffRow, json: Boolean) {
 
 private class DiffStyle(val background: Color, val marker: String, val markerColor: Color) {
     companion object {
-        private val removed = DiffStyle(Tokens.diffRemovedBg, "−", Tokens.err)
-        private val added = DiffStyle(Tokens.diffAddedBg, "+", Tokens.ok)
-        private val plain = DiffStyle(Tokens.bg, "", Tokens.faint)
-
         fun of(kind: DiffKind) = when (kind) {
-            DiffKind.REMOVED -> removed
-            DiffKind.ADDED -> added
-            DiffKind.SAME, DiffKind.GAP -> plain
+            DiffKind.REMOVED -> DiffStyle(Tokens.diffRemovedBg, "−", Tokens.err)
+            DiffKind.ADDED -> DiffStyle(Tokens.diffAddedBg, "+", Tokens.ok)
+            DiffKind.SAME, DiffKind.GAP -> DiffStyle(Tokens.bg, "", Tokens.faint)
         }
     }
 }
