@@ -82,7 +82,7 @@ class JsonFoldingUiTest {
             val search = if (found.isEmpty()) {
                 SearchState.Idle
             } else {
-                SearchState.Done(revision, found, PayloadSearch.find(src, index, found) { true }!!)
+                SearchState.Done(index, found, PayloadSearch.find(src, index, found) { true }!!)
             }
             AppTheme {
                 Box(Modifier.size(1_000.dp, height.dp)) {

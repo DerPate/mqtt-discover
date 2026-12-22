@@ -33,6 +33,7 @@ import app.mqttdiscover.core.PropertyRetention
 import app.mqttdiscover.core.grouped
 import app.mqttdiscover.payload.NoticeKind
 import app.mqttdiscover.payload.PayloadView
+import app.mqttdiscover.payload.RowWrap
 import app.mqttdiscover.payload.SearchState
 import app.mqttdiscover.payload.ViewMode
 import app.mqttdiscover.runtime.SelectionSnapshot
@@ -60,6 +61,9 @@ interface InspectActions : ChangesActions {
     fun copyAll()
     fun saveOriginal(r: MessageRecord) {}
     fun export()
+
+    /** The payload pane's width (D50). */
+    fun wrap(wrap: RowWrap) {}
 }
 
 /** Inspect tab (spec §5, §14): header actions, metadata grid, history column and the payload viewer. */
@@ -198,7 +202,7 @@ private fun ViewerColumn(
     saveInline: Boolean,
 ) {
     val folding = rememberFolding(view, foldState)
-    Column(Modifier.fillMaxHeight()) {
+    Column(Modifier.fillMaxHeight().measureRows(actions::wrap)) {
         if (selection.pinned) PinBanner(selection, shown, mode, zone, actions)
         ViewerToolbar(shown, view, search, actions, zone, mode, compare, query, folding, saveInline)
         HorizontalDivider(color = Tokens.line)

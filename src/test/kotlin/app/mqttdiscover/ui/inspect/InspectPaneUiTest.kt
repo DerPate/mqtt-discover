@@ -301,7 +301,8 @@ class InspectPaneUiTest {
 
     @Test
     fun `viewer rows, gutter and search info`() = runComposeUiTest {
-        pane(snapshot(), view = ready("{\n  \"t\": 70.2\n}"), search = SearchState.Done(1, "t", SearchResult(intArrayOf(1, 1), 2, false)))
+        val view = ready("{\n  \"t\": 70.2\n}")
+        pane(snapshot(), view = view, search = SearchState.Done(view.index, "t", SearchResult(intArrayOf(1, 1), 2, false)))
         assertEquals(listOf("1", "2", "3"), texts("gutter"))
         assertEquals(listOf("{", "  \"t\": 70.2", "}"), texts("payload-row"))
         onNodeWithTag("find").performTextInput("t")

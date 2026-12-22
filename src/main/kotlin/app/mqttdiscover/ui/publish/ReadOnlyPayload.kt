@@ -11,14 +11,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.ByteSource
+import app.mqttdiscover.payload.RowWrap
 import app.mqttdiscover.publisher.OriginalReason
 import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.ui.inspect.PayloadRows
+import app.mqttdiscover.ui.inspect.measureRows
 import app.mqttdiscover.ui.theme.Tokens
 
 /** An Original draft payload: never editable, shown with the reason and sent byte-for-byte (spec §5). */
 @Composable
-fun ReadOnlyPayloadViewer(src: ByteSource, reason: OriginalReason, view: ReadOnlyPayload?, editLimitBytes: Int) {
+fun ReadOnlyPayloadViewer(
+    src: ByteSource,
+    reason: OriginalReason,
+    view: ReadOnlyPayload?,
+    editLimitBytes: Int,
+    onWrap: (RowWrap) -> Unit = {},
+) {
     val banner = when (reason) {
         OriginalReason.ABOVE_EDIT_LIMIT ->
             "${PreviewText.sizeLabel(
@@ -27,7 +35,7 @@ fun ReadOnlyPayloadViewer(src: ByteSource, reason: OriginalReason, view: ReadOnl
 
         OriginalReason.NOT_UTF8 -> "This payload isn’t valid UTF-8 text, so it can’t be edited. It is sent unmodified."
     }
-    Column(Modifier.fillMaxWidth().border(1.dp, Tokens.line)) {
+    Column(Modifier.fillMaxWidth().border(1.dp, Tokens.line).measureRows(onWrap)) {
         Text(
             banner,
             color = Tokens.warn,

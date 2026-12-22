@@ -36,6 +36,7 @@ import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.core.Qos
 import app.mqttdiscover.core.grouped
 import app.mqttdiscover.payload.PayloadEncoding
+import app.mqttdiscover.payload.RowWrap
 import app.mqttdiscover.publisher.DraftField
 import app.mqttdiscover.publisher.DraftPayload
 import app.mqttdiscover.publisher.DraftValidator
@@ -76,7 +77,7 @@ interface PublishActions {
 
 /** Publish tab (spec §5, §14): environment banner, form, MQTT 5 properties and the pinned send bar. */
 @Composable
-fun PublishPane(state: PublishUiState, actions: PublishActions) {
+fun PublishPane(state: PublishUiState, actions: PublishActions, onOriginalWrap: (RowWrap) -> Unit = {}) {
     val d = state.draft
     val t = state.target
     Column(Modifier.fillMaxSize()) {
@@ -144,7 +145,13 @@ fun PublishPane(state: PublishUiState, actions: PublishActions) {
                     }
                 }
 
-                is DraftPayload.Original -> ReadOnlyPayloadViewer(payload.payload, payload.reason, state.original, state.editLimitBytes)
+                is DraftPayload.Original -> ReadOnlyPayloadViewer(
+                    payload.payload,
+                    payload.reason,
+                    state.original,
+                    state.editLimitBytes,
+                    onOriginalWrap,
+                )
             }
             Error(state.conversionError ?: state.errors[DraftField.PAYLOAD])
 

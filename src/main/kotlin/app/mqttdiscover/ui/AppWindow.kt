@@ -44,6 +44,9 @@ private const val HALF = 0.5f
 /** Height of the window's content area; a short window starts the metadata as one line (D44). Unspecified outside the frame. */
 val LocalAppContentHeight = compositionLocalOf { Dp.Unspecified }
 
+/** Width of the window's content area; a wide window gives payload rows a larger minimum (D50). Unspecified outside the frame. */
+val LocalAppContentWidth = compositionLocalOf { Dp.Unspecified }
+
 /** Workspace frame from spec §14: top bar, subscription strip, tree | right pane split, status strip. */
 @Composable
 fun AppWindowContent(
@@ -59,7 +62,7 @@ fun AppWindowContent(
     onUnfoldTree: () -> Unit = {},
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalAppContentHeight provides maxHeight) {
+        CompositionLocalProvider(LocalAppContentHeight provides maxHeight, LocalAppContentWidth provides maxWidth) {
             Frame(topBar, subscriptions, left, right, status, initialTreeFraction, onTreeFractionChange, treeFolded, onUnfoldTree)
         }
     }

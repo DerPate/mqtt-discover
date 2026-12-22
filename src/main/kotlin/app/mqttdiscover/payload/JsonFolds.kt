@@ -41,6 +41,8 @@ class FoldedRows private constructor(
     /** First row after each fold. */
     private val nextRows: IntArray,
     val rowCount: Int,
+    /** Longest opening line of a fold, in bytes; its size label comes on top. */
+    val widestFold: Int,
 ) {
     val anyFolded: Boolean get() = blocks.isNotEmpty()
 
@@ -70,13 +72,15 @@ class FoldedRows private constructor(
             val visible = IntArray(folded.size)
             val next = IntArray(folded.size)
             var hidden = 0
+            var widest = 0
             for ((k, b) in folded.withIndex()) {
                 open[k] = index.firstRowOfLine(blocks.firstLine(b) + 1) - 1
                 next[k] = index.firstRowOfLine(blocks.lastLine(b) + 1)
                 visible[k] = open[k] - hidden
                 hidden += next[k] - open[k] - 1
+                widest = maxOf(widest, index.rowStarts[open[k] + 1] - index.rowStarts[open[k]])
             }
-            return FoldedRows(folded, open, visible, next, index.rowCount - hidden)
+            return FoldedRows(folded, open, visible, next, index.rowCount - hidden, widest)
         }
 
         /** The folded blocks that are not inside another folded one, in document order. */

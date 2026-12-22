@@ -9,10 +9,8 @@ import app.mqttdiscover.core.grouped
 import app.mqttdiscover.mqtt.BrokerCapabilities
 import app.mqttdiscover.payload.DecodeResult
 import app.mqttdiscover.payload.EncodeResult
-import app.mqttdiscover.payload.GutterMode
 import app.mqttdiscover.payload.PayloadCodec
 import app.mqttdiscover.payload.PayloadEncoding
-import app.mqttdiscover.payload.RowIndex
 import app.mqttdiscover.publisher.DraftFactory
 import app.mqttdiscover.publisher.DraftField
 import app.mqttdiscover.publisher.DraftPayload
@@ -49,9 +47,6 @@ data class PublishTarget(
     val capabilities: BrokerCapabilities?,
 )
 
-/** An Original payload indexed for the read-only viewer. */
-data class ReadOnlyPayload(val src: ByteSource, val index: RowIndex, val gutter: GutterMode)
-
 enum class ResultKind { BUSY, OK, ERR }
 
 data class ResultLine(val text: String, val kind: ResultKind)
@@ -85,12 +80,12 @@ class PublisherController(
     val summary: StateFlow<String> = _summary.asStateFlow()
     private val _canSend = MutableStateFlow(false)
     val canSend: StateFlow<Boolean> = _canSend.asStateFlow()
-    private val _original = MutableStateFlow<ReadOnlyPayload?>(null)
     private val _editRejected = MutableStateFlow(false)
     val editRejected: StateFlow<Boolean> = _editRejected.asStateFlow()
 
     /** Read-only view of an Original payload, or `null` for text drafts. */
-    val original: StateFlow<ReadOnlyPayload?> = _original.asStateFlow()
+    val original: StateFlow<ReadOnlyPayload?> get() = originalRows.view
+    val originalRows = OriginalRows(scope, compute, limits.wrapColumns)
     private val results = SendResultLine(service, scope)
     val result: StateFlow<ResultLine?> = results.result
 
@@ -150,12 +145,7 @@ class PublisherController(
                         return@collect
                     }
                     held = payload
-                    _original.value = null
-                    if (payload != null) {
-                        val index = RowIndex.build(payload, limits.wrapColumns) { true }!!
-                        val gutter = if (index.lineCount == 1 && index.rowCount > 1) GutterMode.BYTE_OFFSETS else GutterMode.LINE_NUMBERS
-                        _original.value = ReadOnlyPayload(payload, index, gutter)
-                    }
+                    originalRows.show(payload)
                 }
                 heldDraft = d
             }
@@ -165,7 +155,7 @@ class PublisherController(
     internal suspend fun releaseAfterClose() {
         held?.let { owner.withState { ledger.release(it, Holder.DRAFT) } }
         held = null
-        _original.value = null
+        originalRows.show(null)
         resetWorkspace()
         synchronized(lock) { editor.close() }
     }

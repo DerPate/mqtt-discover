@@ -196,8 +196,8 @@ button.danger { background: var(--err); border-color: var(--err); color: var(--o
 .vtool input[type=search] { width: 130px; }
 .vtool > .faint { white-space: nowrap; }
 .viewer { position: relative; overflow: auto; flex: 1; font-family: var(--mono); font-size: 12px; line-height: var(--rh); }
-.vl { position: absolute; left: 0; right: 0; height: var(--rh); display: flex; white-space: pre; }
-.gut { flex: none; width: 92px; padding-right: 12px; text-align: right; color: var(--faint); user-select: none; }
+.vl { position: absolute; left: 0; min-width: 100%; height: var(--rh); display: flex; white-space: pre; }
+.gut { position: sticky; left: 0; background: var(--bg); flex: none; width: 92px; padding-right: 12px; text-align: right; color: var(--faint); user-select: none; }
 .code { flex: none; padding-right: 16px; }
 /* Changes view (D33): unified diff rows, base slot, predecessor marker */
 .vl.del { background: var(--del); } .vl.add { background: var(--add); }
@@ -819,7 +819,14 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 
 const LARGE_TOPIC = 'plant/line-2/press/dump';
 const LARGE_SIZE = 25_000_000;
-const WRAP = 100;
+const WRAP = 100; // row length of the generated 25 MB sample
+// D50: rows wrap at the pane width; at least 140 characters in a window wider than 1080 px, 40 in a smaller one.
+function wrapCols(el) {
+  if (!el) return WRAP;
+  const min = root.host.clientWidth > 1080 ? 140 : 40;
+  wrapCols.probe ??= (() => { const c = document.createElement('canvas').getContext('2d'); c.font = `12px ${getComputedStyle(el).fontFamily}`; return c.measureText('0'.repeat(100)).width / 100; })();
+  return Math.max(min, Math.floor((el.clientWidth - 18 - 32) / wrapCols.probe) - 4);
+}
 const HIST_PER_TOPIC = 200;
 const FORMAT_BUDGET = 16_000_000;
 const EDIT_LIMIT = 1_000_000;
@@ -1470,13 +1477,13 @@ async function loadPayload(file) {
 function viewerModel(rec, view = S.view) {
   if (['hex', 'base64'].includes(view) || rec.binary || rec.bytes && rec.large) return byteModel(rec, view === 'base64' ? 'base64' : 'hex');
   if (rec.large) {
-    const rows = Math.ceil(LARGE_SIZE / WRAP);
+    const cols = wrapCols($('#viewer')), rows = Math.ceil(LARGE_SIZE / cols);
     return {
       count: rows, json: true, rows: null,
-      get: i => ({ g: fmtInt(i * WRAP), s: largeRow(i) }),
+      get: i => ({ g: fmtInt(i * cols), s: new TextDecoder().decode(byteSlice(rec, i * cols, Math.min(LARGE_SIZE, (i + 1) * cols))) }),
       notice: S.view === 'formatted'
         ? ['warn', `Formatted view isn't available: ${fmtBytes(LARGE_SIZE)} is above the ${fmtBytes(FORMAT_BUDGET)} formatting budget. The raw view below is complete.`]
-        : ['info', `${fmtInt(LARGE_SIZE)} bytes · one line, wrapped into ${fmtInt(rows)} rows of ${WRAP} characters · rows are decoded as you scroll · gutter shows byte offset`],
+        : ['info', `${fmtInt(LARGE_SIZE)} bytes · one line, wrapped into ${fmtInt(rows)} rows of ${cols} characters · rows are decoded as you scroll · gutter shows byte offset`],
       info: `${fmtBytes(LARGE_SIZE)} · ${fmtInt(rows)} rows`,
     };
   }
@@ -1484,8 +1491,8 @@ function viewerModel(rec, view = S.view) {
   let text = rec.payload, json = true, notice = null;
   try { const v = JSON.parse(text); if (S.view === 'formatted') text = JSON.stringify(v, null, 2); }
   catch { json = false; if (S.view === 'formatted' && rec.props?.ct !== 'text/plain' && !/^[A-Z]+$/.test(text)) notice = ['warn', 'Not valid JSON. Showing the payload as text.']; }
-  const rows = [];
-  text.split('\n').forEach((ln, li) => { for (let o = 0; o === 0 || o < ln.length; o += WRAP) rows.push({ g: o === 0 ? String(li + 1) : '↪', s: ln.slice(o, o + WRAP) }); });
+  const rows = [], cols = wrapCols($('#viewer'));
+  text.split('\n').forEach((ln, li) => { for (let o = 0; o === 0 || o < ln.length; o += cols) rows.push({ g: o === 0 ? String(li + 1) : '↪', s: ln.slice(o, o + cols) }); });
   const blocks = json && view === 'formatted' ? findBlocks(rows) : [];
   return { count: rows.length, rows, json, blocks: blocks.length ? blocks : null, get: i => rows[i], notice, info: `${fmtBytes(rec.size)} · ${text.split('\n').length} lines` };
 }
@@ -1610,6 +1617,25 @@ function mountViewer(el, full) {
   updateFoldAll(full);
   return draw;
 }
+// D50: new rows shortly after the pane's width was last changed; the top line stays at the top.
+let widthWatch = null;
+function watchWidth(rec, fixed) {
+  widthWatch?.disconnect();
+  const el = $('#viewer'); if (fixed || !el) return;
+  let cols = wrapCols(el), timer = 0;
+  widthWatch = new ResizeObserver(() => {
+    if (wrapCols(el) === cols) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!el.isConnected) return;
+      const from = cols; cols = wrapCols(el);
+      const top = rec.large ? Math.floor(Math.floor(el.scrollTop / 18) * from / cols) * 18 : el.scrollTop;
+      redrawViewer = mountViewer(el, viewerModel(rec));
+      el.scrollTop = top;
+    }, 150);
+  });
+  widthWatch.observe(el);
+}
 function updateFoldAll(model) {
   const btn = $('#inspect [data-act=foldall]'); if (!btn || !model.blocks) return;
   btn.textContent = model.blocks.some(folded) ? 'Expand all' : 'Collapse all';
@@ -1701,7 +1727,9 @@ function renderInspect(force) {
       </div>
     </div>`;
   if (!model.empty) $('#viewer').style.setProperty('--gutw', `calc(${Math.max(3, String(model.get(0).g ?? '').length, String(model.get(model.count - 1).g ?? '').length)}ch + 16px)`);
-  redrawViewer = model.empty ? null : mountViewer($('#viewer'), model);
+  const fixedRows = changes || model.empty || model.binary;
+  redrawViewer = model.empty ? null : mountViewer($('#viewer'), fixedRows ? model : viewerModel(rec));
+  watchWidth(rec, fixedRows);
   el.querySelectorAll('[data-act=meta]').forEach(b => b.onclick = () => { S.metaOpen = !metaOpen(); renderInspect(true); });
   el.querySelector('[data-act=histfold]').onclick = () => { S.histFold = true; renderInspect(true); };
   el.querySelector('[data-act=histunfold]').onclick = () => { S.histFold = false; renderInspect(true); };

@@ -51,7 +51,14 @@ internal fun rowRuns(text: AnnotatedString, base: Color): List<RowRun> {
  * gigabytes of native memory before the tiny Java wrappers were collected (docs/evidence/memory.md).
  */
 @Composable
-fun PaintedRowText(text: AnnotatedString, modifier: Modifier = Modifier, color: Color = Tokens.text, alignEnd: Boolean = false) {
+fun PaintedRowText(
+    text: AnnotatedString,
+    modifier: Modifier = Modifier,
+    color: Color = Tokens.text,
+    alignEnd: Boolean = false,
+    /** Pixels scrolled sideways, read while drawing. */
+    pan: () -> Float = { 0f },
+) {
     androidx.compose.foundation.layout.Box(
         modifier.fillMaxSize().clipToBounds().semantics { this.text = text }.drawBehind {
             val fontSize = Tokens.monoSize.toPx()
@@ -69,7 +76,7 @@ fun PaintedRowText(text: AnnotatedString, modifier: Modifier = Modifier, color: 
                 }
                 try {
                     paragraph.layout(Float.POSITIVE_INFINITY)
-                    paragraph.paint(canvas.skiaCanvas, if (alignEnd) size.width - paragraph.maxIntrinsicWidth else 0f, 0f)
+                    paragraph.paint(canvas.skiaCanvas, if (alignEnd) size.width - paragraph.maxIntrinsicWidth else -pan(), 0f)
                 } finally {
                     paragraph.close()
                 }
