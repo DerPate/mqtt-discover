@@ -103,6 +103,23 @@ class PayloadJobsTest {
     }
 
     @Test
+    fun `without storage for the blocks the formatted text is shown without folding`() = runBlocking<Unit> {
+        val payload = """{"a":[1,2]}""".encodeToByteArray()
+        jobs.show(rec("j", payload = payload), ViewMode.FORMATTED, 1)
+        val full = ready(1)
+        assertEquals(2, full.blocks!!.count)
+        val small = RuntimeLimits(payloadBudgetBytes = full.src.size + full.blocks.bytes - 1)
+        stateOwnerThread("state-owner-small").use { thread ->
+            val tight = PayloadJobs(StateOwner(small, IngressQueue(small), thread), small)
+            tight.show(rec("j", payload = payload), ViewMode.FORMATTED, 1)
+            val v = withTimeout(20_000) { tight.view.first { it.selectionRevision == 1L && it is PayloadView.Ready } } as PayloadView.Ready
+            assertEquals("{", v.index.rowText(v.src, 0))
+            assertEquals(null, v.blocks)
+            assertEquals(null, v.notice)
+        }
+    }
+
+    @Test
     fun `formatting that cannot reserve its buffers keeps the complete raw view`() = runBlocking<Unit> {
         val budget = AppResourceBudget(RuntimeLimits(transientBudgetBytes = 10))
         val tight = PayloadJobs(owner, limits, budget = budget)
@@ -135,7 +152,7 @@ class PayloadJobsTest {
         )
         assertEquals(9, jobs.cancelledJobs)
         val formatted = owner.withState { ledger.bytesHeldOnlyBy(Holder.FORMATTED) }
-        assertEquals(v.src.size.toLong(), formatted)
+        assertEquals(v.src.size + v.blocks!!.bytes, formatted)
     }
 
     @Test
@@ -155,7 +172,7 @@ class PayloadJobsTest {
         assertSame(c, v.record)
         kotlinx.coroutines.delay(200)
         assertIs<PayloadView.Ready>(jobs.view.value)
-        assertEquals(v.src.size.toLong(), owner.withState { ledger.bytesHeldOnlyBy(Holder.FORMATTED) })
+        assertEquals(v.src.size + v.blocks!!.bytes, owner.withState { ledger.bytesHeldOnlyBy(Holder.FORMATTED) })
     }
 
     @Test
@@ -216,7 +233,7 @@ class PayloadJobsTest {
         assertEquals(true, v.json)
         assertEquals("{", v.index.rowText(v.src, 0))
         assertEquals(LINES, v.gutter)
-        assertEquals(v.src.size.toLong(), owner.withState { ledger.bytesHeldOnlyBy(Holder.FORMATTED) })
+        assertEquals(v.src.size + v.blocks!!.bytes, owner.withState { ledger.bytesHeldOnlyBy(Holder.FORMATTED) })
         jobs.show(r, ViewMode.RAW, 2)
         val raw = ready(2)
         assertSame<Any?>(r.payload, raw.src)

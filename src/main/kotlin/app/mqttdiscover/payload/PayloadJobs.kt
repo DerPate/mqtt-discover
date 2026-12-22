@@ -109,7 +109,7 @@ class PayloadJobs(
             val job = currentCoroutineContext().job
             val result = PayloadSearch.find(v.src, v.index, q) { job.isActive } ?: return@launch
             synchronized(lock) {
-                if (sToken == searchToken && token == viewToken) _search.value = SearchState.Done(v.selectionRevision, result)
+                if (sToken == searchToken && token == viewToken) _search.value = SearchState.Done(v.selectionRevision, q, result)
             }
         }.also(::countCancellation)
     }
@@ -137,20 +137,25 @@ class PayloadJobs(
         var src: ByteSource = payload
         var json = looksLikeJson(payload)
         var notice: Notice? = null
+        var blocks: JsonBlocks? = null
         if (mode == ViewMode.FORMATTED) {
             // The formatter's buffers are transient until the result is held as FORMATTED storage (D34).
             val reserve = minOf(limits.formatBudgetBytes.toLong(), FORMAT_GROWTH * payload.size)
+            val recorder = JsonBlocks.Recorder()
             val formatted = budget.heavyWork {
-                budget.withTransient(reserve) { JsonStreamFormatter.format(payload, limits.formatBudgetBytes, isActive) }
+                budget.withTransient(reserve) { JsonStreamFormatter.format(payload, limits.formatBudgetBytes, recorder, isActive) }
             }
             when (val f = formatted) {
                 null -> notice = NO_MEMORY
 
-                is FormatResult.Formatted -> if (hold(f.output)) {
-                    src = f.output
-                    json = true
-                } else {
-                    notice = NO_MEMORY
+                is FormatResult.Formatted -> {
+                    blocks = recorder.build()?.takeIf { hold(f.output, it.bytes) }
+                    if (blocks != null || hold(f.output)) {
+                        src = f.output
+                        json = true
+                    } else {
+                        notice = NO_MEMORY
+                    }
                 }
 
                 is FormatResult.TooLarge -> notice = Notice(
@@ -159,16 +164,7 @@ class PayloadJobs(
                         "${PreviewText.sizeLabel(f.budget.toLong())} formatting budget. The raw view below is complete.",
                 )
 
-                is FormatResult.Unsupported -> notice = Notice(
-                    NoticeKind.WARN,
-                    "Formatted view isn’t available: ${
-                        when (f.limit) {
-                            FormatLimit.NESTING -> "nesting deeper than 1,000 levels"
-                            FormatLimit.NUMBER -> "a number longer than 10,000 digits"
-                            FormatLimit.KEY -> "a key longer than 50,000 characters"
-                        }
-                    }. The raw view below is complete.",
-                )
+                is FormatResult.Unsupported -> notice = unsupported(f.limit)
 
                 is FormatResult.Invalid -> {
                     json = false
@@ -187,12 +183,14 @@ class PayloadJobs(
                     "characters · rows are decoded as you scroll · gutter shows byte offset",
             )
         }
-        return PayloadView.Ready(rev, record, src, index, mode, json, gutter, notice)
+        return PayloadView.Ready(rev, record, src, index, mode, json, gutter, notice, blocks)
     }
 
     /** The formatted copy is new bytes; the governor makes room for it or refuses (D34). */
-    private suspend fun hold(formatted: ByteSource): Boolean = withContext(NonCancellable) {
-        owner.withState { governor.hold(formatted, formatted.size.toLong(), Holder.FORMATTED) }.also { if (it) heldFormatted = formatted }
+    private suspend fun hold(formatted: ByteSource, extraBytes: Long = 0): Boolean = withContext(NonCancellable) {
+        owner.withState {
+            governor.hold(formatted, formatted.size + extraBytes, Holder.FORMATTED)
+        }.also { if (it) heldFormatted = formatted }
     }
 
     private suspend fun releaseFormatted() {
@@ -213,6 +211,15 @@ class PayloadJobs(
         }
         return false
     }
+}
+
+private fun unsupported(limit: FormatLimit): Notice {
+    val what = when (limit) {
+        FormatLimit.NESTING -> "nesting deeper than 1,000 levels"
+        FormatLimit.NUMBER -> "a number longer than 10,000 digits"
+        FormatLimit.KEY -> "a key longer than 50,000 characters"
+    }
+    return Notice(NoticeKind.WARN, "Formatted view isn’t available: $what. The raw view below is complete.")
 }
 
 /** Hex/Base64 rows when asked for, or when the payload is not UTF-8 and a text view would be lossy (design §3.5). */

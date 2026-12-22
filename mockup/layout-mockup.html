@@ -423,6 +423,13 @@ html.framed body { margin: 12px auto; outline: 1px dashed var(--activity); outli
 .meta { position: relative; }
 .meta-toggle { position: absolute; top: 6px; right: 12px; }
 .gut { width: var(--gutw, 92px); }
+/* JSON folding: a fold column between line number and text, as in code editors. */
+.viewer.folds .gut { padding-right: 4px; width: calc(var(--gutw, 92px) - 8px); }
+.foldcol { flex: none; width: 18px; }
+.foldcol button { width: 18px; height: var(--rh); padding: 0; border: none; border-radius: 3px; background: none; color: var(--muted); font-size: 9px; line-height: 1; }
+.foldcol button:hover:not(:disabled) { color: var(--text); background: var(--hover); }
+button.foldmark { height: 16px; padding: 0 5px; margin: 0 3px; border-radius: 3px; background: var(--hover); color: var(--muted); font-size: 11px; line-height: 14px; vertical-align: 1px; }
+button.foldmark:hover:not(:disabled) { color: var(--text); }
 /* D44 over D42: the hint carries a version, so counters go behind "+N more" before it is cut. */
 .status .update { flex: none; }
 .status .moreseg { flex: none; padding: 0 8px; line-height: 18px; font-family: var(--mono); font-size: 11.5px; }
@@ -841,7 +848,7 @@ function genPayload(kind, topic) {
     case 'state': return { p: pick(['RUNNING', 'RUNNING', 'RUNNING', 'IDLE', 'SETUP']), ct: 'text/plain' };
     case 'speed': return { p: JSON.stringify({ mps: +rnd(1.1, 1.3).toFixed(3), setpoint: 1.25 }), ct: 'application/json' };
     case 'badspeed': return { p: `mps=${rnd(1.1, 1.3).toFixed(3)};setpoint=1.25`, ct: null };
-    case 'pose': return { p: JSON.stringify({ mode: 'auto', cycle: Math.floor(rnd(1000, 9999)), joints: Array.from({ length: 6 }, () => +rnd(-180, 180).toFixed(2)), tool: { x: +rnd(0, 900).toFixed(1), y: +rnd(0, 900).toFixed(1), z: +rnd(0, 400).toFixed(1) }, gripper: pick(['open', 'closed']) }), ct: 'application/json' };
+    case 'pose': return { p: JSON.stringify({ mode: 'auto', axes: [1, 2].map(id => ({ id, load: +rnd(.1, .9).toFixed(2), temp: Math.round(rnd(40, 60)) })), cycle: Math.floor(rnd(1000, 9999)), joints: Array.from({ length: 6 }, () => +rnd(-180, 180).toFixed(2)), tool: { x: +rnd(0, 900).toFixed(1), y: +rnd(0, 900).toFixed(1), z: +rnd(0, 400).toFixed(1) }, gripper: pick(['open', 'closed']) }), ct: 'application/json' };
     case 'plantstatus': return { p: JSON.stringify({ shift: 'B', lines: { 'line-1': 'RUNNING', 'line-2': 'RUNNING', 'line-3': 'SETUP' }, alarms: [] }), ct: 'application/json' };
     case 'online': return { p: 'online', ct: 'text/plain' };
     case 'tstate': return { p: JSON.stringify({ state: pick(['driving', 'driving', 'parked', 'loading']), speed_kmh: Math.round(rnd(0, 88)), fuel: +rnd(.1, 1).toFixed(2), driver: 'D-' + Math.floor(rnd(1000, 1100)) }), ct: 'application/json' };
@@ -1479,7 +1486,8 @@ function viewerModel(rec, view = S.view) {
   catch { json = false; if (S.view === 'formatted' && rec.props?.ct !== 'text/plain' && !/^[A-Z]+$/.test(text)) notice = ['warn', 'Not valid JSON. Showing the payload as text.']; }
   const rows = [];
   text.split('\n').forEach((ln, li) => { for (let o = 0; o === 0 || o < ln.length; o += WRAP) rows.push({ g: o === 0 ? String(li + 1) : '↪', s: ln.slice(o, o + WRAP) }); });
-  return { count: rows.length, rows, json, get: i => rows[i], notice, info: `${fmtBytes(rec.size)} · ${text.split('\n').length} lines` };
+  const blocks = json && view === 'formatted' ? findBlocks(rows) : [];
+  return { count: rows.length, rows, json, blocks: blocks.length ? blocks : null, get: i => rows[i], notice, info: `${fmtBytes(rec.size)} · ${text.split('\n').length} lines` };
 }
 // Changes view (D33): line diff of the shown message against its predecessor or the base; JSON formatted first.
 function diffLines(a, b) {
@@ -1523,8 +1531,39 @@ function changesModel(rec, n) {
   return { count: view.length, rows: view, json, diff: true, get: i => view[i], notice: null,
     info: changed ? `${vs} · ${fmtTime(other.ts)} → ${fmtTime(rec.ts)} · ${changed} line${changed === 1 ? '' : 's'} changed${json ? ' · JSON formatted' : ''}` : 'The two messages are identical.' };
 }
-function mountViewer(el, model) {
+// ---------- JSON folding (Formatted view) ----------
+// The app's formatter records each block while it writes the text; here the blocks are read back from the lines.
+function findBlocks(rows) {
+  const blocks = [], open = [];
+  rows.forEach((r, i) => {
+    if (r.g === '↪') { return; }
+    const t = r.s.trim(), top = open.at(-1);
+    if (/^[}\]]/.test(t)) { top.end = i; open.pop(); return; }
+    let id = '$';
+    if (top) { const key = /^("(?:[^"\\]|\\.)*"): /.exec(t); id = top.id + (key ? '.' + key[1] : `[${top.n}]`); top.n++; }
+    if (/[{[]$/.test(t)) { const b = { start: i, end: i, n: 0, id, array: t.endsWith('['), parent: top }; blocks.push(b); open.push(b); }
+  });
+  return blocks;
+}
+// S.foldAll is what a block does by default (Collapse all / Expand all); S.folds holds the blocks clicked the other way.
+// Blocks are known by their place in the JSON, so folds survive the next message on the topic.
+const folded = b => S.folds.has(b.id) !== (S.foldAll && b.id !== '$');
+function setFolded(b, on) { if (folded(b) !== on) S.folds.has(b.id) ? S.folds.delete(b.id) : S.folds.add(b.id); }
+function foldedModel(model) {
+  if (!model.blocks) return model;
+  const at = new Map(model.blocks.map(b => [b.start, b])), shown = [];
+  for (let i = 0; i < model.rows.length; i++) {
+    const b = at.get(i), f = b && folded(b);
+    shown.push({ ...model.rows[i], block: b, folded: f, tail: f ? model.rows[b.end].s.trim() : '' });
+    if (f) i = b.end;
+  }
+  return { ...model, count: shown.length, get: i => shown[i] };
+}
+function foldCount(b) { return `${fmtInt(b.n)} ${b.array ? 'item' : 'key'}${b.n === 1 ? '' : 's'}`; }
+function mountViewer(el, full) {
   const RH = 18;
+  let model = foldedModel(full);
+  el.classList.toggle('folds', !!full.blocks);
   el.innerHTML = '<div class="vspace"></div><div class="vrows"></div>';
   el.firstChild.style.height = model.count * RH + 'px';
   const rows = el.lastChild;
@@ -1535,14 +1574,45 @@ function mountViewer(el, model) {
     let html = '';
     for (let i = a; i < b; i++) {
       const r = model.get(i);
-      const code = r.cls === 'gap' ? esc(r.s) : S.search && !model.diff && !model.binary ? markSearch(r.s, S.search) : model.json ? hl(r.s) : esc(r.s);
-      html += `<div class="vl ${r.cls || ''}" style="top:${i * RH}px"><span class="gut">${r.g}</span>${model.diff ? `<span class="mk">${r.m}</span>` : ''}<span class="code">${code}</span></div>`;
+      const paint = t => S.search && !model.diff && !model.binary ? markSearch(t, S.search) : model.json ? hl(t) : esc(t);
+      const code = r.cls === 'gap' ? esc(r.s) : r.folded ? `${paint(r.s)}<button class="foldmark" data-fold="${i}" title="Expand">… ${foldCount(r.block)}</button>${esc(r.tail)}` : paint(r.s);
+      const fold = !model.blocks ? '' : `<span class="foldcol">${r.block ? `<button data-fold="${i}" aria-expanded="${!r.folded}" aria-label="${r.folded ? 'Expand' : 'Collapse'} ${foldCount(r.block)}" title="${r.folded ? 'Expand' : 'Collapse'} · Shift+click: with everything inside">${r.folded ? '▶' : '▼'}</button>` : ''}</span>`;
+      html += `<div class="vl ${r.cls || ''}" style="top:${i * RH}px"><span class="gut">${r.g}</span>${fold}${model.diff ? `<span class="mk">${r.m}</span>` : ''}<span class="code">${code}</span></div>`;
     }
     rows.innerHTML = html;
   };
   el.onscroll = () => { if (!raf) raf = requestAnimationFrame(draw); };
+  const refold = () => {
+    model = foldedModel(full);
+    el.firstChild.style.height = model.count * RH + 'px';
+    draw();
+    updateFoldAll(full);
+  };
+  el.onclick = e => {
+    const b = e.target.closest('[data-fold]') && model.get(+e.target.closest('[data-fold]').dataset.fold).block;
+    if (!b) return;
+    const on = !folded(b);
+    if (e.shiftKey) full.blocks.filter(x => x.start >= b.start && x.end <= b.end).forEach(x => setFolded(x, on));
+    else setFolded(b, on);
+    refold();
+  };
   draw();
+  // Typing in Find opens the blocks around the first match and scrolls to it; other folds stay.
+  draw.find = () => {
+    const q = S.search.toLowerCase();
+    const hit = q && full.blocks ? full.rows.findIndex(r => r.s.toLowerCase().includes(q)) : -1;
+    if (hit < 0) return draw();
+    full.blocks.filter(b => b.start < hit && b.end >= hit).forEach(b => setFolded(b, false));
+    refold();
+    for (let i = 0; i < model.count; i++) if (model.get(i).g === full.rows[hit].g) { el.scrollTop = Math.max(0, (i - 3) * RH); break; }
+  };
+  draw.refold = refold;
+  updateFoldAll(full);
   return draw;
+}
+function updateFoldAll(model) {
+  const btn = $('#inspect [data-act=foldall]'); if (!btn || !model.blocks) return;
+  btn.textContent = model.blocks.some(folded) ? 'Expand all' : 'Collapse all';
 }
 
 function propsMeta(rec) {
@@ -1581,6 +1651,7 @@ function renderInspect(force) {
   }
   const rec = S.pinned || n.direct;
   if (!force && rec === S.shownRec) { updateInspectLive(n); return; }
+  if (S.foldTopic !== n.path) { S.foldTopic = n.path; S.folds = new Set(); S.foldAll = false; }
   S.shownRec = rec;
   if (rec.binary && ['raw', 'formatted'].includes(S.view)) S.view = 'hex';
   const changes = S.view === 'changes';
@@ -1623,7 +1694,7 @@ function renderInspect(force) {
           <span class="spacer"></span>
           <button data-act="saveraw" class="wide-only">Save original payload…</button>
           <span class="faint">${model.info}</span>
-          ${changes ? `<button data-act="copydiff" ${model.empty ? 'disabled' : ''}>Copy diff</button>` : `<button data-act="copyall" ${model.empty ? 'disabled' : ''}>Copy all</button>`}
+          ${changes ? `<button data-act="copydiff" ${model.empty ? 'disabled' : ''}>Copy diff</button>` : `${model.blocks?.length > 1 ? '<button data-act="foldall"></button>' : ''}<button data-act="copyall" title="Copies the whole payload, folded or not" ${model.empty ? 'disabled' : ''}>Copy all</button>`}
         </div>
         ${model.notice ? `<div class="banner ${model.notice[0]}">${model.notice[1]}</div>` : ''}
         <div class="viewer" id="viewer" tabindex="0" aria-label="Payload">${model.empty ? `<p class="empty">${model.msg || 'Empty payload (0 bytes).'}</p>` : ''}</div>
@@ -1645,10 +1716,12 @@ function renderInspect(force) {
     m.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { closeMenu(); el.querySelector(`[data-act=${b.dataset.m}]`).click(); });
     setTimeout(() => document.addEventListener('pointerdown', ev => { if (!m.contains(ev.composedPath()[0])) closeMenu(); }, { once: true }));
   };
+  const foldAll = el.querySelector('[data-act=foldall]');
+  if (foldAll) foldAll.onclick = () => { S.foldAll = foldAll.textContent === 'Collapse all'; S.folds.clear(); redrawViewer.refold(); };
   updateSearchInfo(model);
   updateInspectLive(n);
   el.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { S.view = b.dataset.view; renderInspect(true); });
-  if ($('#vsearch')) $('#vsearch').oninput = e => { S.search = e.target.value; redrawViewer?.(); updateSearchInfo(model); };
+  if ($('#vsearch')) $('#vsearch').oninput = e => { S.search = e.target.value; redrawViewer?.find(); updateSearchInfo(model); };
   el.querySelector('[data-act=saveraw]').onclick = () => saveOriginal(rec);
   el.querySelector('[data-act=copytopic]').onclick = () => { navigator.clipboard?.writeText(n.path); toast('Topic copied.'); };
   el.querySelector('[data-act=topub]').onclick = () => copyToPublisher(rec);

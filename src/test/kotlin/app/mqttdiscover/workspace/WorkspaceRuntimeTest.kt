@@ -7,6 +7,7 @@ import app.mqttdiscover.core.RuntimeLimits
 import app.mqttdiscover.diag.ProcessMemorySampler
 import app.mqttdiscover.export.ExportScope
 import app.mqttdiscover.mqtt.ConnectionState
+import app.mqttdiscover.payload.JsonFolds
 import app.mqttdiscover.payload.ViewMode
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.SecurityMode
@@ -184,8 +185,11 @@ class WorkspaceRuntimeTest {
             a.ui.notice = "copied"
             a.ui.exports.open(ExportScope.Topic("a/topic"))
             withTimeout(5.seconds) { a.ui.exports.state.first { it is ExportUiState.Dialog } }
+            a.ui.jsonFolds.folds = JsonFolds.COLLAPSED
             a.ui.onInspectionPath("a/topic")
             assertEquals("needle", a.ui.query)
+            assertEquals(JsonFolds.COLLAPSED, a.ui.jsonFolds.folds)
+            assertEquals(JsonFolds(), b.ui.jsonFolds.folds)
             assertEquals(ViewMode.RAW, a.ui.viewMode)
             assertNull(b.ui.selection.anchor)
             assertEquals("", b.ui.query)
@@ -193,6 +197,8 @@ class WorkspaceRuntimeTest {
             assertEquals(RightTab.INSPECT, b.ui.rightTab)
             assertNull(b.ui.notice)
             assertEquals(ExportUiState.Idle, b.ui.exports.state.value)
+            a.ui.onInspectionPath("another/topic")
+            assertEquals(JsonFolds(), a.ui.jsonFolds.folds)
         } finally {
             graph.shutdown()
         }

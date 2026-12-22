@@ -9,7 +9,7 @@ import kotlin.test.fail
 
 class JsonStreamFormatterTest {
     private fun run(s: String, budget: Int = 16_000_000, isActive: () -> Boolean = { true }) =
-        JsonStreamFormatter.format(ByteArraySource(s.encodeToByteArray()), budget, isActive)
+        JsonStreamFormatter.format(ByteArraySource(s.encodeToByteArray()), budget, isActive = isActive)
 
     private fun fmt(s: String): String = when (val r = run(s)) {
         is FormatResult.Formatted -> r.output.copyRange(0, r.output.size).decodeToString()

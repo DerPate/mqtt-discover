@@ -1,6 +1,7 @@
 package app.mqttdiscover.ui.inspect
 
 import androidx.compose.foundation.VerticalScrollbar
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -14,20 +15,28 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.ByteSource
 import app.mqttdiscover.core.grouped
 import app.mqttdiscover.payload.GutterMode
+import app.mqttdiscover.payload.JsonBlocks
 import app.mqttdiscover.payload.PayloadView
 import app.mqttdiscover.payload.RowIndex
 import app.mqttdiscover.payload.SearchState
@@ -39,11 +48,17 @@ import app.mqttdiscover.ui.theme.Tokens
  * native text objects right after drawing.
  */
 @Composable
-fun PayloadViewer(view: PayloadView.Ready, search: SearchState, query: String, modifier: Modifier = Modifier) {
+fun PayloadViewer(
+    view: PayloadView.Ready,
+    search: SearchState,
+    query: String,
+    modifier: Modifier = Modifier,
+    folding: JsonFolding? = null,
+) {
     val firstMatch = (search as? SearchState.Done)?.takeIf {
-        it.selectionRevision == view.selectionRevision
+        it.selectionRevision == view.selectionRevision && it.query == query
     }?.result?.matchRows?.firstOrNull()
-    PayloadRows(view.src, view.index, view.json, view.gutter, view.record to view.mode, firstMatch, query, modifier)
+    PayloadRows(view.src, view.index, view.json, view.gutter, view.record to view.mode, firstMatch, query, modifier, folding)
 }
 
 /** Hex or Base64 rows of the original bytes; each visible row is encoded when drawn (design §3.5). */
@@ -82,27 +97,55 @@ fun PayloadRows(
     firstMatch: Int?,
     query: String,
     modifier: Modifier = Modifier,
+    folding: JsonFolding? = null,
 ) {
     val listState = remember(key) { LazyListState() }
-    LaunchedEffect(key, firstMatch) { if (firstMatch != null) listState.scrollToItem(firstMatch) }
+    ShowMatch(listState, index, key, firstMatch, query, folding)
     // The last line number, not the last row's label: a wrapped last row is labelled "↪".
     val widest = if (gutter == GutterMode.BYTE_OFFSETS) gutterLabel(index, gutter, index.rowCount - 1) else index.lineCount.grouped()
     val gutterWidth = gutterWidth(gutterLabel(index, gutter, 0), widest)
     Box(modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), state = listState) {
-            items(index.rowCount) { row -> PayloadRow(src, index, json, gutter, gutterWidth, row, query) }
+            items(folding?.rows?.rowCount ?: index.rowCount) { visible ->
+                PayloadRow(src, index, json, gutter, gutterWidth, folding?.rows?.rowAt(visible) ?: visible, query, folding)
+            }
         }
         VerticalScrollbar(rememberScrollbarAdapter(listState), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
     }
 }
 
+/** Scrolls to the first match; for a new query, the folded blocks around it are opened first (D49). */
 @Composable
-private fun PayloadRow(src: ByteSource, index: RowIndex, json: Boolean, gutterMode: GutterMode, gutterWidth: Dp, row: Int, query: String) {
+private fun ShowMatch(listState: LazyListState, index: RowIndex, key: Any, firstMatch: Int?, query: String, folding: JsonFolding?) {
+    val current by rememberUpdatedState(folding)
+    LaunchedEffect(key, firstMatch, query) {
+        if (query.isEmpty()) folding?.reveal(null, query)
+        if (firstMatch == null) return@LaunchedEffect
+        folding?.reveal(index.lineOfRow[firstMatch], query)
+        // The opened rows are in the list only after the next frame.
+        if (folding != null) withFrameNanos { }
+        listState.scrollToItem(current?.rows?.visibleOf(firstMatch) ?: firstMatch)
+    }
+}
+
+@Composable
+private fun PayloadRow(
+    src: ByteSource,
+    index: RowIndex,
+    json: Boolean,
+    gutterMode: GutterMode,
+    gutterWidth: Dp,
+    row: Int,
+    query: String,
+    folding: JsonFolding?,
+) {
+    val folded = folding?.rows?.foldAt(row) ?: -1
     val gutter = gutterLabel(index, gutterMode, row)
-    val text = remember(src, index, row, query, json, Tokens.theme) {
+    val text = remember(src, index, row, query, json, folded, Tokens.theme) {
         val raw = index.rowText(src, row)
         val base = if (json) JsonRowHighlighter.highlight(raw, index.inJsonStringAtRowStart[row]) else AnnotatedString(raw)
-        markMatches(base, query)
+        val marked = markMatches(base, query)
+        if (folding == null || folded < 0) marked else foldedText(marked, folding.blocks, folded, src, index)
     }
     Row(Modifier.fillMaxWidth().height(18.dp)) {
         PaintedRowText(
@@ -111,8 +154,25 @@ private fun PayloadRow(src: ByteSource, index: RowIndex, json: Boolean, gutterMo
             color = Tokens.faint,
             alignEnd = true,
         )
-        PaintedRowText(text, Modifier.weight(1f).testTag("payload-row"))
+        if (folding != null) FoldColumn(folding, index, row)
+        val open = if (folding == null || folded < 0) {
+            Modifier
+        } else {
+            Modifier.pointerHoverIcon(PointerIcon.Hand).clickable(onClickLabel = "Expand") {
+                folding.set(folded, folded = false, inside = false)
+            }
+        }
+        PaintedRowText(text, Modifier.weight(1f).then(open).testTag("payload-row"))
     }
+}
+
+/** `"axes": [ … 2 items ],`: the opening line, the block's size and its closing line. */
+private fun foldedText(open: AnnotatedString, blocks: JsonBlocks, block: Int, src: ByteSource, index: RowIndex) = buildAnnotatedString {
+    append(open)
+    append(' ')
+    withStyle(SpanStyle(color = Tokens.muted, background = Tokens.hover)) { append(" … ${blocks.sizeLabel(block)} ") }
+    append(' ')
+    append(index.rowText(src, index.firstRowOfLine(blocks.lastLine(block))).trim())
 }
 
 private fun gutterLabel(index: RowIndex, mode: GutterMode, row: Int): String = when {
