@@ -108,6 +108,18 @@ Rendering parity is a test, not a promise: `RowPainterTest` compares a painted r
 
 The blocks take 4,962,488 bytes, counted in the storage budget with the formatted copy; both variants hold them, so the difference is the fold column and the visible-row mapping. Rebuilding that mapping for Collapse all on this text takes 8 ms (median of 20) and 42 ms the first time, before the JVM has compiled it; it runs on the UI thread.
 
+## Rows wrapped at the pane width (D50, 2026-12-22)
+
+`viewerProbe`, 6,000 frames, shipped JVM settings, one run each. Rewrapping counts the lines and rebuilds the row index of a 25,000,000-byte single-line JSON; it runs on a worker, not on the UI thread.
+
+| Measurement | Result |
+| --- | --- |
+| Rewrapping 25 MB (10 different widths) | 167 ms first, 141 ms median |
+| `plain`, 249,999 rows | peak RSS 1,286 MB, 39 s |
+| `folding`, 14,667,390 bytes formatted | peak RSS 1,345 MB, 20 s |
+
+The `folding` peak is the same as in the D49 run (1,345 MB), so sideways scrolling added nothing measurable.
+
 ## Verdict (Linux)
 
 - **4 GB ceiling: pass.** Highest RSS in any automated run 1.29 GB with the shipped settings; 2.6 GB while hand-scrolling a 25 MB JSON payload before iteration 4, and 1.25 GB in the faster off-screen scroll probe after it (7.4 GB before).

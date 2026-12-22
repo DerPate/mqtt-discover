@@ -18,6 +18,7 @@ import app.mqttdiscover.payload.JsonStreamFormatter
 import app.mqttdiscover.payload.PayloadEncoding
 import app.mqttdiscover.payload.PayloadView
 import app.mqttdiscover.payload.RowIndex
+import app.mqttdiscover.payload.RowWrap
 import app.mqttdiscover.payload.SearchState
 import app.mqttdiscover.payload.ViewMode
 import app.mqttdiscover.runtime.rec
@@ -60,6 +61,12 @@ fun main(args: Array<String>) {
         ImageComposeScene(1200, 900, Density(1.5f)) { EncodedPayloadViewer(view) }
     } else {
         val index = RowIndex.build(payload, 100) { true }!!
+        val rewrap = (1..10).map {
+            val t = System.nanoTime()
+            RowIndex.build(payload, RowWrap(200 + it, 40).columnsFor(payload)) { true }
+            (System.nanoTime() - t) / 1_000_000
+        }
+        println("rewrapMs first=${rewrap.first()} median=${rewrap.sorted()[5]}")
         rows = index.rowCount
         val json = variant == "styled"
         ImageComposeScene(1200, 900, Density(1.5f)) {
