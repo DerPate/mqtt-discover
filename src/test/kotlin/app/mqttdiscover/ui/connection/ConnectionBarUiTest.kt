@@ -133,7 +133,7 @@ class ConnectionBarUiTest {
     fun `at 960 dp the reconnect countdown is shown whole and the address gives way`() = runDesktopComposeUiTest(width = 960, height = 60) {
         val state = ConnectionState.Reconnecting("1", 12, 30_000)
         val p = sampleProfile().copy(host = "mqtt-broker.production.eu-central-1.example-company.internal")
-        setContent { AppTheme { ConnectionBar(listOf(p), p, state, {}, {}, {}, {}, {}) } }
+        setContent { AppTheme { ConnectionBar(listOf(p), p, state, {}, {}, {}, {}, {}, onPickTheme = {}) } }
         val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
         onNodeWithText("Reconnecting (attempt 12, next in 30 s)").assertIsDisplayed().fetchSemanticsNode()
             .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(results)
@@ -143,6 +143,8 @@ class ConnectionBarUiTest {
             "state cut: ${r.size.width}",
         )
         onNodeWithText("Disconnect").assertIsDisplayed()
+        onNodeWithContentDescription("Settings").assertIsDisplayed()
+        onNodeWithContentDescription("About MQTT Discover").assertIsDisplayed()
         onNodeWithText("Edit profiles…").assertIsDisplayed()
     }
 }

@@ -30,6 +30,7 @@ import app.mqttdiscover.ui.AppDocument
 import app.mqttdiscover.ui.Hint
 import app.mqttdiscover.ui.ProfilesDialogWindow
 import app.mqttdiscover.ui.ToolButton
+import app.mqttdiscover.ui.chooseTheme
 import app.mqttdiscover.ui.connection.ConnectionBar
 import app.mqttdiscover.ui.profiles.ConfigErrorBanner
 import app.mqttdiscover.ui.theme.Tokens
@@ -263,6 +264,7 @@ private fun NoWorkspace(
         {},
         { if (document.loadResult !is ProfileLoadResult.Unsupported) onProfiles(ProfilesRequest.EDIT) },
         onAbout = null,
+        onPickTheme = { document.chooseTheme(it, graph.profileStore) },
     )
     val firstStart = document.doc.profiles.isEmpty() &&
         document.loadResult.let { it !is ProfileLoadResult.Malformed && it !is ProfileLoadResult.Unsupported }
