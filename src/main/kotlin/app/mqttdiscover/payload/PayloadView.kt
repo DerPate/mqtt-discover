@@ -36,6 +36,8 @@ sealed interface PayloadView {
         val json: Boolean,
         val gutter: GutterMode,
         val notice: Notice?,
+        /** What can be folded (D49); null when there is nothing, too much, or no storage for it. */
+        val blocks: JsonBlocks? = null,
     ) : PayloadView
 
     /**
@@ -49,5 +51,5 @@ sealed interface PayloadView {
 sealed interface SearchState {
     data object Idle : SearchState
     data object Running : SearchState
-    data class Done(val selectionRevision: Long, val result: SearchResult) : SearchState
+    data class Done(val selectionRevision: Long, val query: String, val result: SearchResult) : SearchState
 }

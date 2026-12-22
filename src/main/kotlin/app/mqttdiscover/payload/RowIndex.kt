@@ -10,6 +10,19 @@ import java.util.BitSet
 class RowIndex(val rowStarts: IntArray, val lineOfRow: IntArray, val inJsonStringAtRowStart: BitSet, val lineCount: Int) {
     val rowCount: Int get() = rowStarts.size
 
+    /** The first row of [line], or [rowCount] past the last line. */
+    fun firstRowOfLine(line: Int): Int {
+        if (line >= lineCount) return rowCount
+        // Every line has at least one row, so the row is never before the line's number.
+        var low = line
+        var high = rowCount - 1
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            if (lineOfRow[mid] < line) low = mid + 1 else high = mid
+        }
+        return low
+    }
+
     fun rowText(src: ByteSource, row: Int): String {
         val from = rowStarts[row]
         var to = if (row + 1 < rowStarts.size) rowStarts[row + 1] else src.size

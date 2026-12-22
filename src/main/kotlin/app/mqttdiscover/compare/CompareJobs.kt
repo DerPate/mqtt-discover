@@ -164,8 +164,8 @@ class CompareJobs(
     }
 
     private fun formatBoth(left: ByteSource, right: ByteSource, isActive: () -> Boolean): Formatting {
-        val l = JsonStreamFormatter.format(left, limits.formatBudgetBytes, isActive)
-        val r = if (l is FormatResult.Formatted) JsonStreamFormatter.format(right, limits.formatBudgetBytes, isActive) else null
+        val l = JsonStreamFormatter.format(left, limits.formatBudgetBytes, isActive = isActive)
+        val r = if (l is FormatResult.Formatted) JsonStreamFormatter.format(right, limits.formatBudgetBytes, isActive = isActive) else null
         return when {
             l == FormatResult.Cancelled || r == FormatResult.Cancelled -> Formatting.Cancelled
             l is FormatResult.Formatted && r is FormatResult.Formatted -> Formatting.Json(l.output, r.output)

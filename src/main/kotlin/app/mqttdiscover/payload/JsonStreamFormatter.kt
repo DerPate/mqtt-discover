@@ -51,7 +51,8 @@ object JsonStreamFormatter {
             indentArraysWith(indenter)
         }
 
-    fun format(src: ByteSource, budgetBytes: Int, isActive: () -> Boolean): FormatResult {
+    /** [blocks] records where objects and arrays start and end in the output (D49). */
+    fun format(src: ByteSource, budgetBytes: Int, blocks: JsonBlocks.Recorder? = null, isActive: () -> Boolean): FormatResult {
         if (src.size > budgetBytes) return FormatResult.TooLarge(src.size, budgetBytes)
         val out = BoundedOutput(budgetBytes)
         try {
@@ -64,6 +65,7 @@ object JsonStreamFormatter {
                     while (true) {
                         if (++tokens % CHECK_EVERY_TOKENS == 0 && !isActive()) return FormatResult.Cancelled
                         copy(token, p, g)
+                        blocks?.token(token, p::currentName)
                         if (token.isStructStart) {
                             depth++
                         } else if (token.isStructEnd) {
