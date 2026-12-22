@@ -1,6 +1,6 @@
 # Themes and the settings menu — design
 
-Status: Proposed 2026-12-22 (D48 once approved). The user asked for themes, starting with the current look and Catppuccin, and chose a settings icon with a menu as the place to switch. Mockup: `mockup/layout-mockup.html`, gear icon next to ⓘ (`?theme=latte` etc. opens it in a theme).
+Status: Decided 2026-12-22 (D48); the user approved this design and the mockup. The user asked for themes, starting with the current look and Catppuccin, and chose a settings icon with a menu as the place to switch. Mockup: `mockup/layout-mockup.html`, gear icon next to ⓘ (`?theme=latte` etc. opens it in a theme).
 
 ## Intent
 
@@ -20,7 +20,7 @@ The app has one fixed dark look. The user wants to choose its colours, and addin
 
 ## Approaches considered
 
-1. **`Tokens` reads its colours from the current theme, held in Compose snapshot state (proposed).** The roughly 485 uses stay as they are, including those outside composables (JSON highlighter, connection state colours, draw code, Windows title bar), and whatever read a colour is redrawn on a change. Trade-off: the theme is process-wide state, so tests that change it must reset it.
+1. **`Tokens` reads its colours from the current theme, held in Compose snapshot state (chosen).** The roughly 485 uses stay as they are, including those outside composables (JSON highlighter, connection state colours, draw code, Windows title bar), and whatever read a colour is redrawn on a change. Trade-off: the theme is process-wide state, so tests that change it must reset it.
 2. A `CompositionLocal` theme. The usual Compose way, but it can't be read outside composables, so many functions would need a colours parameter. Its benefit, different themes in one window, isn't wanted.
 3. Apply the theme at the next start. Simplest, but no immediate comparison.
 
@@ -43,7 +43,3 @@ The app has one fixed dark look. The user wants to choose its colours, and addin
 - Names and file layout of the theme type and the gear drawing.
 - Tests: Default dark values unchanged; every theme's normal text and warning text reach 4.5:1 on background and panel; picking a theme in the menu recolours, ticks and saves; unknown id falls back; an already shown payload row changes colour; bar layout at 960 dp.
 - The Windows title bar needs a check on the user's Windows machine.
-
-## Order
-
-After approval: spec §14 and D48 in the decision log, then the code.
