@@ -389,6 +389,7 @@ fun App(
                             onHistoryFold = { ui.historyFolded = it },
                             metadataOpen = ui.metadataOpen,
                             onMetadataOpen = { ui.metadataOpen = it },
+                            foldState = ui.jsonFolds,
                         )
                     },
                     publish = {

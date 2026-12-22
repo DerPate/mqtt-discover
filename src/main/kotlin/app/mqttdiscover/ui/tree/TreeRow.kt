@@ -1,6 +1,5 @@
 package app.mqttdiscover.ui.tree
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
@@ -28,7 +27,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -58,6 +56,7 @@ import app.mqttdiscover.profiles.TreeLayout
 import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.runtime.RowSummary
 import app.mqttdiscover.ui.Tooltip
+import app.mqttdiscover.ui.Triangle
 import app.mqttdiscover.ui.theme.Tokens
 
 internal object TreeColumns {
@@ -308,26 +307,6 @@ private fun TopicCell(row: RowSummary, canExpand: Boolean, onToggle: (String, Bo
         } else {
             Text(row.segment, style = monoStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-    }
-}
-
-/** Solid ▶ (collapsed) or ▼ (expanded), drawn as a shape so it stays crisp at any scale. */
-@Composable
-private fun Triangle(expanded: Boolean, color: Color, modifier: Modifier) {
-    Canvas(modifier) {
-        val path = Path().apply {
-            if (expanded) {
-                moveTo(0f, size.height * 0.2f)
-                lineTo(size.width, size.height * 0.2f)
-                lineTo(size.width / 2, size.height * 0.9f)
-            } else {
-                moveTo(size.width * 0.2f, 0f)
-                lineTo(size.width * 0.9f, size.height / 2)
-                lineTo(size.width * 0.2f, size.height)
-            }
-            close()
-        }
-        drawPath(path, color)
     }
 }
 
