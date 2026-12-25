@@ -72,6 +72,14 @@ class WindowGeometryLogTest {
     }
 
     @Test
+    fun `a headline says past the usable area once`() {
+        assertEquals("Window runs past the usable area", WindowGeometryLog.headline(WindowGeometryLog.Reason.PAST_EDGE, pastEdge = true))
+        assertEquals("Window resized (past the usable area)", WindowGeometryLog.headline(WindowGeometryLog.Reason.RESIZED, pastEdge = true))
+        assertEquals("Window on screen", WindowGeometryLog.headline(WindowGeometryLog.Reason.SCREEN, pastEdge = false))
+        assertEquals("Content resized", WindowGeometryLog.headline(WindowGeometryLog.Reason.CONTENT, pastEdge = false))
+    }
+
+    @Test
     fun `a window over two screens is checked only once it is on one`() {
         val laptop = Rectangle(0, 0, 1536, 912)
         assertFalse(WindowGeometryLog.pastUsableArea(Rectangle(1166, 151, 1536, 792), external.workArea, listOf(laptop, external.workArea)))

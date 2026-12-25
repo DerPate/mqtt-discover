@@ -87,6 +87,16 @@ object WindowGeometryLog {
         }.getOrNull()
     }
 
+    internal enum class Reason(val text: String) {
+        SCREEN("Window on screen"),
+        RESIZED("Window resized"),
+        CONTENT("Content resized"),
+        PAST_EDGE("Window runs past the usable area"),
+    }
+
+    internal fun headline(reason: Reason, pastEdge: Boolean): String =
+        if (pastEdge && reason != Reason.PAST_EDGE) "${reason.text} (past the usable area)" else reason.text
+
     /** The area Compose lays the UI out in: the frame's content pane. */
     private fun contentSize(window: Window): Dimension? = (window as? RootPaneContainer)?.contentPane?.size
 
@@ -94,6 +104,7 @@ object WindowGeometryLog {
     fun attach(window: Window) {
         var lastScreen: ScreenGeometry? = null
         var lastState: Pair<Dimension, Boolean>? = null
+        var lastContent: Dimension? = null
         var lastPastEdge = false
         fun check() {
             // A failed lookup must never break the window; this is only a diagnostic.
@@ -106,33 +117,35 @@ object WindowGeometryLog {
                     screenOf(it.defaultConfiguration).workArea
                 }
                 val pastEdge = pastUsableArea(bounds, screen.workArea, areas)
+                val content = contentSize(window)
                 val reason = when {
-                    screen != lastScreen -> "Window on screen"
-                    state != lastState -> "Window resized"
-                    pastEdge && !lastPastEdge -> "Window runs past the usable area"
+                    screen != lastScreen -> Reason.SCREEN
+                    state != lastState -> Reason.RESIZED
+                    content != lastContent -> Reason.CONTENT
+                    pastEdge && !lastPastEdge -> Reason.PAST_EDGE
                     else -> null
                 }
                 lastScreen = screen
                 lastState = state
+                lastContent = content
                 lastPastEdge = pastEdge
                 if (reason != null) {
-                    val past = if (pastEdge) " (past the usable area)" else ""
                     LOG.infof(
-                        "%s%s: %s",
-                        reason,
-                        past,
-                        describe(bounds, maximized, screen, nativeRect(window), contentSize(window), window.insets),
+                        "%s: %s",
+                        headline(reason, pastEdge),
+                        describe(bounds, maximized, screen, nativeRect(window), content, window.insets),
                     )
                 }
             }.onFailure { LOG.debugf(it, "Could not read the window geometry") }
         }
-        window.addComponentListener(
-            object : ComponentAdapter() {
-                override fun componentMoved(e: ComponentEvent) = check()
+        val listener = object : ComponentAdapter() {
+            override fun componentMoved(e: ComponentEvent) = check()
 
-                override fun componentResized(e: ComponentEvent) = check()
-            },
-        )
+            override fun componentResized(e: ComponentEvent) = check()
+        }
+        window.addComponentListener(listener)
+        // The content pane is laid out after the frame resizes; its own event logs the size the UI really gets.
+        (window as? RootPaneContainer)?.contentPane?.addComponentListener(listener)
         (window as? Frame)?.addWindowStateListener { check() }
         check()
     }
