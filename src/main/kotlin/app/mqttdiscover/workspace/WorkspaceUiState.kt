@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.mqttdiscover.export.ExportScope
-import app.mqttdiscover.ui.ProfileSessionController
 import app.mqttdiscover.ui.RightTab
 import app.mqttdiscover.ui.export.ExportController
 import app.mqttdiscover.ui.inspect.InspectController
@@ -42,7 +41,6 @@ class WorkspaceUiState internal constructor(workspace: WorkspaceRuntime) {
 
     /** Recent sends or Saved messages dialog, when open. */
     var library by mutableStateOf<LibraryMode?>(null)
-    val session = ProfileSessionController(workspace.subscriptions::load)
     val exports = ExportController(
         startExport = workspace.exporter::start,
         scope = workspace.scope,

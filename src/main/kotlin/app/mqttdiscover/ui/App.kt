@@ -162,9 +162,7 @@ fun App(
     val active = doc.profiles.firstOrNull { it.id == workspace.profileId }
         ?: TourSample.profile.takeIf { workspace.profileId == TourSample.PROFILE_ID }
 
-    val session = ui.session
     LaunchedEffect(active?.id) {
-        session.onActiveProfileChanged(active?.id)
         // Once per workspace: coming back to its tab must not reload subscriptions or connect again.
         // The tour's sample workspace connects at once: its broker is in-process (D45).
         active?.let { workspace.initializeProfile(it, connect = graph.autoConnect || it.id == TourSample.PROFILE_ID) }
@@ -202,8 +200,7 @@ fun App(
                     onSelectProfile = onOpenProfile,
                     onConnect = {
                         active?.let {
-                            session.beforeExplicitConnect(it)
-                            workspace.connections.connect(it)
+                            workspace.connect(it)
                         }
                     },
                     onDisconnect = workspace.connections::disconnect,

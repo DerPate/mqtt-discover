@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.mqttdiscover.AppGraph
 import app.mqttdiscover.compare.CompareJobs
+import app.mqttdiscover.core.SubscriptionSpec
 import app.mqttdiscover.export.JsonLinesExporter
 import app.mqttdiscover.mqtt.ConnectionManager
 import app.mqttdiscover.mqtt.MqttConnectionFactory
@@ -88,6 +89,7 @@ class WorkspaceRuntime internal constructor(
 
     @Volatile private var closing = false
     private var profileInitialized = false
+    private var pendingSubscriptions: List<SubscriptionSpec>? = null
 
     init {
         stateOwner.start(scope)
@@ -123,7 +125,36 @@ class WorkspaceRuntime internal constructor(
         if (profileInitialized || profile.id != profileId || closing) return
         profileInitialized = true
         subscriptions.load(profile.subscriptions)
-        if (connect) connections.connect(profile)
+        if (connect) connect(profile)
+    }
+
+    /**
+     * The only way to connect this workspace: subscriptions saved while it was connected apply now, then it connects.
+     * Automatic reconnects keep the subscriptions of the session (D27).
+     */
+    @Synchronized
+    fun connect(profile: EnvironmentProfile) {
+        pendingSubscriptions?.takeIf { profile.id == profileId }?.let(subscriptions::load)
+        pendingSubscriptions = null
+        connections.connect(profile)
+    }
+
+    /**
+     * After profiles were saved: [before] and [after] are this workspace's profile, [after] null when it was deleted.
+     * Saved subscriptions apply at once when [idle], otherwise at the next [connect].
+     */
+    @Synchronized
+    fun profileSaved(before: EnvironmentProfile?, after: EnvironmentProfile?, idle: Boolean) {
+        when {
+            after == null -> pendingSubscriptions = null
+
+            idle -> {
+                pendingSubscriptions = null
+                subscriptions.load(after.subscriptions)
+            }
+
+            before?.subscriptions != after.subscriptions -> pendingSubscriptions = after.subscriptions
+        }
     }
 
     @Synchronized
