@@ -59,6 +59,8 @@ fun WorkspaceHost(
     onTreeFractionChange: (Float) -> Unit,
     startupNotice: String?,
     tour: TourController = remember { TourController() },
+    /** Screen state of the open workspaces; tests pass their own to look at it. */
+    screens: WorkspaceScreens = remember { WorkspaceScreens() },
     profilesDialog: @Composable (ProfilesRequest, onClose: () -> Unit, onNotice: (String) -> Unit) -> Unit = { request, close, notice ->
         ProfilesDialogWindow(graph, null, close, notice, startWithImport = request == ProfilesRequest.IMPORT)
     },
@@ -66,7 +68,6 @@ fun WorkspaceHost(
     val registry = graph.workspaces
     val saved = graph.settings
     val tabs by registry.state.collectAsState()
-    val screens = remember { WorkspaceScreens() }
     LaunchedEffect(tabs.descriptors) { screens.retain(tabs.descriptors.map { it.id }.toSet()) }
     val profiles = saved.settings.profiles
     val scope = rememberCoroutineScope()

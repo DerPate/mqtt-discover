@@ -63,7 +63,6 @@ import app.mqttdiscover.ui.tour.LocalTourController
 import app.mqttdiscover.ui.tour.TourController
 import app.mqttdiscover.ui.tour.TourOrigin
 import app.mqttdiscover.ui.tree.ClearRetainedDialogContent
-import app.mqttdiscover.ui.tree.TreeActions
 import app.mqttdiscover.ui.tree.TreeColumnsControl
 import app.mqttdiscover.ui.tree.TreeColumnsState
 import app.mqttdiscover.ui.tree.TreeExportEntry
@@ -140,7 +139,6 @@ fun App(
     val compareView by workspace.compareJobs.view.collectAsState()
     val inspected = revision.selection
     val uiScope = rememberCoroutineScope()
-    val treeActions = remember(workspace) { TreeActions(workspace.stateOwner, workspace.retainedClear, uiScope) { ui.notice = it } }
     val clearBatch by workspace.retainedClear.batch.collectAsState()
     val exports = ui.exports
     val exportState by exports.state.collectAsState()
@@ -148,7 +146,7 @@ fun App(
     var browserFailed by remember { mutableStateOf(false) }
     val openDownloads = { openDownloadsPage(graph.appScope) { browserFailed = true } }
     // Unknown while the menu's scope is still being computed; both entries stay disabled until it is known.
-    val hasTopics = (treeActions.menuTopics ?: 0) > 0
+    val hasTopics = (ui.tree.menuTopics ?: 0) > 0
     LaunchedEffect(workspace) { ui.inspector.follow() }
     var editingProfiles by remember { mutableStateOf(false) }
     var aboutOpen by remember { mutableStateOf(false) }
@@ -231,15 +229,15 @@ fun App(
                     menu = TreeMenu(
                         selection = selection,
                         canClear = state is ConnectionState.Connected && clearBatch !is ClearBatch.Running && hasTopics,
-                        onClearRetained = { treeActions.clearRetained(selection.selected) },
-                        onCopyLatest = { treeActions.copyLatest(selection.selected) },
-                        hint = treeActions.hint,
-                        onOpen = { treeActions.openMenu(selection.selected) },
+                        onClearRetained = { ui.tree.clearRetained(selection.selected) },
+                        onCopyLatest = { ui.tree.copyLatest(selection.selected) },
+                        hint = ui.tree.hint,
+                        onOpen = { ui.tree.openMenu(selection.selected) },
                         canCopy = hasTopics,
                         export = TreeExportEntry(
-                            if (treeActions.menuExport is ExportScope.Topic) "Export messages…" else "Export subtree…",
-                            enabled = treeActions.menuExport != null && hasTopics,
-                        ) { treeActions.menuExport?.let(exports::open) },
+                            if (ui.tree.menuExport is ExportScope.Topic) "Export messages…" else "Export subtree…",
+                            enabled = ui.tree.menuExport != null && hasTopics,
+                        ) { ui.tree.menuExport?.let(exports::open) },
                     ),
                 )
             },
@@ -303,7 +301,7 @@ fun App(
                             b,
                             workspace.retainedClear::stop,
                             retry?.let { f ->
-                                { treeActions.retry(f) }
+                                { ui.tree.retry(f) }
                             },
                             workspace.retainedClear::dismiss,
                         )
@@ -458,15 +456,15 @@ fun App(
         }
     }
 
-    treeActions.dialog?.let { d ->
+    ui.tree.dialog?.let { d ->
         DialogWindow(
-            onCloseRequest = treeActions::cancel,
+            onCloseRequest = ui.tree::cancel,
             title = "Clear retained messages",
             state = rememberDialogState(size = dialogSize(DpSize(560.dp, 480.dp))),
         ) {
             // Reads `state`, so the dialog re-evaluates when the connection changes while it is open.
             val current = state is ConnectionState.Connected && workspace.retainedClear.isCurrent(d.target)
-            ClearRetainedDialogContent(d.topics, d.belowSelected, d.target.profileName, current, treeActions::confirm, treeActions::cancel)
+            ClearRetainedDialogContent(d.topics, d.belowSelected, d.target.profileName, current, ui.tree::confirm, ui.tree::cancel)
         }
     }
 

@@ -9,12 +9,14 @@ import app.mqttdiscover.ui.RightTab
 import app.mqttdiscover.ui.export.ExportController
 import app.mqttdiscover.ui.inspect.InspectController
 import app.mqttdiscover.ui.saveFile
+import app.mqttdiscover.ui.tree.TreeActions
 import app.mqttdiscover.ui.tree.TreeColumnsState
 import app.mqttdiscover.ui.tree.TreeSelection
 import app.mqttdiscover.workspace.WorkspaceRuntime
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 
 /** Screen state retained while this workspace's composables are absent. */
@@ -66,6 +68,9 @@ class WorkspaceUiState(workspace: WorkspaceRuntime) {
     )
 
     private val runtime = workspace
+
+    /** The tree's menu actions and its Clear retained dialog, kept while another tab is shown. */
+    val tree = TreeActions(workspace.stateOwner, workspace.retainedClear, workspace.scope + Dispatchers.Main) { notice = it }
 
     /** The tree's Clear: empties the workspace's topics, history and selection. */
     fun clearWorkspace() {

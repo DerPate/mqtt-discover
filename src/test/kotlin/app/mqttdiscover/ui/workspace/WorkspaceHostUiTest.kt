@@ -32,6 +32,7 @@ import app.mqttdiscover.tour.TourSample
 import app.mqttdiscover.ui.theme.AppTheme
 import app.mqttdiscover.ui.tour.TOUR_KEYS_TAG
 import app.mqttdiscover.ui.tour.TourController
+import app.mqttdiscover.workspace.OpenResult
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
@@ -40,6 +41,7 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
@@ -52,6 +54,35 @@ class WorkspaceHostUiTest {
 
     private val plant = sampleProfile(id = "a", name = "Plant").copy(security = SecurityMode.NONE, clientId = "plant-client")
     private val fleet = sampleProfile(id = "b", name = "Fleet").copy(security = SecurityMode.NONE, clientId = "fleet-client")
+
+    @Test
+    fun `an open Clear retained dialog survives switching tabs`() = runComposeUiTest {
+        val broker = FakeBroker()
+        SettingsStore(dir.resolve("profiles.json")).save(Settings(profiles = listOf(plant, fleet), lastActiveProfileId = "a"))
+        val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = broker)
+        try {
+            graph.workspaces.restore(graph.settings.settings)
+            val screens = WorkspaceScreens()
+            setContent { AppTheme { Box(Modifier.size(1_400.dp, 900.dp)) { WorkspaceHost(graph, 0.5f, {}, null, screens = screens) } } }
+            val a = graph.workspaces.get(graph.workspaces.state.value.selected!!)!!
+            a.connections.connect(plant)
+            waitUntil(timeoutMillis = 5_000) { a.connections.state.value is ConnectionState.Connected }
+            broker.connections.single().emit("plant/temp")
+            waitUntil(timeoutMillis = 5_000) { a.uiBridge.revisions.value.status.processed == 1L }
+
+            screens.of(a).tree.clearRetained(setOf("plant/temp"))
+            waitUntil(timeoutMillis = 5_000) { screens.of(a).tree.dialog != null }
+            val b = (graph.workspaces.open("b") as OpenResult.Opened).runtime
+            waitForIdle()
+            assertEquals(b.id, graph.workspaces.state.value.selected)
+            graph.workspaces.select(a.id)
+            waitForIdle()
+
+            assertNotNull(screens.of(a).tree.dialog, "the dialog is still open after coming back to the tab")
+        } finally {
+            graph.shutdown()
+        }
+    }
 
     @Test
     fun `tabs keep their own connection and draft, and only the selected one is acted on`() = runComposeUiTest {
