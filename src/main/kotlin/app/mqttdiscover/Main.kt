@@ -21,6 +21,7 @@ import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.WindowSettings
 import app.mqttdiscover.ui.DisplayScale
 import app.mqttdiscover.ui.SwingPayloadFileChooser
+import app.mqttdiscover.ui.WindowGeometryLog
 import app.mqttdiscover.ui.WindowsTitleBar
 import app.mqttdiscover.ui.applyMinimumSize
 import app.mqttdiscover.ui.initialWindowSize
@@ -93,6 +94,7 @@ fun main() {
         ) {
             LaunchedEffect(window, Tokens.theme) { WindowsTitleBar.apply(window) }
             LaunchedEffect(window) { window.applyMinimumSize() }
+            LaunchedEffect(window) { WindowGeometryLog.attach(window) }
             AppTheme { WorkspaceHost(graph, treeFraction, { treeFraction = it }, startupNotice) }
         }
     }
