@@ -39,12 +39,34 @@ Survivors by class (filtered run):
 | JsonValidation | 11 | 0 | 6 | 3 |
 | JsonBlocks, JsonFolds, PayloadSearch, FoldedRows, RowWrap, others | | | 21 | |
 
-## Sample findings (not yet triaged)
+## Triage of the 90 survivors (filtered run)
 
-- `RowIndex.kt:43`, `rowText`: `row + 1 < rowStarts.size` changed to `<=` survives. That mutant reads past the end of `rowStarts` on the last row, so no payload test reads the last row's text.
-- `RowIndex.kt:22`, `gutter`: `rowCount > 1` changed to `>= 1` survives; the one-line, one-row case is never checked.
-- `PayloadCodec.kt:40`, `exceedsEditorBounds`: forcing `false` for text encodings survives in the payload tests. `PublisherController` calls this function too, so tests in `ui/publish` may cover it (see limits).
-- `PayloadFiles.read` and `PayloadJobs`: several boundary and removed-call mutants survive around leases, cancellation and `MutableStateFlow` updates.
+Correction: the first version of this file said the `RowIndex.kt:43` survivor was the last-row bound in `rowText`. PIT's line numbers are exact; line 43 is `to > from` before the LF check, and the mutant is killed by calling `rowText` on an empty payload.
+
+### RowIndex (11 survived, 1 no coverage): strengthened
+
+New and tightened tests in `RowIndexTest`: empty payload, gutter mode for one row vs. one wrapped line vs. several lines, `firstRowOfLine` on wrapped lines and past the last line, CRLF not counting as a code point, a lone trailing CR, polling for cancellation once per 64 KiB, and an exact call count in the cancellation test.
+
+Re-run (same setup, 4 min 4 s): RowIndex now has 77 killed, 5 timed out, 4 survived, 0 no coverage. The package went from 79 % to 80 % (509/634), test strength from 85 % to 86 %. The 4 left are equivalent:
+
+| Line | Mutant | Why it can't change behavior |
+| --- | --- | --- |
+| 25 `rowOf` | `it >= 0` to `it > 0` | Only differs at index 0, where the `else` branch also yields `maxOf(0, -0 - 2) = 0`. |
+| 58 `build` | initial capacity `+ 16` to `- 16` | `maxOf(16, …)` keeps it positive and the array grows on demand; only allocation changes. |
+| 84 `build` | `i % 65536` to `i * 65536` | `i * 65536` overflows to 0 exactly when `i` is a multiple of 65536, so the poll points are the same. |
+| 94 `build` | `++codePoints > widest` to `>=` | Assigns the same value when equal. |
+
+### The other 79 survivors
+
+| Category | Count | Where | What to do |
+| --- | ---: | --- | --- |
+| Kotlin noise the free filter misses | 8 | `Intrinsics.checkNotNull` from `!!` and inlined lambdas (PayloadCodec 106, JsonStreamFormatter 67, PayloadFiles 61, 73, 76, 133); `closeFinally` on in-memory parsers (JsonStreamFormatter 59, JsonValidation 27) | Ignore, or try Arcmutate's filter. |
+| Equivalent | 7 | Token counters `++` to `--`, only compared for equality (PayloadJobs 69, 142, 156); canonical-Base64 check when there's no padding (PayloadCodec 103); buffer growth rate, `read` returning 0, copy when already full (PayloadFiles 90, 103, 109) | Ignore. |
+| Cancellation not observed | 17 | Poll cadence (PayloadSearch 28, 30; JsonStreamFormatter 66; JsonValidation 53); `ensureActive` while loading or saving (PayloadFiles 64, 70, 87); jobs' `isActive` forced true and removed `cancel()` calls (PayloadJobs 71, 73, 77, 113, 117, 146, 154, 171) | Weak tests. The poll-cadence ones need the same kind of call-count test RowIndex got; the PayloadJobs ones need a test that a superseded job stops. |
+| Boundary or edge case never tested | 18 | `maxBytes = 0`, tab or CR as whitespace, the Base64 and text editor limits (PayloadCodec 40, 41, 48, 74); case folding of `A` and `Z` (PayloadSearch 48); exactly at the size or output budget (JsonStreamFormatter 56, 145); block lookups at a block's first or last line (JsonBlocks 40, 47; JsonFolds 93, 107); single-line wrap threshold (RowWrap 14 ×2); byte-offset gutter threshold (PayloadJobs 241); a file that grows past its announced size, including a grown file whose next byte is `0x00` and one that grows past `maxBytes` (PayloadFiles 94, 97 ×2, 99) | Missing tests. The PayloadFiles ones matter most: a file that grows with a `0x00` byte would be cut short without any test noticing. |
+| Weak assertions on state | 29 | Transient-memory lease accounting is never checked (PayloadFiles 82, 110, 111, 142, 145); input and output streams being closed (PayloadFiles 47, 61); selection-revision update, search `Running` state, `find` starting a search, debounce, rewrap on width change, cancellation counter, `looksLikeJson` negative case (PayloadJobs 85, 97, 134, 143, 150, 168 ×3, 254); `Loading.selectionRevision` (PayloadView 23); the fold-everything-inside reset and fold row width (JsonFolds 17 ×5, 81); empty vs. truncated JSON messages and the error offset (JsonValidation 31, 43, 50); the memory estimate (JsonBlocks 22 ×3) | Weak tests. PayloadFiles and PayloadJobs carry most of them. |
+
+Some of these may be killed by tests in other packages (see limits). Of 90 survivors, about 19 (21 %) are noise or equivalent; the other 71 point at tests that are missing or don't check enough.
 
 ## Limits of this run
 
