@@ -22,14 +22,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.mqttdiscover.publisher.LibraryRow
+import app.mqttdiscover.publisher.NamePrompt
 import app.mqttdiscover.ui.TextInput
 import app.mqttdiscover.ui.ToolButton
 import app.mqttdiscover.ui.theme.Tokens
-
-enum class LibraryMode { RECENT, SAVED }
-
-/** One message in the Recent sends or Saved messages list. [loadable] is false when its content was not kept. */
-data class LibraryRow(val id: String, val title: String, val detail: String, val loadable: Boolean)
 
 /**
  * The Recent sends and Saved messages dialog (design §3.6, mockup library). Loading never sends; replacing a draft

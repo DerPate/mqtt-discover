@@ -1,4 +1,4 @@
-package app.mqttdiscover.ui.publish
+package app.mqttdiscover.publisher
 
 import app.mqttdiscover.core.ByteSource
 import app.mqttdiscover.payload.GutterMode

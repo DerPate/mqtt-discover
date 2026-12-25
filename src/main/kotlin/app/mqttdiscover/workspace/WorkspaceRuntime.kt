@@ -16,13 +16,13 @@ import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.publisher.DraftFactory
 import app.mqttdiscover.publisher.PublishRecall
 import app.mqttdiscover.publisher.PublishService
+import app.mqttdiscover.publisher.PublisherController
 import app.mqttdiscover.publisher.RetainedClearService
 import app.mqttdiscover.publisher.text
 import app.mqttdiscover.runtime.IngressQueue
 import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.runtime.UiBridge
 import app.mqttdiscover.runtime.stateOwnerThread
-import app.mqttdiscover.ui.publish.PublisherController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable

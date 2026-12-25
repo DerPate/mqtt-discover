@@ -35,6 +35,11 @@ import app.mqttdiscover.profiles.ProfileLoadResult
 import app.mqttdiscover.profiles.SavedSettings
 import app.mqttdiscover.profiles.TreeLayout
 import app.mqttdiscover.publisher.ClearBatch
+import app.mqttdiscover.publisher.LibraryMode
+import app.mqttdiscover.publisher.LibraryRow
+import app.mqttdiscover.publisher.PublishActions
+import app.mqttdiscover.publisher.PublishState
+import app.mqttdiscover.publisher.loadDraft
 import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.tour.TourSample
 import app.mqttdiscover.ui.about.AboutDialogContent
@@ -51,14 +56,9 @@ import app.mqttdiscover.ui.inspect.InspectPane
 import app.mqttdiscover.ui.profiles.ConfigErrorBanner
 import app.mqttdiscover.ui.profiles.FileField
 import app.mqttdiscover.ui.profiles.PasswordPromptContent
-import app.mqttdiscover.ui.publish.LibraryMode
-import app.mqttdiscover.ui.publish.LibraryRow
 import app.mqttdiscover.ui.publish.MessageLibraryContent
 import app.mqttdiscover.ui.publish.NamePromptContent
-import app.mqttdiscover.ui.publish.PublishActions
 import app.mqttdiscover.ui.publish.PublishPane
-import app.mqttdiscover.ui.publish.PublishUiState
-import app.mqttdiscover.ui.publish.loadDraft
 import app.mqttdiscover.ui.status.BatchSegment
 import app.mqttdiscover.ui.status.LinkNotice
 import app.mqttdiscover.ui.status.StatusStrip
@@ -275,7 +275,7 @@ fun App(
                     publish = {
                         val p = workspace.publisher
                         PublishPane(
-                            PublishUiState(
+                            PublishState(
                                 draft = p.draft.collectAsState().value,
                                 errors = p.errors.collectAsState().value,
                                 summary = p.summary.collectAsState().value,

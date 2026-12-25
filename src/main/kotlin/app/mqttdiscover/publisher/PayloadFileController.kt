@@ -1,11 +1,10 @@
-package app.mqttdiscover.ui.publish
+package app.mqttdiscover.publisher
 
 import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.grouped
 import app.mqttdiscover.payload.PayloadEncoding
 import app.mqttdiscover.payload.PayloadFileException
 import app.mqttdiscover.payload.PayloadFiles
-import app.mqttdiscover.publisher.DraftPayload
 import app.mqttdiscover.workspace.WorkspaceIntent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow

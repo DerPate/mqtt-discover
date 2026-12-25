@@ -31,9 +31,16 @@ import app.mqttdiscover.publisher.DraftPayload
 import app.mqttdiscover.publisher.DraftProperties
 import app.mqttdiscover.publisher.DraftValidator
 import app.mqttdiscover.publisher.OriginalReason
+import app.mqttdiscover.publisher.PublishActions
 import app.mqttdiscover.publisher.PublishOperation
 import app.mqttdiscover.publisher.PublishSink
+import app.mqttdiscover.publisher.PublishState
+import app.mqttdiscover.publisher.PublishTarget
+import app.mqttdiscover.publisher.PublisherController
 import app.mqttdiscover.publisher.PublisherDraft
+import app.mqttdiscover.publisher.ReadOnlyPayload
+import app.mqttdiscover.publisher.ResultKind
+import app.mqttdiscover.publisher.ResultLine
 import app.mqttdiscover.publisher.SendResult
 import app.mqttdiscover.publisher.TextFormat
 import app.mqttdiscover.runtime.IngressQueue
@@ -90,10 +97,10 @@ class PublishPaneUiTest {
         original: ReadOnlyPayload? = null,
         result: ResultLine? = null,
         editRejected: Boolean = false,
-    ) = PublishUiState(d, errors, "2 bytes · UTF-8 · QoS 1 → prod-eu", canSend, result, target, original, 1_000_000, editRejected)
+    ) = PublishState(d, errors, "2 bytes · UTF-8 · QoS 1 → prod-eu", canSend, result, target, original, 1_000_000, editRejected)
 
     private fun androidx.compose.ui.test.ComposeUiTest.pane(
-        s: PublishUiState,
+        s: PublishState,
         actions: PublishActions = Recorder().also {
             it.current =
                 s.draft

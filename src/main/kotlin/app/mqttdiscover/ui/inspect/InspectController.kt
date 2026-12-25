@@ -13,8 +13,8 @@ import app.mqttdiscover.export.ExportScope
 import app.mqttdiscover.payload.PayloadJobs
 import app.mqttdiscover.payload.RowWrap
 import app.mqttdiscover.payload.ViewMode
+import app.mqttdiscover.publisher.PublisherController
 import app.mqttdiscover.runtime.SelectionSnapshot
-import app.mqttdiscover.ui.publish.PublisherController
 import app.mqttdiscover.workspace.WorkspaceView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
