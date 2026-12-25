@@ -5,10 +5,12 @@ description: How MQTT Discover runs up to four profiles side by side (D34) — t
 tags: [workspaces, tabs, d34, lifecycle, ui]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T15:08:58.181Z
+    at: 2026-12-25T10:12:17.607Z
 sources:
   - id: openwiki-source-65497717aa7f8739a2644e65
     resource: repo://src/main/kotlin/app/mqttdiscover/Main.kt
+  - id: openwiki-source-a21527baf712bfac40d9740b
+    resource: repo://src/main/kotlin/app/mqttdiscover/profiles/SavedSettings.kt
   - id: openwiki-source-afb0bae42e0ef04c636da500
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHost.kt
   - id: openwiki-source-1cfd366f06507644a49865a4
@@ -23,7 +25,7 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRegistry.kt
   - id: openwiki-source-0a4e4936f784cfd1b4e21b1c
     resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt
-generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
+generated: { by: "claude-code", at: "2026-12-25T10:12:17.607Z" }
 ---
 
 # Workspaces and tabs
@@ -37,14 +39,16 @@ A **workspace** is one investigation of one profile: its connection, topic tree,
 - **`open(profileId)`** returns `Opened` with a new runtime, `AlreadyOpen` (and selects it) when that profile already has a tab, `CapacityReached` at four tabs, or `MissingProfile` for an unknown ID. A profile has at most one tab.
 - **`select(id)`** ignores tabs that are closing.
 - **`close(id)`** marks the tab as closing (it shows "Closing" and cannot be selected), awaits `runtime.close()`, then removes it and selects the tab that took its position, or the last one.
-- **`restore(document)`** runs once at start. A document without `workspaces` (older versions) opens its last active profile; otherwise every saved tab whose profile still exists is reopened, disconnected, in order and up to four, and the former selection is restored. It returns the profile IDs of saved tabs that were skipped, which `Main` turns into the notice "A saved workspace was not reopened because its profile no longer exists."
+- **`restore(settings)`** runs once at start with the saved settings. Settings without `workspaces` (older versions) opens its last active profile; otherwise every saved tab whose profile still exists is reopened, disconnected, in order and up to four, and the former selection is restored. It returns the profile IDs of saved tabs that were skipped, which `Main` turns into the notice "A saved workspace was not reopened because its profile no longer exists."
 - **`updateProfiles(ids)`** keeps the known profile IDs current after the profile dialog saves.
 
-Tabs are persisted as `WorkspaceDescriptor(id, profileId)` plus `selectedWorkspaceId` in the profile document (see [Profiles and configuration](../configuration/profiles.md)). Descriptors are navigation only: a restored tab always gets a fresh `WorkspaceId`, so a closed and reopened profile is a new lifetime.
+Tabs are persisted as `WorkspaceDescriptor(id, profileId)` plus `selectedWorkspaceId` in the saved settings (see [Profiles, saved settings and configuration](../configuration/profiles.md)). Descriptors are navigation only: a restored tab always gets a fresh `WorkspaceId`, so a closed and reopened profile is a new lifetime.
 
 ## WorkspaceRuntime: one investigation
 
-A `WorkspaceRuntime` builds, for one profile: a `CoroutineScope` that is a child of the application scope, a `ConnectionManager` with a `WorkspaceIdentityGate`, a `SubscriptionManager`, its `IngressQueue`, a `StateOwner` on its own thread `state-owner-<id>`, a `UiBridge`, `PayloadJobs`, `CompareJobs`, a `JsonLinesExporter`, `PublishService`, `PublisherController`, `RetainedClearService`, a `PublishRecall` view of the shared recent-sends pool, `PayloadFiles`, and `WorkspaceUiState` (the screen state kept while the tab is not composed: tree selection, search text, view mode, right-hand tab, notices, open dialogs, export, payload-file and saved-message controllers). All of them charge the shared [resource budget](shared-resource-budget.md).
+A `WorkspaceRuntime` builds, for one profile: a `CoroutineScope` that is a child of the application scope, a `ConnectionManager` with a `WorkspaceIdentityGate`, a `SubscriptionManager`, its `IngressQueue`, a `StateOwner` on its own thread `state-owner-<id>`, a `UiBridge`, a `WorkspaceView`, `PayloadJobs`, `CompareJobs`, a `JsonLinesExporter`, `PublishService`, `PublisherController`, `RetainedClearService`, a `PublishRecall` view of the shared recent-sends pool, `PayloadFiles`, and `WorkspaceUiState` (the screen state kept while the tab is not composed: tree selection, right-hand tab, notices, open dialogs, the `InspectController` with the inspected topic's search text, view mode and JSON folds, and the export, payload-file and saved-message controllers). All of them charge the shared [resource budget](shared-resource-budget.md).
+
+`WorkspaceView` is the screen's only way to change view state on the state owner: `select`, `setExpanded`, `collapseAll`, `setTopicQuery`, `pin`, `followLatest`, `setBase` and `clearBase` each queue the change and then refresh the UI bridge at once, so a click shows without waiting for the next flush. It also exposes `revisions` and `reportDisplayed` (frame diagnostics). Before D51 `App` paired each owner call with a refresh by hand.
 
 On start it wires the connection's message sink into its ingress queue (counting each delivery for diagnostics), keeps recall outcomes up to date from the publish operations, and reacts to each workspace reset (a new generation) by invalidating intents, resetting the state owner and the publisher draft and clearing the tree selection. `initializeProfile` loads the profile's subscriptions once per lifetime (and connects only for load runs).
 
@@ -65,7 +69,7 @@ Two tabs must not connect to the same broker with the same client ID: the broker
 - Each tab reads "name · state" (Connected, Connecting, Reconnecting, Password needed, Error, Disconnected, or Closing) with a × to close; "Open workspace…" lists the profiles and opens or focuses one. At four tabs it shows "Close a workspace before opening another. Four workspaces are already open."
 - Closing asks inline when something would be lost: "Close this workspace and disconnect <name> and discard its draft?" (either part only when it applies); a disconnected tab whose draft is unchanged closes at once.
 - With no tab open, the connection bar still opens a profile, edits profiles, and offers to move a broken profile file aside.
-- Every tab change is written into the in-memory profile document (`storeTabs`), so the window's close path saves it.
+- Every tab change is remembered in the saved settings (`SavedSettings.rememberTabs`, never the tour's sample tab), and written with the window size when the window closes.
 - The profile dialog cannot delete a profile that a tab has open, and saving it updates every open tab's profile settings without reconnecting; edits to a connected tab apply after its next connect.
 
 Load runs drive the tabs without input automation: `-Dmqttdiscover.autoconnect` connects every restored tab, `-Dmqttdiscover.cycleTabs=<s>` rotates the selection (see [Load harness and release gates](../operations/load-harness-and-release-gates.md)).
@@ -73,6 +77,8 @@ Load runs drive the tabs without input automation: `-Dmqttdiscover.autoconnect` 
 ## Tests
 
 - `WorkspaceRegistryTest`: opening and selecting a second tab leaves the first connected; restore skips missing profiles and tells an older document from a deliberately empty tab list.
+- `WorkspaceViewTest`: every view command is visible in the next revision without waiting for the flush interval.
+- `InspectControllerTest`: search, mode and folds reset on another topic and stay on the same one; Changes starts and stops comparisons.
 - `WorkspaceRuntimeTest`, `WorkspaceIntentTest`: a late send completes in its own tab after the selection changed; opening a second tab never resets the first; closing returns storage, identity and recall.
 - `ClientIdentityReservationsTest`, `WorkspaceIdentityGateTest`: conflicts, equivalent host forms, the conflict message.
 - `WorkspaceTabsUiTest`, `WorkspaceHostUiTest`: labels, close confirmation, picker, capacity notice.
@@ -83,4 +89,4 @@ Load runs drive the tabs without input automation: `-Dmqttdiscover.autoconnect` 
 - [Shared resource budget](shared-resource-budget.md)
 - [Architecture overview](../architecture/overview.md)
 - [Connection lifecycle, transport and TLS](../connection/lifecycle-and-mtls.md)
-- [Profiles and configuration](../configuration/profiles.md)
+- [Profiles, saved settings and configuration](../configuration/profiles.md)

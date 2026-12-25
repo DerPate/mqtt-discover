@@ -1,11 +1,11 @@
 ---
 type: configuration
-title: Profiles and configuration
-description: Environment profiles (host, protocol, TCP or WebSocket transport, None/TLS/mTLS security, trust, identity, subscriptions), the schema-versioned profiles document and its atomic writes, config and log locations including the copy from the former mqtt-explorer directory, session-only secrets, runtime limits and system properties.
+title: Profiles, saved settings and configuration
+description: Environment profiles (host, protocol, TCP or WebSocket transport, None/TLS/mTLS security, trust, identity, subscriptions), the saved settings (Settings in profiles.json), SettingsStore with its atomic writes and SavedSettings as the only writer, config and log locations including the copy from the former mqtt-explorer directory, session-only secrets, runtime limits and system properties.
 tags: [configuration, profiles, tls, websocket, secrets, limits]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T15:08:58.181Z
+    at: 2026-12-25T10:12:17.607Z
 sources:
   - id: openwiki-source-69ff905a7b0ea3cdda47a207
     resource: repo://src/main/kotlin/app/mqttdiscover/core/RuntimeLimits.kt
@@ -21,22 +21,26 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/profiles/ConnectionOptions.kt
   - id: openwiki-source-23ca00d346d8e894c1fc3b9f
     resource: repo://src/main/kotlin/app/mqttdiscover/profiles/EnvironmentProfile.kt
-  - id: openwiki-source-e1eb6fa284161b7197b006d0
-    resource: repo://src/main/kotlin/app/mqttdiscover/profiles/ProfilesDocument.kt
-  - id: openwiki-source-d3cbfb5acf5b87af72815cc9
-    resource: repo://src/main/kotlin/app/mqttdiscover/profiles/ProfileStore.kt
   - id: openwiki-source-7ab6ef7d502a36c08d4cf743
     resource: repo://src/main/kotlin/app/mqttdiscover/profiles/ProfileValidator.kt
+  - id: openwiki-source-a21527baf712bfac40d9740b
+    resource: repo://src/main/kotlin/app/mqttdiscover/profiles/SavedSettings.kt
+  - id: openwiki-source-fe26a62df574f462a62fc254
+    resource: repo://src/main/kotlin/app/mqttdiscover/profiles/Settings.kt
+  - id: openwiki-source-d6f008fc33787d6dcba24dc7
+    resource: repo://src/main/kotlin/app/mqttdiscover/profiles/SettingsStore.kt
   - id: openwiki-source-65b89c5c7f8efbe4fa8da532
     resource: repo://src/main/kotlin/app/mqttdiscover/profiles/WillOptions.kt
   - id: openwiki-source-8886c5d3caa4351adb02c576
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/profiles/ProfilesDialogState.kt
-  - id: openwiki-source-853e127e5a4bfb48c2f84c2b
-    resource: repo://src/main/kotlin/app/mqttdiscover/ui/ProfilesEditing.kt
-generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
+  - id: openwiki-source-0a4e4936f784cfd1b4e21b1c
+    resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt
+  - id: openwiki-source-478486eb1ae610f4f753adac
+    resource: repo://src/test/kotlin/app/mqttdiscover/profiles/SavedSettingsTest.kt
+generated: { by: "claude-code", at: "2026-12-25T10:12:17.607Z" }
 ---
 
-# Profiles and configuration
+# Profiles, saved settings and configuration
 
 ## Environment profiles
 
@@ -53,14 +57,32 @@ An `EnvironmentProfile` (`profiles/EnvironmentProfile.kt`) describes one broker 
 
 Profiles never contain secrets or message data (spec §7, §16). `ProfileValidator` checks on Save: valid connection options and Will, a unique non-blank name, host, port 1–65535, client id, trust when encrypted (a CA path when CA-file trust is chosen), identity paths for mTLS, a WebSocket path that starts with `/` and has no spaces, and valid, non-duplicate subscription filters. Profiles can be exported and imported: see [Profile import and export](profile-import-export.md).
 
-## The profiles document
+## The saved settings
 
-`ProfileStore` persists one JSON document, `ProfilesDocument` (`schemaVersion`, `profiles`, `lastActiveProfileId`, optional `window` size and tree split, and since D34 the open workspace tabs `workspaces` with `selectedWorkspaceId`). The current schema version is 3: version 2 added `transport` and `security` (a version-1 document reads as TCP + mTLS through the field defaults), version 3 added connection settings, whose defaults keep older documents meaning what they did. Unknown properties are ignored. A document with a newer `schemaVersion` is refused before it is mapped (`Unsupported`, read-only), and saving refuses to overwrite such a file, so a newer app's fields are never dropped. Saved tabs come back disconnected on the next start; tabs whose profile no longer exists are skipped with a notice (see [Workspaces and tabs](../workspaces/workspace-runtime-and-tabs.md)). Paths are written exactly as chosen (a custom serializer avoids Jackson's URI form, which would mangle Windows paths on another OS).
+The **saved settings** (see `GLOSSARY.md`) are everything the app keeps between starts: the profiles, `lastActiveProfileId`, the window size and tree split, the open workspace tabs (`workspaces`, `selectedWorkspaceId`, D34), the tree layouts the user chose to keep (`treeLayouts`, D47) and the theme (`theme`, D48). The data class is `Settings`; until D51 it was called `ProfilesDocument` and its store `ProfileStore`. The file is still `profiles.json` and its JSON field names did not change with the rename.
+
+`SettingsStore` reads and writes that one JSON file. The current schema version is 3: version 2 added `transport` and `security` (a version-1 file reads as TCP + mTLS through the field defaults), version 3 added connection settings, whose defaults keep older files meaning what they did; tree layouts and the theme are optional fields without a schema bump. Unknown properties are ignored. A file with a newer `schemaVersion` is refused before it is mapped (`Unsupported`, read-only), and saving refuses to overwrite such a file, so a newer app's fields are never dropped. Saved tabs come back disconnected on the next start; tabs whose profile no longer exists are skipped with a notice (see [Workspaces and tabs](../workspaces/workspace-runtime-and-tabs.md)). Paths are written exactly as chosen (a custom serializer avoids Jackson's URI form, which would mangle Windows paths on another OS).
 
 - **Atomic writes.** `save` writes a sibling `.tmp` file and moves it over the target with `ATOMIC_MOVE` + `REPLACE_EXISTING`, then tells `SessionSecrets` which profiles still exist.
-- **Malformed files.** `load` returns `Loaded`, `NotFound`, `Unsupported(version)` or `Malformed(message)`; a document whose profile has invalid connection options is also `Malformed`. A malformed document is never silently overwritten: the UI shows a configuration error banner, the document is treated as read-only, and only an explicit user action from the banner (or saving new profiles) moves the broken file aside as `profiles.json.broken-<yyyyMMdd-HHmmss>`.
-- **Saving from the dialog** (`ui/ProfilesEditing.kt`) writes the document, deletes the saved messages of profiles that were removed (D37; a failure there is reported in the notice, never thrown after the profiles are written), and tells every open workspace about its profile's new settings without reconnecting it. A profile that a workspace has open cannot be deleted.
-- **Window settings** are saved on close if the document is writable; a failure there never blocks closing.
+- **Malformed files.** `load` returns `Loaded`, `NotFound`, `Unsupported(version)` or `Malformed(message)`; a file whose profile has invalid connection options is also `Malformed`. A malformed file is never silently overwritten: the UI shows a configuration error banner, the settings are treated as read-only, and only an explicit user action from the banner (`startOver`) or saving new profiles moves the broken file aside as `profiles.json.broken-<yyyyMMdd-HHmmss>`.
+
+### `SavedSettings`: the only writer
+
+`SavedSettings` (package `profiles`, D51) loads the file once, holds the settings as Compose snapshot state, and is the only code that writes the file. `AppGraph.settings` creates it on first use. Its write policy is the same for every writer:
+
+| Change | When it is written |
+| --- | --- |
+| Theme (`setTheme`) | At once, if the file is writable; otherwise it lasts for the session |
+| Save profiles (`saveProfiles`) | At once; a broken file is moved aside first, a newer one is refused (`ProfilesSave.Refused`), a failed write returns `ProfilesSave.Failed` |
+| Open tabs (`rememberTabs`), kept tree layouts (`keepTreeLayout`) | In memory; written with the window size when the window closes |
+| Window size and split (`saveOnClose`) | On close, if writable; a failure is logged and never blocks closing |
+| Broken-file reset (`startOver`) | Moves the broken file aside and starts empty settings that keep the chosen theme |
+
+"Writable" means the file loaded or did not exist. The tour's sample workspace is never remembered as a tab or as the last active profile (D45). Removing a profile also drops its kept tree layout.
+
+`SavedSettings.profileName(id)` gives a profile's display name and is safe to call from any thread: the publisher, retained clear and client-identity gate of every workspace use it off the UI thread. It replaced a hand-synced `AppGraph.profileNames` map.
+
+- **Saving from the dialog** (`ui/ProfilesEditing.kt`) calls `saveProfiles`, then deletes the saved messages of profiles that were removed (D37; a failure there is reported in the notice, never thrown after the profiles are written), and tells every open workspace about its profile's new settings without reconnecting it. A profile that a workspace has open cannot be deleted.
 
 ### Locations (`ConfigLocation`)
 

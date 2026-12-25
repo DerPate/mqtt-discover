@@ -5,7 +5,7 @@ description: How the Inspect pane's Changes view compares the shown message with
 tags: [compare, diff, changes-view, inspect, ledger, cancellation, slice-5]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T15:08:58.181Z
+    at: 2026-12-25T10:12:17.607Z
 sources:
   - id: openwiki-source-2cc3486bb0acf7feb537c94b
     resource: repo://src/main/kotlin/app/mqttdiscover/compare/CompareJobs.kt
@@ -19,11 +19,13 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/payload/PayloadJobs.kt
   - id: openwiki-source-dd573999fc6350d7f4415b4d
     resource: repo://src/main/kotlin/app/mqttdiscover/runtime/Selection.kt
-  - id: openwiki-source-32aae6d1b308f36c56b4f770
-    resource: repo://src/main/kotlin/app/mqttdiscover/ui/App.kt
+  - id: openwiki-source-bf3d0f04449fd4c231ab8a2d
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/inspect/InspectController.kt
   - id: openwiki-source-f552c63bf9529e884a3ba03b
     resource: repo://src/test/kotlin/app/mqttdiscover/runtime/SelectionBaseTest.kt
-generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
+  - id: openwiki-source-9df41a7f1754a4e84617fb22
+    resource: repo://src/test/kotlin/app/mqttdiscover/ui/inspect/InspectControllerTest.kt
+generated: { by: "claude-code", at: "2026-12-25T10:12:17.607Z" }
 ---
 
 # Changes view and message diff
@@ -39,7 +41,7 @@ The comparison target is chosen on the state-owner thread, inside `Selection.sna
 
 `SelectionSnapshot` carries `base`, `compareWith` and a `compareRevision` that `trackCompared` bumps only when the shown record, the comparison target or the base change by identity, so new traffic on other topics does not restart a diff. Selecting another path, clearing the workspace and an environment reset release the base (`clearBase`), and pin/base share the history pin correctly: unpinning one does not unpin a record the other still holds.
 
-`ViewMode` gained `CHANGES`. In that mode `PayloadJobs` shows nothing and releases its formatted copy, and `App.kt` drives the selected workspace's `CompareJobs` instead: leaving Changes (or changing path) calls `compareJobs.stop()`, and each new `compareRevision` in Changes calls `compareJobs.show(shown, compareWith, against, compareRevision)`.
+`ViewMode` gained `CHANGES`. In that mode `PayloadJobs` shows nothing and releases its formatted copy, and the workspace's `InspectController` drives its `CompareJobs` instead (D51): leaving Changes, or inspecting another topic (which also resets the mode to Formatted), calls `compareJobs.stop()`, and entering Changes or a new `compareRevision` while in Changes calls `compareJobs.show(shown, compareWith, against, compareRevision)`, with `against` = base when one is set, otherwise the previous message. The controller does this only while `App` follows it, so a background tab computes no diff.
 
 ## CompareJobs: one job at a time
 

@@ -5,7 +5,7 @@ description: How the Inspect pane shows a payload raw or formatted — PayloadJo
 tags: [payload, viewer, json, formatting, search, virtualization, inspect]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T15:08:58.181Z
+    at: 2026-12-25T10:12:17.607Z
 sources:
   - id: openwiki-source-19636d772482a34176ecfa51
     resource: repo://src/main/kotlin/app/mqttdiscover/payload/EncodedPayloadRows.kt
@@ -19,17 +19,19 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/payload/PayloadView.kt
   - id: openwiki-source-fc925268cd09df91d9fc1dad
     resource: repo://src/main/kotlin/app/mqttdiscover/payload/RowIndex.kt
-  - id: openwiki-source-32aae6d1b308f36c56b4f770
-    resource: repo://src/main/kotlin/app/mqttdiscover/ui/App.kt
-  - id: openwiki-source-1c7a72d9340f785b22741dbd
-    resource: repo://src/main/kotlin/app/mqttdiscover/ui/inspect/InspectPane.kt
+  - id: openwiki-source-bf3d0f04449fd4c231ab8a2d
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/inspect/InspectController.kt
   - id: openwiki-source-83384c6ee78bfad52f1f57ee
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/inspect/PayloadViewer.kt
   - id: openwiki-source-1e20bde5969b8e4b9c969147
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/inspect/RowPainter.kt
+  - id: openwiki-source-7287e127290e708e810c9605
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/inspect/ViewerToolbar.kt
   - id: openwiki-source-aa3211525ccd60116317cc8c
     resource: repo://src/test/kotlin/app/mqttdiscover/payload/RowIndexTest.kt
-generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
+  - id: openwiki-source-9df41a7f1754a4e84617fb22
+    resource: repo://src/test/kotlin/app/mqttdiscover/ui/inspect/InspectControllerTest.kt
+generated: { by: "claude-code", at: "2026-12-25T10:12:17.607Z" }
 ---
 
 # Payload viewer, formatting and search
@@ -48,6 +50,8 @@ PayloadJobs.find(query) ─► worker: PayloadSearch.find ─► SearchState.Don
 ### `PayloadView`
 
 `None`, `Loading`, `Empty` ("0 bytes"), `NotRetained` (the payload was rejected for size or memory; metadata still shows), `Ready(src, index, mode, json, gutter, notice)` or `Bytes(record, rows, binary)`. `src` is either the original immutable `Payload` or a separate formatted copy; the original is never modified, so Copy all, Save original payload… and Copy to publisher always use the original bytes.
+
+**Who drives the jobs.** Each workspace's `InspectController` (D51) calls `PayloadJobs`: `show` when the inspected topic, its `selectionRevision` or the view mode changes, and `find` when the search changes. It owns the search text, the view mode and the JSON folds; inspecting another topic resets them to empty, Formatted and unfolded, while coming back to the same topic (for example after a tab switch) keeps them. `App` runs the controller's `follow()` only while the workspace is composed, so a background tab decodes nothing, and on returning the current message is shown again at once.
 
 ## Hex and Base64
 
