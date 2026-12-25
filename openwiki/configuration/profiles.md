@@ -5,7 +5,7 @@ description: Environment profiles (host, protocol, TCP or WebSocket transport, N
 tags: [configuration, profiles, tls, websocket, secrets, limits]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T10:35:09.282Z
+    at: 2026-12-25T11:14:56.928Z
 sources:
   - id: openwiki-source-c31ce284213fe72c12c90347
     resource: repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt
@@ -35,13 +35,17 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/profiles/WillOptions.kt
   - id: openwiki-source-8886c5d3caa4351adb02c576
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/profiles/ProfilesDialogState.kt
+  - id: openwiki-source-853e127e5a4bfb48c2f84c2b
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/ProfilesEditing.kt
   - id: openwiki-source-0a4e4936f784cfd1b4e21b1c
     resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt
   - id: openwiki-source-de1e12adbba076f168bac15a
     resource: repo://src/test/kotlin/app/mqttdiscover/AppGraphTest.kt
   - id: openwiki-source-478486eb1ae610f4f753adac
     resource: repo://src/test/kotlin/app/mqttdiscover/profiles/SavedSettingsTest.kt
-generated: { by: "claude-code", at: "2026-12-25T10:35:09.282Z" }
+  - id: openwiki-source-a88b70b282a6c121c5bb6bfd
+    resource: repo://src/test/kotlin/app/mqttdiscover/workspace/WorkspaceRuntimeTest.kt
+generated: { by: "claude-code", at: "2026-12-25T11:14:56.928Z" }
 ---
 
 # Profiles, saved settings and configuration
@@ -60,6 +64,8 @@ An `EnvironmentProfile` (`profiles/EnvironmentProfile.kt`) describes one broker 
 `normalized()` drops the trust and identity settings the security mode does not use before saving. Default ports are 1883 (TCP), 8883 (TCP + TLS), 8080 (WebSocket) and 8443 (WebSocket + TLS); in the profile dialog the port follows transport and security only while it is still one of these defaults, so a port the user typed is kept. A connected plain profile on a non-loopback host is flagged as unencrypted (`isLocalHost` checks `localhost`, `::1` and `127.x.x.x` by name, no DNS).
 
 Profiles never contain secrets or message data (spec §7, §16). `ProfileValidator` checks on Save: valid connection options and Will, a unique non-blank name, host, port 1–65535, client id, trust when encrypted (a CA path when CA-file trust is chosen), identity paths for mTLS, a WebSocket path that starts with `/` and has no spaces, and valid, non-duplicate subscription filters. Profiles can be exported and imported: see [Profile import and export](profile-import-export.md).
+
+**Saved subscriptions and open workspaces.** After a save, every open workspace hears about its own profile through `WorkspaceRuntime.profileSaved` (D52). A disconnected or failed workspace loads the saved subscriptions at once. A connected one keeps its session's subscriptions and holds the saved ones as pending until the next explicit Connect, which goes through `WorkspaceRuntime.connect`; an automatic reconnect does not apply them (D27). When several saves happen in between, the last one wins; saving without changing the subscriptions keeps the edits made in the session; deleting the profile drops anything pending. The Save notice then says that changes to the active profile apply after reconnecting.
 
 ## The saved settings
 

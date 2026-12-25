@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e2bde52ef7416e27b8ef539cc3e1cfdb7e8b42cdbc88547e4798e98ea75c8268",
+  "pageVersion": "sha256:3526fc8d1f1c76e166df096ff62a06ae5f0b9b90478ed3c5b890a899e3ca71dc",
   "claims": [
     {
       "id": "claim_c1af35959e024be387d1ac8523628dea",
@@ -77,10 +77,24 @@
           "version": "repo-file-v1:sha256:186f502997aab9e1fe0a971696e492b84e65a21a47915c694308ba9edb7b5481"
         }
       ]
+    },
+    {
+      "id": "claim_834f02d9636046efb03c87c14ebcca50",
+      "statement": "Each workspace's TreeActions is held in its WorkspaceUiState and runs on the workspace scope on the UI dispatcher, so an open Clear retained dialog survives switching tabs and goes away only with the workspace.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceUiState.kt",
+          "version": "repo-file-v1:sha256:52d45e311206c7ca770a1082eeb76c38899d38c4e09b92c1ab7d5dfdc21956ed"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHostUiTest.kt",
+          "version": "repo-file-v1:sha256:835f51e9f89a881b950325d14a1a0ab46243adc75655e68b67f3cd9a09c7d070"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-28T16:57:28.618Z"
+    "at": "2026-12-25T11:14:56.928Z"
   }
 }

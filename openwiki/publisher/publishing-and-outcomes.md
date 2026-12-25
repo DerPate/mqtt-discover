@@ -5,10 +5,12 @@ description: How the Publish tab builds, validates and sends one draft — the d
 tags: [publisher, publish, mqtt5, properties, outcomes, retained, generation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T15:08:58.181Z
+    at: 2026-12-25T11:14:56.928Z
 sources:
   - id: openwiki-source-1bd9d82ca9044e942171ad82
     resource: repo://docs/superpowers/plans/2026-11-03-mqtt-discover-master.md
+  - id: openwiki-source-65497717aa7f8739a2644e65
+    resource: repo://src/main/kotlin/app/mqttdiscover/Main.kt
   - id: openwiki-source-36f8235d8622ef2b2b00c069
     resource: repo://src/main/kotlin/app/mqttdiscover/mqtt/HiveMq5Connection.kt
   - id: openwiki-source-89f6758fa1e3f2f8a495213c
@@ -19,24 +21,47 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/publisher/DraftFactory.kt
   - id: openwiki-source-a823c6b168633972d071c6e6
     resource: repo://src/main/kotlin/app/mqttdiscover/publisher/DraftValidator.kt
+  - id: openwiki-source-b1c16d41688ac159da4d9282
+    resource: repo://src/main/kotlin/app/mqttdiscover/publisher/EditorReservation.kt
+  - id: openwiki-source-c5f9652319c0c3a634c31e9a
+    resource: repo://src/main/kotlin/app/mqttdiscover/publisher/PayloadFileChooser.kt
+  - id: openwiki-source-a7759b130ba1789f94db594a
+    resource: repo://src/main/kotlin/app/mqttdiscover/publisher/PublisherController.kt
+  - id: openwiki-source-050185169d5ee6fe44d96753
+    resource: repo://src/main/kotlin/app/mqttdiscover/publisher/Publishing.kt
   - id: openwiki-source-3c37ff5d200d1a99df12f6a6
     resource: repo://src/main/kotlin/app/mqttdiscover/publisher/PublishService.kt
-  - id: openwiki-source-5b6ecb904befef2a68335945
-    resource: repo://src/main/kotlin/app/mqttdiscover/ui/publish/EditorReservation.kt
-  - id: openwiki-source-4b14a6fe853627f48615d751
-    resource: repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt
-  - id: openwiki-source-34aebc0f79b29aa609c8e02a
-    resource: repo://src/main/kotlin/app/mqttdiscover/ui/publish/SendResultLine.kt
+  - id: openwiki-source-069c669d4c6aed88fd38d58a
+    resource: repo://src/main/kotlin/app/mqttdiscover/publisher/PublishState.kt
+  - id: openwiki-source-365c581e9bba47f17c54b893
+    resource: repo://src/main/kotlin/app/mqttdiscover/publisher/SendResultLine.kt
+  - id: openwiki-source-5254ad75fee324c2f9370954
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/SwingPayloadFileChooser.kt
   - id: openwiki-source-0a4e4936f784cfd1b4e21b1c
     resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt
-generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
+  - id: openwiki-source-389dd503b1b0bf2defc17801
+    resource: repo://src/test/kotlin/app/mqttdiscover/publisher/PublishingTest.kt
+  - id: openwiki-source-0bcca9aadb6aba9e1a56295e
+    resource: repo://src/test/kotlin/app/mqttdiscover/ui/workspace/WorkspaceScreensTest.kt
+generated: { by: "claude-code", at: "2026-12-25T11:14:56.928Z" }
 ---
 
 # Publisher and outcomes
 
+## The Publishing module
+
+Publishing in one workspace is one module, `publisher/Publishing.kt` (D52), built by `WorkspaceRuntime` as `publishing`. It owns the draft's `PublisherController`, the payload-file controller and the saved-messages controller, and presents them through a small interface:
+
+- `state: StateFlow<PublishState>`: the draft, field errors, summary, whether Send is possible, result line, target, original bytes, edit limit, rejected edit, decoded size, conversion error, the pending payload-file question and which library dialog is open (`library: LibraryMode?`, Recent sends or Saved messages). The flow is updated without a dispatcher hop, so an edit is in the state before `edit` returns and the editor never reads a stale draft.
+- `PublishActions` (edit, switch encoding, send, load payload file, confirm or cancel the file replacement, open a library, save draft as) plus `closeLibrary`, `loadRecent`, `loadSaved`, `renameSaved`, `deleteSaved`, `submitName`, `cancelName`, `setTarget`, `copyFrom`, `prepareRetainedClear` and `saveOriginal`.
+- `recentSends` (this workspace's recall entries as library rows), `savedMessages`, `namePrompt`, `isDirty`.
+- `notices: Flow<String>`: a buffered channel (16, oldest dropped), so a notice raised while no one collects it, for example in a background tab, is delivered when the workspace's screen state starts collecting.
+
+The Publish tab (`ui/publish/PublishPane.kt`) only renders `publishing.state` and calls `publishing`; `App` hosts the library dialogs from the same state. Native file dialogs come in through the `PayloadFileChooser` port (`chooseLoad`, `chooseSave`), which `Main` fills with `SwingPayloadFileChooser`; tests and load runs use `PayloadFileChooser.NONE`. The whole `publisher` package is free of `ui` imports (`LayeringTest`), and `PublishingTest` exercises the module without Compose.
+
 ## Draft model
 
-Each workspace's Publish tab owns exactly one `PublisherDraft` (its `PublisherController` lives in the `WorkspaceRuntime`, D34): revision, profile id, topic, payload, QoS, retain and `DraftProperties` (user properties as an ordered list of pairs, content type, payload format indicator *omitted / 0 / 1*, message expiry, response topic, correlation data as UTF-8 or Base64).
+Each workspace's Publish tab owns exactly one `PublisherDraft` (its `PublisherController`, inside the workspace's `Publishing`, D34, D52): revision, profile id, topic, payload, QoS, retain and `DraftProperties` (user properties as an ordered list of pairs, content type, payload format indicator *omitted / 0 / 1*, message expiry, response topic, correlation data as UTF-8 or Base64).
 
 The payload is either:
 

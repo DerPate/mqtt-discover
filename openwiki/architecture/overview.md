@@ -5,7 +5,7 @@ description: How the MQTT Discover desktop app is put together — one process, 
 tags: [architecture, threading, data-flow, composition-root, generation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T10:35:09.282Z
+    at: 2026-12-25T11:14:56.928Z
 sources:
   - id: openwiki-source-c31ce284213fe72c12c90347
     resource: repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt
@@ -23,17 +23,27 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/App.kt
   - id: openwiki-source-bf3d0f04449fd4c231ab8a2d
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/inspect/InspectController.kt
+  - id: openwiki-source-afb0bae42e0ef04c636da500
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHost.kt
+  - id: openwiki-source-e260ffa1d5ed6bacdec5faca
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceScreens.kt
+  - id: openwiki-source-65673941638fadedff2d8000
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceUiState.kt
   - id: openwiki-source-0a4e4936f784cfd1b4e21b1c
     resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt
   - id: openwiki-source-da25db2f7b45d7115345517d
     resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceView.kt
   - id: openwiki-source-de1e12adbba076f168bac15a
     resource: repo://src/test/kotlin/app/mqttdiscover/AppGraphTest.kt
+  - id: openwiki-source-d9caf02bb666ce43abd11fb0
+    resource: repo://src/test/kotlin/app/mqttdiscover/LayeringTest.kt
   - id: openwiki-source-9df41a7f1754a4e84617fb22
     resource: repo://src/test/kotlin/app/mqttdiscover/ui/inspect/InspectControllerTest.kt
+  - id: openwiki-source-0bcca9aadb6aba9e1a56295e
+    resource: repo://src/test/kotlin/app/mqttdiscover/ui/workspace/WorkspaceScreensTest.kt
   - id: openwiki-source-03b874addcf613a93bae569d
     resource: repo://src/test/kotlin/app/mqttdiscover/workspace/WorkspaceViewTest.kt
-generated: { by: "claude-code", at: "2026-12-25T10:35:09.282Z" }
+generated: { by: "claude-code", at: "2026-12-25T11:14:56.928Z" }
 ---
 
 # Architecture overview
@@ -70,8 +80,13 @@ See [Ingress, state owner and UI bridge](../runtime/ingress-state-owner-ui-bridg
 Since D51 the screen reaches a workspace through a few modules instead of wiring the runtime by hand in `App`:
 
 - **`WorkspaceView`** is the only way the tree and Inspect change view state (select, expand, collapse, topic query, pin, follow latest, base). Each command is queued on the state owner and then triggers an immediate UI refresh, so the screen never waits for the next 250 ms tick.
+- **`WorkspaceRuntime.connect`** is the only way to connect a workspace (D52). It applies subscription edits that were saved while the workspace was connected, then connects; an automatic reconnect keeps the session's subscriptions.
+- **`Publishing`** (package `publisher`, one per workspace) holds the draft, payload files, saved messages, Recent sends and which library dialog is open, and exposes them as one `PublishState` and one set of `PublishActions`. The Publish tab only renders it (see [Publisher and outcomes](../publisher/publishing-and-outcomes.md)).
+- **`WorkspaceUiState`** (package `ui.workspace`) is the screen state of one workspace: tree selection, right tab, notice line, export dialog, inspector and tree actions. `WorkspaceHost` keeps one per open workspace in `WorkspaceScreens` and drops it when the workspace closes, so it outlives the tab's composition but not the workspace.
 - **`InspectController`** (in `WorkspaceUiState`) owns the inspected topic's search, view mode and JSON folds and drives `PayloadJobs` and `CompareJobs` from the selection. `App` runs its `follow()` only while composed, so a workspace in a background tab decodes nothing; the search, mode and folds reset when another topic is inspected and stay when the same one comes back.
 - **`SavedSettings`** (package `profiles`, owned by `AppGraph`) holds the saved settings — profiles, theme, window, open tabs, kept tree layouts — and is the only writer of their file (see [Profiles and saved settings](../configuration/profiles.md)).
+
+The layering runs one way: `workspace` and `publisher` never import `ui`. `LayeringTest` scans their sources and fails on any `import app.mqttdiscover.ui…`. Native file dialogs reach `Publishing` through the `PayloadFileChooser` port, which `Main` fills with the Swing adapter (tests and load runs get `PayloadFileChooser.NONE`).
 
 ## Threading contexts
 
@@ -88,7 +103,7 @@ Since D51 the screen reaches a workspace through a few modules instead of wiring
 
 `Main.kt` initialises logging, builds an `AppGraph`, reads the saved settings through `AppGraph.settings`, restores the saved tabs (disconnected; an older document opens its last active profile) and opens the window with `WorkspaceHost`.
 
-`AppGraph` owns an application `CoroutineScope` (supervisor job on `Dispatchers.Default`) and the shared parts: the session secrets, the saved settings (`SavedSettings`, read from its private settings store when the graph is built; also the source of profile names for every workspace), the saved-message store, the release update check, the TLS loader, diagnostics recorders, the `AppResourceBudget` with its `WorkspacePressureCoordinator`, the recent-sends `RecallPool`, the `ClientIdentityReservations`, the process memory sampler and the `WorkspaceRegistry`. The registry creates runtimes through `createWorkspace`; each runtime registers itself so diagnostics can report per-workspace counters. Inside a runtime, `CompareJobs` and `PayloadJobs` are children of the workspace scope, and a workspace reset (a new generation) clears runtime state, resets the publisher draft and clears the selection.
+`AppGraph` owns an application `CoroutineScope` (supervisor job on `Dispatchers.Default`) and the shared parts: the session secrets, the saved settings (`SavedSettings`, read from its private settings store when the graph is built; also the source of profile names for every workspace), the saved-message store, the release update check, the TLS loader, diagnostics recorders, the `AppResourceBudget` with its `WorkspacePressureCoordinator`, the recent-sends `RecallPool`, the `ClientIdentityReservations`, the process memory sampler, the `PayloadFileChooser` and the `WorkspaceRegistry`. The registry creates runtimes through `createWorkspace`; each runtime registers itself so diagnostics can report per-workspace counters. Inside a runtime, `CompareJobs` and `PayloadJobs` are children of the workspace scope, and a workspace reset (a new generation) invalidates intents, clears runtime state and resets the publisher draft; the screen state clears its tree selection on the same reset.
 
 `shutdown()` records the final status counters, writes the diagnostics report if enabled, then closes every workspace (connection first, then its jobs, holds and state thread), clears session secrets and cancels the application scope. The window's close handler runs it off the UI thread and exits when it returns.
 

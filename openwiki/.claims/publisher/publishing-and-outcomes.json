@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:081e1760ac9238964456b63f731ad7d6d9b50fdb36c64c4044d813f50b8259a1",
+  "pageVersion": "sha256:a2ef9950e71f40b5597fb4075f30c846c4513eb2e4ec0b1e8fcef8de00d05930",
   "claims": [
     {
       "id": "claim_6ee2df504e87486fa86d99370f03183a",
@@ -21,16 +21,16 @@
       "statement": "On an environment switch within a workspace the workspace reset makes PublisherController.resetWorkspace replace the draft with a blank one and clear its result line, while an operation still sending keeps its line.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L304-L308",
-          "version": "repo-lines-v1:sha256:d3de3a3007d1fb4f9d14cd3f94f1f595094cb485f8d79fdc5f6964f7fb534b8b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTgxMDJjYzFiZTUyODczNWQ2NjRkMjEyMTUwNmZhMmY0Nzk4ODhlY2JkZWNhNmY3NzJmYzk5ZTdmYjUyODlkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzA1ZmI3NGQ5YmJmNGUxMTNkMGY1NmI3OGM0MjI3YTk4ZTEzMWFlYmRiMTMzYTY0YTg1YTdlZWMyMGY2NjYyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDcyN2ZkNjgyMjE1M2M2ODUwOTg5YWI5NDViYjQ3ZjBiOTJjYTNiZmRhZGMwOWE3NjdmYzI5ZmI3ZGVhMjg4YiJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/PublisherController.kt#L285-L290",
+          "version": "repo-lines-v1:sha256:c19c1c62c1d59c3c97a91b847459316ed8ff3e20c1ab1602999a9e11cd8508ba:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTgxMDJjYzFiZTUyODczNWQ2NjRkMjEyMTUwNmZhMmY0Nzk4ODhlY2JkZWNhNmY3NzJmYzk5ZTdmYjUyODlkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzA1ZmI3NGQ5YmJmNGUxMTNkMGY1NmI3OGM0MjI3YTk4ZTEzMWFlYmRiMTMzYTY0YTg1YTdlZWMyMGY2NjYyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzUzNjhhYTNhZDY3MzZmZjg5ZTkxNzllYjE3MTc0OWU2NTY1YjMzY2EyODQ0ZDc2OTBhNmM4MjI5MDM0N2I3NSJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/SendResultLine.kt",
-          "version": "repo-file-v1:sha256:ee147f60228e86441c2731f065327d9e57a348a63daeca7844cb75c3a4af5394"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/SendResultLine.kt",
+          "version": "repo-file-v1:sha256:b3cfea56ae2806fc7e86faa474baf4c7dd3a6b26e4b733e8b539509be4b9196a"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt#L101-L108",
-          "version": "repo-lines-v1:sha256:e0da26b73815326bf329b106a82b5cd1df54f93ded69195c5f49d462b468aa3b:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmFiNzUyZTc0YjNlZTExN2JjYzkwOWEyNDU1MTk1OGVkNWJkODI0OThjNzk4ZGFiZTdhZmUyMDRhZDE4NWVmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmM3ZjZiZTJkYzgzM2JlYTMxNWNiMzQyNjZkN2QwYmVmOWYyMTVjZDQ4NTVkYWExNzU2MWViNWUyODNlODczNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDcwZGYzZDhlMWZiYTMyYTI1ZDQ3YmY1MzBkMmQ5MzAwN2U5ZWE3OGQ3ZmY1NTBlNDU2ODEwYTAyNzVhMTA0MSJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt#L114-L123",
+          "version": "repo-lines-v1:sha256:df637e0c1b57fd33712a54db4ea1d34193c05e129f11a2766f9167f546838f00:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwMzYwMDFkZDQ1NGIxYzE4ZjM0MTY2YTlmYTNkYTM4YmYxOTk5OGE0OWI2MjMyZjdmNmY3ZjFmNGZkNDlhYTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI3MWJmMDg0MTJmYjU1OGEwNjRjNGEzZGE2NTg3NWZkNmNmZDgxYjM1MTE2M2FjZDI2MGY3MTc2NzFmZDBmN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2OWE5MDY4NWQzOTY5YzJkNDg5MGJiMzBlYmFkMmRiYjEwNGM1NjhjMzdiOTYwZTIzYjhhNjViMWY3ZTE1YTAifQ"
         }
       ]
     },
@@ -77,7 +77,7 @@
           "version": "repo-lines-v1:sha256:e66f7d1661fa6ed3094f6dc50c3c5613c540d3dbfe040055f3488b7f459e8072:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExMjQ1ZmIwODdiZmJkNGZiNGNjZGVmNjY2YjMyOGY4ZTRlZmQwN2Y5N2RkYTdhMzBmNTI3NWQ3NDI4OTUwNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0MTg3MDU4MGE1ZDk3NGU5YmM1YjI5ODM2ZGI5NmE4NmYzMzQ4MDJhMmQ3ZjU4YjVlNGI2NGMyMDIxMzI4YmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L299-L302",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/PublisherController.kt#L280-L283",
           "version": "repo-lines-v1:sha256:d06d8e1aee90fd7b30c3489b625a9fe00724574d0767c090c5e940f4a337dbb8:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWJlYTg0MmU0YmRiYTdjOWUxZDI4MDY5OTExYzcyMGVhNTg5YjdlNWExYzc5YzJiNzc1ZmI1ZGFmYzQ0MTYyNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTJkZmI4MmFlZjExODk3NjE0Y2UwNTQwOGQ2NGI0MDU0NmU0Zjc0YWRjNzA1ZTc1YTVhMTE1NzQ5NzFmMGI2MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmEzZGFmYmJmZDNmNjcwNDZhZjE1YjVmN2I0ZmYwYzM5ZmIxMjlmOGQwNTcyMDE2YjRmZTJlNjc2MjUwNzNkMCJ9"
         }
       ]
@@ -105,8 +105,8 @@
           "version": "repo-lines-v1:sha256:b5eb48bdb27d7fe68f75ee5e29bb6267820487988fd43afa3ecb0e789d41f690:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGEwNTQ2YWI1M2E0NmY5ZDY3ZGQzNTJiZWUzMDVlNmE4MzQyODgzMjcyZmQ0Y2RlN2NiNGI2MDBhMjEzY2ZhNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjRiZjgwZGUwZjJkZGI5ZmI2ZTUyODE3NTlkZDRkZmM3MDI0MWNiNWFiMTJjNmFlYTNiNzExYTJiYWQ1OTEzMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODgwYTlhNWEwNzFjYTliMDI1Yjk2MzI5YTA5ZmY2YjQxOTM3NWFiOTIwZWIwMDU4YTM3ZGMzN2Y4MTRiZjVlMCJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L183-L207",
-          "version": "repo-lines-v1:sha256:7d7b0e6329fe1ba5ecb04ad56ab933c86dc9523760277ef2633a77bc1c18d079:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3YmJkNWRjMjZhZWVjZjBjMWVmZDE0ZGU2ZmVhYmM4ZTc3N2VmYjg2YWI3YjA5YjViNzM1Yzg3MDIwMTExY2EifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/PublisherController.kt#L164-L189",
+          "version": "repo-lines-v1:sha256:dee00f084b4c8d65e4f227da3324f279737b1cc4566d3d75a81503d143061084:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwYzEzNWIzNzQ4YTMzYWI4NWRjMmUyOTM2OWZlMzQxMWU4MjljY2NjMDZhMjE0Y2FlNjcxNmFjNDhiZGFiNTgifQ"
         }
       ]
     },
@@ -125,12 +125,12 @@
       "statement": "Late draft replacements (file loads, recalls, saved messages) apply through replaceIfCurrent only when the ticket taken beforehand still equals the controller's intent counter, which every edit, copy, reset or retarget bumps.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L276-L297",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/PublisherController.kt#L257-L278",
           "version": "repo-lines-v1:sha256:df420981f3919781918b759b5d30e1bbdfcce80e4ef4a526d2478e02a80a5465:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYWRlYjA3ZmNlOTBhNGQ3ODQzZjcyMGI1ZmY4MDIxZTk3NjQ4MGY5MWQwNGE1OTBkNTQ0OGY4NDA0ODRmMDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5YjNiYzI2ZTgzOGM1ZDQ2MmIzNjBiMmVhYzBiYWMwOGFmMWM5MTRlNzhlM2NjZjFlZjgxYTViMTY1MDk0ZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3OTY4YzFhMDdiYmM5ODU3ZWY3OGIzY2YxZDI0NWUzNWUzZDg3ZTZlMWFmYzAwMjg4OWQ4OWNlZTliMWUyYTkifQ"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L314-L319",
-          "version": "repo-lines-v1:sha256:a530068938b595adcbc203024a6f7e01f936122ab78e5e33747206030a378e60:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDhmMTVmN2E5Y2QyZWU5Y2MzZGJjZGNlYzJjZWMwOGFhNGI0OGY3NDFlOTBhYWQ1ZDU1MGJiYTQ5MjA5NDAzYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWQzOTE4OTY4MjcyN2I2NjUzZTNjNGE5NWYxMWQ3OTlmYjk0MDM0ZGQ4ZmM2ODM1MGE4ZWQ4NTVhNGM2YjhkMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGQ5OTZiZjI3NWNiZTM4MGNmOGQ4Y2Y1ZGRlMGQ1MzAwNzRhZTg1MTVkNmJlYjdlMDUxYjhjODdmMmJkZTNiZSJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/PublisherController.kt#L292-L301",
+          "version": "repo-lines-v1:sha256:90014c2107427aaef5b22318eb6089d4757848d63983c6fa1760522cbf6dd50c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3ZjM3Y2ZmZTRmMmIxYjk2ZjZhNDI3NTE3MzMwNGQ5YWQyNThjZDZiNzRmYjIzMzNmZjc4YzY1ZDk3NDk4NDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlMmI5ZTIxZmRjODZmYzJjMmVlNDQ3MjE4NWQ2NzY0NjdiZGQxY2JmMmUyNGI0ZGM2NDRhYjFhYmIzMzI1NDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4Yjk3YTBkNWQ3ZTdkNWJhMjk2YzM5NTk2ZjgxZDdiZmQxNDg5NTJmMjZjYzRhZTYxZDExNTI5MTIzNzg2YmQifQ"
         }
       ]
     },
@@ -139,22 +139,72 @@
       "statement": "A new draft's editor text must fit the application's transient envelope at two bytes per character, otherwise the draft is refused and the previous one stays; an Original payload that the governor cannot hold as DRAFT reverts to the last kept draft.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/EditorReservation.kt",
-          "version": "repo-file-v1:sha256:07fa03a0f1c27c0df8640954f8e364bf2b4de34083a5cbc1d8e386c78670479d"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/EditorReservation.kt",
+          "version": "repo-file-v1:sha256:8cfb87cab878bb9f713f558ac796a51404ca20e62fc20a52f81080185760ff8e"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L131-L162",
-          "version": "repo-lines-v1:sha256:07111da4cb10b60246762eb3b28f8315605efd3cd70842e267aa50219478d4d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhMzBmOWU4N2Y5ZjIyZGJjMDA2YjQwNDU0OTdlOGI2MWY3ZjdkN2I1M2RjYWM1YzkxZDRkOTgzZWUyM2M3YzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjZThkMTM3ZmE0NGFjNjY0OGIzYTRhNmY1NmY1MGJhYmE2NzczNDE0NWQwNDc0YTRlNTU1Njk3ZmQyNmJlYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllZWQ1M2IwM2I1NGM4NmY5NzZmMWZiNzlhZDBiYTQ2ZDc1MDAwNzZlMzNiOTQ0ZmViZDYwYjNkZWVjMDgxZjQifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/PublisherController.kt#L117-L143",
+          "version": "repo-lines-v1:sha256:e2085394bbe54d4efb197604de52d160fbbb1a80344bfc98bd1f00c936e38ce3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhMzBmOWU4N2Y5ZjIyZGJjMDA2YjQwNDU0OTdlOGI2MWY3ZjdkN2I1M2RjYWM1YzkxZDRkOTgzZWUyM2M3YzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjZThkMTM3ZmE0NGFjNjY0OGIzYTRhNmY1NmY1MGJhYmE2NzczNDE0NWQwNDc0YTRlNTU1Njk3ZmQyNmJlYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllZWQ1M2IwM2I1NGM4NmY5NzZmMWZiNzlhZDBiYTQ2ZDc1MDAwNzZlMzNiOTQ0ZmViZDYwYjNkZWVjMDgxZjQifQ"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublisherController.kt#L321-L330",
-          "version": "repo-lines-v1:sha256:daf70d822c5db2cdb5e887bba25fcff01234f81a3c0a2fb3e261f32079cf324a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MWVjMzZlNzNhMjcyYWMzYTZkYzMyZjcwMWYyMjY3YzNmOTFjNWE0M2YxNWMwZGI4ZDE5YzVmNWIwZTA0N2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI5ZjRlYWUzZmU5NzA5NDJkZmJjMWE1NjY5MzEwNTg0OWYyNTZhNzMyMjhjODlkOGNjMDQwNjNiMTQ0NTJkMmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0MjMyNmVhMDM0NjJiMjk1N2Y2M2VmZTQyM2QyYWZjZTliZTEwMjMwYjU2OGRjZWU4Mjk2YTZiYWZkYzZmOWQifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/PublisherController.kt#L303-L312",
+          "version": "repo-lines-v1:sha256:2a8a972147bc891b9679f38c03d647a717a6bc14a0619a5e99d1ada5519c0fd6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxZjE5NDg5ZmRkOTQ4MmFhNDAyMzFiNGMwZDE1OTk0MDEyNTZkMmEyZThkMWU0Y2E3OTE4M2NlYzdmZDVhM2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhODIzMGQ2YjA1ZjM1OTljOTc1NmJhZTBlOWE2ZDc0MTM2YzUzN2IwNDIzZTQ1MzYwZWJiOTVmYTI3MzI0ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhOTMxM2Y5MzExMjU3MTdjZmVjNjg3YzM2NjMxODJhMzI4MDBlZDBkOGI1YTk1NjljMDk5NTUzZTdlN2M0YWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_16a14e12b4264a8db4be90e2e3b4cf56",
+      "statement": "Each workspace's Publishing module combines the draft controller, payload-file and saved-message controllers into one PublishState flow, including which library dialog is open, and the Publish tab only renders that state.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/PublishState.kt",
+          "version": "repo-file-v1:sha256:f7ba4ab4f3159a1bf1acdaf241e165a97a341bc32b043562ee667d7639b619cc"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/Publishing.kt",
+          "version": "repo-file-v1:sha256:de596590ecbffba490cb7079b1da2f72cb0131cb45fac784c2df621efc9de086"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/publisher/PublishingTest.kt",
+          "version": "repo-file-v1:sha256:26543a5920f1cfabda3b4fcfe43b31cc2002f757e577c86f3e71b62d38c61c02"
+        }
+      ]
+    },
+    {
+      "id": "claim_aa20a07106534eee95a533ee34cc9875",
+      "statement": "Publishing's notices go through a buffered channel, so a notice raised before the workspace's screen state collects them is still delivered.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/Publishing.kt",
+          "version": "repo-file-v1:sha256:de596590ecbffba490cb7079b1da2f72cb0131cb45fac784c2df621efc9de086"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/ui/workspace/WorkspaceScreensTest.kt",
+          "version": "repo-file-v1:sha256:103aa263622b7dcc77fc47d27c0543e0714dbc329cef29048006c88f1e137808"
+        }
+      ]
+    },
+    {
+      "id": "claim_855f0437e99540549512d332c858eaed",
+      "statement": "Native file dialogs reach publishing through the PayloadFileChooser port; Main passes the Swing adapter and AppGraph defaults to PayloadFileChooser.NONE.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt",
+          "version": "repo-file-v1:sha256:c5906fceac5c81b684b62e1b3729728c3434b51179861a9c962f21436a2d511d"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/PayloadFileChooser.kt",
+          "version": "repo-file-v1:sha256:8e4157c8afefb648a1854f20e309cff4ef07a778e9e7cca7889e53b22deac509"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/SwingPayloadFileChooser.kt",
+          "version": "repo-file-v1:sha256:72a9cfa376af8cae3cf4f5b226de801e6cd40235c3d66fade5199c7b0184521d"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T15:08:58.181Z"
+    "at": "2026-12-25T11:14:56.928Z"
   }
 }
