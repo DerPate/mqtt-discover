@@ -178,6 +178,9 @@ class WorkspaceRuntimeTest {
             withTimeout(5.seconds) { w.connections.state.first { it !is ConnectionState.Connected } }
             withTimeout(10.seconds) { w.connections.state.first { it is ConnectionState.Connected } }
             assertEquals(listOf("old/#"), w.filters())
+            w.disconnected()
+            w.connected(old)
+            assertEquals(listOf("new/#"), w.filters(), "the next explicit Connect applies them")
         } finally {
             graph.shutdown()
         }

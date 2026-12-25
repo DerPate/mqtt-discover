@@ -9,10 +9,14 @@ import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.testing.FakeBroker
 import app.mqttdiscover.ui.workspace.WorkspaceUiState
 import app.mqttdiscover.workspace.WorkspaceRuntime
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.writeText
@@ -144,5 +148,17 @@ class PublishingTest {
         chooser.save = dir.resolve("out.bin")
         w.publishing.saveOriginal(record)
         waitFor { ui.notice == "Saved 1 bytes to out.bin." }
+    }
+
+    @Test
+    fun `a second listener for the notices fails instead of taking some of them`() = scene { graph ->
+        val p = graph.createWorkspace("a").publishing
+        coroutineScope {
+            val first = launch(start = CoroutineStart.UNDISPATCHED) { p.notices.collect {} }
+            // Without the guard the second listener just waits; a timeout turns that into a failure.
+            val second = withTimeoutOrNull(2.seconds) { runCatching { p.notices.first() } }
+            assertTrue(second?.exceptionOrNull() is IllegalStateException, "second listener got $second")
+            first.cancel()
+        }
     }
 }

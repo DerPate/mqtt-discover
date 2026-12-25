@@ -267,6 +267,7 @@ fun App(
                         val publishing = workspace.publishing
                         PublishPane(
                             publishing.state.collectAsState().value,
+                            publishTarget,
                             publishing,
                             onOriginalWrap = publishing.controller.originalRows::wrap,
                         )

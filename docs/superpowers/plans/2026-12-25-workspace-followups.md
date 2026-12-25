@@ -27,6 +27,7 @@
 2. **A notice raised while its tab is in the background still shows when the tab comes back** (payload file loaded, saved message written). Test in Task 3: `notices raised before anyone listens are delivered`.
 3. **Closing a workspace drops its screen state**, also over many open/close cycles, as load runs do. Test in Task 4: `a closed workspace loses its screen state`.
 4. **Loading a Recent send into a draft edited meanwhile** still honours the payload ticket, and a load from an older generation is refused. Test in Task 3: `a recent send loads only into the draft it was opened for`.
+   *As built:* the ticket is taken when Load is clicked, as before this plan, so a Recent send from an older generation still loads into the current draft. Refusing it would change behaviour and was left out; the test covers the library closing and the draft being replaced.
 5. **Clear retained dialog survives a programmatic tab switch** (`-Dmqttdiscover.cycleTabs`). Test in Task 5: `an open Clear retained dialog survives switching tabs`.
 
 ---
@@ -87,7 +88,7 @@
 - Produces:
   - `interface PayloadFileChooser { suspend fun chooseLoad(): Path?; suspend fun chooseSave(suggested: String): Path?; companion object { val NONE: PayloadFileChooser } }`; `AppGraph(..., val payloadFileChooser: PayloadFileChooser = PayloadFileChooser.NONE)`; `Main` passes `SwingPayloadFileChooser` (wraps `openPayloadFile` and `saveFile(suggested, "Save original payload")` on `Dispatchers.Main`).
   - `class Publishing(...) : PublishActions` built in `WorkspaceRuntime` as `val publishing`, owning the `PublisherController`, `PayloadFileController` and `SavedMessagesController`:
-    - `val state: StateFlow<PublishState>` (draft, errors, summary, canSend, result, target, original, editLimitBytes, editRejected, decodedBytes, conversionError, pendingFile, library)
+    - `val state: StateFlow<PublishState>` (draft, errors, summary, canSend, result, original, editLimitBytes, editRejected, decodedBytes, conversionError, pendingFile, library)
     - `val recentSends: StateFlow<List<LibraryRow>>` (this workspace's recall entries, formatted as `App` formats them today)
     - `val savedMessages: StateFlow<List<LibraryRow>>`, `val namePrompt: StateFlow<NamePrompt?>`
     - `val notices: Flow<String>` (buffered channel, one collector)

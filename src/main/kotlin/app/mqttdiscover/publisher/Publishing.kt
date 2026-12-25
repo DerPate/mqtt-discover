@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 
@@ -41,8 +41,11 @@ class Publishing internal constructor(
 ) : PublishActions by controller {
     private val noticeChannel = Channel<String>(NOTICE_BUFFER, BufferOverflow.DROP_OLDEST)
 
-    /** Notices for the workspace's notice line; kept until someone collects them, so a background tab loses none. */
-    val notices: Flow<String> = noticeChannel.receiveAsFlow()
+    /**
+     * Notices for the workspace's notice line; kept until someone collects them, so a background tab loses none.
+     * Only one listener may collect them: a second one fails at once instead of quietly taking some of the notices.
+     */
+    val notices: Flow<String> = noticeChannel.consumeAsFlow()
 
     private fun notify(text: String) {
         noticeChannel.trySend(text)
@@ -60,10 +63,10 @@ class Publishing internal constructor(
         notify = ::notify,
     )
     private val saved = SavedMessagesController(savedStore, controller, scope, profile, ::notify)
-    private val target = MutableStateFlow<PublishTarget?>(null)
     private val library = MutableStateFlow<LibraryMode?>(null)
 
-    // Unconfined: every draft edit is in [state] before edit() returns, so the editor never reads a stale draft.
+    // Unconfined: an edit is in [state] before edit() returns, so the editor never reads a stale draft. When two threads
+    // change the draft at once, each still sees its own change; [state] settles on the latest values of both.
     private val immediate = scope + Dispatchers.Unconfined
 
     private class Form(
@@ -92,14 +95,13 @@ class Publishing internal constructor(
         ::Extras,
     )
 
-    val state: StateFlow<PublishState> = combine(form, extras, target, library) { f, e, t, l ->
+    val state: StateFlow<PublishState> = combine(form, extras, library) { f, e, l ->
         PublishState(
             draft = f.draft,
             errors = f.errors,
             summary = f.summary,
             canSend = f.canSend,
             result = f.result,
-            target = t,
             original = e.original,
             editLimitBytes = controller.editLimitBytes,
             editRejected = e.editRejected,
@@ -116,7 +118,6 @@ class Publishing internal constructor(
         summary = controller.summary.value,
         canSend = controller.canSend.value,
         result = controller.result.value,
-        target = null,
         original = controller.original.value,
         editLimitBytes = controller.editLimitBytes,
         editRejected = controller.editRejected.value,
@@ -135,10 +136,8 @@ class Publishing internal constructor(
     /** True when the draft has content that loading another message would replace. */
     val isDirty: Boolean get() = controller.isDirty
 
-    fun setTarget(t: PublishTarget?) {
-        target.value = t
-        controller.setTarget(t)
-    }
+    /** Where the draft would be sent; the Publish tab's environment banner takes it straight from the window. */
+    fun setTarget(t: PublishTarget?) = controller.setTarget(t)
 
     fun copyFrom(r: MessageRecord, editBinary: Boolean = false) = controller.copyFrom(r, editBinary)
 

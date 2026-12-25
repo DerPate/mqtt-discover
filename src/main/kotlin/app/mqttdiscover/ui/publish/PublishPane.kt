@@ -53,9 +53,9 @@ import app.mqttdiscover.ui.theme.Tokens
 
 /** Publish tab (spec §5, §14): environment banner, form, MQTT 5 properties and the pinned send bar. */
 @Composable
-fun PublishPane(state: PublishState, actions: PublishActions, onOriginalWrap: (RowWrap) -> Unit = {}) {
+fun PublishPane(state: PublishState, target: PublishTarget?, actions: PublishActions, onOriginalWrap: (RowWrap) -> Unit = {}) {
     val d = state.draft
-    val t = state.target
+    val t = target
     Column(Modifier.fillMaxSize()) {
         EnvironmentBanner(t)
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

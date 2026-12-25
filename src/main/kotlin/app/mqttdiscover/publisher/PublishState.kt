@@ -9,7 +9,6 @@ data class PublishState(
     val summary: String,
     val canSend: Boolean,
     val result: ResultLine?,
-    val target: PublishTarget?,
     val original: ReadOnlyPayload?,
     val editLimitBytes: Int,
     val editRejected: Boolean = false,
