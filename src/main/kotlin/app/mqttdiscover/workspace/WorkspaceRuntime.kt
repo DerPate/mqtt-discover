@@ -62,6 +62,7 @@ class WorkspaceRuntime internal constructor(
     private val stateThread = stateOwnerThread("state-owner-${id.value}")
     val stateOwner = StateOwner(app.limits, ingress, stateThread, app.latency, app.resourceBudget, app.pressure)
     val uiBridge = UiBridge(stateOwner, app.limits, app.latency, memory = { app.memory.latest })
+    val view = WorkspaceView(stateOwner, uiBridge)
     val payloadJobs = PayloadJobs(stateOwner, app.limits, parent = scope.coroutineContext.job, budget = app.resourceBudget)
     val compareJobs = CompareJobs(stateOwner, app.limits, parent = scope.coroutineContext.job, budget = app.resourceBudget)
     val exporter = JsonLinesExporter(stateOwner, scope)

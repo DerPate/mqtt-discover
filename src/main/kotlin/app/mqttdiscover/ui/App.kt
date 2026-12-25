@@ -158,7 +158,7 @@ fun App(
 ) {
     val state by workspace.connections.state.collectAsState()
     val subs by workspace.subscriptions.subscriptions.collectAsState()
-    val revision by workspace.uiBridge.revisions.collectAsState()
+    val revision by workspace.view.revisions.collectAsState()
     val ui = workspace.ui
     val selection = ui.selection
     val nowNanos by produceState(System.nanoTime()) {
@@ -170,7 +170,7 @@ fun App(
     var flushed by remember { mutableStateOf(false) }
     LaunchedEffect(revision.revision) {
         withFrameNanos { }
-        workspace.uiBridge.reportDisplayed(revision.revision, System.nanoTime())
+        workspace.view.reportDisplayed(revision.revision, System.nanoTime())
         flushed = true
         withFrameNanos { }
         flushed = false
@@ -209,7 +209,7 @@ fun App(
     val inspectActions = remember(workspace) {
         object : InspectActions {
             override fun copyTopic() {
-                val path = workspace.uiBridge.revisions.value.selection?.path ?: return
+                val path = workspace.view.revisions.value.selection?.path ?: return
                 Clipboard.setText(path)
                 ui.notice = "Topic copied."
             }
@@ -222,12 +222,10 @@ fun App(
                 ui.rightTab = RightTab.PUBLISH
             }
             override fun pin(id: Long) {
-                workspace.stateOwner.pin(id)
-                workspace.uiBridge.refresh()
+                workspace.view.pin(id)
             }
             override fun followLatest() {
-                workspace.stateOwner.followLatest()
-                workspace.uiBridge.refresh()
+                workspace.view.followLatest()
             }
             override fun setMode(m: ViewMode) {
                 ui.viewMode = m
@@ -238,15 +236,13 @@ fun App(
             }
             override fun wrap(wrap: RowWrap) = workspace.payloadJobs.wrap(wrap)
             override fun setBase(id: Long) {
-                workspace.stateOwner.setBase(id)
-                workspace.uiBridge.refresh()
+                workspace.view.setBase(id)
             }
             override fun clearBase() {
-                workspace.stateOwner.clearBase()
-                workspace.uiBridge.refresh()
+                workspace.view.clearBase()
             }
             override fun export() {
-                val path = workspace.uiBridge.revisions.value.selection?.path ?: return
+                val path = workspace.view.revisions.value.selection?.path ?: return
                 exports.open(ExportScope.Topic(path))
             }
             override fun copyDiff() {
@@ -259,7 +255,7 @@ fun App(
             override fun saveOriginal(r: MessageRecord) = ui.payloadFiles.saveOriginal(r)
 
             override fun copyAll() {
-                val payload = workspace.uiBridge.revisions.value.selection?.shown?.payload ?: return
+                val payload = workspace.view.revisions.value.selection?.shown?.payload ?: return
                 uiScope.launch {
                     withContext(Dispatchers.IO) { Clipboard.setText(payload.copyBytes().decodeToString()) }
                     ui.notice = "Copied ${payload.size.grouped()} bytes from the original payload."
@@ -337,21 +333,17 @@ fun App(
                     columns = treeColumnsControl(workspace.profileId, ui.treeColumns, document, graph.profileNames),
                     columnsMenuOpen = LocalTourController.current?.step?.columnsMenu == true,
                     onQueryChange = {
-                        workspace.stateOwner.setTopicQuery(it)
-                        workspace.uiBridge.refresh()
+                        workspace.view.setTopicQuery(it)
                     },
                     nowNanos = nowNanos,
                     onToggle = { path, expand ->
-                        workspace.stateOwner.setExpanded(path, expand)
-                        workspace.uiBridge.refresh()
+                        workspace.view.setExpanded(path, expand)
                     },
                     onSelect = {
-                        workspace.stateOwner.select(it)
-                        workspace.uiBridge.refresh()
+                        workspace.view.select(it)
                     },
                     onCollapseAll = {
-                        workspace.stateOwner.collapseAll()
-                        workspace.uiBridge.refresh()
+                        workspace.view.collapseAll()
                     },
                     onClear = {
                         workspace.clearWorkspace()
@@ -569,7 +561,7 @@ fun App(
                 d,
                 source,
                 fileName = { mode -> exports.fileName(mode, source).orEmpty() },
-                onSave = { mode -> exports.start(mode, source, workspace.uiBridge.revisions.value.status) },
+                onSave = { mode -> exports.start(mode, source, workspace.view.revisions.value.status) },
                 onCancel = exports::dismiss,
             )
         }
