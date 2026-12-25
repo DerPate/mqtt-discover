@@ -150,10 +150,10 @@
 ### Task 6: Record and verify
 
 **Files:**
-- Modify: `docs/superpowers/plans/2026-11-03-mqtt-discover-master.md` (D52 row before O1; backlog entry "Architecture review follow-ups" marked implemented, with B6 noted as not a verified bug unless the user's GUI check reproduced one)
+- Modify: `docs/superpowers/plans/2026-11-03-mqtt-discover-master.md` (D53 row before O1; backlog entry "Architecture review follow-ups" marked implemented, with B6 noted as not a verified bug unless the user's GUI check reproduced one)
 - Modify: `openwiki/` through the OpenWiki tools only.
 
-- [ ] **Step 1:** Add D52: "`WorkspaceRuntime.connect` is the only way to connect a workspace and applies pending subscription edits; publishing is one `Publishing` module in `publisher`; per-workspace screen state lives in `ui.workspace.WorkspaceUiState`, owned by `WorkspaceScreens`; `workspace` and `publisher` never import `ui` (LayeringTest)."
+- [ ] **Step 1:** Add D53: "`WorkspaceRuntime.connect` is the only way to connect a workspace and applies pending subscription edits; publishing is one `Publishing` module in `publisher`; per-workspace screen state lives in `ui.workspace.WorkspaceUiState`, owned by `WorkspaceScreens`; `workspace` and `publisher` never import `ui` (LayeringTest)."
 - [ ] **Step 2:** Run `./gradlew check -q`, then `./gradlew integrationTest -q` (connection and publish code changed). Expected: both exit 0; count results from `build/test-results/*/*.xml`, 0 failures.
 - [ ] **Step 3:** Refresh the wiki locally (`openwiki_begin` … `openwiki_finish`): architecture overview, workspace runtime and tabs, publishing and outcomes, recent sends and saved messages, profiles (subscriptions on save).
-- [ ] **Step 4: Commit** `docs: record D52 workspace follow-ups` and `docs: refresh wiki for workspace follow-ups`.
+- [ ] **Step 4: Commit** `docs: record D53 workspace follow-ups` and `docs: refresh wiki for workspace follow-ups`.

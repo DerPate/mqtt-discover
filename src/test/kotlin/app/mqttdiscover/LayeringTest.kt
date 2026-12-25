@@ -7,7 +7,7 @@ import kotlin.io.path.readLines
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** `ui` may import `workspace` and `publisher`; they never import `ui` (D52). Connecting has one path (D52). */
+/** `ui` may import `workspace` and `publisher`; they never import `ui` (D53). Connecting has one path (D53). */
 class LayeringTest {
     private val main = Path.of(System.getProperty("user.dir"), "src/main/kotlin/app/mqttdiscover")
 

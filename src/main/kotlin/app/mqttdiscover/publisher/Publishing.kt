@@ -19,10 +19,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 
 /**
- * Publishing in one workspace (D52): the draft, payload files, saved messages, Recent sends and which of their
+ * Publishing in one workspace (D53): the draft, payload files, saved messages, Recent sends and which of their
  * dialogs is open, as one [state] and one set of actions. Compose-free; the Publish tab only renders it.
  */
-// One set of publish actions for the tab and its dialogs is the point of this module (D52); splitting it would make
+// One set of publish actions for the tab and its dialogs is the point of this module (D53); splitting it would make
 // App assemble them again.
 @Suppress("TooManyFunctions")
 class Publishing internal constructor(

@@ -4,7 +4,7 @@ import app.mqttdiscover.workspace.WorkspaceId
 import app.mqttdiscover.workspace.WorkspaceRuntime
 
 /**
- * The screen state of every open workspace, kept by the window while its tab is not composed (D52). A workspace's
+ * The screen state of every open workspace, kept by the window while its tab is not composed (D53). A workspace's
  * state lives until [retain] no longer lists it, so a closed workspace leaves nothing behind.
  */
 class WorkspaceScreens {
