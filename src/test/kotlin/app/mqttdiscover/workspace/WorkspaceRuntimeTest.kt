@@ -11,7 +11,6 @@ import app.mqttdiscover.payload.JsonFolds
 import app.mqttdiscover.payload.ViewMode
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.SecurityMode
-import app.mqttdiscover.profiles.Settings
 import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.testing.FakeBroker
 import app.mqttdiscover.testing.FakeMqttConnection
@@ -166,7 +165,7 @@ class WorkspaceRuntimeTest {
     fun `a renamed profile is known at once without composition`(): Unit = runBlocking {
         val graph = graph()
         try {
-            graph.settingsStore.save(Settings(profiles = listOf(sampleProfile(id = "a", name = "A")), lastActiveProfileId = "a"))
+            graph.settings.saveProfiles(listOf(sampleProfile(id = "a", name = "A")), "a")
             graph.createWorkspace("a")
             graph.settings.saveProfiles(listOf(sampleProfile(id = "a", name = "A2")), "a")
             assertEquals("A2", withContext(Dispatchers.IO) { graph.settings.profileName("a") })

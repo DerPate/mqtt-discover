@@ -7,6 +7,7 @@ import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.ProfileLoadResult
 import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.profiles.Settings
+import app.mqttdiscover.profiles.SettingsStore
 import app.mqttdiscover.testing.FakeBroker
 import app.mqttdiscover.tour.TourSample
 import kotlinx.coroutines.flow.first
@@ -105,8 +106,9 @@ class WorkspaceRegistryTest {
             val previous = WorkspaceDescriptor(WorkspaceId("previous-run"), "b")
             val missing = WorkspaceDescriptor(WorkspaceId("missing-tab"), "missing")
             val written = document("a", "b").copy(workspaces = listOf(missing, previous), lastActiveProfileId = "b")
-            graph.settingsStore.save(written)
-            val read = assertIs<ProfileLoadResult.Loaded>(graph.settingsStore.load()).settings
+            val store = SettingsStore(dir.resolve("profiles.json"))
+            store.save(written)
+            val read = assertIs<ProfileLoadResult.Loaded>(store.load()).settings
             assertEquals(written.workspaces, read.workspaces)
             assertEquals(listOf("missing"), graph.workspaces.restore(read))
             val selected = graph.workspaces.state.value

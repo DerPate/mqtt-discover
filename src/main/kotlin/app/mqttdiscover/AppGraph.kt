@@ -51,10 +51,10 @@ class AppGraph(
 ) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val secrets = SessionSecrets()
-    val settingsStore = SettingsStore(configFile, secrets::retainProfiles)
+    private val settingsStore = SettingsStore(configFile, secrets::retainProfiles)
 
-    /** The saved settings (GLOSSARY.md), loaded on first use; the only writer of [settingsStore]'s file. */
-    val settings: SavedSettings by lazy { SavedSettings(settingsStore) }
+    /** The saved settings (GLOSSARY.md), read once here; the only writer of their file. */
+    val settings = SavedSettings(settingsStore)
     val savedMessages = SavedMessageStore(ConfigLocation.savedMessagesFile(configFile))
 
     /** One release check for the whole process, shared by all workspaces (D42); nothing is fetched until started. */

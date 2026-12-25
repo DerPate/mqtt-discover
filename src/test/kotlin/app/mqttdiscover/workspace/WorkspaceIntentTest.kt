@@ -38,7 +38,7 @@ class WorkspaceIntentTest {
     private val fleet = sampleProfile(id = "b", name = "Fleet").copy(security = SecurityMode.NONE, clientId = "fleet")
 
     private fun graph() = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = broker).also {
-        it.settingsStore.save(Settings(profiles = listOf(plant, fleet), lastActiveProfileId = null))
+        it.settings.saveProfiles(listOf(plant, fleet), null)
         it.workspaces.restore(Settings(profiles = listOf(plant, fleet), lastActiveProfileId = null, workspaces = emptyList()))
     }
 

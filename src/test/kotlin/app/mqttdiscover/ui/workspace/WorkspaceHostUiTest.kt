@@ -20,6 +20,7 @@ import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.profiles.SavedSettings
 import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.profiles.Settings
+import app.mqttdiscover.profiles.SettingsStore
 import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.testing.FakeBroker
 import app.mqttdiscover.testing.HangReport
@@ -55,9 +56,9 @@ class WorkspaceHostUiTest {
     @Test
     fun `tabs keep their own connection and draft, and only the selected one is acted on`() = runComposeUiTest {
         val broker = FakeBroker()
+        SettingsStore(dir.resolve("profiles.json")).save(Settings(profiles = listOf(plant, fleet), lastActiveProfileId = "a"))
         val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = broker)
         try {
-            graph.settingsStore.save(Settings(profiles = listOf(plant, fleet), lastActiveProfileId = "a"))
             val document = graph.settings
             graph.workspaces.restore(document.settings)
             setContent { AppTheme { Box(Modifier.size(1_400.dp, 900.dp)) { WorkspaceHost(graph, 0.5f, {}, null) } } }
@@ -105,9 +106,7 @@ class WorkspaceHostUiTest {
         graph: AppGraph,
         tour: TourController,
         requests: MutableList<ProfilesRequest>,
-        brokenFile: String? = null,
     ): SavedSettings {
-        brokenFile?.let { graph.settingsStore.file.writeText(it) }
         val document = graph.settings
         graph.workspaces.restore(document.settings)
         setContent {
@@ -138,9 +137,11 @@ class WorkspaceHostUiTest {
 
     @Test
     fun `no welcome card once a profile exists`() = runComposeUiTest {
+        SettingsStore(
+            dir.resolve("profiles.json"),
+        ).save(Settings(profiles = listOf(plant), lastActiveProfileId = "a", workspaces = emptyList()))
         val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
         try {
-            graph.settingsStore.save(Settings(profiles = listOf(plant), lastActiveProfileId = "a", workspaces = emptyList()))
             firstStart(graph, TourController(), mutableListOf())
             onNodeWithText("Welcome to MQTT Discover").assertDoesNotExist()
         } finally {
@@ -150,9 +151,10 @@ class WorkspaceHostUiTest {
 
     @Test
     fun `no welcome card when the profile file is broken`() = runComposeUiTest {
+        dir.resolve("profiles.json").writeText("{ broken")
         val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
         try {
-            firstStart(graph, TourController(), mutableListOf(), brokenFile = "{ broken")
+            firstStart(graph, TourController(), mutableListOf())
             onNodeWithText("Welcome to MQTT Discover").assertDoesNotExist()
             onNodeWithText("Move the broken file aside and start with no profiles").assertExists()
         } finally {

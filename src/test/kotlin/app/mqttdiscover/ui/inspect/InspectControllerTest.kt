@@ -15,9 +15,11 @@ import app.mqttdiscover.testing.FakeBroker
 import app.mqttdiscover.testing.FakeMqttConnection
 import app.mqttdiscover.workspace.WorkspaceRuntime
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -25,6 +27,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.util.concurrent.CopyOnWriteArrayList
+import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -35,6 +38,7 @@ class InspectControllerTest {
     private val broker = FakeBroker()
     private val copied = CopyOnWriteArrayList<String>()
     private val notices = CopyOnWriteArrayList<String>()
+    private val noticeOnUiThread = CopyOnWriteArrayList<Boolean>()
     private val exports = CopyOnWriteArrayList<ExportScope>()
     private var publishShown = 0
 
@@ -59,7 +63,10 @@ class InspectControllerTest {
                 showPublish = { publishShown++ },
                 openExport = { exports += it },
                 saveOriginal = {},
-                notify = { notices += it },
+                notify = {
+                    noticeOnUiThread += SwingUtilities.isEventDispatchThread()
+                    notices += it
+                },
                 copyText = { copied += it },
             )
             block(Scene(w, broker.last, inspector))
@@ -169,15 +176,23 @@ class InspectControllerTest {
         s.transport.emit("a/topic", "1")
         s.transport.emit("a/topic", "2")
         s.transport.emit("b/topic", "3")
-        s.messages(3)
+        s.transport.emit("b/topic", "4")
+        s.messages(4)
         s.selected("a/topic")
         s.payloadReady()
         s.inspector.setMode(ViewMode.CHANGES)
         s.comparison { it is CompareView.Ready }
 
+        // Unconfined sees each state the compare jobs publish, so a comparison started for b/topic and stopped
+        // right after still shows up.
+        val seen = CopyOnWriteArrayList<CompareView>()
+        val watcher = launch(Dispatchers.Unconfined) { s.workspace.compareJobs.view.drop(1).collect { seen += it } }
         s.selected("b/topic")
         waitFor { s.inspector.viewMode == ViewMode.FORMATTED }
         s.comparison { it is CompareView.None }
+        delay(300)
+        watcher.cancel()
+        assertEquals(emptyList(), seen.filterNot { it is CompareView.None }, "no comparison for the new topic")
         follower.cancel()
     }
 
@@ -207,6 +222,17 @@ class InspectControllerTest {
         assertEquals(listOf("a/topic", "x"), copied)
         assertEquals("Copied 1 bytes from the original payload.", notices.last())
         follower.cancel()
+    }
+
+    @Test
+    fun `copy all reports on the UI thread`() = scene { s ->
+        s.transport.emit("a/topic", "x")
+        s.messages(1)
+        s.selected("a/topic")
+
+        s.inspector.copyAll()
+        waitFor { notices.isNotEmpty() }
+        assertEquals(listOf(true), noticeOnUiThread)
     }
 
     @Test

@@ -41,6 +41,7 @@ class InspectController(
     private val showPublish: () -> Unit,
     private val openExport: (ExportScope) -> Unit,
     private val saveOriginal: (MessageRecord) -> Unit,
+    /** Called on the UI thread. */
     private val notify: (String) -> Unit,
     private val copyText: (String) -> Unit = Clipboard::setText,
 ) : InspectActions {
@@ -140,7 +141,7 @@ class InspectController(
         val v = compareJobs.view.value as? CompareView.Ready ?: return
         scope.launch {
             withContext(Dispatchers.IO) { copyText(DiffText.render(v, ZoneId.systemDefault())) }
-            notify("Diff copied.")
+            withContext(Dispatchers.Main) { notify("Diff copied.") }
         }
     }
 
@@ -150,7 +151,7 @@ class InspectController(
         val payload = selection()?.shown?.payload ?: return
         scope.launch {
             withContext(Dispatchers.IO) { copyText(payload.copyBytes().decodeToString()) }
-            notify("Copied ${payload.size.grouped()} bytes from the original payload.")
+            withContext(Dispatchers.Main) { notify("Copied ${payload.size.grouped()} bytes from the original payload.") }
         }
     }
 }

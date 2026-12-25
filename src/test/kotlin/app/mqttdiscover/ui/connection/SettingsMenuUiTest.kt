@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import app.mqttdiscover.AppGraph
 import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.profiles.SavedSettings
+import app.mqttdiscover.profiles.SettingsStore
 import app.mqttdiscover.ui.theme.AppTheme
 import app.mqttdiscover.ui.theme.Theme
 import app.mqttdiscover.ui.theme.Tokens
@@ -91,7 +92,7 @@ class SettingsMenuUiTest {
             onNodeWithContentDescription("Settings").performClick()
             onNodeWithText("Catppuccin Mocha").performClick()
             assertEquals(Theme.MOCHA, Tokens.theme)
-            assertEquals(Theme.MOCHA.id, SavedSettings(graph.settingsStore).settings.theme)
+            assertEquals(Theme.MOCHA.id, SavedSettings(SettingsStore(dir.resolve("profiles.json"))).settings.theme)
             onNodeWithText("Welcome to MQTT Discover").assertExists()
         } finally {
             graph.shutdown()

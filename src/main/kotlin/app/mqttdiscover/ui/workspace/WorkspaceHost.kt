@@ -50,7 +50,7 @@ import java.io.IOException
 /**
  * Workspace tabs (D34, design §3.4, mockup): one tab per open profile, each with its own connection, tree and
  * draft. Only the selected workspace is composed; the others keep receiving. Which tabs are open is kept in the
- * profile saved, so they come back disconnected on the next start.
+ * saved settings, so they come back disconnected on the next start.
  */
 @Composable
 fun WorkspaceHost(

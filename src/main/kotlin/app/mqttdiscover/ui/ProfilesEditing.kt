@@ -44,7 +44,7 @@ internal fun ProfilesDialogWindow(
             ::pickFile,
             onCancel = onClose,
             onSave = { profiles ->
-                saved.saveProfiles(graph, profiles, activeId)?.let {
+                saved.saveAndApplyProfiles(graph, profiles, activeId)?.let {
                     onNotice(it)
                     if (!it.startsWith(NOT_SAVED)) onClose()
                 }
@@ -59,7 +59,7 @@ internal fun ProfilesDialogWindow(
 private const val NOT_SAVED = "Profiles could not be saved"
 
 /** Writes [profiles] and tells every open workspace; returns the notice to show, or null when nothing was written. */
-internal fun SavedSettings.saveProfiles(graph: AppGraph, profiles: List<EnvironmentProfile>, activeId: String?): String? {
+internal fun SavedSettings.saveAndApplyProfiles(graph: AppGraph, profiles: List<EnvironmentProfile>, activeId: String?): String? {
     val before = settings.profiles.associateBy { it.id }
     return when (val result = saveProfiles(profiles, activeId)) {
         ProfilesSave.Refused -> null
