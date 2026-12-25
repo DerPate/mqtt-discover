@@ -24,18 +24,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.rememberDialogState
 import app.mqttdiscover.AppGraph
-import app.mqttdiscover.compare.CompareAgainst
-import app.mqttdiscover.compare.CompareView
-import app.mqttdiscover.compare.DiffText
-import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.MqttVersion
-import app.mqttdiscover.core.grouped
 import app.mqttdiscover.export.ExportScope
 import app.mqttdiscover.export.ExportSource
 import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.mqtt.SecretKind
-import app.mqttdiscover.payload.RowWrap
-import app.mqttdiscover.payload.ViewMode
 import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.ProfileLoadResult
@@ -54,7 +47,6 @@ import app.mqttdiscover.ui.export.ExportDialogContent
 import app.mqttdiscover.ui.export.ExportStatusLine
 import app.mqttdiscover.ui.export.ExportUiState
 import app.mqttdiscover.ui.inspect.Clipboard
-import app.mqttdiscover.ui.inspect.InspectActions
 import app.mqttdiscover.ui.inspect.InspectPane
 import app.mqttdiscover.ui.profiles.ConfigErrorBanner
 import app.mqttdiscover.ui.profiles.FileField
@@ -192,77 +184,7 @@ fun App(
     val openDownloads = { openDownloadsPage(graph.appScope) { browserFailed = true } }
     // Unknown while the menu's scope is still being computed; both entries stay disabled until it is known.
     val hasTopics = (treeActions.menuTopics ?: 0) > 0
-    LaunchedEffect(inspected?.path) {
-        ui.onInspectionPath(inspected?.path)
-        workspace.payloadJobs.find(ui.query)
-    }
-    LaunchedEffect(inspected?.path, inspected?.selectionRevision, ui.viewMode) {
-        workspace.payloadJobs.show(inspected?.shown, ui.viewMode, inspected?.selectionRevision ?: 0)
-    }
-    LaunchedEffect(inspected?.path, ui.viewMode) { if (ui.viewMode != ViewMode.CHANGES) workspace.compareJobs.stop() }
-    LaunchedEffect(inspected?.path, inspected?.compareRevision, ui.viewMode) {
-        if (ui.viewMode != ViewMode.CHANGES) return@LaunchedEffect
-        val s = inspected
-        val against = if (s?.base != null) CompareAgainst.BASE else CompareAgainst.PREVIOUS
-        workspace.compareJobs.show(s?.shown, s?.compareWith, against, s?.compareRevision ?: 0)
-    }
-    val inspectActions = remember(workspace) {
-        object : InspectActions {
-            override fun copyTopic() {
-                val path = workspace.view.revisions.value.selection?.path ?: return
-                Clipboard.setText(path)
-                ui.notice = "Topic copied."
-            }
-            override fun copyToPublisher(r: MessageRecord) {
-                workspace.publisher.copyFrom(r, editBinary = true)
-                ui.rightTab = RightTab.PUBLISH
-            }
-            override fun prepareRetainedClear(topic: String) {
-                workspace.publisher.prepareRetainedClear(topic)
-                ui.rightTab = RightTab.PUBLISH
-            }
-            override fun pin(id: Long) {
-                workspace.view.pin(id)
-            }
-            override fun followLatest() {
-                workspace.view.followLatest()
-            }
-            override fun setMode(m: ViewMode) {
-                ui.viewMode = m
-            }
-            override fun find(q: String) {
-                ui.query = q
-                workspace.payloadJobs.find(q)
-            }
-            override fun wrap(wrap: RowWrap) = workspace.payloadJobs.wrap(wrap)
-            override fun setBase(id: Long) {
-                workspace.view.setBase(id)
-            }
-            override fun clearBase() {
-                workspace.view.clearBase()
-            }
-            override fun export() {
-                val path = workspace.view.revisions.value.selection?.path ?: return
-                exports.open(ExportScope.Topic(path))
-            }
-            override fun copyDiff() {
-                val v = workspace.compareJobs.view.value as? CompareView.Ready ?: return
-                uiScope.launch {
-                    withContext(Dispatchers.IO) { Clipboard.setText(DiffText.render(v, java.time.ZoneId.systemDefault())) }
-                    ui.notice = "Diff copied."
-                }
-            }
-            override fun saveOriginal(r: MessageRecord) = ui.payloadFiles.saveOriginal(r)
-
-            override fun copyAll() {
-                val payload = workspace.view.revisions.value.selection?.shown?.payload ?: return
-                uiScope.launch {
-                    withContext(Dispatchers.IO) { Clipboard.setText(payload.copyBytes().decodeToString()) }
-                    ui.notice = "Copied ${payload.size.grouped()} bytes from the original payload."
-                }
-            }
-        }
-    }
+    LaunchedEffect(workspace) { ui.inspector.follow() }
     var editingProfiles by remember { mutableStateOf(false) }
     var aboutOpen by remember { mutableStateOf(false) }
     var aboutNote by remember { mutableStateOf<String?>(null) }
@@ -375,15 +297,15 @@ fun App(
                             search = payloadSearch,
                             version = (state as? ConnectionState.Connected)?.version ?: active?.version ?: MqttVersion.V5,
                             connected = state is ConnectionState.Connected,
-                            actions = inspectActions,
+                            actions = ui.inspector,
                             compare = compareView,
-                            mode = ui.viewMode,
-                            query = ui.query,
+                            mode = ui.inspector.viewMode,
+                            query = ui.inspector.query,
                             historyFolded = ui.historyFolded,
                             onHistoryFold = { ui.historyFolded = it },
                             metadataOpen = ui.metadataOpen,
                             onMetadataOpen = { ui.metadataOpen = it },
-                            foldState = ui.jsonFolds,
+                            foldState = ui.inspector.folds,
                         )
                     },
                     publish = {

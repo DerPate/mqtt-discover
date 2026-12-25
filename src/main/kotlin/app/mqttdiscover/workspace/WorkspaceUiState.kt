@@ -5,11 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.mqttdiscover.export.ExportScope
-import app.mqttdiscover.payload.ViewMode
 import app.mqttdiscover.ui.ProfileSessionController
 import app.mqttdiscover.ui.RightTab
 import app.mqttdiscover.ui.export.ExportController
-import app.mqttdiscover.ui.inspect.JsonFoldState
+import app.mqttdiscover.ui.inspect.InspectController
 import app.mqttdiscover.ui.openPayloadFile
 import app.mqttdiscover.ui.publish.LibraryMode
 import app.mqttdiscover.ui.publish.PayloadFileController
@@ -23,8 +22,6 @@ import kotlinx.coroutines.withContext
 /** Screen state retained while this workspace's composables are absent. */
 class WorkspaceUiState internal constructor(workspace: WorkspaceRuntime) {
     val selection = TreeSelection()
-    var query by mutableStateOf("")
-    var viewMode by mutableStateOf(ViewMode.FORMATTED)
     var rightTab by mutableStateOf(RightTab.INSPECT)
     var notice by mutableStateOf<String?>(null)
 
@@ -42,9 +39,6 @@ class WorkspaceUiState internal constructor(workspace: WorkspaceRuntime) {
 
     /** Metadata opened or closed by the user, or null to follow the window height (D44). */
     var metadataOpen by mutableStateOf<Boolean?>(null)
-
-    /** What is folded in the inspected topic's JSON (D49). */
-    val jsonFolds = JsonFoldState()
 
     /** Recent sends or Saved messages dialog, when open. */
     var library by mutableStateOf<LibraryMode?>(null)
@@ -80,14 +74,17 @@ class WorkspaceUiState internal constructor(workspace: WorkspaceRuntime) {
         profile = { workspace.profileId to (workspace.graph.profileNames[workspace.profileId] ?: workspace.profileId) },
         notify = { notice = it },
     )
-    private var inspectedPath: String? = null
 
-    /** Re-entering the same topic after a tab change preserves its search, view mode and folds. */
-    fun onInspectionPath(path: String?) {
-        if (inspectedPath == path) return
-        inspectedPath = path
-        query = ""
-        viewMode = ViewMode.FORMATTED
-        jsonFolds.reset()
-    }
+    /** The inspected topic: its search, view mode, JSON folds (D49) and payload and compare jobs. */
+    val inspector = InspectController(
+        view = workspace.view,
+        payloadJobs = workspace.payloadJobs,
+        compareJobs = workspace.compareJobs,
+        publisher = workspace.publisher,
+        scope = workspace.scope,
+        showPublish = { rightTab = RightTab.PUBLISH },
+        openExport = exports::open,
+        saveOriginal = payloadFiles::saveOriginal,
+        notify = { notice = it },
+    )
 }

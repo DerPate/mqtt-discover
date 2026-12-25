@@ -177,28 +177,24 @@ class WorkspaceRuntimeTest {
         try {
             val a = graph.createWorkspace("a")
             val b = graph.createWorkspace("b")
-            a.ui.onInspectionPath("a/topic")
             a.ui.selection.rightClick("a/topic")
-            a.ui.query = "needle"
-            a.ui.viewMode = ViewMode.RAW
+            a.ui.inspector.find("needle")
+            a.ui.inspector.setMode(ViewMode.RAW)
             a.ui.rightTab = RightTab.PUBLISH
             a.ui.notice = "copied"
             a.ui.exports.open(ExportScope.Topic("a/topic"))
             withTimeout(5.seconds) { a.ui.exports.state.first { it is ExportUiState.Dialog } }
-            a.ui.jsonFolds.folds = JsonFolds.COLLAPSED
-            a.ui.onInspectionPath("a/topic")
-            assertEquals("needle", a.ui.query)
-            assertEquals(JsonFolds.COLLAPSED, a.ui.jsonFolds.folds)
-            assertEquals(JsonFolds(), b.ui.jsonFolds.folds)
-            assertEquals(ViewMode.RAW, a.ui.viewMode)
+            a.ui.inspector.folds.folds = JsonFolds.COLLAPSED
+            assertEquals("needle", a.ui.inspector.query)
+            assertEquals(JsonFolds.COLLAPSED, a.ui.inspector.folds.folds)
+            assertEquals(JsonFolds(), b.ui.inspector.folds.folds)
+            assertEquals(ViewMode.RAW, a.ui.inspector.viewMode)
             assertNull(b.ui.selection.anchor)
-            assertEquals("", b.ui.query)
-            assertEquals(ViewMode.FORMATTED, b.ui.viewMode)
+            assertEquals("", b.ui.inspector.query)
+            assertEquals(ViewMode.FORMATTED, b.ui.inspector.viewMode)
             assertEquals(RightTab.INSPECT, b.ui.rightTab)
             assertNull(b.ui.notice)
             assertEquals(ExportUiState.Idle, b.ui.exports.state.value)
-            a.ui.onInspectionPath("another/topic")
-            assertEquals(JsonFolds(), a.ui.jsonFolds.folds)
         } finally {
             graph.shutdown()
         }
