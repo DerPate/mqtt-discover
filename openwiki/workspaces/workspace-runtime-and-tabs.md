@@ -5,7 +5,7 @@ description: How MQTT Discover runs up to four profiles side by side (D34) — t
 tags: [workspaces, tabs, d34, lifecycle, ui]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T11:14:56.928Z
+    at: 2026-12-25T13:23:12.093Z
 sources:
   - id: openwiki-source-65497717aa7f8739a2644e65
     resource: repo://src/main/kotlin/app/mqttdiscover/Main.kt

@@ -5,7 +5,7 @@ description: Environment profiles (host, protocol, TCP or WebSocket transport, N
 tags: [configuration, profiles, tls, websocket, secrets, limits]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T11:14:56.928Z
+    at: 2026-12-25T13:23:12.093Z
 sources:
   - id: openwiki-source-c31ce284213fe72c12c90347
     resource: repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt

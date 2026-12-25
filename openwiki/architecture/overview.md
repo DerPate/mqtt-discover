@@ -5,7 +5,7 @@ description: How the MQTT Discover desktop app is put together — one process, 
 tags: [architecture, threading, data-flow, composition-root, generation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T11:14:56.928Z
+    at: 2026-12-25T13:23:12.093Z
 sources:
   - id: openwiki-source-c31ce284213fe72c12c90347
     resource: repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt
@@ -43,7 +43,7 @@ sources:
     resource: repo://src/test/kotlin/app/mqttdiscover/ui/workspace/WorkspaceScreensTest.kt
   - id: openwiki-source-03b874addcf613a93bae569d
     resource: repo://src/test/kotlin/app/mqttdiscover/workspace/WorkspaceViewTest.kt
-generated: { by: "claude-code", at: "2026-12-25T11:14:56.928Z" }
+generated: { by: "claude-code", at: "2026-12-25T13:23:12.093Z" }
 ---
 
 # Architecture overview
@@ -86,7 +86,7 @@ Since D51 the screen reaches a workspace through a few modules instead of wiring
 - **`InspectController`** (in `WorkspaceUiState`) owns the inspected topic's search, view mode and JSON folds and drives `PayloadJobs` and `CompareJobs` from the selection. `App` runs its `follow()` only while composed, so a workspace in a background tab decodes nothing; the search, mode and folds reset when another topic is inspected and stay when the same one comes back.
 - **`SavedSettings`** (package `profiles`, owned by `AppGraph`) holds the saved settings — profiles, theme, window, open tabs, kept tree layouts — and is the only writer of their file (see [Profiles and saved settings](../configuration/profiles.md)).
 
-The layering runs one way: `workspace` and `publisher` never import `ui`. `LayeringTest` scans their sources and fails on any `import app.mqttdiscover.ui…`. Native file dialogs reach `Publishing` through the `PayloadFileChooser` port, which `Main` fills with the Swing adapter (tests and load runs get `PayloadFileChooser.NONE`).
+The layering runs one way: `workspace` and `publisher` never import `ui`. `LayeringTest` scans their sources and fails on any `import app.mqttdiscover.ui…`. The same test fails when any main source other than `WorkspaceRuntime` calls `connections.connect(`, so `WorkspaceRuntime.connect` stays the only way to connect a workspace. Native file dialogs reach `Publishing` through the `PayloadFileChooser` port, which `Main` fills with the Swing adapter (tests and load runs get `PayloadFileChooser.NONE`).
 
 ## Threading contexts
 

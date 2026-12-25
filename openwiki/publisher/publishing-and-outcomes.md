@@ -5,7 +5,7 @@ description: How the Publish tab builds, validates and sends one draft — the d
 tags: [publisher, publish, mqtt5, properties, outcomes, retained, generation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T11:14:56.928Z
+    at: 2026-12-25T13:23:12.093Z
 sources:
   - id: openwiki-source-1bd9d82ca9044e942171ad82
     resource: repo://docs/superpowers/plans/2026-11-03-mqtt-discover-master.md
@@ -35,6 +35,10 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/publisher/PublishState.kt
   - id: openwiki-source-365c581e9bba47f17c54b893
     resource: repo://src/main/kotlin/app/mqttdiscover/publisher/SendResultLine.kt
+  - id: openwiki-source-32aae6d1b308f36c56b4f770
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/App.kt
+  - id: openwiki-source-7f40a285702f48633a58c809
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/publish/PublishPane.kt
   - id: openwiki-source-5254ad75fee324c2f9370954
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/SwingPayloadFileChooser.kt
   - id: openwiki-source-0a4e4936f784cfd1b4e21b1c
@@ -43,7 +47,7 @@ sources:
     resource: repo://src/test/kotlin/app/mqttdiscover/publisher/PublishingTest.kt
   - id: openwiki-source-0bcca9aadb6aba9e1a56295e
     resource: repo://src/test/kotlin/app/mqttdiscover/ui/workspace/WorkspaceScreensTest.kt
-generated: { by: "claude-code", at: "2026-12-25T11:14:56.928Z" }
+generated: { by: "claude-code", at: "2026-12-25T13:23:12.093Z" }
 ---
 
 # Publisher and outcomes
@@ -52,10 +56,10 @@ generated: { by: "claude-code", at: "2026-12-25T11:14:56.928Z" }
 
 Publishing in one workspace is one module, `publisher/Publishing.kt` (D52), built by `WorkspaceRuntime` as `publishing`. It owns the draft's `PublisherController`, the payload-file controller and the saved-messages controller, and presents them through a small interface:
 
-- `state: StateFlow<PublishState>`: the draft, field errors, summary, whether Send is possible, result line, target, original bytes, edit limit, rejected edit, decoded size, conversion error, the pending payload-file question and which library dialog is open (`library: LibraryMode?`, Recent sends or Saved messages). The flow is updated without a dispatcher hop, so an edit is in the state before `edit` returns and the editor never reads a stale draft.
+- `state: StateFlow<PublishState>`: the draft, field errors, summary, whether Send is possible, result line, original bytes, edit limit, rejected edit, decoded size, conversion error, the pending payload-file question and which library dialog is open (`library: LibraryMode?`, Recent sends or Saved messages). The flow is updated without a dispatcher hop, so an edit is in the state before `edit` returns and the editor never reads a stale draft. The publish target is not part of the state: `App` computes it from the profile and connection state, hands it to `setTarget` for the controller and passes it straight to `PublishPane` for the environment banner, so the banner never shows a stale target for a frame.
 - `PublishActions` (edit, switch encoding, send, load payload file, confirm or cancel the file replacement, open a library, save draft as) plus `closeLibrary`, `loadRecent`, `loadSaved`, `renameSaved`, `deleteSaved`, `submitName`, `cancelName`, `setTarget`, `copyFrom`, `prepareRetainedClear` and `saveOriginal`.
 - `recentSends` (this workspace's recall entries as library rows), `savedMessages`, `namePrompt`, `isDirty`.
-- `notices: Flow<String>`: a buffered channel (16, oldest dropped), so a notice raised while no one collects it, for example in a background tab, is delivered when the workspace's screen state starts collecting.
+- `notices: Flow<String>`: a buffered channel (16, oldest dropped), so a notice raised while no one collects it, for example in a background tab, is delivered when the workspace's screen state starts collecting. Only one listener may collect them: a second collector fails at once with `IllegalStateException` instead of quietly taking some of the notices.
 
 The Publish tab (`ui/publish/PublishPane.kt`) only renders `publishing.state` and calls `publishing`; `App` hosts the library dialogs from the same state. Native file dialogs come in through the `PayloadFileChooser` port (`chooseLoad`, `chooseSave`), which `Main` fills with `SwingPayloadFileChooser`; tests and load runs use `PayloadFileChooser.NONE`. The whole `publisher` package is free of `ui` imports (`LayeringTest`), and `PublishingTest` exercises the module without Compose.
 

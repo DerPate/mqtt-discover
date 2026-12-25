@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:71061a1d34c1dc0468c8fdc70cdcd51997ba1a0bbc7b53e91cadbd9b0b2d5d3b",
+  "pageVersion": "sha256:13e40a513ce0be50c074d662179a466dfc7e013b9989e647585a20f56d759bc6",
   "claims": [
     {
       "id": "claim_0d42a21c5c254186b4374b3552c52e02",
@@ -70,17 +70,17 @@
       "evidence": [
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/Publishing.kt",
-          "version": "repo-file-v1:sha256:de596590ecbffba490cb7079b1da2f72cb0131cb45fac784c2df621efc9de086"
+          "version": "repo-file-v1:sha256:37c668072d36d70535cec6a027057c85a9bd17e868bdcb844749bc9031a20e14"
         },
         {
           "resource": "repo://src/test/kotlin/app/mqttdiscover/publisher/PublishingTest.kt",
-          "version": "repo-file-v1:sha256:26543a5920f1cfabda3b4fcfe43b31cc2002f757e577c86f3e71b62d38c61c02"
+          "version": "repo-file-v1:sha256:941c257ff3dc46211c158c193cda4916bc3cd52a0dde3fa1a926fb6858384d4e"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T11:14:56.928Z"
+    "at": "2026-12-25T13:23:12.093Z"
   }
 }

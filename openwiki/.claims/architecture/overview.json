@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:03064509a18229d8fe89091f2fc480dba39460b7ce391bd3d089e0d279d9ee2f",
+  "pageVersion": "sha256:408ee70f6716e707d00c8b751a9cf37f48a88eb6d38ab4ca70fecf77e4bd69aa",
   "claims": [
     {
       "id": "claim_c7480fbc040f4d2f9b5666615f9f719c",
@@ -152,7 +152,7 @@
       "evidence": [
         {
           "resource": "repo://src/test/kotlin/app/mqttdiscover/LayeringTest.kt",
-          "version": "repo-file-v1:sha256:955cd062eb6800aa036fb493845af4b0e7f0e4afa154a818830e7d5ceae496bf"
+          "version": "repo-file-v1:sha256:8111de439ca4a8db589b5cc2f89ffce6da03fc794e35a26c996ed4ab52213df2"
         }
       ]
     },
@@ -173,10 +173,20 @@
           "version": "repo-file-v1:sha256:103aa263622b7dcc77fc47d27c0543e0714dbc329cef29048006c88f1e137808"
         }
       ]
+    },
+    {
+      "id": "claim_ab57632f72aa43589f5b6f32ad0d1c17",
+      "statement": "LayeringTest fails when any main source other than WorkspaceRuntime calls connections.connect(, keeping WorkspaceRuntime.connect the only connect path.",
+      "evidence": [
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/LayeringTest.kt#L32-L44",
+          "version": "repo-lines-v1:sha256:e57200d9e0106c0f655fd133aea8740bb77882693f5c1676962dbf060bd1bebe:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjZjA5ZWIwYzU3NDRmYjk3MzMxYjk4ZmYzZmJmMDVhNjAyYmEzZjdmNjdlNWRhNWJlOTA5NTAzM2Y2MjU4MjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhMzk5NTJjZDc3YTJlYjU5ODQ2MWRkNGNmZmFkZDkxNTg2ZTdlM2ZmNDdmNTIzYjQ0ODViYWFmOWYzNTYxY2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T11:14:56.928Z"
+    "at": "2026-12-25T13:23:12.093Z"
   }
 }
