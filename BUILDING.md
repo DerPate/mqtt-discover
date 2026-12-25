@@ -43,6 +43,15 @@ Useful system properties: `-Dmqttdiscover.report=<file>` writes a JSON diagnosti
 
 A few unit tests assert wall-clock budgets measured on the development machine (`PerfBudget`: tree rebuild after 20,000 new topics < 50 ms, 25 MB row index < 3 s, search < 2 s). On a slower machine, `-PperfBudgetFactor=<n>` multiplies all of them; the OneDev jobs pass 10, as compiling on the shared agent took about 9× as long as locally. A failure message names both the scaled and the measured budget.
 
+### Mutation testing
+
+```
+./gradlew pitest -PpitestPackages=payload    # mutate one package (comma-separated list for several)
+./gradlew pitest                             # every package without Compose UI code (what the weekly OneDev job runs)
+```
+
+PIT (D52) makes small changes to the compiled production classes, such as `<` to `<=` or a removed call, and runs the unit tests against each one. A change no test notices "survives": the line runs during tests but no assertion depends on it. The report is `build/reports/pitest/index.html`. Tests from every package except `ui` count; integration tests are left out. A Kotlin filter plugin (`pitest-kotlin-plugin`) drops changes in code the compiler generates; a few still get through (removed `Intrinsics.checkNotNull` from `!!`, `closeFinally` from `use {}`). Some survivors are equivalent, meaning the change can't alter behavior; skip those. `-PpitestThreads=<n>` sets the number of test JVMs (default 4). The `payload` package takes about 7 minutes on a desktop machine. Not part of `check`. The first run's triage is in `docs/evidence/mutation-testing-spike-2026-12-25.md`.
+
 Load scenarios and the payload viewer memory probe are described in `docs/evidence/README.md`:
 
 ```
@@ -123,13 +132,14 @@ The MSI installs per user without administrator rights into `%LOCALAPPDATA%\mqtt
 
 ## CI (OneDev, GitHub mirror)
 
-OneDev is the primary repository and CI; GitHub (`DerPate/mqtt-discover`) is a read-only mirror that also builds the Windows artifacts (D31). `.onedev-buildspec.yml` has four jobs:
+OneDev is the primary repository and CI; GitHub (`DerPate/mqtt-discover`) is a read-only mirror that also builds the Windows artifacts (D31). `.onedev-buildspec.yml` has five jobs:
 
 | Job | Trigger | Does |
 | --- | --- | --- |
 | CI | every branch update | compile, `test`, `detekt spotlessCheck`; publishes the JUnit report |
 | Release | tag `v*` | `appDirArchive appImage linuxPackages` (no unit tests: the CI job ran them on the tagged commit, D43) (tar.gz, AppImage, DEB, RPM), the Arch package, `SHA256SUMS` and `index.html` (`packaging/ci/checksums.sh`); publishes them as artifacts and as the project site, the downloads page linked from the README (`https://git.dominikbreu.dev/mqtt-discover/~sites/public/`); then pushes the tag to GitHub (`packaging/ci/github-mirror.sh`) and attaches the Linux files to the GitHub release (`packaging/ci/github-release.sh`); finally builds the website with links to this release and deploys it (D32, `site/README.md` "Automatic deployment"). Without a `v*` tag, or with a tag that does not match `version=` in `gradle.properties`, it stops at its first step (`packaging/ci/release-tag.sh`) |
-| CI image | `main`, when `packaging/ci/*/Dockerfile`, the Gradle files or `site/package-lock.json` change | builds and pushes the images below to the OneDev registry (`ci:jdk25-3`, `ci:arch-2`, `ci:site-2`) |
+| CI image | `main`, when `packaging/ci/*/Dockerfile`, the Gradle files or `site/package-lock.json` change | builds and pushes the images below to the OneDev registry (`ci:jdk25-4`, `ci:arch-2`, `ci:site-2`) |
+| Mutation testing | weekly, Sunday 02:00, default branch; or by hand | `pitest -PpitestThreads=2` over every package without Compose UI code (D52); publishes the PIT report as the HTML report "Mutation testing". Fails only when PIT fails, not on the score |
 | GitHub mirror | `main` updated | pushes `main` to GitHub, without force: a diverged mirror fails the job instead of being overwritten |
 
 On GitHub, `.github/workflows/release-windows.yml` runs for each `v*` tag on `windows-latest` (free for public repositories): `test -PperfBudgetFactor=10`, `appDirArchive windowsMsi`, then attaches the zip, the MSI and `SHA256SUMS-windows` to the same release. Whichever side gets there first creates the release. It can also be started by hand (workflow_dispatch) and then only keeps the files as a workflow artifact.
@@ -143,7 +153,7 @@ Setup, once:
 
 Images (`packaging/ci/`, build context is the repository root):
 
-- `@server@/mqtt-discover/ci:jdk25-3` (`jdk/Dockerfile`): Eclipse Temurin 25 with `git`, `squashfs-tools`, `fakeroot` and `rpm` (jpackage's DEB and RPM; `dpkg-deb` is in the base image), `procps`, `curl` and `jq` (the GitHub release step) and the libraries Skiko needs for the UI tests (`libgl1`, `libx11-6`, `libfontconfig1`), the pinned AppImage runtime (`ORG_GRADLE_PROJECT_appImageRuntime`, checksum checked by the build as well) and a warm Gradle home (`GRADLE_USER_HOME=/opt/gradle-home`: Gradle, plugins, dependencies, Kotlin compiler, detekt, ktlint). Temurin rather than a distribution JDK because the tar.gz, the AppImage, the DEB and the RPM bundle this JDK, and Temurin's builds run on older glibc. Alpine (musl) and distroless (JRE only, no shell) cannot build the app.
+- `@server@/mqtt-discover/ci:jdk25-4` (`jdk/Dockerfile`): Eclipse Temurin 25 with `git`, `squashfs-tools`, `fakeroot` and `rpm` (jpackage's DEB and RPM; `dpkg-deb` is in the base image), `procps`, `curl` and `jq` (the GitHub release step) and the libraries Skiko needs for the UI tests (`libgl1`, `libx11-6`, `libfontconfig1`), the pinned AppImage runtime (`ORG_GRADLE_PROJECT_appImageRuntime`, checksum checked by the build as well) and a warm Gradle home (`GRADLE_USER_HOME=/opt/gradle-home`: Gradle, plugins, dependencies, Kotlin compiler, detekt, ktlint, PIT). Temurin rather than a distribution JDK because the tar.gz, the AppImage, the DEB and the RPM bundle this JDK, and Temurin's builds run on older glibc. Alpine (musl) and distroless (JRE only, no shell) cannot build the app.
 - `@server@/mqtt-discover/ci:arch-2` (`arch/Dockerfile`): Arch Linux with `base-devel`, `git`, `jdk25-openjdk`, the package's runtime dependencies (`hicolor-icon-theme`, `xorg-xrdb`) and a warm Gradle home owned by `builder`; `packaging/ci/arch-package.sh` installs any PKGBUILD dependency the image lacks, then runs `makepkg` as `builder` on the checked-out commit.
 - `@server@/mqtt-discover/ci:site-2` (`site/Dockerfile`): Node.js 26 with `rsync`, `openssh-client` and an npm cache warmed from `site/package-lock.json`, so the website step installs with `npm ci --offline`. The Release job's website and deploy steps use it; only the deploy step gets the deploy key.
 

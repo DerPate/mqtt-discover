@@ -19,7 +19,7 @@ jobs:
   - type: CommandStep
     name: test and check
     runInContainer: true
-    image: '@server@/mqtt-discover/ci:jdk25-3'
+    image: '@server@/mqtt-discover/ci:jdk25-4'
     interpreter:
       type: PosixInterpreter
       shell: sh
@@ -69,7 +69,7 @@ jobs:
   - type: CommandStep
     name: require tag
     runInContainer: true
-    image: '@server@/mqtt-discover/ci:jdk25-3'
+    image: '@server@/mqtt-discover/ci:jdk25-4'
     interpreter:
       type: PosixInterpreter
       shell: sh
@@ -86,7 +86,7 @@ jobs:
   - type: CommandStep
     name: tar.gz, appimage, deb and rpm
     runInContainer: true
-    image: '@server@/mqtt-discover/ci:jdk25-3'
+    image: '@server@/mqtt-discover/ci:jdk25-4'
     interpreter:
       type: PosixInterpreter
       shell: sh
@@ -126,7 +126,7 @@ jobs:
   - type: CommandStep
     name: checksums
     runInContainer: true
-    image: '@server@/mqtt-discover/ci:jdk25-3'
+    image: '@server@/mqtt-discover/ci:jdk25-4'
     interpreter:
       type: PosixInterpreter
       shell: sh
@@ -158,7 +158,7 @@ jobs:
   - type: CommandStep
     name: github release
     runInContainer: true
-    image: '@server@/mqtt-discover/ci:jdk25-3'
+    image: '@server@/mqtt-discover/ci:jdk25-4'
     interpreter:
       type: PosixInterpreter
       shell: sh
@@ -258,7 +258,7 @@ jobs:
     output:
       type: RegistryOutput
       # Keep in sync with the image of the CI job and the Release tar.gz/AppImage/DEB/RPM and checksums steps.
-      tags: '@server@/mqtt-discover/ci:jdk25-3'
+      tags: '@server@/mqtt-discover/ci:jdk25-4'
     registryLogins:
     - registryUrl: '@server_url@'
       userName: '@job_token@'
@@ -306,6 +306,57 @@ jobs:
   includeUpstreamWhenRebuild: false
   includeDownstreamWhenRebuild: false
   timeout: 3600
+- name: Mutation testing
+  steps:
+  - type: CheckoutStep
+    name: checkout
+    cloneCredential:
+      type: DefaultCredential
+    withLfs: false
+    withSubmodules: false
+    condition: SUCCESSFUL
+    optional: false
+  # D52: PIT mutates every package without Compose UI code and runs the non-UI unit tests against each mutant. Two
+  # test JVMs (512 MB each) and PIT's own process (256 MB) fit next to Gradle in the 2 GB job. A report, not a gate:
+  # the job fails only when PIT itself fails, never on the score.
+  - type: CommandStep
+    name: pitest
+    runInContainer: true
+    image: '@server@/mqtt-discover/ci:jdk25-4'
+    interpreter:
+      type: PosixInterpreter
+      shell: sh
+      commands: |
+        set -eu
+        G="./gradlew --no-daemon --console=plain --max-workers=2"
+        $G classes testClasses
+        pkill -f KotlinCompileDaemon || true
+        $G pitest -PpitestThreads=2
+    runAs: 0:0
+    useTTY: true
+    registryLogins:
+    - registryUrl: '@server_url@'
+      userName: '@job_token@'
+      passwordSecret: registry-token
+    condition: SUCCESSFUL
+    optional: false
+  - type: PublishHtmlReportStep
+    name: mutation report
+    reportName: Mutation testing
+    filePatterns: build/reports/pitest/**
+    startPage: build/reports/pitest/index.html
+    condition: ALWAYS
+    optional: false
+  triggers:
+  # Weekly, Sunday 02:00 server time, on the default branch. Start it by hand for a run in between.
+  - type: ScheduleTrigger
+    cronExpression: 0 0 2 ? * SUN
+  retryCondition: never
+  maxAttempts: 3
+  retryDelay: 30
+  includeUpstreamWhenRebuild: false
+  includeDownstreamWhenRebuild: false
+  timeout: 14400
 - name: GitHub mirror
   steps:
   - type: CheckoutStep
@@ -320,7 +371,7 @@ jobs:
   - type: CommandStep
     name: push main
     runInContainer: true
-    image: '@server@/mqtt-discover/ci:jdk25-3'
+    image: '@server@/mqtt-discover/ci:jdk25-4'
     interpreter:
       type: PosixInterpreter
       shell: sh

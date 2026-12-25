@@ -11,6 +11,7 @@ plugins {
     alias(libs.plugins.licensee)
     alias(libs.plugins.spotless)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.pitest)
 }
 
 group = "app.mqttdiscover"
@@ -127,6 +128,8 @@ dependencies {
     testImplementation(libs.coroutines.test)
     testImplementation(libs.testcontainers.junit)
     testImplementation(libs.testcontainers.hivemq)
+    // Filters mutants in code the Kotlin compiler generates (null checks, inline stdlib, coroutines, when tables).
+    pitest(libs.pitest.kotlin)
 }
 
 tasks.withType<Test>().configureEach {
@@ -160,6 +163,42 @@ tasks.register<Test>("integrationTest") {
     systemProperty("junit.jupiter.execution.timeout.default", "3m")
     systemProperty("junit.jupiter.execution.timeout.thread.mode.default", "SEPARATE_THREAD")
     timeout = Duration.ofMinutes(20)
+}
+
+// Mutation testing (D52): `./gradlew pitest` mutates production classes and runs the unit tests against each mutant.
+// Not part of `check`: run it on demand for the packages you are working on, the scheduled OneDev job runs all of them.
+// -PpitestPackages=payload,profiles picks packages; the default is every package without Compose UI code.
+// Reports land in build/reports/pitest (index.html, mutations.xml).
+val pitestPackages = providers.gradleProperty("pitestPackages").map { it.split(',').map(String::trim) }.getOrElse(
+    listOf(
+        "compare", "core", "diag", "export", "mqtt", "payload", "profiles",
+        "publisher", "runtime", "tls", "tour", "update", "workspace",
+    ),
+)
+pitest {
+    pitestVersion = libs.versions.pitest.core.get()
+    junit5PluginVersion = libs.versions.pitest.junit5.get()
+    targetClasses = pitestPackages.map { "app.mqttdiscover.$it.*" }
+    // Every unit test outside the Compose UI counts, so code exercised from another package's tests isn't reported as
+    // untested. UI tests are left out: each mutant would rerun them, and a hanging mutant restarts the test JVM and
+    // Compose with it (a payload run with them took 16 minutes instead of 7, with memory errors).
+    targetTests = listOf("app.mqttdiscover.*")
+    excludedTestClasses = listOf("app.mqttdiscover.ui.*")
+    excludedGroups = listOf("integration")
+    threads = providers.gradleProperty("pitestThreads").map(String::toInt).getOrElse(4)
+    outputFormats = listOf("HTML", "XML")
+    timestampedReports = false
+    // PIT runs tests in its own JVMs and doesn't inherit the `test` task's system properties.
+    // Mutation runs are slower, so wall-clock budgets (PerfBudget) get generous headroom.
+    // Heaps are fixed so the scheduled OneDev job fits its 2 GB next to Gradle (two test JVMs, -PpitestThreads=2).
+    mainProcessJvmArgs = listOf("-Xmx256m")
+    jvmArgs = listOf(
+        "-Xmx512m",
+        "-Djava.util.logging.manager=org.jboss.logmanager.LogManager",
+        "-Dperf.budgetFactor=10",
+        "-Dexpected.app.version=${project.version}",
+        "-Dexpected.hivemq.version=${libs.versions.hivemq.get()}",
+    )
 }
 
 val loadtest: SourceSet = sourceSets.create("loadtest") {

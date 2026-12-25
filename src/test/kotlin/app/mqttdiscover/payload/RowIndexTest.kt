@@ -50,6 +50,59 @@ class RowIndexTest {
     }
 
     @Test
+    fun `a CRLF break is not a code point, so it neither wraps nor widens a row`() {
+        val s = "ab\r\ncd"
+        val idx = build(s, wrap = 2)
+        assertEquals(listOf("ab", "cd"), rows(s, wrap = 2))
+        assertEquals(2, idx.widestRow)
+    }
+
+    @Test
+    fun `a lone CR at the end is content, not a line break`() {
+        val idx = build("ab\r")
+        assertEquals(1, idx.rowCount)
+        assertEquals(1, idx.lineCount)
+        assertEquals(3, idx.widestRow)
+        assertEquals(listOf("ab"), rows("ab\r"))
+    }
+
+    @Test
+    fun `an empty payload has one empty row on line one`() {
+        val idx = build("")
+        assertEquals(1, idx.rowCount)
+        assertEquals(1, idx.lineCount)
+        assertEquals(0, idx.widestRow)
+        assertEquals("", idx.rowText(src(""), 0))
+        assertEquals(GutterMode.LINE_NUMBERS, idx.gutter)
+    }
+
+    @Test
+    fun `only a single line wrapped into several rows shows byte offsets`() {
+        assertEquals(GutterMode.BYTE_OFFSETS, build("x".repeat(250)).gutter)
+        assertEquals(GutterMode.LINE_NUMBERS, build("short").gutter)
+        assertEquals(GutterMode.LINE_NUMBERS, build("x".repeat(250) + "\ny", wrap = 100).gutter)
+    }
+
+    @Test
+    fun `firstRowOfLine finds wrapped lines and answers rowCount past the last line`() {
+        val wrapped = build("abcde\nf", wrap = 3) // rows: abc | de | f
+        assertEquals(listOf(0, 2, 3), (0..2).map { wrapped.firstRowOfLine(it) })
+        val oneLine = build("x".repeat(250)) // one line, three rows
+        assertEquals(0, oneLine.firstRowOfLine(0))
+        assertEquals(3, oneLine.firstRowOfLine(1))
+    }
+
+    @Test
+    fun `polls for cancellation once per 64 KiB`() {
+        var calls = 0
+        RowIndex.build(ByteArraySource(ByteArray(3 * 64 * 1024) { 'x'.code.toByte() }), 100) {
+            calls++
+            true
+        }
+        assertEquals(3, calls)
+    }
+
+    @Test
     fun `tracks whether a row starts inside a JSON string`() {
         val s = """{"k":"0123456789","e":"a\"bc"}"""
         val idx = build(s, wrap = 8)
@@ -70,7 +123,8 @@ class RowIndexTest {
     fun `cancellation returns null`() {
         var calls = 0
         assertNull(RowIndex.build(ByteArraySource(ByteArray(1_000_000) { 'x'.code.toByte() }), 100) { ++calls < 3 })
-        assertTrue(calls >= 3)
+        // The third poll, at byte 128 KiB, sees the cancellation.
+        assertEquals(3, calls)
     }
 
     @Test

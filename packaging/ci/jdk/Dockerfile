@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Image for the CI job and the Release job's tar.gz/AppImage/DEB/RPM step (.onedev-buildspec.yml), pushed to the OneDev
 # built-in registry by the "CI image" job. Build context is the repository root:
-#   docker build -f packaging/ci/jdk/Dockerfile -t <server>/mqtt-discover/ci:jdk25-3 .
+#   docker build -f packaging/ci/jdk/Dockerfile -t <server>/mqtt-discover/ci:jdk25-4 .
 # Bump the tag in the buildspec whenever this file changes.
 #
 # Temurin, not a distribution JDK: the tar.gz and the AppImage bundle this JDK as their runtime, and Temurin is built
@@ -27,7 +27,7 @@ ADD --checksum=sha256:2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47
     https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 /opt/appimage/runtime-x86_64
 
 # Warm the Gradle home with everything a CI job resolves (Gradle itself, plugins, dependencies, Kotlin compiler,
-# detekt, ktlint), using the same phases and memory settings as the jobs; then drop sources and outputs.
+# detekt, ktlint, PIT for the mutation testing job), using the same phases and memory settings as the jobs; then drop sources and outputs.
 COPY . /tmp/src
 RUN cd /tmp/src \
     && G="./gradlew --no-daemon --console=plain --max-workers=2" \
@@ -35,5 +35,6 @@ RUN cd /tmp/src \
     && { pkill -f KotlinCompileDaemon || true; } \
     && $G test --tests 'app.mqttdiscover.core.PayloadTest' \
     && $G detekt spotlessCheck \
+    && $G pitest -PpitestPackages=update -PpitestThreads=2 \
     && $G appDirArchive appImage linuxPackages \
     && cd / && rm -rf /tmp/src "$GRADLE_USER_HOME/daemon" "$GRADLE_USER_HOME/.tmp" /root/.kotlin
