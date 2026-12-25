@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1a521cf44db1a648b0e1d2cacdb1af7e71bf9a82b1d7e16f2c6ae8a0ec20d0fc",
+  "pageVersion": "sha256:da273912d33e02950e598043f0c0e7cffc80d99739ddea284ebe89e394effabd",
   "claims": [
     {
       "id": "claim_a2d11ef3f3434a33a09d75f220740e6e",
@@ -88,7 +88,7 @@
         },
         {
           "resource": "repo://src/test/kotlin/app/mqttdiscover/ui/inspect/InspectControllerTest.kt",
-          "version": "repo-file-v1:sha256:022615af10c6526dc85a0ac6715940cda35446c1856b19e2962b06f069b99b0b"
+          "version": "repo-file-v1:sha256:3ddc362c7c88cc32230baa67c69be8472397d8302f2dd8ae000dacf657fc5afd"
         }
       ]
     },
@@ -119,6 +119,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T10:35:09.282Z"
+    "at": "2026-12-25T13:53:10.625Z"
   }
 }

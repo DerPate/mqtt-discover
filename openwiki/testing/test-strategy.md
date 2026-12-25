@@ -5,7 +5,7 @@ description: How MQTT Discover is tested and checked — the check task (Spotles
 tags: [testing, junit, compose-ui, testcontainers, detekt, ktlint, quality]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T15:08:58.181Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
   - id: openwiki-source-2a9daaac1604f238ef4c63fb
     resource: repo://build.gradle.kts
@@ -19,15 +19,19 @@ sources:
     resource: repo://src/test/kotlin/app/mqttdiscover/mqtt/WillMessageIT.kt
   - id: openwiki-source-13d2bee8b248f421bbcbedff
     resource: repo://src/test/kotlin/app/mqttdiscover/testing/FakeMqttConnection.kt
+  - id: openwiki-source-86c941c2b8c01c808d94b660
+    resource: repo://src/test/kotlin/app/mqttdiscover/testing/HeldClock.kt
   - id: openwiki-source-e1d22badcb2d60ef5e3b8f46
     resource: repo://src/test/kotlin/app/mqttdiscover/testing/HiveMqTlsBroker.kt
   - id: openwiki-source-671761f5c7d8d340fbac3658
     resource: repo://src/test/kotlin/app/mqttdiscover/testing/PerfBudget.kt
   - id: openwiki-source-80abf5a22607da509dc0ae4d
     resource: repo://src/test/kotlin/app/mqttdiscover/testing/TcpProxy.kt
+  - id: openwiki-source-7b6053d372670aa21d25f9e8
+    resource: repo://src/test/kotlin/app/mqttdiscover/ui/tour/TourInAppUiTest.kt
   - id: openwiki-source-ca4ade0c218e0d94f92460e6
     resource: repo://src/test/kotlin/app/mqttdiscover/workspace/WorkspaceIsolationIT.kt
-generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
+generated: { by: "claude-code", at: "2026-12-25T13:53:10.625Z" }
 ---
 
 # Testing and code quality
@@ -41,13 +45,15 @@ generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
 | `./gradlew integrationTest` | Tests tagged `@Tag("integration")` (`*IT` classes) against Docker containers |
 | `./gradlew test --tests 'app.mqttdiscover.diag.*'` | One package, as task briefs use |
 
-Integration tests need Docker; each test and lifecycle method gets 3 minutes (JUnit default timeout on a separate thread) and the whole task 20 minutes, so a broker reply that never comes fails instead of hanging. Run `integrationTest` alone: parallel unit-test runs have made HiveMQ containers fail to start. Every test task runs with `-Djava.util.logging.manager=org.jboss.logmanager.LogManager`, like the app, and gets `expected.app.version` / `expected.hivemq.version` for build-info checks. Wall-clock budgets in tests go through `PerfBudget`, scaled by `-PperfBudgetFactor` (CI uses 10). `UiBridgeTest` "20_000 new top-level topics … under 50 ms" is timing-sensitive: rerun it on a busy machine before treating a failure as a regression. With `-q`, count results from `build/test-results/test/*.xml`. Load scenarios are not tests; see [Load harness and release gates](../operations/load-harness-and-release-gates.md).
+Integration tests need Docker; each test and lifecycle method gets 3 minutes (JUnit default timeout on a separate thread) and the whole task 20 minutes, so a broker reply that never comes fails instead of hanging. Run `integrationTest` alone: parallel unit-test runs have made HiveMQ containers fail to start. Every test task runs with `-Djava.util.logging.manager=org.jboss.logmanager.LogManager`, like the app, and gets `expected.app.version` / `expected.hivemq.version` for build-info checks. Wall-clock budgets in tests go through `PerfBudget`, scaled by `-PperfBudgetFactor` (CI uses 10). The `test` task prints a failing test's message, causes and full stack on the console (CI shows only the console). `UiBridgeTest` "20_000 new top-level topics … under 50 ms" is timing-sensitive: rerun it on a busy machine before treating a failure as a regression. With `-q`, count results from `build/test-results/test/*.xml`. Load scenarios are not tests; see [Load harness and release gates](../operations/load-harness-and-release-gates.md). Mutation testing (`./gradlew pitest`, D52) is not part of `check`; see [Mutation testing](mutation-testing.md).
 
 ## Kinds of tests
 
 - **Unit tests** use real components and fakes only at the network boundary. Coroutine code runs under `kotlinx-coroutines-test` with a `StandardTestDispatcher`, so time (flush intervals, backoff) is virtual. Note that `advanceUntilIdle` does not drive coroutines in `backgroundScope`; tests that need long-lived collectors either cancel children at the end or drive them with `runCurrent`.
 - **Compose UI tests** (`runComposeUiTest`) render panes with fixed `UiRevision`/`StatusCounters` and assert visible copy, e.g. `StatusStripUiTest`, `TreePaneUiTest`, `InspectPaneUiTest`, `PublishPaneUiTest`, `OverloadUiTest`.
 - **Integration tests** run the real HiveMQ client against `hivemq/hivemq-ce:2026.5` with mTLS.
+- **Architecture tests.** `LayeringTest` scans the sources: `workspace` and `publisher` must not import `ui`, and only `WorkspaceRuntime` may call `connections.connect(` (D51, D53).
+- **Tour UI tests** (`TourInAppUiTest`, `TourOverlayUiTest`) hold the Compose test clock once the tour starts and advance it after each step, (`testing/HeldClock.kt`: `holdClock`, `settle`), with a 150 s Compose test timeout and a 140 s JUnit `@Timeout` below it, so a hang fails with the thread stacks: the status strip's activity dot restarts a fade on every real-time flush, so on a slow CI agent the UI never went idle (0.4.0 release gates).
 
 ## Code quality (D20, `CODING_STANDARDS.md`)
 
@@ -91,7 +97,15 @@ Integration tests need Docker; each test and lifecycle method gets 3 minutes (JU
 | Tree multi-select, retained clear, copy latest | `TreeSelectionTest`, `TopicScopeTest`, `TreeActionsTest`, `RetainedClearServiceTest`, `RetainedClearIT`, `LatestCopyTest` |
 | Painted rows look like Compose text | `RowPainterTest` |
 | Changes view and diff | `TextDiffTest`, `CompareJobsTest`, `SelectionBaseTest`, `ChangesViewUiTest` |
-| JSON Lines export | `JsonLinesExporterTest`, `ExportControllerTest`, `ExportDialogUiTest` |
+| JSON Lines and Markdown export | `JsonLinesExporterTest`, `ExportMarkdownTest`, `ExportNamesTest`, `ExportControllerTest`, `ExportDialogUiTest` |
+| UI seams: view commands, inspected topic, publish module, saved settings, layering | `WorkspaceViewTest`, `InspectControllerTest`, `PublishingTest`, `SavedSettingsTest`, `WorkspaceScreensTest`, `LayeringTest` |
+| State-owner thread ownership | `StateOwnerThreadTest` |
+| JSON folding and wrap to width | `JsonBlocksTest`, `JsonFoldsTest`, `RowWrapTest`, `JsonFoldingUiTest`, `PayloadWrapUiTest` |
+| Tree columns and compact layout | `TreeColumnsTest`, `TreeColumnsStateTest`, `TreeMenuUiTest`, `InspectLayoutTest` |
+| Themes | `ThemeTest`, `ThemeChoiceTest`, `ThemeSwitchUiTest` |
+| First start and tour | `TourControllerTest`, `TourCardPlacementTest`, `TourOverlayUiTest`, `TourInAppUiTest`, `SampleBrokerTest`, `TourWorkspaceTest` |
+| Release update hint | `ReleaseUpdateServiceTest` |
+| Window geometry diagnostic, HiDPI scale | `WindowGeometryLogTest`, `DisplayScaleTest` |
 
 `IsolationIT` deserves a note: it runs two brokers, switches between them 20 times in 10 s under traffic while watching every revision and the workspace for mixed prefixes; checks that a draft from A never reaches B; pauses a broker until at least two reconnect attempts fail and checks backoff and re-subscription; kills a broker after 2,000 of a 20,000-topic retained burst, asserts the burst was really cut short, then publishes 1,000 fresh retained messages after the reconnect and checks that pre-crash topics stay, each new topic appears once and processed, callback and tree counts agree; and checks that Disconnect during reconnect stops all retries. The pause-based tests take about 75 s each because keep-alive (30 s) detects the dead link after about 45 s.
 
@@ -102,3 +116,4 @@ Integration tests need Docker; each test and lifecycle method gets 3 minutes (JU
 - [Load harness and release gates](../operations/load-harness-and-release-gates.md)
 - [Quickstart](../quickstart.md)
 - [Versioning, release and CI](../operations/release-and-ci.md)
+- [Mutation testing](mutation-testing.md)

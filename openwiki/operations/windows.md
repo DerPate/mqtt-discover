@@ -5,7 +5,7 @@ description: Building, packaging and running MQTT Discover on Windows — the JD
 tags: [windows, packaging, msi, jpackage, wix, line-endings, hidpi, release, title-bar]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T15:08:58.181Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -13,11 +13,15 @@ sources:
     resource: repo://.github/workflows/release-windows.yml
   - id: openwiki-source-2a9daaac1604f238ef4c63fb
     resource: repo://build.gradle.kts
+  - id: openwiki-source-a82147171f70efb434acb0f0
+    resource: repo://packaging/windows/jpackage/README.md
   - id: openwiki-source-65497717aa7f8739a2644e65
     resource: repo://src/main/kotlin/app/mqttdiscover/Main.kt
+  - id: openwiki-source-0a93fe897ac097e87b4cbeb6
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/WindowPlacement.kt
   - id: openwiki-source-23b4300bf7c1e163d4dde07b
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/WindowsTitleBar.kt
-generated: { by: "claude-code", at: "2026-11-28T16:57:28.618Z" }
+generated: { by: "claude-code", at: "2026-12-25T13:53:10.625Z" }
 ---
 
 # Windows
@@ -38,15 +42,16 @@ Compose Desktop cannot cross-build, so every Windows artifact and check runs on 
 | --- | --- |
 | `gradlew.bat createDistributable` | `build\compose\binaries\main\app\mqtt-discover\`: `mqtt-discover.exe`, `app\` (jars and `mqtt-discover.cfg` with the JVM options) and `runtime\` (jlink'd JDK 25). The Linux layout has `lib/app` and `lib/runtime` instead. |
 | `gradlew.bat appDirArchive` | `build\release\mqtt-discover-<version>-windows-x64.zip` (about 90 MB) |
-| `gradlew.bat packageMsi` | `build\compose\binaries\main\msi\mqtt-discover-<version>.msi` (about 92 MB) |
+| `gradlew.bat windowsMsi` | `build\windows-packages\msi\mqtt-discover-<version>.msi` (about 92 MB). Compose's `packageMsi` is blocked: it would drop the WiX template overrides below |
 
 The jpackage launcher starts the JVM in a child `mqtt-discover.exe`; the child loads `runtime\bin\server\jvm.dll`, so no Java on `PATH` and no `JAVA_HOME` are needed. Process inspection (window handle, memory, modules) has to look at that child, not at the launcher.
 
 ### MSI
 
-Settings in `nativeDistributions.windows` (decision D16, user 2026-11-07):
+The `windowsMsi` task runs jpackage over the app directory with these settings (decision D16, user 2026-11-07; D46 for upgrades):
 
-- **Per-user install** (`perUserInstall = true`): no administrator rights, installs to `%LOCALAPPDATA%\mqtt-discover\`, Start menu folder "MQTT Discover" and a desktop shortcut.
+- **Per-user install** (`--win-per-user-install`): no administrator rights, installs to `%LOCALAPPDATA%\mqtt-discover\` with a folder chooser, Start menu folder "MQTT Discover" and a desktop shortcut.
+- **Upgrades into the installed folder** (D46). `packaging/windows/jpackage/` overrides jpackage's `main.wxs` and `InstallDirNotEmptyDlg.wxs` (taken from Temurin 25.0.5.1+2): the installer looks up the older product's per-user `InstallLocation`, uses it as `INSTALLDIR` when none was chosen, and skips the "folder not empty" question only for that recovered folder, so an upgrade lands in the old folder without the warning while a fresh install into another non-empty folder still asks. After a JDK toolchain update the templates must be re-extracted and diffed (the README there). The upgrade checks U1/U2 in `docs/release/platform-smoke.md` are open.
 - **Vendor** "MQTT Discover". Without it the MSI showed jpackage's localized default (`Manufacturer = Unbekannt` on a German system).
 - **Fixed `upgradeUuid`**: Windows upgrades an installed MSI in place only when the upgrade code matches. jpackage's default derives it from vendor and name, so it would have changed with the build machine's language. Never change the value.
 - Apps & features shows the name `mqtt-discover`, taken from `packageName`, which also names the install folder and the `.exe`.
@@ -58,7 +63,7 @@ Checked 2026-11-07 with silent `msiexec /qn`, no elevation: 0.1.0 installs (exit
 
 ## Window icon and title bar
 
-Decision D30: the runtime window and taskbar use the app icon (`/icons/mqtt-discover.png`, copied into the jar from `packaging/linux/icons`; a missing icon keeps the platform default instead of failing startup). `WindowsTitleBar.applyDark` asks the desktop window manager (`dwmapi` `DwmSetWindowAttribute` through JNA) for immersive dark mode and, on Windows 11, caption, text and border colours from the theme tokens (`Tokens.bg`, `Tokens.text`, `Tokens.line`). Windows 10 20H1+ takes only the dark flag. Any failure is logged at debug level and leaves the default title bar; on other OSes the call does nothing and the window manager keeps its native styling. A new icon design is still open.
+Decision D30: the runtime window and taskbar use the app icon (`/icons/mqtt-discover.png`, copied into the jar from `packaging/linux/icons`; a missing icon keeps the platform default instead of failing startup). `WindowsTitleBar.apply` asks the desktop window manager (`dwmapi` `DwmSetWindowAttribute` through JNA) for immersive dark mode (off for a light theme, on otherwise) and, on Windows 11, caption, text and border colours from the current theme tokens (`Tokens.bg`, `Tokens.text`, `Tokens.line`). `Main` runs it in a `LaunchedEffect` keyed on the window and `Tokens.theme`, so switching the theme (D48) recolours the title bar. Windows 10 20H1+ takes only the dark flag. Any failure is logged at debug level and leaves the default title bar; on other OSes the call does nothing and the window manager keeps its native styling. A new icon design is still open.
 
 ## JVM options on Windows
 
@@ -75,7 +80,9 @@ Both come from environment variables in `ConfigLocation`, so tests, smoke runs a
 
 ## Display scaling
 
-On Windows, AWT user-space units match Compose dp, so at 125 % a 1920×1200 screen is 1536×960 dp. The main window opens at the saved size (or 1600×900 dp) shrunk to the primary screen's usable area (`GraphicsEnvironment.maximumWindowBounds`) and centered (`initialWindowSize`, `primaryScreenArea`); before that it ran past the screen edge at the platform's cascade position. In the profile dialog the "Saved to …" hint wraps beside Save and Cancel. HiDPI at 150 % and 200 % is still open (platform smoke row 9).
+On Windows, AWT user-space units match Compose dp, so at 125 % a 1920×1200 screen is 1536×960 dp. The main window opens at the saved size (or 1600×900 dp) shrunk to the primary screen's usable area (`GraphicsEnvironment.maximumWindowBounds`) and centered (`initialWindowSize`, `primaryScreenArea`); before that it ran past the screen edge at the platform's cascade position. In the profile dialog the "Saved to …" hint wraps beside Save and Cancel. The window also gets a minimum size (`applyMinimumSize`, shrunk to the screen when the screen is smaller). HiDPI at 150 % and 200 % is still open (platform smoke row 9).
+
+An open report (2026-12-25) is a window that grows behind the taskbar after being dragged from the laptop screen to an external monitor. `WindowGeometryLog` writes the window and screen geometry, including the native `GetWindowRect` rectangle and `GetDpiForWindow` DPI, to the log to find the cause (see [Diagnostics and logging](diagnostics-and-logging.md) and [Themes, layout and window](../ui/themes-and-window.md)).
 
 Screenshots of the app for checks must come from a DPI-aware process (`SetProcessDPIAware`), otherwise `GetWindowRect` returns scaled coordinates and the capture is cropped.
 
@@ -110,4 +117,5 @@ On Windows 11 Pro with JDK 25: `./gradlew check` 565 tests, 0 failed, 12 skipped
 - [Versioning, release and CI](release-and-ci.md)
 - [Load harness and release gates](load-harness-and-release-gates.md)
 - [Diagnostics and logging](diagnostics-and-logging.md)
+- [Themes, layout and window](../ui/themes-and-window.md)
 - [Quickstart](../quickstart.md)

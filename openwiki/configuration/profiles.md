@@ -5,7 +5,7 @@ description: Environment profiles (host, protocol, TCP or WebSocket transport, N
 tags: [configuration, profiles, tls, websocket, secrets, limits]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T13:24:43.946Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
   - id: openwiki-source-c31ce284213fe72c12c90347
     resource: repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt
@@ -45,7 +45,7 @@ sources:
     resource: repo://src/test/kotlin/app/mqttdiscover/profiles/SavedSettingsTest.kt
   - id: openwiki-source-a88b70b282a6c121c5bb6bfd
     resource: repo://src/test/kotlin/app/mqttdiscover/workspace/WorkspaceRuntimeTest.kt
-generated: { by: "claude-code", at: "2026-12-25T13:24:43.946Z" }
+generated: { by: "claude-code", at: "2026-12-25T13:53:10.625Z" }
 ---
 
 # Profiles, saved settings and configuration
@@ -101,6 +101,7 @@ The **saved settings** (see `GLOSSARY.md`) are everything the app keeps between 
 | Profiles | `$XDG_CONFIG_HOME/mqtt-discover/profiles.json`, else `~/.config/mqtt-discover/profiles.json` | `%APPDATA%\mqtt-discover\profiles.json` |
 | Logs | `$XDG_STATE_HOME/mqtt-discover/`, else `~/.local/state/mqtt-discover/` | `%LOCALAPPDATA%\mqtt-discover\logs\` |
 | Saved messages | `saved-messages.json` next to `profiles.json` | same |
+| Last release check | `update-check.txt` next to `profiles.json` (only the time of the last check, D42) | same |
 
 The app was called MQTT Explorer before D18. On start, `Main` calls `ConfigLocation.migrateLegacyProfiles`: when no `mqtt-discover` profiles file exists yet but one exists in the former `mqtt-explorer` directory, it is copied (through a temporary file and an atomic move, so a failed copy leaves nothing behind and the next start retries); the old file stays untouched.
 
@@ -145,3 +146,5 @@ Since D34 the payload, ingress, history, topology and transient limits are appli
 - [Profile import and export](profile-import-export.md)
 - [Recent sends, saved messages and payload files](../publisher/recent-sends-and-saved-messages.md)
 - [Diagnostics and logging](../operations/diagnostics-and-logging.md)
+- [Themes, layout and window](../ui/themes-and-window.md)
+- [About dialog and release update hint](../ui/about-and-update-hint.md)

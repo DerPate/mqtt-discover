@@ -5,12 +5,14 @@ description: How the MQTT Discover desktop app is put together — one process, 
 tags: [architecture, threading, data-flow, composition-root, generation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T13:24:43.946Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
   - id: openwiki-source-c31ce284213fe72c12c90347
     resource: repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt
   - id: openwiki-source-2cc3486bb0acf7feb537c94b
     resource: repo://src/main/kotlin/app/mqttdiscover/compare/CompareJobs.kt
+  - id: openwiki-source-65497717aa7f8739a2644e65
+    resource: repo://src/main/kotlin/app/mqttdiscover/Main.kt
   - id: openwiki-source-fc946a50e2084ae5d1744dee
     resource: repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt
   - id: openwiki-source-cf2af06ddc7111203975e174
@@ -43,12 +45,12 @@ sources:
     resource: repo://src/test/kotlin/app/mqttdiscover/ui/workspace/WorkspaceScreensTest.kt
   - id: openwiki-source-03b874addcf613a93bae569d
     resource: repo://src/test/kotlin/app/mqttdiscover/workspace/WorkspaceViewTest.kt
-generated: { by: "claude-code", at: "2026-12-25T13:24:43.946Z" }
+generated: { by: "claude-code", at: "2026-12-25T13:53:10.625Z" }
 ---
 
 # Architecture overview
 
-MQTT Discover (package `app.mqttdiscover`) is a single Kotlin/Compose Desktop process (spec §6, §16). There are no services and no DI framework: `AppGraph` is the composition root and wires every component by hand. Packages follow responsibilities: `core` (value types), `profiles`, `tls`, `mqtt`, `runtime`, `payload`, `compare`, `export`, `publisher`, `workspace`, `diag` and `ui`.
+MQTT Discover (package `app.mqttdiscover`) is a single Kotlin/Compose Desktop process (spec §6, §16). There are no services and no DI framework: `AppGraph` is the composition root and wires every component by hand. Packages follow responsibilities: `core` (value types), `profiles`, `tls`, `mqtt`, `runtime`, `payload`, `compare`, `export`, `publisher`, `workspace`, `diag`, `tour` (the in-process sample broker for the guided tour), `update` (the release update check) and `ui` (with `ui.theme` for colours and `ui.tour` for the tour overlay).
 
 Since D34 the app holds up to four **workspaces** side by side, one per open profile tab. `AppGraph` keeps only what the whole process shares; each `WorkspaceRuntime` owns its own connection, ingress queue, state owner, UI bridge, jobs and publisher (see [Workspaces and tabs](../workspaces/workspace-runtime-and-tabs.md)).
 
@@ -101,9 +103,9 @@ The layering runs one way: `workspace` and `publisher` never import `ui`. `Layer
 
 ## Composition root and lifetime
 
-`Main.kt` initialises logging, builds an `AppGraph`, reads the saved settings through `AppGraph.settings`, restores the saved tabs (disconnected; an older document opens its last active profile) and opens the window with `WorkspaceHost`.
+`Main.kt` initialises logging, applies the display scale, copies profiles of the former `mqtt-explorer` once, builds an `AppGraph` (with the Swing file chooser), starts the release update check, sets the saved theme on `Tokens.theme`, restores the saved tabs (disconnected; an older document opens its last active profile) and opens the window. The window gets the Windows title-bar colours (re-applied when the theme changes), a minimum size and the window geometry log, and renders `WorkspaceHost` inside `AppTheme` (see [Themes, layout and window](../ui/themes-and-window.md)). Closing the window saves its size and the tree split through `SavedSettings.saveOnClose`, then runs `AppGraph.shutdown()` on `Dispatchers.IO` and exits.
 
-`AppGraph` owns an application `CoroutineScope` (supervisor job on `Dispatchers.Default`) and the shared parts: the session secrets, the saved settings (`SavedSettings`, read from its private settings store when the graph is built; also the source of profile names for every workspace), the saved-message store, the release update check, the TLS loader, diagnostics recorders, the `AppResourceBudget` with its `WorkspacePressureCoordinator`, the recent-sends `RecallPool`, the `ClientIdentityReservations`, the process memory sampler, the `PayloadFileChooser` and the `WorkspaceRegistry`. The registry creates runtimes through `createWorkspace`; each runtime registers itself so diagnostics can report per-workspace counters. Inside a runtime, `CompareJobs` and `PayloadJobs` are children of the workspace scope, and a workspace reset (a new generation) invalidates intents, clears runtime state and resets the publisher draft; the screen state clears its tree selection on the same reset.
+`AppGraph` owns an application `CoroutineScope` (supervisor job on `Dispatchers.Default`) and the shared parts: the session secrets, the saved settings (`SavedSettings`, read from its private settings store when the graph is built; also the source of profile names for every workspace), the saved-message store, the release update check (one per process, nothing fetched until `startReleaseUpdateCheck`; see [About and update hint](../ui/about-and-update-hint.md)), the TLS loader, diagnostics recorders, the `AppResourceBudget` with its `WorkspacePressureCoordinator`, the recent-sends `RecallPool`, the `ClientIdentityReservations`, the process memory sampler, the `PayloadFileChooser` and the `WorkspaceRegistry`. The registry creates runtimes through `createWorkspace`, which hands the tour's sample profile (`TourSample.PROFILE_ID`) the in-process `SampleBroker` connection factory and every other profile the HiveMQ factory (see [First start and guided tour](../ui/first-start-and-tour.md)); each runtime registers itself so diagnostics can report per-workspace counters. Inside a runtime, `CompareJobs` and `PayloadJobs` are children of the workspace scope, and a workspace reset (a new generation) invalidates intents, clears runtime state and resets the publisher draft; the screen state clears its tree selection on the same reset.
 
 `shutdown()` records the final status counters, writes the diagnostics report if enabled, then closes every workspace (connection first, then its jobs, holds and state thread), clears session secrets and cancels the application scope. The window's close handler runs it off the UI thread and exits when it returns.
 
@@ -122,3 +124,6 @@ Asynchronous work that ends in the UI (sends, file loads, recalls) captures a `W
 - [Changes view and message diff](../compare/changes-view-and-diff.md)
 - [JSON Lines export](../export/json-lines-export.md)
 - [Publisher and outcomes](../publisher/publishing-and-outcomes.md)
+- [Themes, layout and window](../ui/themes-and-window.md)
+- [First start and guided tour](../ui/first-start-and-tour.md)
+- [About dialog and release update hint](../ui/about-and-update-hint.md)

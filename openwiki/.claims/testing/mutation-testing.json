@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f045492c64d2dde3b78650523895ff3bd002fbedc8874167de5554020183a8fa",
+  "claims": [
+    {
+      "id": "claim_f8ddc7d23cb94466a091a8cad508be27",
+      "statement": "The pitest task mutates every package without Compose UI code by default, selectable with -PpitestPackages, and counts unit tests from all packages except app.mqttdiscover.ui and the integration tag.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle.kts#L168-L188",
+          "version": "repo-lines-v1:sha256:174eb0a37b7eb0a972d948c399f643b2b93c08652a9ada24b591ea9486f8b6f3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjYjE3MGFkMmQ5NjE1MGEwMGFiNzc5MGI4YzY0YWUyMjMzMGQxNTE3MzZjYzc4MWEwZDRkYzEyNDQ4NWY4ZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlOTI1Y2I5YTZmNzZmMjhlM2IzMzFhZGIwNTZmYzI4YmRiODU0YTM4YjE4MTZkZTJkY2QzYWI0YWZmNGNjMzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU1OWI2MmRmNjI5M2IxNDAyYmU4NGM5ZDA4M2M0NGE3NzQ5OTFjYmRkYjYxNzg0N2YwZTNjN2FiMDY1ZmViNjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4NzliZDgyNjBkZjRjZjRjYjI2MzdjODZhZDA1YzA2MjQ3YmYyM2E5MmIxMGIxZTg2Y2Q3YjQxNzNmN2MzOTMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0f6f88a3bd2a4dccb103c31f3690262c",
+      "statement": "PIT runs with a 256 MB main process and 512 MB test JVMs with perf.budgetFactor=10 and the LogManager property, because its JVMs don't inherit the test task's system properties.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle.kts#L189-L200",
+          "version": "repo-lines-v1:sha256:4dbfed039b1c6adea1159d49850f8c8a70537b224022ce629c77ad974dc85d43:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwNWYyMDQ4ZmI5M2JjODgyNDhkZjExYmU3MDExMmYwNjkwNmIxNmZkODQ2MWY4NzU3OGFlNGQ2YTYzYTJhYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExOTM3NTU1NzI0NTkzODdjMDAxY2NkYWQ4OWUwYjg0ZGU3NmRiODIyNWY0MGY0MWQwZDhhNDBlZjMwZjA4OTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0YzMyZWM5MDcyZDNmYTJiN2MzZTIxNjUxYzY2MTZiMGFmMGM1NTExNWNkOTE2ODI1NjFmMDEzMmExOWI4ZjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU5NmY4Y2IwODNmYTgwMGE0ZGNkMjk2OTcyMmQ3YjkyNjg2YWRkOWViZTM2NTU0OTJmYTY3MmIxYTdjZWQyNDIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c6e9dc141bee46dc87a241d743e29eb1",
+      "statement": "Mutation testing is not part of check and has no score threshold; it runs on demand and in a weekly OneDev job with two threads that publishes the HTML report.",
+      "evidence": [
+        {
+          "resource": "repo://.onedev-buildspec.yml#L309-L358",
+          "version": "repo-lines-v1:sha256:4c732e0476bd999e71e96c9d81c62eb1057e4f00347cd335744d8221e878aeda:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2YTExYjQxMGFkZDQ1NDA4NWY3ZWNiNTRlM2VlMmNiOTNmY2M2YTU5ZjA3ZWZkZThhM2EzMGVjOWUyMGEyMDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjODlhNTUwMGM1YzVjOTc4ZDQxYjVjM2I1MmIxYjMwZjc1M2NlNWNiM2Y1YzVlMmZkZjQyYTA3YmMwODYwMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjMmU1ZDFjOWYyMDk4YzhlMzA4YmZkOWUwMDUyNzdjZWNkM2RhOTU2ODNmMTdlMzQyMjI4N2ExYzViZTZmMTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2NjI2MmRhYzMzNTVlZTYxYzZkNDhlYTE3NjU2MDdlMGNmYTQ1MGI4MjVkMTJmYmI1NmM5M2YyY2NiZGI3ZmQifQ"
+        },
+        {
+          "resource": "repo://build.gradle.kts#L168-L171",
+          "version": "repo-lines-v1:sha256:600565726a2cb98761c7b1c7c699ace50602c2cc3b1a8d9d5055e76d0a163f2d:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGNiMTcwYWQyZDk2MTUwYTAwYWI3NzkwYjhjNjRhZTIyMzMwZDE1MTczNmNjNzgxYTBkNGRjMTI0NDg1ZjhmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTg1NDhmNTkzMzViYzNiZTk4NGE1OGI2ZmI2MTlkNWIwNTAyM2IwYzRkYTFhNjBlYWNlM2E5MWVjMjdlNzFjZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTU5YjYyZGY2MjkzYjE0MDJiZTg0YzlkMDgzYzQ0YTc3NDk5MWNiZGRiNjE3ODQ3ZjBlM2M3YWIwNjVmZWI2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmFjOTlkY2Y2YjMyMWY5Yzg0ZWU1MGQ2OTQ0MmJlZjg2NGY0ZTk0NjQ5Y2ZjZjRjMDE2NDk0OGY4YzRhOTk0MyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9c839c672321435bb5a3026457dcb636",
+      "statement": "In the spike the free Kotlin filter removed 114 generated-code mutants on the payload package, raising its mutation score from 71 % to 79 %, and the D52 test selection scores 81 % in 6 min 40 s versus 82 % in 15 min 50 s with UI tests included.",
+      "evidence": [
+        {
+          "resource": "repo://docs/evidence/mutation-testing-spike-2026-12-25.md#L20-L35",
+          "version": "repo-lines-v1:sha256:5acbc5c5ce67f5be978560105fcb9d9dec38437ed32682f98e492a7cb5669b98:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhMDVlNzE1NmE5MTU5MDlmZWZjZmUwZTIyNGQ4OWZjNzA2YTczZGJiYzFjYmRhMzI0OGJkZjI3NTI4OGM4MWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk0YTc4NTk5NDVhZTExNTkxNjBiYzM0OTIyZWZjYzNlMjExOGMzZjFmNjYzNWMxMzZlOWVlMGQxYzQ2MWNhY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiMDI4ZTMwZDU4NTM3ZDE1YTk5OTQ4MGZkZTFhN2M2NjgyOTY1NDQ1YWUzZTVmODBjZDkzNjRjMTEzYTU2NTIifQ"
+        },
+        {
+          "resource": "repo://docs/evidence/mutation-testing-spike-2026-12-25.md#L80-L90",
+          "version": "repo-lines-v1:sha256:4cd12324cad043cfffaed23fe452f01f6ef63f7361beb6d6a6a09cce8a8e9739:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlOTE1MjM4OTcxMWNmZDJkNTgxMzYyNjE4NGM3ODNjODgzYTg2MjBmY2FjNDEwZjI0MjczMjE5YTZjZGQ1MGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxM2FlMWZhMTM5Yjg2YzY4NjhlNTk3NzcyOWUwZTM1MWFhM2Q5MTAzNjc2YmY2NzU4MzQyN2RlZmJhMTc4YmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlNTljMzU5YjY0ZGI5ODg3NjM5NWI5MjdlYzdjOGJlZWE4ZmIxYjBlMmFiZjI1NTNmZDI2Y2JlNzg1ZDBkMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhNjI2MThhMGJhY2Y2OGIwNjIyYjlhZWQ0OWI3ZTYxMjVmNmRmYTIyYmFjYzE3YzZjNDJjYzliODRkN2E2NzcifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-25T13:53:10.625Z"
+  }
+}

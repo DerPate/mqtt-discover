@@ -1,32 +1,36 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1806fb162d6c332224910301e8f30380c7fcc037cea97c1bc77301a7a151ffb1",
+  "pageVersion": "sha256:c1f4a77a0d7efba6b1c483b2df8653dd0b33e67cf0fd096fcbb28657cd44d91c",
   "claims": [
     {
       "id": "claim_229ed33fb62840ef9538caaf890f232e",
-      "statement": "The project is one Gradle build targeting a JDK 25 toolchain with Compose Desktop, HiveMQ MQTT client 1.4.1, BouncyCastle, Jackson, java-diff-utils, OSHI and JBoss Logging/LogManager.",
+      "statement": "The project is one Gradle build targeting a JDK 25 toolchain with Compose Desktop, HiveMQ MQTT client 1.4.1, BouncyCastle, Jackson, java-diff-utils, OSHI, JNA, Reveal and JBoss Logging/LogManager, with PIT for mutation testing.",
       "evidence": [
         {
-          "resource": "repo://build.gradle.kts",
-          "version": "repo-file-v1:sha256:74e86b303a97b542746c978b81c2c5c109ba9e0e7d40cbe79dd760ef5f460990"
+          "resource": "repo://build.gradle.kts#L110-L132",
+          "version": "repo-lines-v1:sha256:894e726d36149b499406739fd01b9ca5670891955c857ecb9f3c8a80160291e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlYmVmMDI1ZDJhZjE0YmI3YzUxYjI1OWZkYjZkNTk5YWEwY2U4YzdiZmE2MTg2MDI0ZDg4YWI4MjRmZDk0NWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExM2JlNWQyNWM4N2ExZjhiZjYzMzIwMGU5ZWMxNTZlNDNlZmMxNDFmN2E1ZTcyYTk0NjUzODIyYzkwMmMxYTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwNmFlMzA0NmI0ZDcxOWFhMDQyYTZkMmM1Nzc4NjkxNjY5MTYwMzk1YjQ4MWRhZWRhNjU2YjQ5Y2Q4NDU1YTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZjMjZlZTAwMzUzMjQwNjZiMTBjNDZhMTNmNTVhNzEwNmFhYjA3MmM5NDhlZDg1MmY3MzhkYTM2YzI2NmM2OWMifQ"
         },
         {
-          "resource": "repo://gradle/libs.versions.toml#L1-L19",
-          "version": "repo-lines-v1:sha256:5cb822aada2074e346c9f8d7307646d58c80173662e49c89b0ee11c67948b55e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5Y2ZhY2I4ZjFkYTQ4NWZlNzgwYzEwMmUzYmZmODI3NTU2NGJlMGNhODljY2UzOTY2NDhkZWM1YmU5YzdmNDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxZGJkMWEwOGIyZGNmOTkyZTA3MGY5MjU0YmExZmE2ZmQ1MTkwMTBjYTFkNjVjOGJjZTgzYWMyNGRjZDkwZTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmOTE2ZGJmMGZiNzQzMzhiNDIyNTQ5OWQ4ZTZhODZjZDM0OWM3Yzg4NGY1YTkzMzk3N2Q0NTlkODVmMTA3NGYifQ"
+          "resource": "repo://build.gradle.kts#L87-L87",
+          "version": "repo-lines-v1:sha256:9e629de2bf12d68dc8dfc73e67565218d7e0b5eaa9a71ea0e95476fc87534686:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU2MjlkZTJiZjEyZDY4ZGM4ZGZjNzNlNjc1NjUyMThkN2UwYjVlYWE5YTcxZWEwZTk1NDc2ZmM4NzUzNDY4NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU2MjlkZTJiZjEyZDY4ZGM4ZGZjNzNlNjc1NjUyMThkN2UwYjVlYWE5YTcxZWEwZTk1NDc2ZmM4NzUzNDY4NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjRiNDIyN2JiYWU0ODdkMWQxYmY3OTJhMDY0YzNiMTdjYWU4YWNhY2EwMGIzYjUzNTQ5YTZjNTNjZWYwMDY4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDg1N2QyNzU3ZjExZTllMDQ1MWNiOGMyMzAwNWMyNjUwOTM2MmEyZWFhMzAzN2EwOTA5YzlmZjg0ZTRhZjE5NCJ9"
+        },
+        {
+          "resource": "repo://gradle/libs.versions.toml#L1-L28",
+          "version": "repo-lines-v1:sha256:5ff18c805ea1ff303c1b6f7283f8657ffd532edc30d662b4135840037fc6ebb6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5Y2ZhY2I4ZjFkYTQ4NWZlNzgwYzEwMmUzYmZmODI3NTU2NGJlMGNhODljY2UzOTY2NDhkZWM1YmU5YzdmNDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlNThhOTE2NDRmMTliZTIxYWYzMTA1YmU2YjFjMWQ3NTNiNzIzMDdiYzk2ZGRlMjNhNTJkN2QzN2EzZWJjN2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5NmQ1NmViODE4YmM1ODhlMGY2NzNhNmQwMjlmNjcxMDc4MmJjNjY3ZjZhNzk3ZjJiN2UxNTI3ODZmODYwNTcifQ"
         }
       ]
     },
     {
       "id": "claim_d9448a2c8c4f40caa72f5e1e715fb701",
-      "statement": "Main initialises file logging, copies profiles from the former mqtt-explorer directory when present, builds the AppGraph with a logging warning when the log directory is unwritable, loads the profiles document, restores the saved workspace tabs and opens the window with the workspace host.",
+      "statement": "Main initialises file logging, applies the display scale, copies profiles from the former mqtt-explorer directory when present, builds the AppGraph with a logging warning when the log directory is unwritable, starts the release update check, applies the saved theme, restores the saved workspace tabs and opens the window with the workspace host.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L35-L58",
-          "version": "repo-lines-v1:sha256:afdf31dcb7b772c9bb46ca79d60448b23c52d0e8a22355173adc40abca7b99f3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3OGVhNDE2MjIzOTZlYTEyNmYwZDdlOWExYjcyNDAyOWIxMzg4MjZiM2Y4MDJiYzA0MjZjZGQ1ZTlkMGQ3MjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwMjMwOTY0OWEyOWU3N2ZkYzRjZDk5Y2UzMTBjMGIyM2FhMTI1ZGU3MGE2YzdlNTJhYzAzZjMxY2JhYTkzMjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiMTZiNjMzMjVhODVmMzYyNDFiZmI2ZTllN2UwYmM2Y2MyYmY4Njk0Y2U5NjA0MWEwMzRmMmVmMTYxYThhNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzMGMzZWJiNThkYTBkYjM0ODcyMjVkMjQ3ZjE5ODBkNWYyNzUzZjE4ZWM4Nzc0NTFmYTUyYWUxMjllMTE4ZDMifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L40-L63",
+          "version": "repo-lines-v1:sha256:23dd5139219ed76e07b3f4ca62e0b0a8ad2afd10334241dde10855806c294514:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3OGVhNDE2MjIzOTZlYTEyNmYwZDdlOWExYjcyNDAyOWIxMzg4MjZiM2Y4MDJiYzA0MjZjZGQ1ZTlkMGQ3MjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5OGIxM2M0YWE3ZDRkNTQ2OTExZmY2NzdiOGU0ZGFkOTkxMTJmNDlhNTY0N2VmYWZjMzQyOTQzNTFlYzJjNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiMTZiNjMzMjVhODVmMzYyNDFiZmI2ZTllN2UwYmM2Y2MyYmY4Njk0Y2U5NjA0MWEwMzRmMmVmMTYxYThhNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ3YmJmOTNiZWM0ZWY3M2MyYmNkZWUxODAyNzM5OTU1ODg0MjVlM2RmYjk0NDFiZGE0MjU5MTk0MjcxM2YzOWQifQ"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L92-L93",
-          "version": "repo-lines-v1:sha256:273016babe7a58b68f736ba4d90e0e0996ee1f8fc5275de53b302bc2b1759f25:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODkzM2M5MmE4N2Y4OTBhNDM5NGY4MGYyYmU1NzE3NzMwODZkMmI2NTVlNTAzNGE5YTI3YTBlODdmZGMxNjkzNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmNkNTFkY2YyZGRjODUyMDk2ZGFhNzU1YjViNDI0YTBlNDQzMzljOWQxYjJjNzVmMmU2OGQyMWJkYTdiNDkxNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTllNzYzNTVjZjExOTk0ODBjM2Y5OTgzNmIxNDg2Yzg0MWQ4OTFmYWFkOTA0YzYwOGUwOTMwMjJkMzc1N2FlZSJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L95-L98",
+          "version": "repo-lines-v1:sha256:fe37548497657cc9129a9f990bf349a55a93e297d7fdc42d3f8d92fb2302e47a:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmM5MGQ0ZGQxYWNkNjU5ZTgyM2I0MTIyNGUxZWUwZDRiYmMzZjZmODM3YWRmMWMxNGQwMzNjOGNhZTZjYzk1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDUzZjYzNzUzZGJhZWRlZTFkYWI2MzhjYmIyNWFhM2ZlODdlOTkyM2JmMTVkNDM0M2M2OGE3ZGNhZmVjNGIwZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjkzZTEzMjhmNmVhY2I3YWZiYjg2MDg4ODNlYjU2ZWIwZDk3ZDY2OGZlYmEzNzBkZTk1YzNhYTRkZTQ0YWYwOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjRhMzY1YTkwZWMxMWU5MDQzMjc1MmNmOTM3NmVjNWVkMzZiODBiYTVlOGU2ODU0ZmNmOTg5NzBkMzA0NDQ2OSJ9"
         }
       ]
     },
@@ -35,8 +39,8 @@
       "statement": "The app's optional system properties are mqttdiscover.report (diagnostics report path), mqttdiscover.autoconnect (connect restored workspaces on start) and mqttdiscover.cycleTabs (rotate the selected tab every N seconds for load runs).",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt#L32-L41",
-          "version": "repo-lines-v1:sha256:6a4ba83c702af118fa27e1eb09da2f4a06fdd7f00f8967b5e37db27896f03a03:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZDE3ZWU4MzQ0MjFhNWM1MDk5ZGYzMTE2NjMwNWY0NDBmZWJkYWYzMzI3YWYyODZhZWNlYjA2YTgwZDNhMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmMTYzZjc3ODZjNDJjYTg4OTI3MGY3NTNhNzgwNjI2NDI2YzAzZjk3M2EwNWFkZWFlZGQ0ZmE0ZDI3MGYwZDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0OWUyMmQxZjk2MmU0MDZmNDMwNTA3NjY3MDQ4MjE5NjljMWY3Nzg0ZWYzNWEyOWNiZDZlNGNmY2JhNDVjNGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ5ZmI3NTNiYWE3OTI1MzBlNjFiNDA2OGNjOGM3OWU4Y2I3NTljYmY2MzRhMmJjMzdjNGRlYzg1YmQzZjdmY2MifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt#L40-L46",
+          "version": "repo-lines-v1:sha256:71437883f20560fa85da860c6510c1c19791643da0939ca1d55d99f3be667999:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGRkMTdlZTgzNDQyMWE1YzUwOTlkZjMxMTY2MzA1ZjQ0MGZlYmRhZjMzMjdhZjI4NmFlY2ViMDZhODBkM2EyMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWY4Y2EyNTQyNmNiMzhkMzg0YzBjNzQwNDAyODliOTg4MjgyZjg1NzAyZjMxODA0MTBiZWZjYzgxMWM0NDI4OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDQ5ZTIyZDFmOTYyZTQwNmY0MzA1MDc2NjcwNDgyMTk2OWMxZjc3ODRlZjM1YTI5Y2JkNmU0Y2ZjYmE0NWM0ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGRmZjkwYTFkOTA0MWQ2MzZmNzY0NjI4YjMwNmZhNTEzOWZlOGY1NGQwZTI1NjI5YzMzYjYzNzhlN2FjODc2MiJ9"
         }
       ]
     },
@@ -46,13 +50,13 @@
       "evidence": [
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/ConfigLocation.kt",
-          "version": "repo-file-v1:sha256:e3d71c6818373a0369f0443c8daca6deab38d09a9b1efc28ccb4b83da7b16354"
+          "version": "repo-file-v1:sha256:bc40c742ab709d3879563ac0c1eb46477355da1c6d70b0fef4050e3a53c25253"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T15:08:58.181Z"
+    "at": "2026-12-25T13:53:10.625Z"
   }
 }

@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:1120893fc7aefc8dbf9c1f670ffe21da68674f29c13f815546be7ac9b03cb509",
+  "claims": [
+    {
+      "id": "claim_97d580de0a104e53a71fae769aaf6110",
+      "statement": "The tour has eight stops in a fixed order: Workspaces, Connection bar, Subscriptions, Topic tree, Tree columns (which opens the Columns menu), Inspect, Publish and Status strip.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tour/TourStop.kt#L5-L50",
+          "version": "repo-lines-v1:sha256:d570d8f5281340835a9bceda7106a46a18c7bc781b1f5fb4bc8573fd187209f5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwOTY2MzM4YWE3NWNlZmFlYTFlYzk3MWJhZDhiODE5YjQyOTgyNzViM2NkZDIyYWZlMzA3ZDk2ZTk4MmQ5NDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlMDNiNDdmZjM5NTJmOTVhZTk2MGI0ODgxZGI2MmEwNzY0MmQ5ZjQ3NjgwYjI1ZDk2NTlhYmQ0ODI3ZDQ3NWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fae05c30412e41cc95589f287a42e466",
+      "statement": "TourController stores nothing; it holds the origin and stop index, and Create a profile ends the tour only from the welcome card's last stop.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tour/TourController.kt#L7-L49",
+          "version": "repo-lines-v1:sha256:9f3140309f16954ba95b2a5b9b5ca996c4ac04de2e5bbf53d4676c858e6a2886:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyMDNlZDliMWU1NDBlODlmZGViZWZkNmEyM2U1NmNkZmU3NDNlNzQ0YjQ3ZmNmN2Y5YmVmOTJkMTMyNjBiZmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAxZDYxMTc4MDFmZDIzMzdmZjkyNWU3Y2YyNzYzNzUxMTdhMDI5YTdhNjA4OGE2MWNiYjU5ZTA1MzI3MmYwOTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c3304a66a4ae49fa98550453821f4213",
+      "statement": "The tour overlay spotlights regions with the Reveal library and reads keys itself because Reveal's overlay window never takes focus: Escape skips, Right moves on and Left goes back.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tour/TourOverlay.kt#L109-L173",
+          "version": "repo-lines-v1:sha256:7a7f986bddd2ff73582f5c4030cfe47ba3e1dd309af7537c972c55c42ab5f31c:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwMjFjNDQ1MjMwYmQ0ZDU4YWM4NmNjM2JiOGE0Nzg1MTdhYjE0OGU1N2Q1YjlkM2Q0MWI5OWY0MTk2MmRhZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk0M2IzZGIxMjA2MTU0YjZlOGFjODI3MmJmZDU3MTVmNzI5NGU1YThjMzZkZGQ3ODE2MjgwMzRkMGE5NTdlOWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2ZDY1YjFhOTZlMDg2MzE1NDY3M2E4ZWE3ZDUxZGIwZjczYmI3OWIyZDgwNmMwNDgzMjk5ZTYwYzYzNDk3MjcifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tour/TourOverlay.kt#L57-L62",
+          "version": "repo-lines-v1:sha256:3fbffd1441a438056370d66e26a03df66b7706ca27af2862f859b436f3cd6dbc:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RiZjQ4OGEyYzgxYWI4NDcyMTQ1Mjg0MmY3MjQyNWJhZTM0OTJkZDQ4Njk3ODc1ODAzYTlmZWNjNWQ4YTc4MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjJjNjY5OGU1YWJhNmRmMmRkNDczYTRjOGM3ZTBlNjhiOTVjZDkwNjhmY2EyODRkNzEzZjU5NGZlZjFlNzE2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTY0MDMwOWNjMWJjZGJmMDgwMzJkYjZlZWUyZTYyZTA1OTdlZGM1YTFhMDU1NGE2MzFhYjk1ZGIxYTI1ZDUyMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGJlYzVhNTVkMTMwOGVkODBkZGQ1MDMxYTU5NDQ3NGI1M2VhOGE3YjQzMGY3MGM0N2Q5MGQ4MTk3YmQ3ZjU1YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_16583842be334760a234d88e6b4d21ea",
+      "statement": "Taking the tour from the welcome card opens a sample workspace, and when that tour ends the sample workspace is closed, opening the profile dialog if the user chose Create a profile.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHost.kt#L153-L168",
+          "version": "repo-lines-v1:sha256:b39741dead01965d2b5a150e2dc4708d2cb14016c27ef5a5d1a23cf0d8c2ec81:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5MThkOWI1Mzc1M2Q0NjNlOGI0MGI3Y2NkYjFkM2UyYjJlYjU3YzAwOWI3MzdkNjgxNzliOTg0OTcwYWUyYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzYzk5MjZlZWY1NDYzM2Y4ZDE5YjViYmNhMjczMmE4YzIxNGFmMzNhYTIwM2YxMzQ5NmYwYzViYTBkMjEzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlZDVmM2Q0NmY0NDk0OGE5NjI1OTAxOTQ4MWYwN2EzNTJhODg1NGE2ODE5NzdjYTFjNzMzNTNkNmZmZjNlYjMifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHost.kt#L93-L98",
+          "version": "repo-lines-v1:sha256:d8087423504dd9dab596fda0f6d0f8cf39e41ce842143e1ab8cfe5c34247025f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTcxYjMzMGI2MWIwZDQ4Yzk0NDcyMjdhY2UzMjAyYTAxZjdhMDM3Yzc2ZGZiMWZjODlkNWUyMDlkYjY4MTU3ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmEyZjQ0OTliMDZhZWMxNGFjNDYwOTFkNzE2Y2NkY2Q4YWRmZmRlY2U2NmQxNWM0NzJkY2RiMjIyNzRmNWJiNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTk5YmRlZmVlYWNhNjM0MGUwMjkwZGM4NmU4ODljODlkNWUxODlhYTViYTQ0YjU4NWIzYjcwNzM0ZjRhNjJkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWFmYTg0MjRiZjFkNWZjMzA4Yzg1N2M1ZjhjZWI3YzI5MjY3Mjc1NGFlZDA5NzdlMjc3NTI5MjVjNGU2ZTUzMSJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRegistry.kt#L82-L91",
+          "version": "repo-lines-v1:sha256:0e2939aecfee214e749a4e9ce78dd7d4046b537067c95cf0e5a340b13e29644e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2YzNiMzA3MjUzNzhiMjgyMzUyMmQwNDQyOWU0ZWFjZjFjYzNlMzQwYTljNTQ5YzIxZmRkYWU3MjVjYmNkNWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjNTNjZjdiZWFkZmZlNTQ3YjI2YzIyNjg1ODAxOWY5YTZkZDAxYTUwM2FmMDUzNzBmZDYxNTA3YTIwYTRmZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjMzA4ZmJjMTFlZTQ4MTM3ZDRmOWM0NDc4NmFkMTc3MGE4ZjhlNzZiYWY5NGRjMGY2Y2IwYmNlMmI4N2I0YzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1d10faaf172f426e88f691aa95699fb2",
+      "statement": "SampleBroker is an in-process broker without a socket that delivers one retained message per matching sample topic after a subscription, then a live message every 250 ms while connected, through the normal connection listener.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/tour/SampleBroker.kt#L35-L112",
+          "version": "repo-lines-v1:sha256:9b2fc6ebbad23a3350d1d90b7266854990f89e800c0e8ecefb0ee8cd98a8c815:eyJzZWxlY3RlZExpbmVDb3VudCI6NzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxOTRkNDZmMDI2OTk2ZGU3ZThiMDhiNzI3N2Y2NzFjNDdlZTZmNDM4ODA5ODRhOWQ3NDhlZmIxMDUyZTQyMjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhNzU3ZGUwM2U2ZjY5MDMwZWUwYmZkMTlmZjQzZDIyMjAzYjQwZTEwYzZjOTk3ZWQ3YjllM2IwN2JkOWM5ZTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c919a2111eaa40a5965bc2625a0192c7",
+      "statement": "The sample profile is MQTT 5, subscribed to #, with 16 plant topics and 24 fleet topics.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/tour/TourSample.kt#L9-L43",
+          "version": "repo-lines-v1:sha256:a6e9393820020ccd7891fad0e2fa77103888406a8cb1e6c86a6ab3e6da2a4e3c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0MTllMWQ4YTM4NGU2ODkwZTQ3NzYyNWJmYzY5OTQ4ZWQyNmZkNTYyYjM0Y2NiYzc1OTVlMzM5Nzg3NzUyOGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3MGY3YjFmNmUwYjk3N2YyMTgzOTRjZmQ1YWM1NDU3MTE5ODZiZWFlNzI3YjMxZTc4ZDc3ZTBkYWViMGQxNTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-25T13:53:10.625Z"
+  }
+}

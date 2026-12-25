@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f7fc69775eb4d84122ee651316aeb6d88cefb513b935c3e254693653a6b6433e",
+  "claims": [
+    {
+      "id": "claim_24e5d100f7124db2b0575d01fa460e5c",
+      "statement": "The app offers five themes with stable stored ids: Default dark and Catppuccin Latte (light), Frappé, Macchiato and Mocha; a missing or unknown id falls back to Default dark.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/theme/Theme.kt#L39-L52",
+          "version": "repo-lines-v1:sha256:5c042a445723e7ec3898d339ec9d8bfad9e63ad9d5a105c6ce886575a8588828:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmOTkyZDlkM2ViNWFjMDg5MTdmOGE3ZWY0NGUyODFlNDA3MDIzNmE4Yjk3M2ZhYmFkMWU2MDNmZGUzN2YyYmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0MzViN2FhMjcxZTRlODY4ODRlYmQ2NzdhODNmMzdkY2I3ZjY4ODc1NjVlOWVkMGM5MmUzZmExZjFjZGU4ZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyMzA4ZjAzNGVhZGI3MjMzMzcxYjdkZWUxZWI5ZjIxNmU3YTEwOTQ5NmI2MTgzMjIxYzlhNzA5OTZiYTBhNjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d4d93f494fe1471280cdd5308da269d8",
+      "statement": "Tokens exposes every colour as a getter over the theme held in Compose snapshot state, so composables reading colours on use recompose when the theme changes.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/theme/Tokens.kt#L13-L36",
+          "version": "repo-lines-v1:sha256:b21cc759c67c728cd8a0231e07c66efccabfba009ff311e6e573c4c24399c8ef:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiYTAxZmNjZTZiYmRiYWI5YzY5MTE2MmNlMDI1NWY4YThhODlhNmNjNDM2ODZmOWI2YzhhOTBjOGVhMGI2YzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyYWI5ZmJjNGQyYmMyNTE4NGRhNTNiZTI0NGQ2NWM5MDIxOWE4ODJkNDRiMDliZGRlNjk0MWFjZmQ5MGFhMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk1Yzk1OTQ0ZGYwM2QyMzNjNDQ1YjkxZjJjYzU3NGIxODcwNTFhMjE5N2RjOWM0NmMzMThhMTNhYTQzYzhmM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiODgxYjAwZjYzYjA1Y2M4ODEwZjc1MjkxZjMzNGNkMDhjNjE3NGM5MGRkYmU0OTIyMzNiMzcxM2FkMGVjYTAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_373eda546a15495496e0867ad6e8ba01",
+      "statement": "AppTheme maps the current theme onto a Material 3 light or dark colour scheme and typography, remembered per theme.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/theme/AppTheme.kt#L11-L53",
+          "version": "repo-lines-v1:sha256:e50280037df2a9a3d1268dc7b84d087b456b44f089ebdb5215fd54c8a71cec38:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmYTdmMzBhZGRlY2YzZjhlYTJhMzlkOGEyZjZhMjBjMTI5ZmUxYzAwYjA1NmFmNGQ3ODUyNTExZDk1YzJjNTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cfeba1c269fe449b880f6356f19bc025",
+      "statement": "Choosing a theme sets Tokens.theme and stores its id through SavedSettings.setTheme.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/ThemeChoice.kt#L7-L11",
+          "version": "repo-lines-v1:sha256:16796d728e1abe4352a9b6d11bbafd7ca577715013f293bf686ea8185d774cda:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzAzZDE2ZDlkNDBhZDNmMTQ4ZDYzZDljYjgyOTJiMmZiNGU2NjdiNTA0ZjcxZTc4MTJhZmIzYjU0NWFjNTNkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWQ2ZWFiMGI0N2FhYWQzMzU3NWI2MTQ3ZGM2N2NmYTgzZjU2ZjE2NjA4ZWQ3MTFhMmEyMzk1OTg2OWM5ODVkYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_cd0587e9ba3e4279a8ceef8b5ca749de",
+      "statement": "The main window opens at the saved size or 1600x900 dp, raised to the 960x600 dp minimum and shrunk to the primary screen's usable area, and cannot be resized below the minimum capped by the screen.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/WindowPlacement.kt#L11-L52",
+          "version": "repo-lines-v1:sha256:fa8148003e585fb37225832ba7d33a83c1c5a4ccaa344d48e57d415b2ca1ed5d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2YmMyMDE3NjUxZDNhODUyODcyNGJkYjFiMDI2NmJjYzE4NjQ4YTdkYjdiNGRmOTY4N2Y1YWNkYTRjYzIxMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwZDVmYWRmZjZjMmUwZTY0N2YxMmNmYTZmNTFkMGI1ZDU1OTBkZjM4NDg5ODUxZjY4YzJiODQ4MDU1ZWU3Y2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e7a5ec1f44ec424bb4a862dff44622c4",
+      "statement": "On Linux without GDK_SCALE or sun.java2d.uiScale, DisplayScale reads Xft.dpi through xrdb and sets sun.java2d.uiScale to the whole factor Xft.dpi/96 when it is at least 2, before the first AWT call.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L40-L45",
+          "version": "repo-lines-v1:sha256:701ce4ead0feaf111a887020ffd8aa3e0143a2ffd6aedf9e71dfb7b12daf3db6:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTc4ZWE0MTYyMjM5NmVhMTI2ZjBkN2U5YTFiNzI0MDI5YjEzODgyNmIzZjgwMmJjMDQyNmNkZDVlOWQwZDcyMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTFkZjg3YTQ3MzE2YzcwOGM1NTAyMDk4ZTlhZjZjNDQ1MzRlYjgwYmVhZGNmNjA2MzAyOGVmY2E4NTkzN2FiZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmIxNmI2MzMyNWE4NWYzNjI0MWJmYjZlOWU3ZTBiYzZjYzJiZjg2OTRjZTk2MDQxYTAzNGYyZWYxNjFhOGE1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDVlNzQ4NzBhOGU5MDliZThjYTIyMjJlNTZlMzE1ZjMzNDZlOWJlNzIyZmJjM2VhZTU3M2VlZmM0ZjcxYmJjOSJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/DisplayScale.kt#L7-L47",
+          "version": "repo-lines-v1:sha256:6ebeaad1fcd9e4b94661ba785cc2ca6ccd40c7deb2c5c8e5998691fc999ab9a2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4Y2Q2ZjMyMGRkNTk5ZGI1ZmEyNWZkOWZmMWE3NTEyYjcwNzgxYzU5ZDVlYTIwZTUzN2YxYTU0NzRhNDMxOTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MzMyN2YwZDdiOGNlNTc4MjQ3NzFhMGVmMTFjNzVjMmMyOWExNjEzMTFkZTMzMjM2NWRkNjEwNDE3NmQ0OTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-25T13:53:10.625Z"
+  }
+}

@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b1e0f7d366a9f06b5d40a7ba0819a3fb1ee5a62670b326b1174835a3468275d9",
+  "pageVersion": "sha256:1ced3afa6c8050c7595af94afd150e8a0049e40651906a620077006ff669d253",
   "claims": [
     {
       "id": "claim_51af20320b5448d7bd5bc973ee244df6",
       "statement": "The test task excludes tests tagged integration and a separate integrationTest task runs only those, and every Test task sets the JBoss LogManager as JUL manager.",
       "evidence": [
         {
-          "resource": "repo://build.gradle.kts#L131-L153",
-          "version": "repo-lines-v1:sha256:2858106bb6dbb89f295188039a574d48e72df3684bd5af13b2a3652694aecace:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMDMwYTQxY2ZhZmNmYjNiYzFhMTkxNTE1MThkMzBjMzJlYzhjZGI1NmUyMWVhOGE3N2YwOGEwNzdjODlkNWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiNDBjY2UzMGM3NGVjOTVkMDk4NzQ1MGEzM2ZmN2ExZmJkNDViNjc0YzU1MjFlNzRjYzM4NDc0MDg2ZDQ1NjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhZGIwMDMxNjZiOTQ2MzViNzdiYTk1ZjYxYTVlOGY2ODBmOWVjYTEwNzU0NzZmNGRjNzQ1NDk4MjMwNjAyMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1OWI2MmRmNjI5M2IxNDAyYmU4NGM5ZDA4M2M0NGE3NzQ5OTFjYmRkYjYxNzg0N2YwZTNjN2FiMDY1ZmViNjQifQ"
+          "resource": "repo://build.gradle.kts#L135-L165",
+          "version": "repo-lines-v1:sha256:05ee31ad3c83d3fe4bcd5ba7ef967473e24c9954f7b9b123083efa7b65bebb30:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMDMwYTQxY2ZhZmNmYjNiYzFhMTkxNTE1MThkMzBjMzJlYzhjZGI1NmUyMWVhOGE3N2YwOGEwNzdjODlkNWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmYWZhYjI1MjlmYTM2ODhjOTg3MjNhZjBhYTM4MmNhYTdiZmZiMGRjMTdjNzYyOGU1ODBjYTYxYTEzZjE1Y2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjMDYzMjA2NWE0YTJiY2Y1MGJiMDlmOThkNDhlNjZkNDQxNzJlY2QzYTczMjA5MDE4MzdhYmYwNTBmZWMxZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1ZWNlYzk1OTUyODk2OTQ4Y2Y5ZWZmZDgzZjBkYTFiMGM2ZDFjMTcwZDNlMDZiMThjY2Q4ODI5YTgyZTg1NjMifQ"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://src/test/kotlin/app/mqttdiscover/IsolationIT.kt",
-          "version": "repo-file-v1:sha256:9c07cb9fa51ed93ad8bd5abaddf47c48f349ee7e399ccc9f6478f9616a2bdd4e"
+          "version": "repo-file-v1:sha256:5659d17ae485a606305baf2284856ea979e2cdd2b8fc5676d42d8cb18a519092"
         }
       ]
     },
@@ -57,8 +57,8 @@
       "statement": "Integration tests get a 3-minute default timeout per test on a separate thread and a 20-minute task timeout, and test wall-clock budgets scale with -PperfBudgetFactor.",
       "evidence": [
         {
-          "resource": "repo://build.gradle.kts#L131-L153",
-          "version": "repo-lines-v1:sha256:2858106bb6dbb89f295188039a574d48e72df3684bd5af13b2a3652694aecace:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMDMwYTQxY2ZhZmNmYjNiYzFhMTkxNTE1MThkMzBjMzJlYzhjZGI1NmUyMWVhOGE3N2YwOGEwNzdjODlkNWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiNDBjY2UzMGM3NGVjOTVkMDk4NzQ1MGEzM2ZmN2ExZmJkNDViNjc0YzU1MjFlNzRjYzM4NDc0MDg2ZDQ1NjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhZGIwMDMxNjZiOTQ2MzViNzdiYTk1ZjYxYTVlOGY2ODBmOWVjYTEwNzU0NzZmNGRjNzQ1NDk4MjMwNjAyMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1OWI2MmRmNjI5M2IxNDAyYmU4NGM5ZDA4M2M0NGE3NzQ5OTFjYmRkYjYxNzg0N2YwZTNjN2FiMDY1ZmViNjQifQ"
+          "resource": "repo://build.gradle.kts#L135-L165",
+          "version": "repo-lines-v1:sha256:05ee31ad3c83d3fe4bcd5ba7ef967473e24c9954f7b9b123083efa7b65bebb30:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMDMwYTQxY2ZhZmNmYjNiYzFhMTkxNTE1MThkMzBjMzJlYzhjZGI1NmUyMWVhOGE3N2YwOGEwNzdjODlkNWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmYWZhYjI1MjlmYTM2ODhjOTg3MjNhZjBhYTM4MmNhYTdiZmZiMGRjMTdjNzYyOGU1ODBjYTYxYTEzZjE1Y2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjMDYzMjA2NWE0YTJiY2Y1MGJiMDlmOThkNDhlNjZkNDQxNzJlY2QzYTczMjA5MDE4MzdhYmYwNTBmZWMxZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1ZWNlYzk1OTUyODk2OTQ4Y2Y5ZWZmZDgzZjBkYTFiMGM2ZDFjMTcwZDNlMDZiMThjY2Q4ODI5YTgyZTg1NjMifQ"
         },
         {
           "resource": "repo://src/test/kotlin/app/mqttdiscover/testing/PerfBudget.kt",
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://src/test/kotlin/app/mqttdiscover/workspace/WorkspaceIsolationIT.kt",
-          "version": "repo-file-v1:sha256:5f78e5479c482b9242b2bd37fcbdefb11bffb1ef023f2ce4cbd97032887180db"
+          "version": "repo-file-v1:sha256:f0f5c3680ebb8576b2123ffb0730966a07e9370ae75dfbbff24a907a8078325a"
         }
       ]
     },
@@ -99,10 +99,34 @@
           "version": "repo-file-v1:sha256:96b945e2013f4dc034157900a73da2f111fc37282a85b9543374c1bdfbe5655e"
         }
       ]
+    },
+    {
+      "id": "claim_24926e6dca9e49ae85a3351e73a4c343",
+      "statement": "Tour UI tests hold the Compose test clock and advance it explicitly, with a 150 s Compose test timeout and a 140 s JUnit timeout so a hang fails with thread stacks, because the activity dot's fade restarts on every real-time UI flush.",
+      "evidence": [
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/testing/HeldClock.kt#L8-L32",
+          "version": "repo-lines-v1:sha256:d3ef49823dd44ae7b6871000184f0351bc7135b5e294780b2b69a8badef597b9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxMzRhNDQzN2RmYzA5ODhmOTFiOTgzYzA0NThhYzI2NWZiMmJkMDk2NGQ3ZTViMjJmYWYzNDZiY2EwOTYzZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2YmEwZmJiYmJiZjllZjkyYWJiODdiNmVlMzQxOWViMmQ1ZWM0OTRlY2UzZGRiNThkNzQ1ZWRjNTI0N2NmNzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/ui/tour/TourInAppUiTest.kt#L43-L52",
+          "version": "repo-lines-v1:sha256:962d28301526c66058cd44d0ff0765a3748a11fec5355a18119983ec429e47f0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1ZjU0NDkwODliNjgyYzE3MTBkMjEyMGE4YmM1NDdiN2EyNTNhNzdiODhmZDZhMGJkMmRjNjNjNzFiN2E3ODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0M2M0MWM1ZGJjZTM1ZmE2ZjcxZGJjYjIwYTQ1MmI2YTQyMmE1ZTM3N2IwYjVkNWMzMTkwZGNiNjliZjg1N2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5ODhkY2Y2OTliMzExMWM4NGM0OWI4Mzk0NTQ0OGQ0MGYyMGVhOTA0ZDgyMDRjYTE0ZWNhZmRmOWJhZjg1MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzMjRjZTNlYzc5MWMxMjMzZmQ4MDAyNmViMjMwNjk1NWQxYjYyMGY5YWY4ODE5NGNhZDRmZTNkZjUyZTJiNTIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0647ad0ff59243c6a82c73ccf0fafde0",
+      "statement": "The test task prints a failing test's message, causes and full stack trace on the console.",
+      "evidence": [
+        {
+          "resource": "repo://build.gradle.kts#L143-L152",
+          "version": "repo-lines-v1:sha256:fe698aa2eed8924ec601d98efbeadd9f26b17478dba4e2c678762b686c34516e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhYTkzOGM2MjZiMjNmNDkxOTM5YjBjNzA5ZmYzYmU3MGMyNzdlYzBiYTNiNjY3ZjMyMWIwZTFkNTA4ZDdlZjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyMTFhMDc5YTlmMGQ3NjEzZjQ4OGUyZGFjMmZmYjM3ZmFjMDM3NjQ3YTE0NjViYTk4YTc5OTVkZmI4ZGE1MmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0MmZiNGIzMGQ5NDYyZmMzNDU0NjM2MmM2Y2U0MWQ5YThjNjQxYmYyOGNlMGRmNzdlM2Y1ZGJjNmQ0NjRiNWMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T15:08:58.181Z"
+    "at": "2026-12-25T13:53:10.625Z"
   }
 }

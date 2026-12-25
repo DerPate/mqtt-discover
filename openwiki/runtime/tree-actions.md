@@ -5,7 +5,7 @@ description: How the topic tree's multi-selection and context menu work (D28) â€
 tags: [tree, multi-select, retained, clipboard, batch, context-menu]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T13:24:43.946Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
   - id: openwiki-source-9e40c461229919f2795af29c
     resource: repo://src/main/kotlin/app/mqttdiscover/publisher/RetainedClearService.kt

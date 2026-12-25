@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:55e4c8a9385d0b48bf0734f6614962808a968a51bb5b2489f18724885428d1f7",
+  "pageVersion": "sha256:9c7ddc3d170e3c074582f85dad0309c8253877e31d214abcc64aa8acf4b4b780",
   "claims": [
     {
       "id": "claim_ef5326f3bdb94c4194d8e0f73a25637c",
@@ -22,7 +22,7 @@
         },
         {
           "resource": "repo://src/test/kotlin/app/mqttdiscover/payload/RowIndexTest.kt",
-          "version": "repo-file-v1:sha256:70655e53837eba70b7b5961a992f073407e631fd78bb22adb1628aafce14ee56"
+          "version": "repo-file-v1:sha256:8b4be53a5482b5392ad50ce0c15b4ab7b2c15d41f89ded55b3d25a1b0001f7c8"
         }
       ]
     },
@@ -84,7 +84,7 @@
         },
         {
           "resource": "repo://src/test/kotlin/app/mqttdiscover/ui/inspect/InspectControllerTest.kt",
-          "version": "repo-file-v1:sha256:022615af10c6526dc85a0ac6715940cda35446c1856b19e2962b06f069b99b0b"
+          "version": "repo-file-v1:sha256:3ddc362c7c88cc32230baa67c69be8472397d8302f2dd8ae000dacf657fc5afd"
         }
       ]
     },
@@ -144,13 +144,27 @@
         },
         {
           "resource": "repo://src/test/kotlin/app/mqttdiscover/ui/inspect/InspectControllerTest.kt",
-          "version": "repo-file-v1:sha256:022615af10c6526dc85a0ac6715940cda35446c1856b19e2962b06f069b99b0b"
+          "version": "repo-file-v1:sha256:3ddc362c7c88cc32230baa67c69be8472397d8302f2dd8ae000dacf657fc5afd"
+        }
+      ]
+    },
+    {
+      "id": "claim_69c4d72d2e014e619d2884fc7f20bbdf",
+      "statement": "Since D50 the row index's wrap width follows the measured pane width, and a resize rebuilds only the row index, not the formatted copy.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/PayloadJobs.kt#L94-L120",
+          "version": "repo-lines-v1:sha256:62ba5e4a856306dd21da66ff413fb53ac6dac50e140b90dd87cae534b5ea53a0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0ODlhNTIwMjYyMmUyOTljZTc5MDM2MmVlNTMyZjlhYzdjYmYzYTBjMjc2MjI4ZGIyZDc0YTc0NWNlYTI5MjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwNGYzMDg5ZTA1OGMyZWNkZmI5YTI0MzlmYzZhYWQxZjFlY2U1MWE1ZTVhYzNhNDY2OTgyN2E1YzZhMmJmNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/inspect/RowPan.kt#L73-L93",
+          "version": "repo-lines-v1:sha256:0d6e1af1879048943972c4c3f9b03928daa045c008575eb8edc07fb14dde1f1c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyZDJkZjhhMDQ1NmI3ZWFmZGQ5M2YxNzAyNzhkZDZkZmY2YmJhMzJjNGU3N2VhNTUwNmQzMTVlY2YzYzcyYWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxYThhYzc2MDQ0ZDgyZjk4NmU3ZjliOTc4YzViZjc1MGU1NmQ2MWIyYzY3NGI2MzQ2OGY3ZWQ0ZmRhNjk3ZjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T10:35:09.282Z"
+    "at": "2026-12-25T13:53:10.625Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3195ad3a6dab75ef5d224499d9037ef1a27013d43a3bdd9938650f780509cc6a",
+  "pageVersion": "sha256:512fc0a85bbf55a0588b2f12ffd212c24e41f54d77e4ea369ad40a7d99eaab8f",
   "claims": [
     {
       "id": "claim_6ee2df504e87486fa86d99370f03183a",
@@ -190,7 +190,7 @@
       "evidence": [
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt",
-          "version": "repo-file-v1:sha256:c5906fceac5c81b684b62e1b3729728c3434b51179861a9c962f21436a2d511d"
+          "version": "repo-file-v1:sha256:60031cfa6e43697dfe84d7559cf19d4344f6fa471bb15b705d270a8c44125176"
         },
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/PayloadFileChooser.kt",
@@ -237,6 +237,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T13:24:43.946Z"
+    "at": "2026-12-25T13:53:10.625Z"
   }
 }

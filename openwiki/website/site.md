@@ -5,7 +5,7 @@ description: The public MQTT Discover website in site/ — Astro pages plus Star
 tags: [website, astro, starlight, downloads, deploy]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T15:08:58.181Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
   - id: openwiki-source-c3d51c963bfe14d8abbc6545
     resource: repo://.onedev-buildspec.yml
@@ -13,13 +13,13 @@ sources:
     resource: repo://site/deploy.sh
   - id: openwiki-source-cb47fe9c0d47072a7555387e
     resource: repo://site/package.json
+  - id: openwiki-source-1c821f56c32809c32d3131f1
+    resource: repo://site/scripts/release-data.mjs
   - id: openwiki-source-d48207c881ce1dce3913d368
     resource: repo://site/src/content.config.ts
-  - id: openwiki-source-3540b2e509510e080b926808
-    resource: repo://site/src/content/releases/0.1.0.md
-  - id: openwiki-source-1a6374085236291e302960e9
-    resource: repo://site/src/content/releases/0.1.1.md
-generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
+  - id: openwiki-source-3d30da10f44e4f424b0dc246
+    resource: repo://site/src/content/releases/0.4.0.md
+generated: { by: "claude-code", at: "2026-12-25T13:53:10.625Z" }
 ---
 
 # Website
@@ -29,13 +29,13 @@ generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
 ## Structure
 
 - **Astro 7** custom pages for the homepage, downloads, releases and 404 (`src/pages/`), with shared header, footer and wordmark components (`src/components/`) and styling in `src/styles/`.
-- **Starlight** supplies the Markdown guides under `src/content/docs/guides/` (getting started, connections, workspaces, topics and messages, publishing, troubleshooting) with navigation and local search; the sidebar order is set in `astro.config.mjs`. The guides already describe the unreleased everyday tools and workspace tabs.
-- **Release notes** live in `src/content/releases/<version>.md`, validated at build time (title, description, version, date) and listed by date at `/releases/`. They are written only for tagged releases; 0.1.0 and 0.1.1 (both 2026-11-28) exist. Unreleased changes stay in the repository's `CHANGELOG.md` until a release moves them (see [Versioning, release and CI](../operations/release-and-ci.md)).
+- **Starlight** supplies the Markdown guides under `src/content/docs/guides/` (getting started, connections, workspaces, topics and messages, publishing, troubleshooting) with navigation and local search; the sidebar order is set in `astro.config.mjs`. The guides cover the released everyday tools and workspace tabs.
+- **Release notes** live in `src/content/releases/<version>.md`, validated at build time (title, description, version, date, and an optional `security` boolean that defaults to false) and listed by date at `/releases/`. They are written only for tagged releases; notes exist for 0.1.0, 0.1.1, 0.2.0, 0.2.1, 0.2.2, 0.3.0 and 0.4.0. `security: true` marks a release that fixes a security issue, which makes the app's update hint say "Security update". Unreleased changes stay in the repository's `CHANGELOG.md` until a release moves them (see [Versioning, release and CI](../operations/release-and-ci.md)).
 - Self-hosted Inter and JetBrains Mono fonts; the favicon reuses the app icon; cookie consent (`vanilla-cookieconsent`) gates the analytics tag.
 
 ## Downloads
 
-`src/data/release.json` describes the current release; `src/data/downloads.ts` turns it into the download cards. `scripts/release-data.mjs` regenerates the JSON in the OneDev Release job (D32): Linux links point to that run's files in the OneDev downloads directory, Windows links point to the files on the tag's GitHub release, which are linked, never copied. They appear only once the Windows workflow has attached zip, MSI and `SHA256SUMS-windows` (the script waits up to 20 minutes, reading the public GitHub API without a token); otherwise the page keeps the build-from-source route. See [Versioning, release and CI](../operations/release-and-ci.md).
+`src/data/release.json` describes the current release; `src/data/downloads.ts` turns it into the download cards. `scripts/release-data.mjs` regenerates the JSON in the OneDev Release job (D32): Linux links point to that run's files in the OneDev downloads directory, Windows links point to the files on the tag's GitHub release, which are linked, never copied. They appear only once the Windows workflow has attached zip, MSI and `SHA256SUMS-windows` (the script waits up to 20 minutes, reading the public GitHub API without a token); otherwise the page keeps the build-from-source route. The script also writes the same data to `public/release.json`, served at `https://mqtt-discover.dominikbreu.dev/release.json`: the manifest the app's release update check reads (D42), with `security` taken from the tag's release note frontmatter (`securityFromReleaseNotes`). See [Versioning, release and CI](../operations/release-and-ci.md) and [About dialog and release update hint](../ui/about-and-update-hint.md).
 
 ## Commands
 
@@ -53,3 +53,4 @@ generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
 ## Related pages
 
 - [Versioning, release and CI](../operations/release-and-ci.md)
+- [About dialog and release update hint](../ui/about-and-update-hint.md)

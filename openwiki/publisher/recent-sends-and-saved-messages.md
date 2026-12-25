@@ -5,7 +5,7 @@ description: How the publisher reuses messages — session-only recent sends in 
 tags: [publisher, recall, saved-messages, files, memory]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T13:24:43.946Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
   - id: openwiki-source-3207d52a3e879620fef9d372
     resource: repo://src/main/kotlin/app/mqttdiscover/payload/PayloadFiles.kt

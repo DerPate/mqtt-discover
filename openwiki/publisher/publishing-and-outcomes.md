@@ -5,7 +5,7 @@ description: How the Publish tab builds, validates and sends one draft — the d
 tags: [publisher, publish, mqtt5, properties, outcomes, retained, generation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T13:24:43.946Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
   - id: openwiki-source-1bd9d82ca9044e942171ad82
     resource: repo://docs/superpowers/plans/2026-11-03-mqtt-discover-master.md

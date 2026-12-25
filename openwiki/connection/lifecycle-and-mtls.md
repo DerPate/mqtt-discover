@@ -5,7 +5,7 @@ description: How MQTT Discover connects to a broker — the ConnectionManager st
 tags: [connection, mqtt, tls, mtls, websocket, reconnect, subscriptions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T15:08:58.181Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
   - id: openwiki-source-073a96175db066211e437ab0
     resource: repo://src/main/kotlin/app/mqttdiscover/mqtt/BackoffPolicy.kt
@@ -29,7 +29,9 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/tls/TlsMaterialLoader.kt
   - id: openwiki-source-6b75d4aa0e5b8abdd893e1d1
     resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceIdentityGate.kt
-generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
+  - id: openwiki-source-0a4e4936f784cfd1b4e21b1c
+    resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt
+generated: { by: "claude-code", at: "2026-12-25T13:53:10.625Z" }
 ---
 
 # Connection lifecycle, transport and TLS
@@ -59,6 +61,8 @@ When a connection becomes usable, the manager publishes an `ActiveSession` (conn
 Before an attempt starts, the manager claims the profile's broker endpoint and client ID through its `IdentityGate`. In the app this is a `WorkspaceIdentityGate` over the shared `ClientIdentityReservations`: host names are compared case-insensitively and IP literals canonically. If another workspace holds the identity, the attempt ends at once in `Error(ClientIdInUse)` with a message naming the holder ("… is already connected to host:port with client ID …"). The new claim is taken before the old lease is released, so reconnecting never lets go of an identity still in use. The lease is held through connecting, password prompts, connected and recovery, and released only when the state settles at `Disconnected` or `Error`.
 
 ### Connect
+
+The UI never calls `ConnectionManager.connect` directly: `WorkspaceRuntime.connect` is the only entry point (D53, guarded by `LayeringTest`). It first loads subscription edits that were saved to the profile while the workspace was connected (held as pending by `profileSaved`), then starts the connection; an automatic reconnect does not apply them. See [Workspaces and tabs](../workspaces/workspace-runtime-and-tabs.md).
 
 1. **TLS material** (decision D22). Security `NONE` loads nothing. `TLS` loads only trust (CA file or system store), with no client certificate. `MTLS` loads trust and the client identity on the IO dispatcher; a missing password for a PFX bundle or an encrypted PEM key yields `SecretRequired`, and a wrong password removes the cached secret and re-prompts with the error. Any other TLS problem ends in `Error(Tls)`.
 2. **Username.** If the profile has a username, its password must be in `SessionSecrets`, otherwise `SecretRequired(USERNAME_PASSWORD)`. If the broker rejects credentials on the first attempt, the cached password is dropped and the prompt shows the broker's reason.

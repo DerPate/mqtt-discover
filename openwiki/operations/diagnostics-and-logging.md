@@ -5,7 +5,7 @@ description: What the status strip shows, where resident process memory is measu
 tags: [diagnostics, logging, memory, latency, observability, build-info]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T15:08:58.181Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
   - id: openwiki-source-2a9daaac1604f238ef4c63fb
     resource: repo://build.gradle.kts
@@ -27,13 +27,15 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt
   - id: openwiki-source-32aae6d1b308f36c56b4f770
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/App.kt
+  - id: openwiki-source-4830ad7e89471cebc57b85e7
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/WindowGeometryLog.kt
+  - id: openwiki-source-0a4e4936f784cfd1b4e21b1c
+    resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt
   - id: openwiki-source-11521fd6534f9673080c7ae7
     resource: repo://src/test/kotlin/app/mqttdiscover/diag/DiagnosticsReportTest.kt
   - id: openwiki-source-6e90750ba0cbba07f1acaf13
     resource: repo://src/test/kotlin/app/mqttdiscover/diag/FrameStallRecorderTest.kt
-  - id: openwiki-source-5f3bf28360197c8246c23286
-    resource: repo://src/test/kotlin/app/mqttdiscover/diag/LoggingTest.kt
-generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
+generated: { by: "claude-code", at: "2026-12-25T13:53:10.625Z" }
 ---
 
 # Diagnostics and logging
@@ -44,12 +46,12 @@ generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
 
 ## Where resident memory is measured
 
-Resident memory is the operating system's view of the whole process — heap, direct buffers, native and Compose/Skia memory — not the Java heap. `diag/ProcessMemory.residentBytes()` reads it through OSHI (`OSProcess.getResidentMemory()`: RSS on Linux, working set on Windows; decision D11). Two callers sample it:
+Resident memory is the operating system's view of the whole process — heap, direct buffers, native and Compose/Skia memory — not the Java heap. `diag/ProcessMemory.residentBytes()` reads it through OSHI (`OSProcess.getResidentMemory()`: RSS on Linux, working set on Windows; decision D11). It is read in one place:
 
-- `ProcessMemorySampler`, one per application in `AppGraph`, reads it at most once per second; every workspace's `UiBridge` asks the sampler while building a revision and puts the value into `StatusCounters.residentBytes`, so four tabs never sample the process four times (design §3.9).
-- `DiagnosticsReport.sample()` samples every second while the report is enabled and keeps peak, current and a time series.
+- `ProcessMemorySampler`, one per application in `AppGraph`, runs its own loop on `Dispatchers.IO` (started in the `AppGraph` constructor) and stores a reading every second in `latest`. Every workspace's `UiBridge` gets `{ app.memory.latest }` and copies that value into `StatusCounters.residentBytes` while building a revision, so the state-owner thread never touches the OS (one OSHI read takes 12–50 ms on Windows, about 2 s the first time) and four tabs show the same app total (design §3.9).
+- `DiagnosticsReport.sample()` runs every second while the report is enabled and records the sampler's latest value as peak, current and a time series; it does not read the OS itself.
 
-`ProcessMemoryTest` checks the value against `/proc/self/status` `VmRSS` on Linux; `ProcessMemorySamplerTest` checks the one-second reuse.
+`ProcessMemoryTest` checks the value against `/proc/self/status` `VmRSS` on Linux; `ProcessMemorySamplerTest` checks the background loop and `latest`.
 
 ## Latency stages
 
@@ -93,11 +95,16 @@ Decision D10: JBoss Logging API over JBoss LogManager; application code uses `or
 
 What is logged: connect attempts (host, port, profile, protocol, generation), connected/lost/reconnect attempts/disconnected, TLS and password problems (file paths, never passwords), subscription grants and refusals (filter and QoS), publish outcomes (topic, environment, byte count, QoS, retain), retained-clear batches, export outcomes (scope path, record counts or failure message), and profile document loads and saves, saved-message writes and profile import/export (by count only). Payloads, passwords, private keys and property values never reach a log call, and errors are logged by their message rather than a data-class `toString()`; `LoggingTest` puts "SECRET" into the payload, correlation data, user properties, content type, response topic and password and asserts it never appears in the log; further `LoggingTest` cases check that saved messages (payload, name, property values) and profile import/export (username, Will payload) are logged by count only.
 
+## Window geometry log
+
+`ui/WindowGeometryLog` is a temporary diagnostic for a window that grew behind the Windows taskbar after being dragged from a laptop to an external monitor (reported 2026-12-25, cause not yet known). `Main` attaches it to the window once. It logs geometry only, never content: the window bounds and maximized state, the content-pane size and frame insets, the screen's id, bounds, usable area (bounds minus taskbar insets) and display scale, and on Windows the native `GetWindowRect` rectangle and `GetDpiForWindow` DPI through JNA. A line is written when the window opens or reaches another screen, when its size, maximized state or content size changes, and once when it runs past the usable area of the single screen it is on (a 16 px tolerance covers Windows' invisible resize border; a window spanning two screens is not a finding). Every lookup is wrapped so a failure never affects the window. `WindowGeometryLogTest` covers the edge rules and the line format. See [Themes, layout and window](../ui/themes-and-window.md).
+
 ## Build information and About dialog
 
-`generateBuildInfo` writes `app/mqttdiscover/build-info.properties` into the jar (version from `gradle.properties`, commit, commit date — not build time, to keep the jar reproducible — and the HiveMQ client version); `BuildInfo` reads it, falling back to `unknown`. The diagnostics report environment, the export header (`appVersion`) and the About dialog (D19) use it. The About dialog, opened from ⓘ in the connection bar, shows version, short commit and commit date, Java runtime, OS, HiveMQ client version and the config and log folders with Open folder, and has Copy as text; its licenses window lists the runtime dependencies from `third-party-licenses.json`, which the `licensee` plugin generates at build time (report only, no license policy gates the build).
+`generateBuildInfo` writes `app/mqttdiscover/build-info.properties` into the jar (version from `gradle.properties`, commit, commit date — not build time, to keep the jar reproducible — and the HiveMQ client version); `BuildInfo` reads it, falling back to `unknown`. The diagnostics report environment, the export header (`appVersion`) and the About dialog (D19) use it. The About dialog (see [About dialog and release update hint](../ui/about-and-update-hint.md)), opened from ⓘ in the connection bar, shows version, short commit and commit date, Java runtime, OS, HiveMQ client version and the config and log folders with Open folder, and has Copy as text; its licenses window lists the runtime dependencies from `third-party-licenses.json`, which the `licensee` plugin generates at build time (report only, no license policy gates the build).
 
 ## Related pages
 
 - [Load harness and release gates](load-harness-and-release-gates.md)
 - [Ingress, state owner and UI bridge](../runtime/ingress-state-owner-ui-bridge.md)
+- [Themes, layout and window](../ui/themes-and-window.md)

@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:b4b9c40360a8a96b7ebcd16cd837d080c10591d853326c5f775ade8d96ccafdb",
+  "claims": [
+    {
+      "id": "claim_c5873ee868b344b6b050df58947e8e1a",
+      "statement": "ExportMode.SHARING_MARKDOWN is a sharing mode with the md extension, and JsonLinesExporter writes it through ExportMarkdown on the same part-file and hold path as JSON Lines.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/export/ExportModel.kt#L23-L27",
+          "version": "repo-lines-v1:sha256:d158fa1c96ef2810be21014aff29e3362f6e4ad9b898b9e0b3806f624c1a7b9b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2MyZmUxMzZiZGIwYjFlZjU4Yzg4NzBlNDI5M2NkY2ExZjQxZmMwZTI0Zjg5ODI2Y2QwYjI2N2UyNTJhY2Y3OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTBkM2FmM2YwZDhhYTNjOGM1ZjdmODAzNDU5NWE3YzgxOTk2ZTJkZmMzMDgyMjUyNWRmMDQxMWUxYjc2MDc1NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDliOGE1YTEwODdiYmU5YjY2YjBhMDg0MDk2MmU4MmM2OWMzNzg0ZDE1NjlhOWIzZmQ4MGU0ZGEyZjM1NGNlZCJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/export/JsonLinesExporter.kt#L100-L114",
+          "version": "repo-lines-v1:sha256:72822a93801465ccc52e6632cdec7186eb2709cff159d0ea6e2c86249b179dad:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4YTdhZGQ1NjAwOTgyNzdhODdhYzY5NTk1YmM0ODUzYzhlNGM3ODJjNGI4Y2Y5MTdjYmIwOGMwZGU1NDY1YjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmZTY4MDNjM2I2MzQ0ZTM4MGQ3ZGJiMTUwNGIyYjU0Njc1ZDkxZjdmMTk3YjBmOWMxMjg3YjFmMDI2M2RiYWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjOWYwYzI5ODRlMjQ2MTA5ZjgzY2IyMDE0Yjg1ZjkzMTY3MjY1ZjI2NTU1NjY4NzcxMmExNmY3YzZhMzc1YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU4ODM2OTA3NzhhYzEyMWQ1OGY0ZTRlNDY0NDdiZDgwZTE2MzdlMWQ5ZmQ5YTFlYzc1YjYzNzk0MWEwNDBkZjcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e913af7028ef4e2ba8fa42c66bb651c7",
+      "statement": "The Markdown export pretty-prints JSON payloads up to 1 MiB, omits binary payloads, and shortens payloads above 10,240 bytes at a line boundary (or a code-point boundary) with a note pointing to the JSON Lines export.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/export/ExportMarkdown.kt#L22-L26",
+          "version": "repo-lines-v1:sha256:0f57c0cd836719b19d5d504f466d50d4656731d48b05798188129b4a7b71797e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q2ZGY5YTg5M2UyMDk1ZDc1ZDAxY2IzYWUyNDRkYjdhYzI2MWE1YWU2NTlhNTM4ZmM0MjliMTNiNWQ1YTcxMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWM2MDVlN2JlYTkyYzE1NjNjYzhkYmZmM2I2Y2ZjYTIwMTA3MDViMmM4YTQ2ZDgyY2JiZjk0ODQ2ZDcxMTJkMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTA4N2I0Y2JmZDRmMGZiYjQ3NWI4MzY5MTZlNDYwZTY2MGQwODMwYWNjYjJlN2U2ZTMwZGRhNDVjY2VhYjkyNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmNkNWMxMDNmMTI5YzFmNmUyM2VhOGUxNjczMWIzNTBkNTBmOWU1YjIwZTZkYmIxYzVhOWUzODRkOTM4YTM5MCJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/export/ExportMarkdown.kt#L81-L114",
+          "version": "repo-lines-v1:sha256:ef8caadd220a705158c20cae0701475e582d1850634ded84165b1d8007616fbb:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzNjlhZGM5MGUyYjkzODhlZDAxMzI4ZTgwMDI3MWY3OTE2ZGQ0YWU0YmU1YmYxZDQzMzJmZjMyZTk5NzRlMjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxZDM3NmY1YTg4NmI1Mjg0ODQ5MDJjYjM5NjZjYWE3YzlkNWE5MDA5MDUwOWQ5Yjc1MjE5NjNiZDY0NDliMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyZWMxZTIzMGFjOWZhM2M2MDFjYmMyZDM1OGQ3YzgwOGFhNGY3MGE4YmNmYjBlYzQyNDNiYjQ5NWE5YjFkZWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_11b3e775ed3e4fc3a717256843016b0e",
+      "statement": "Code fences in the Markdown export are always longer than the longest backtick run in the payload, and headings and table cells escape Markdown syntax and collapse line breaks.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/export/ExportMarkdown.kt#L175-L176",
+          "version": "repo-lines-v1:sha256:a658728c2e7f799a96d6227458ae2c904152e87b817ce9425f2f856f94be2a69:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzNhOWQ3NTdlZmQwYTBjNjU4NzI2MDliNjM5ODk1NGUzOTY5MjQyZjRhODY0OGZjNTgyMzlhMjg2ZmEzMzMwMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTk3ZjAxNmEyNzIxZGEwNGUxYWM5ZmVmOTRlNGY4ZTQyOWM5OTNiYmY2YTVkNjAwNTA4NDNkMTg2ZDQ5M2FlNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTliYjg5MDFhN2M3NWM0MmUzZjM4MWZkNGVhYWZhNTFiZGIyYWE5ZWVhNmI0NTdjMDJmNTNhNWIzOTQ3OTgyOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDFlMmFhNjI2OWNkM2Q1ZGNmOTI1MTY3MDhkMmRlNDQ1ZGExNTU3MGZkMTU3Zjg3Y2QwNmQ2ZTVhMmM1NmEwNCJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/export/ExportMarkdown.kt#L95-L97",
+          "version": "repo-lines-v1:sha256:52204938a985fb193f903255daf5eda93d231980dd33b4e11e45ae95de79c52a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmRiODg3NTI1MTZlZTQ4NjUwYjg1OWQxOTEyYzc1NjQwZmY0NGMzMWM5MDQ3YzNiMjNhM2E3YjNiMWRhYTM0ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTMyNjNjOGVhNzc3Y2FhYmYwMGY5NDlmMTQ3NDk2NmM5YjViMmE5NDIzYzkyMDBlOGMzNzhmNTIzODZkYmVkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzJmZjk3MWYxNTA3ZTQxZWQ3ZTQ0ZmNlZjY4NTFlMjBhZTc0MTE0OTA4MWQ3NTRmZDJkZjFlYTgxOWVkYTYyMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzE4MjUyNWVmNzRmNjQ4Zjk3OTE5NmFlNGVmMzVlOWYyMjBkYWJhY2IxZTMwMzNmNmQ1ZjA0NDI4MzEyNDcyNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_97441ce1a61a476e9ac617df99bc7412",
+      "statement": "The Markdown header lists missing messages (evictions, ingress loss, rejected payloads, untracked deliveries, incomplete counts) only when non-zero and otherwise says none.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/export/ExportMarkdown.kt#L143-L152",
+          "version": "repo-lines-v1:sha256:795f8b8c7dd7538af42292292d084e22dd54add3c7249a7bb24095b9ef0ebef2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczZWFjNjZjMDg0MDU2YmMwMWQ2NWVjZjM2MzExYTZmODEzNWZiYTc5NDdmOGUyYzZjZmFlMTE0NTczYTQ1YTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzODZkOWU2NTMwOTIxMTVkN2EzOGE1OTNkZDcyYjZlOTZlMjZmNmExODIzYjkyYWRkNjQyYzBiMTEwYTNiMGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e81515b9302e496bb43212cb74fe8ada",
+      "statement": "The export dialog offers Readable (Markdown) and Technical (JSON Lines) under sharing, enabled only when sharing is selected.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/export/ExportDialog.kt#L60-L70",
+          "version": "repo-lines-v1:sha256:2a4a4f3e1c8bfbe50293b254b1efb767e2d77a3734bd8e90e0da949e169000ff:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzZmFjMWVhMzM0MmIzMTFkODVlMGMyYThlMjE2ZWNiMDdkMmI2ZTRmNWU5NTNlMzdjZWE4MGUzM2JjMmY2YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzYmI5MjcxMGZlMTFkZWM4ZDg2NjNmZTZlODk5YTVkMWNiNWZlYzk1YjNmNWFlY2JmMGFjOGY5MDEwZWQ5NTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE1MmIyZDYzNDhjYjY2NGNmNjM4NzQzMTBiOTZkNzhiZmIxNjA2ZWJlZThiMGE3YTgyYTMwMTFlNmYyNDRkNDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzYTBhNjljNDNmMzMyYTNkZTkwOTI0ZDU4NTc5ZmI3ZDAxODBhNGFjNDU4OTUyNDhkMzU0MWVmNTJlZTI4MDIifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-25T13:53:10.625Z"
+  }
+}

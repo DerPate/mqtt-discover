@@ -5,12 +5,14 @@ description: How topics become the tree — exact parsing on '/', the TopicIndex
 tags: [runtime, topics, tree, topology, previews, ui]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T15:08:58.181Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
   - id: openwiki-source-69ff905a7b0ea3cdda47a207
     resource: repo://src/main/kotlin/app/mqttdiscover/core/RuntimeLimits.kt
   - id: openwiki-source-3ee131986a7ee552ef525ffa
     resource: repo://src/main/kotlin/app/mqttdiscover/core/TopicNames.kt
+  - id: openwiki-source-e547fefc03a33e29423d5853
+    resource: repo://src/main/kotlin/app/mqttdiscover/profiles/TreeLayout.kt
   - id: openwiki-source-b198459ec878b6c677bd3d34
     resource: repo://src/main/kotlin/app/mqttdiscover/runtime/PreviewText.kt
   - id: openwiki-source-705320f798aa60018c51014d
@@ -21,13 +23,19 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/runtime/TopicNode.kt
   - id: openwiki-source-b86f451544d764b172bb63e2
     resource: repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt
+  - id: openwiki-source-32aae6d1b308f36c56b4f770
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/App.kt
   - id: openwiki-source-a96f20965c113e1939dd8c7c
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/tree/AgeFormat.kt
+  - id: openwiki-source-2d1ae795862edbe8a26d4aca
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreeColumnsState.kt
   - id: openwiki-source-6c9fef7aec631bd177c047be
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreeKeyboard.kt
   - id: openwiki-source-33f81815efe8810697e4b8e6
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreePane.kt
-generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
+  - id: openwiki-source-83068912734136e1bc2c2fdd
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreeRow.kt
+generated: { by: "claude-code", at: "2026-12-25T13:53:10.625Z" }
 ---
 
 # Topic index and tree
@@ -72,16 +80,29 @@ Above the tree, "Search observed topic paths" filters the tree to the observed t
 
 `TreePane` renders the rows of the latest `UiRevision` in a `LazyColumn` (virtualized: only visible rows compose). Rows contain only expanded branches, so collapsed subtrees cost nothing. `UiBridge` sorts children with `SEGMENT_ORDER` — case-insensitive, digit runs compared as numbers ("truck-2" before "truck-10"), exact string as tie-break — and caches the sorted list until a child is added (`TopicScope` uses the same order when it collects descendants for tree actions).
 
-Columns (agreed mockup): Topic (indented segment), Topics, Messages, Last (age such as `0.3s` or `4m`, from monotonic time, so wall-clock changes such as daylight saving do not affect it), and the preview. A single amber activity marker in the Last column is refreshed per flush, never per message. The header shows totals ("1,234 topics · 56,789 messages"), Collapse all and Clear workspace, plus the overload banners.
+Columns (agreed mockup): Topic (indented segment), Topics, Messages, Last (age such as `0.3s` or `4m`, from monotonic time, so wall-clock changes such as daylight saving do not affect it), and the preview. A single amber activity marker in the Last column is refreshed per flush, never per message. The header shows totals ("1,234 topics · 56,789 messages"), Collapse all (disabled while a topic search is active) and Clear workspace, plus the overload banners. While a search is active the search line shows "N matches" once the state owner has applied the typed query, and Clear search restores the normal tree.
+
+### Column layout (D44, D47)
+
+The tree is laid out from its pane width (`TreeColumns.layout` in `ui/tree/TreeRow.kt`), so a value is shown whole or not at all and hidden columns are named:
+
+- **Topic width.** A grip on the Topic header sets it (at least 100 dp; double-click returns to automatic). Automatic means the Topic column needs at least 170 dp and shares the free space with the preview by weight. A set width is capped so Messages and Last (when on) keep their room.
+- **Giving way.** When the columns don't fit next to the Topic column, the preview (needs 120 dp) goes first, then Topics, then Messages; Topic and Last stay unless switched off. This replaced D44's fixed pane-width thresholds.
+- **Count columns** are at least 58 dp (Topics) and 76 dp (Messages) and grow to fit the workspace totals, since no row counts more than the totals (D44).
+- **Columns ▾** (on the search line, and right-click on the column header; `ColumnsMenu`) switches Topics, Messages, Last and the preview on or off and shows the Topic width with an Automatic button. A "Hidden: …" line names columns that gave way, and switched-off ones with "(off)", and opens the menu.
+- **Keep this layout after restart** (off by default) hands every change to `SavedSettings.keepTreeLayout`, which stores a `TreeLayout(off, topicWidthDp)` per profile in the saved settings' `treeLayouts` (no schema bump, see [Profiles and settings](../configuration/profiles.md)); otherwise the layout lasts for the session. `TreeColumnsState` holds the session layout per workspace and seeds it once from the kept one. The tour's sample workspace gets the menu without Keep.
+- **Rail.** The whole tree can fold to a narrow rail (D44) and back; the caller owns the list state, so the scroll position survives. In a narrow tree the search field keeps its line and the counts wrap below it.
 
 Keyboard (`TreeKeyboard`): Up/Down select the previous/next row; Right expands a collapsed branch or moves to its first child; Left collapses an expanded branch or selects the parent. Selection and expansion are separate actions. Multi-select, the context menu and its actions are described in [Tree multi-select and actions](tree-actions.md).
 
 ## Tests
 
-`TopicIndexTest` (exact parsing, aggregates, untracked policy), `TopicFilterTest` and `TopicFilterLoadTest` (matching, ancestors, order, a 100,000-topic index), `PreviewTextTest`, `UiBridgeTest` (row reuse, ordering), `TreePaneUiTest` and `TreeIT` (tree against a real broker), `OverloadOutcomesTest`.
+`TopicIndexTest` (exact parsing, aggregates, untracked policy), `TopicFilterTest` and `TopicFilterLoadTest` (matching, ancestors, order, a 100,000-topic index), `PreviewTextTest`, `UiBridgeTest` (row reuse, ordering), `TreeColumnsTest` and `TreeColumnsStateTest` (giving way, Topic width cap, keep), `TreeMenuUiTest`, `TreePaneUiTest` and `TreeIT` (tree against a real broker), `OverloadOutcomesTest`.
 
 ## Related pages
 
 - [Ingress, state owner and UI bridge](ingress-state-owner-ui-bridge.md)
 - [Tree multi-select and actions](tree-actions.md)
+- [Themes, layout and window](../ui/themes-and-window.md)
+- [First start and guided tour](../ui/first-start-and-tour.md)
 - [History, payload ledger and memory governor](history-ledger-memory-governor.md)

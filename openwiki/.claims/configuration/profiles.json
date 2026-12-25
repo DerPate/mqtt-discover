@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:41584fe270d7de95429e4d7c3764bccb623b0b8d96ea190bdae59c9b83e3d345",
+  "pageVersion": "sha256:5c418708193d60f309fd5ca57d1a7e0f9b22dee95fa40d6812108cff4b879a66",
   "claims": [
     {
       "id": "claim_bd3ef68a9973413b8eb585ee09b77be2",
@@ -99,7 +99,7 @@
       "statement": "On start the profiles of the former mqtt-explorer directory are copied once through a temporary file and atomic move when no mqtt-discover profiles file exists, leaving the old file untouched.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L44-L53",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L45-L54",
           "version": "repo-lines-v1:sha256:3705b6e4b2e3e14c1fe16a0e13a38c7a0d595ac9a127f4e55f838a3f18e139e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExZGY4N2E0NzMxNmM3MDhjNTUwMjA5OGU5YWY2YzQ0NTM0ZWI4MGJlYWRjZjYwNjMwMjhlZmNhODU5MzdhYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzYzBmMzQ5N2E0MGI4ZWQ1MjQwYWE1NWQ0MGZlMDM1MjFmNjE0NDNlYWFjOWNlMmRlNjU2ODM3ZWQ0YmNkNWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzNGI2ODBhYmJhM2NiYTIxOWNjY2MwODBhNzU0MTgyYmZlMzMwZTNiZjJlNzJiY2Q5MGMyZTU1NzdjYWZhOTcifQ"
         },
         {
@@ -201,10 +201,20 @@
           "version": "repo-file-v1:sha256:74de50a363d7760dd925224664483b62d12d767506eea79aee2f158bac97fd4e"
         }
       ]
+    },
+    {
+      "id": "claim_926fefa7e2624142bf38e8c0524b650b",
+      "statement": "The time of the last release check is stored in update-check.txt next to profiles.json, and nothing else about the check is stored.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/ConfigLocation.kt#L31-L32",
+          "version": "repo-lines-v1:sha256:80c4a3ae990cfcf79d248cb9a8e224df7735272f6271a4f6c267cafc43be5401:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQwYzM4N2JhZDUyNzc4MjcwYjA3MTM0MjYzMjA3MjI5NzA1NDZlMmQ1ODg4ZWI0ZjU2MWUwOTM3MTk5MTg3ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzMxYjcxOTIxNWZjYmQyMWE3MjNkYTBkYWQwYTlkZjQwYTE0OTUyYjY2ZjgyMzQyMjY2NDJjOGY4M2VjNmJkZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDYzODhmYmNmNjY5YjQ2MTM1MDk3Njk1YzJiOTRlZDU3ODI4MDY4Yzg5YzcwMjYxY2ZiYjI2N2JkOWRhMjcwZCJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T13:24:43.946Z"
+    "at": "2026-12-25T13:53:10.625Z"
   }
 }

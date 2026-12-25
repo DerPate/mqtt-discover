@@ -1,28 +1,28 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:157c275207716d389d3887790bfbd7437021b9d74a28dad54030e77df0150226",
+  "pageVersion": "sha256:80b604641a9eccc6e847f1fe47b5fc1d8194bf4046792ebcef02beda4d8c9b03",
   "claims": [
     {
       "id": "claim_03b6f876798b4faca5989d523efef9d6",
-      "statement": "On Windows the app asks dwmapi for an immersive dark title bar with caption, text and border colours from the theme tokens, and any failure leaves the default title bar; on other platforms it does nothing.",
+      "statement": "On Windows the app asks dwmapi for immersive dark mode according to whether the theme is light, plus caption, text and border colours from the theme tokens, re-applies it when the theme changes, and any failure leaves the default title bar; on other platforms it does nothing.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L91-L91",
-          "version": "repo-lines-v1:sha256:a5e76a227feb74156caa2dbe4d7808db62ed5565da6ccb430b3389a269601609:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTVlNzZhMjI3ZmViNzQxNTZjYWEyZGJlNGQ3ODA4ZGI2MmVkNTU2NWRhNmNjYjQzMGIzMzg5YTI2OTYwMTYwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTVlNzZhMjI3ZmViNzQxNTZjYWEyZGJlNGQ3ODA4ZGI2MmVkNTU2NWRhNmNjYjQzMGIzMzg5YTI2OTYwMTYwOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjkzZTEzMjhmNmVhY2I3YWZiYjg2MDg4ODNlYjU2ZWIwZDk3ZDY2OGZlYmEzNzBkZTk1YzNhYTRkZTQ0YWYwOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTRkYWYzNmVjN2ZlNWYzYzM0NGZmYWNkYTg4YTRkMzI3NTM0NDQ4NjRkNmE0NzNiZmJmZjRhZTBiZmJmOWFjMyJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L95-L95",
+          "version": "repo-lines-v1:sha256:6c90d4dd1acd659e823b41224e1ee0d4bbc3f6f837adf1c14d033c8cae6cc958:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmM5MGQ0ZGQxYWNkNjU5ZTgyM2I0MTIyNGUxZWUwZDRiYmMzZjZmODM3YWRmMWMxNGQwMzNjOGNhZTZjYzk1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmM5MGQ0ZGQxYWNkNjU5ZTgyM2I0MTIyNGUxZWUwZDRiYmMzZjZmODM3YWRmMWMxNGQwMzNjOGNhZTZjYzk1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjkzZTEzMjhmNmVhY2I3YWZiYjg2MDg4ODNlYjU2ZWIwZDk3ZDY2OGZlYmEzNzBkZTk1YzNhYTRkZTQ0YWYwOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGExYTllZTUxZjkyMmEzNjYwNDJmOTg4MGUxNzdiMmM2M2RkYjc5NzlhNjg3Yjk0OWJiZjBiZDY3NTA1YWE3MiJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/WindowsTitleBar.kt#L13-L48",
-          "version": "repo-lines-v1:sha256:6d6838450a135b7f45dc5943f61b3fe451126db63355a5bc296eacd3ff77bf2c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMGUyY2NhZDI0MjEyZmE1ZjkwMjZjZmM1YmU5NzUyNGNlMzAxN2MzYzYyMGI2MDZhNDA3NjI2ZDA2NjlkNWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkNzYzMDk5NzBhMDU5Yzg5MDZlMTkyODFiNmRjNTRlNTY4NTBjOTE0MWM0ZTdhMzQ5Njc2NTNiZDkxYTVkOTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/WindowsTitleBar.kt#L13-L46",
+          "version": "repo-lines-v1:sha256:2f4dec8136ad982fbfc9c33284bea6a80f4e6c7357865db01a47bd93cd79b4cf:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzOWQyYjM0YWUwM2UzMzJiNTEyMmY4YTllODkzMjczNjVjYmQxODIwYTdlOGU0M2MzMGM4NmM0MDY5YjhlYTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkNzYzMDk5NzBhMDU5Yzg5MDZlMTkyODFiNmRjNTRlNTY4NTBjOTE0MWM0ZTdhMzQ5Njc2NTNiZDkxYTVkOTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiZDk1NGJlNTk2NzA0MmJmODFmYjFkNzFkZjQ5ZjE1OTc5YmUwZGZmNTU1Y2Q5MWM2ODQxNDQ4MTAwYzgwYzEifQ"
         }
       ]
     },
     {
       "id": "claim_f513122eebbf4d9391aa58e4e031bcf5",
-      "statement": "The MSI installs per user with vendor MQTT Discover, a fixed upgradeUuid, start menu group, shortcut and the packaging/windows icon.",
+      "statement": "The MSI is built by windowsMsi as a per-user install with vendor MQTT Discover, a fixed upgrade UUID, start menu group, shortcut and the packaging/windows icon.",
       "evidence": [
         {
-          "resource": "repo://build.gradle.kts#L221-L238",
-          "version": "repo-lines-v1:sha256:3c47930672bde17cda8737ceae71b285e4b055a843f6b57c2350f0930c19eb32:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyMzkzNTZmNmZjZmMyMzhlMjk0ZmVjNjJlNzVkNDUyZmJkZGI4YjA5MTdjOGJlODE4MmIxODdiMzA0YzkxZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzYzEwY2JmYjVhZGJkNzIxNGMyOTUxOTQ0ZmJlZTFkYmRhNWNiZTMxMDFhOWI3NjM3OTA5NGZmY2RkNDA2YTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxMTc3OWJiZmI4ZjBhMzZkZTQzZTVmNWU4YmE3MzE4OThhMmZkZDdkY2NhZmRmMTUzZmM2YTIwMjVkMzA1YmEifQ"
+          "resource": "repo://build.gradle.kts#L468-L499",
+          "version": "repo-lines-v1:sha256:46442c84198d38cb5686e54ed8ec3547589f8c58dd423e3120795a3e04a402cf:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiZjI0ODgwYTEwNmM1ZjkzMDJjYThjNjM5YTQxYTY5NzE4NTUzMDdjNzU1M2ZlNTliYjViOGQxMzFjYWZiOTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmMzc2OTZmMzRkZmJmOTM3MTA0MTUwMWEwZjVmZGY4Yzg0NDU2YzRlMjI5OTM1NTVlNWQxNTc1YmNhNjdhZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxODcxMDY0MmU4ZWZiMzZhMjI1NDhhYzYzNzA1NDIwYzBjMGRhYTdjMzBkMjdjNmQyZjI4MjZiMjM3MWU5YTgifQ"
         }
       ]
     },
@@ -31,7 +31,7 @@
       "statement": "Windows builds leave -XX:TrimNativeHeapInterval out of appJvmArgs because native heap trim is glibc-only.",
       "evidence": [
         {
-          "resource": "repo://build.gradle.kts#L164-L176",
+          "resource": "repo://build.gradle.kts#L226-L238",
           "version": "repo-lines-v1:sha256:138be2fe76d080246e9523a37b4895a4c290413b49139483a25239852deeb01c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwNGI0ZGY5N2NhYTJmNThlMTJhN2Y1MzdhZGEyYmUyOGQzZWJjNDU5MTVkZTE4Y2VmYWVlZmI5YTBlYmE1MDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4YTllOWUxYmE2NWRlYWZkYTEwOGRkMzM2YzJjMWM1NDc2M2VlODhiYmVlYTZkNzFmZDcxM2JiNDU4YmNlMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2MDNlYTk3ZGI4MzY5ZTgyOTQ5MjI0MTZmMzFiZTEwYWViZWQ3NDFmM2IxMGRkYTE1NzQ5NDFlOTEyODc3OGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2N2Q0ZTg3M2U1ZTI2Zjg1NTUwNmE3MzAyZDI2MDY3N2U3YzJhN2ZjNzc4ZTJhZDQxOWIwMzk4ZjlhMWQzNmMifQ"
         }
       ]
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/release-windows.yml",
-          "version": "repo-file-v1:sha256:5d56d961aef77abf17270753597aaa2345a1535d701401e7ee2ba4fe32bf4faa"
+          "version": "repo-file-v1:sha256:3fc1137e97651eaf12ffee165f7f435bf0e25f99e3b27b3f31244ea3b5c9a746"
         }
       ]
     },
@@ -55,10 +55,30 @@
           "version": "repo-file-v1:sha256:cbec48ed3e1bc58e9921a274ef647c468ce58ed962ac8aa19ab51c21fd5b8e1e"
         }
       ]
+    },
+    {
+      "id": "claim_adeab31db6ae4ed1a1acce8fe1be9c46",
+      "statement": "WiX template overrides in packaging/windows/jpackage make an MSI upgrade install into the previously installed per-user folder without the folder-not-empty question, while a fresh install into another non-empty folder still asks.",
+      "evidence": [
+        {
+          "resource": "repo://packaging/windows/jpackage/README.md#L1-L18",
+          "version": "repo-lines-v1:sha256:54e9067787ff2bb41d61e6745e90f88c02fa173c4614d82a96304bdec0be0db2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0NDJlMjQ1ZjM2OGQ1NjhlOGUwNmI1MGIxMjFjMjU5YmU0YTY3N2Y3NjM2MTY5M2RhODBiZDc4NDNhYmJhZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwZjhlYzhhYzk0OTJhMGYyNTczNmY2MzgzZjc2ODZlYzVlOTI3OTFmODQ3ZDgwODczM2M4YTliNTg1OWE4YjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4MWRlODY2NjQ3NjUyMDYxZWM3MmIzZjk4NDY1ZmU1MTNhZmQ5NDdjYzkwOTlkYzMyN2YwZWMyNGM3OTFkMDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b2d9163bc6714ca7aba8a798779644e9",
+      "statement": "The main window has a minimum size of 960x600 dp, reduced to the screen size on smaller screens.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/WindowPlacement.kt#L14-L50",
+          "version": "repo-lines-v1:sha256:a5de85501ecbbf8b4f238474deddee79d51b3556c3bf31f6e428fbfee45ac80c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhY2NlN2E4MTI5MjFlNzI3ZmY0MGRmMjQwYTkzODNlNmNlMDBmMjBmZjI2ZjQzMjVmNzcyODg1YWY2MmY3YTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyMWYyMjMzMTZhNTU1NjA2MGE4ZTRmODM2MjZiNjAxOWI4MjIxYjFiNDg2YTk0NWM3ZTlhZWVjN2ZiNWNkMjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyOTIzNWQ0MzI5MWRlOGU3MGEzZTQ1MGQ0MDgwN2JmZDE1NTcxNTFhNDhlZmNmMWY3Mzc3MjE2NWZiYjMzMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyZDdiNmJmMGFmOTA0ZTU0Zjc4Mjg4ZmQxYjc1MDIyY2I1MzUwMGUxYzI0MzBhZmZjZWI3N2RjYzU2NTZhNjcifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T15:08:58.181Z"
+    "at": "2026-12-25T13:53:10.625Z"
   }
 }

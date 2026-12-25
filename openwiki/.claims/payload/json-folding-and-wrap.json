@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:aecde41d3dcede59040bca87274a4eb8a54ed5c08b2149dde2e92378a8222ebb",
+  "claims": [
+    {
+      "id": "claim_765d8427c5344c52b49608f272285326",
+      "statement": "JsonStreamFormatter records object and array blocks through an optional JsonBlocks.Recorder while it writes, counting lines from tokens instead of reparsing the formatted text, and drops empty blocks.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/JsonBlocks.kt#L53-L130",
+          "version": "repo-lines-v1:sha256:28c8b3dee6ef1f2f41cd71f66af2a1dcc8bd9937c6d82a8b4835ccefd11e7fdc:eyJzZWxlY3RlZExpbmVDb3VudCI6NzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmOTM4ZDg0YmY5YjM1N2MyYzAzYzdmNmQ4NWVlNWM4NDEyNmY5MDJiYWY4NmUxMDQyZDQyODlhZWNhODUzZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0N2Y2MTNmMjkxNTg4MDBiNDQ4YzBiY2QzOGQzYzMyMzQzODdmYjI3NjJlN2QwMzFmNjlkMTExYjZmZDYwNzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzZTg2NDA3NzY5OWM0NDRiYTQ3NGI2MjkyMzNjODE5YzQ4NGM2NDQ5YWYwNmRhMjhhZWI1ZDFhZWZlNDJmNmYifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/JsonStreamFormatter.kt#L54-L70",
+          "version": "repo-lines-v1:sha256:0386cbf2ba56ad7edf3ba7de95a76fef9ba8573cef4499af6770b3bf013d279d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxZTY3OTEwMDEzNjBlYWU2YTg4NmRiY2ZjOTcwOGZkNzEwMTljOTRkNjQzMGNkOGIyZGJlMWZkNWUyMDZiOWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjY2EwODdhNWY3MTA5ZjdkY2RiNzAwZGNjYjJmYzJhOGI1ZmY5ZmZhMWRhMTBjMDMxY2JiMmI1ZGZmNTE0OGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlMzhmMDllY2VhOWM1MWE1ODZhZDQwYjgzY2NmMTYxYzM4MGNjOTYxMzllNjA4MGJiZGQwZDJkZTVkZTE3OWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2MzQ4MmM1Yjg2Y2U5YmUxNDE0ZGNhNjM2ZjA2NTg2ZmZmYjEyMjM1Y2RlNDUxMGM1MTFhMGFjNTc2MmU4ZTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_34446fac13d04891b23064d5322f6204",
+      "statement": "JsonBlocks stores blocks in primitive arrays; more than 500,000 blocks yields no blocks and the text is shown without folding, and the block storage is held in the payload budget with the formatted copy.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/JsonBlocks.kt#L142-L145",
+          "version": "repo-lines-v1:sha256:2f5b2684eecd9308aeef58f9505684048d9a1c1b1ae160a383326c4364c33393:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmYzMzAyN2JjMjBiNWJjYzRiMTM5MGI2MzZiMmFjYThiMDg1M2JmNTAyMDRiMDIwOWExN2I4ZjQ4NDA3Yzc4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTk5YmRlZmVlYWNhNjM0MGUwMjkwZGM4NmU4ODljODlkNWUxODlhYTViYTQ0YjU4NWIzYjcwNzM0ZjRhNjJkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDJlMDk0NTVmMTRkMjVjMjFjYjllYTA1OTY2NWEwZjAzMjkzNmVkYjFiNTc4ZGNhZGE5Njc5YTllMmM1ZmQ0OSJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/JsonBlocks.kt#L84-L96",
+          "version": "repo-lines-v1:sha256:50c0feea988b00d9c63d12915616396b079d2d7ee9be145c62a376dd86d09cfd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzMzI3ZmM5MDI5YWNkNzcwODUxZWVlODNlODQ1NjRmOTk0MzYzZWI0ZTk0NDQyZjM2YjFhZWY1NDYwYzg1MDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhOWY4NmQyOGU3ODRmOWZkMzFmYjcyZDE1ZjYwY2JjZWFhZmRkNjY5Y2JkNWI2ZGE3ODg4YTAyMzMyMWViYjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxOTA3YTkxZmNlY2YyNGE4ZTJkNGUwZmQwMDNhNDEyYzMzZGY5MTliMmM4NTczNDFjZmUwNmFkOTE4N2I3NTAifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/PayloadJobs.kt#L176-L190",
+          "version": "repo-lines-v1:sha256:0c8f2f4632f0cf9880344226ba19b7be2c943dab9aacd0c05805aa1fac0b67ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZjZlODJmMTIyOTVjYmZlMDhlMmVhYTM3YmUxYWViMTlmZTM2Y2MwYWYxY2VlYjhjNGZjMjNiZWUyYjgzNjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiZTcyNjAwM2Y3NjgzYjIxMTM5Mzc0YjlhM2U3YzljYmFkMmNhMTdlM2Y2YWFlMDAxYzFmN2M5MWM5MDQ1ZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkNWViMmJmNjJjYzhkMGFhYTU2NGYwNzkxNmE4YzM3ZmI3MmQ4MjViZjM1NjYzYzQxYmZiMDQ5N2M3ODdhMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBhNzZiMzdkOTY5M2FmMmY3YzgwYzU4MTUxMjA0YzFmZjZhOGUzODNmNGU4NmVmYTM2YzljYzZiNGUwNzQyMWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1f2ce332cd0f4da48c9891dc468c7157",
+      "statement": "Block ids are 64-bit FNV-1a hashes of the block's path (keys and array indexes from the root), so folds keyed by id apply to the same structure in the topic's next message.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/JsonBlocks.kt#L103-L113",
+          "version": "repo-lines-v1:sha256:7b3155fcf2795ef5577ea476d9bf085c24a3f84a2fd3d4fd48ac1b68c3ef11ba:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0OGM0ZDEyMDMwMzE1YmJhOGFmZmUxYzdlNmQ1ZjczZmE4YjFjZGViMTMxMWJlODY2MTkzZWVlYjY2ODhiYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmZTlmZGVkNmRiZDg3ZjZkYThmNzVhYjYzZmJlMGE3N2Q1ZTEyZjBlY2FkNmJkMGY3MTlhMjhhNzk3ODFmYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhMTg2NWQ5ZmZlMDA5ODQ2OWM5N2ZkMzk4NzNiY2JjMDNmNjc5MGU2NTEwZmY3NmJiOWYxYjczZDc0OTk4ZjQifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/JsonBlocks.kt#L146-L155",
+          "version": "repo-lines-v1:sha256:8a31b72f1f0b8ce28e951757e34a95a8450db0e796b5b2a8ca4951f37dd88b9c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1ZGE5ZjM5ZmRiMDBmYTFlNGU3ZTJjYjliZjRjZjUwMzA2ZGNlN2Q3YjUyZjQzNTA3YjI1Y2E0NGY3YzNmYzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwY2MwN2M5MmViNjAwMWJlYTI4YjhkNmM5MWFjYTIwZmRiNjBhNzU4YTc0ZWVkNDQyMzYyZDBjM2I5NjEyNmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b88cebe926b4486a99d791693ba1c852",
+      "statement": "A fold rule with inside set applies to all blocks within it that have no rule of their own; Shift+click clears the inner rules, Collapse all is an inside rule on the root that keeps the top level open, and reveal opens the blocks enclosing a line.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/JsonFolds.kt#L3-L30",
+          "version": "repo-lines-v1:sha256:719afb6dcf537d384d4809af0bdb38427dfdbc956aebde056b0ba4270e97a3a3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczMDkxYzlmNjcwMWFlNzE4N2VkZTJjY2MzMzJiNTcyODI2M2ZiMmQwNWRiODk5ODYxOTllM2IxNGM0MGMxMTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3NzBjMjM5ZjQ3YjFkN2E3OTM5MGU4ZmZmNTdkMGQwNDZmYWM2MTVmMDEwNWVjNDk3NTNmZDZiNGIxMDk0MGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_23fa93f535a64cc88dbd0758f2b76b10",
+      "statement": "FoldedRows records only the outermost folded blocks and maps between text rows and visible rows by binary search, so an unfolded text costs nothing.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/JsonFolds.kt#L32-L109",
+          "version": "repo-lines-v1:sha256:acc295fdaab4d8c8fe82409137dfdee3c865ef18e528328506ff79dab2e98f8a:eyJzZWxlY3RlZExpbmVDb3VudCI6NzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_38315447ff7346679f20de440507ab65",
+      "statement": "The Inspect pane measures how many row characters fit beside 46 dp of gutter, fold column and scrollbar, with a minimum of 140 columns in windows wider than 1,080 dp and 40 otherwise.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/inspect/RowPan.kt#L73-L93",
+          "version": "repo-lines-v1:sha256:0d6e1af1879048943972c4c3f9b03928daa045c008575eb8edc07fb14dde1f1c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyZDJkZjhhMDQ1NmI3ZWFmZGQ5M2YxNzAyNzhkZDZkZmY2YmJhMzJjNGU3N2VhNTUwNmQzMTVlY2YzYzcyYWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxYThhYzc2MDQ0ZDgyZjk4NmU3ZjliOTc4YzViZjc1MGU1NmQ2MWIyYzY3NGI2MzQ2OGY3ZWQ0ZmRhNjk3ZjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_04481bdbb11f452c8caa2a16bd710017",
+      "statement": "PayloadJobs applies the first wrap at once and later ones after 150 ms, rebuilding only the row index on a worker and discarding the result if another message was shown meanwhile.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/PayloadJobs.kt#L281-L281",
+          "version": "repo-lines-v1:sha256:00c7512ad1fb6aece2717eb97e6668a6873a63a330521f99760f2f5c7d879cf4:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDBjNzUxMmFkMWZiNmFlY2UyNzE3ZWI5N2U2NjY4YTY4NzNhNjNhMzMwNTIxZjk5NzYwZjJmNWM3ZDg3OWNmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDBjNzUxMmFkMWZiNmFlY2UyNzE3ZWI5N2U2NjY4YTY4NzNhNjNhMzMwNTIxZjk5NzYwZjJmNWM3ZDg3OWNmNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTc0NzE2NzMwOWExNDkzNzc5M2RkMTI0NmEzMGZkYWZjMTI5OTdjN2IyNTVmZTQ1NjcwY2JjN2RhODRkNTY2ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjBmZDRiNTk5OGU0MmU5ZDJmM2Y3OWU0MzljYTE2NWI4NzViY2ZhOTQxOGEwZjgyNjRhZGFlMGNmNzc4NGZkOSJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/PayloadJobs.kt#L94-L120",
+          "version": "repo-lines-v1:sha256:62ba5e4a856306dd21da66ff413fb53ac6dac50e140b90dd87cae534b5ea53a0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0ODlhNTIwMjYyMmUyOTljZTc5MDM2MmVlNTMyZjlhYzdjYmYzYTBjMjc2MjI4ZGIyZDc0YTc0NWNlYTI5MjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwNGYzMDg5ZTA1OGMyZWNkZmI5YTI0MzlmYzZhYWQxZjFlY2U1MWE1ZTVhYzNhNDY2OTgyN2E1YzZhMmJmNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_81dc80457d1e4735b8fdd863e6f66811",
+      "statement": "Folding a 14.7 MB formatted payload peaked at 1,345 MB RSS versus 1,275 MB without folding, and rewrapping a 25 MB single-line JSON took 141 ms median.",
+      "evidence": [
+        {
+          "resource": "repo://docs/evidence/memory.md#L100-L121",
+          "version": "repo-lines-v1:sha256:99e1625c95712a0559d252200cb9fb4779b6692ee23037a6a781659bdac4e31f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2YzY0Mzk1OWQzZTg3MWUzNTE1ZDAwYzM3ZWM3NWQyZGYxMzA0OGMxZjVmODNlM2I0MmM3NDI3ZmNmNDg4MWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxZjA3YTA1MGMwZjE3YWVkZTMzMTU2NjE1ZmM4NzJiODZjYjE5MTljZTQ0YzliMGFkNjc4YmYwMzRlN2ZkNTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2Y2Q0MDFiOTBkMGNmNWFlMTlkNTA3NmM5ZjBhNDdjZmU3NTQyZDJmOTM2NTI1Y2YwYTVlY2Y2MzU2NDIwMTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2OTRhZjllN2QzZGU5Yjc1MjZhOWI2YTI5NzBhODAzYzM5OGViMDExNjJkZTZiZTcwMmE0NGI2OWQ0YmFiYWUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-25T13:53:10.625Z"
+  }
+}

@@ -5,7 +5,7 @@ description: How MQTT Discover is versioned and released — the single version 
 tags: [release, ci, onedev, github, versioning, windows, website]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T15:08:58.181Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
   - id: openwiki-source-f6c01bc0451972b24ce76bf5
     resource: repo://.github/workflows/release-windows.yml
@@ -21,7 +21,7 @@ sources:
     resource: repo://packaging/ci/github-mirror.sh
   - id: openwiki-source-ea7f3a3a293eef388cf0880a
     resource: repo://packaging/ci/release-tag.sh
-generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
+generated: { by: "claude-code", at: "2026-12-25T13:53:10.625Z" }
 ---
 
 # Versioning, release and CI
@@ -37,7 +37,7 @@ The release process is in `docs/release/README.md` (decision D17), CI hosting in
 
 ## Changelog
 
-`CHANGELOG.md` (Keep a Changelog format) lists the changes per version and keeps what is not released yet under "Unreleased". The website's release notes (`site/src/content/releases/<version>.md`) are written only for tagged releases, from the same entries; 0.1.0 and 0.1.1 (both 2026-11-28) have notes, and 0.1.1 changed only the release process. See [Website](../website/site.md).
+`CHANGELOG.md` (Keep a Changelog format) lists the changes per version and keeps what is not released yet under "Unreleased". The website's release notes (`site/src/content/releases/<version>.md`) are written only for tagged releases, from the same entries; every tagged release from 0.1.0 to 0.4.0 has a note (0.1.1 changed only the release process). A note with `security: true` in its frontmatter makes the app's update hint say "Security update" (see [About dialog and release update hint](../ui/about-and-update-hint.md)). See [Website](../website/site.md).
 
 ## Repositories
 
@@ -50,30 +50,31 @@ Jobs run in images built from `packaging/ci/` (`jdk`, `arch`, `site`) that hold 
 | Job | Trigger | Steps |
 | --- | --- | --- |
 | **CI** | any branch update | `classes testClasses`, `test`, `detekt spotlessCheck`; publishes the JUnit report |
-| **Release** | a `v*` tag | tag check → `appDirArchive appImage linuxPackages` (after `test`) → Arch package → checksums → publish artifacts and the downloads page → push the tag to the mirror and attach the Linux files to the GitHub release → website build → website deploy |
-| **CI image** | `main` updates | rebuilds the `jdk`, `arch` and `site` images into the OneDev registry |
+| **Release** | a `v*` tag | tag check → `appDirArchive appImage linuxPackages` (no unit tests, D43) → Arch package → checksums → publish artifacts and the downloads page → push the tag to the mirror and attach the Linux files to the GitHub release → website build → website deploy |
+| **CI image** | `main` updates | rebuilds the `jdk`, `arch` and `site` images into the OneDev registry (currently tagged `jdk25-4`, `arch-2`, `site-2`) |
+| **Mutation testing** | weekly (Sunday 02:00) or by hand | `pitest -PpitestThreads=2`; publishes the PIT HTML report (D52, see [Mutation testing](../testing/mutation-testing.md)) |
 | **GitHub mirror** | `main` updates | pushes `main` to the mirror, never with force |
 
 Details of the Release job:
 
 1. **Tag check** (`packaging/ci/release-tag.sh`). Stops the job unless it runs for a `v*` tag that equals `v` + `version=` in `gradle.properties`. A hand-started run once published untagged downloads, and a `v0.1.1` tag on a `version=0.1.0` commit once produced files named 0.1.0 (both 2026-11-28); the fix is to delete the tag, set the version, commit and tag again.
-2. **Linux artifacts.** The AppImage runtime comes from the image (`ORG_GRADLE_PROJECT_appImageRuntime`), not GitHub. The Arch package is built in the Arch image (`packaging/ci/arch-package.sh`). See [Packaging](packaging.md).
+2. **Linux artifacts.** The job compiles but does not run the unit tests again (D43): the CI job already ran them on the commit, and reruns on the shared agent failed releases on timing-sensitive tests, so the CI job must have passed before tagging. The AppImage runtime comes from the image (`ORG_GRADLE_PROJECT_appImageRuntime`), not GitHub. The Arch package is built in the Arch image (`packaging/ci/arch-package.sh`). See [Packaging](packaging.md).
 3. **Checksums and downloads page** (`packaging/ci/checksums.sh`): `SHA256SUMS` and an `index.html` describing each file, published as job artifacts and as the OneDev project site.
 4. **GitHub release.** Only after the Linux artifacts exist is the tag pushed to the mirror (`github-mirror.sh` with the `github-mirror-token` job secret, a fine-grained token for this repository only; the token goes in an HTTP header, never the URL). `github-release.sh` creates the release if the Windows workflow hasn't yet and attaches the Linux files; reruns replace assets of the same name. So a failed Linux build never starts a Windows build.
 5. **Website** (D32). One step runs npm with no secret: `site/scripts/release-data.mjs` regenerates `site/src/data/release.json` with this run's Linux files and, after waiting up to 20 minutes for the Windows workflow, the Windows files on the GitHub release; then it builds and tests the site. A separate step holds the deploy secrets and only runs `site/deploy.sh --no-build` (rsync over SSH); the server restricts that key to rsync into the site folder. See [Website](../website/site.md).
 
 ## Windows workflow on the mirror
 
-Compose cannot cross-build, so `.github/workflows/release-windows.yml` builds the Windows artifacts on a GitHub-hosted Windows runner when the tag reaches the mirror (or by hand via `workflow_dispatch`, without attaching anything). It sets up Temurin 25, runs `test -PperfBudgetFactor=10`, then `appDirArchive packageMsi`, writes `SHA256SUMS-windows`, uploads a workflow artifact and, for a tag, attaches zip, MSI and checksums to the same GitHub release (creating it as a pre-release for a tag with `-`). Actions are pinned by commit hash. The Windows files live only on GitHub Releases; the website links to them there and never copies them.
+Compose cannot cross-build, so `.github/workflows/release-windows.yml` builds the Windows artifacts on a GitHub-hosted Windows runner when the tag reaches the mirror (or by hand via `workflow_dispatch`, without attaching anything). It sets up Temurin 25, runs `test -PperfBudgetFactor=10`, then `appDirArchive windowsMsi` (Compose's `packageMsi` is blocked, see [Packaging](packaging.md)), writes `SHA256SUMS-windows`, uploads a workflow artifact and, for a tag, attaches zip, MSI and checksums to the same GitHub release (creating it as a pre-release for a tag with `-`). Actions are pinned by commit hash. The Windows files live only on GitHub Releases; the website links to them there and never copies them.
 
 ## Releasing, in short
 
-1. Set `version=`, move the "Unreleased" section of `CHANGELOG.md` under the new version and date, add the matching website release notes `site/src/content/releases/X.Y.Z.md`, and commit (`build: release X.Y.Z`).
+1. Set `version=`, move the "Unreleased" section of `CHANGELOG.md` under the new version and date, add the matching website release notes `site/src/content/releases/X.Y.Z.md` (with `security: true` for a security fix), and commit (`build: release X.Y.Z`).
 2. Run the gates on that commit (`./gradlew test integrationTest`, at least `loadBurst -PappDir`, the platform smoke checklist) and record them in `docs/evidence/release-gates.md`.
-3. Push an annotated `vX.Y.Z` tag to OneDev; CI does the rest.
+3. Check that the OneDev CI job passed on that commit, then push an annotated `vX.Y.Z` tag to OneDev; CI does the rest.
 4. Check the artifact: `build-info.properties` in the jar shows the version and a commit without `-dirty`.
 
-Tagged releases so far: `v0.1.0` and `v0.1.1`, both on 2026-11-28 (`docs/release/README.md`).
+Tagged releases so far (`docs/release/README.md`): `v0.1.0` and `v0.1.1` (2026-11-28), `v0.2.0` (2026-12-05), `v0.2.1` and `v0.2.2` (2026-12-06), `v0.3.0` (2026-12-12) and `v0.4.0` (2026-12-16); `gradle.properties` is at `0.4.0`.
 
 Open items (`docs/release/README.md` "Open"): Windows code signing; Windows artifacts on the OneDev downloads page.
 
@@ -82,3 +83,4 @@ Open items (`docs/release/README.md` "Open"): Windows code signing; Windows arti
 - [Packaging](packaging.md)
 - [Windows](windows.md)
 - [Website](../website/site.md)
+- [Mutation testing](../testing/mutation-testing.md)

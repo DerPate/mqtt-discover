@@ -5,7 +5,7 @@ description: How selected profiles are exported to a versioned MQTT Discover JSO
 tags: [profiles, import, export, configuration]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T10:35:09.282Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
   - id: openwiki-source-4e65272ad035f0436568add0
     resource: repo://src/main/kotlin/app/mqttdiscover/profiles/ProfileMerge.kt

@@ -5,7 +5,7 @@ description: How MQTT Discover runs up to four profiles side by side (D34) — t
 tags: [workspaces, tabs, d34, lifecycle, ui]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T13:24:43.946Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
   - id: openwiki-source-65497717aa7f8739a2644e65
     resource: repo://src/main/kotlin/app/mqttdiscover/Main.kt
@@ -29,7 +29,7 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt
   - id: openwiki-source-a88b70b282a6c121c5bb6bfd
     resource: repo://src/test/kotlin/app/mqttdiscover/workspace/WorkspaceRuntimeTest.kt
-generated: { by: "claude-code", at: "2026-12-25T13:24:43.946Z" }
+generated: { by: "claude-code", at: "2026-12-25T13:53:10.625Z" }
 ---
 
 # Workspaces and tabs
@@ -81,7 +81,7 @@ Two tabs must not connect to the same broker with the same client ID: the broker
 - Each tab reads "name · state" (Connected, Connecting, Reconnecting, Password needed, Error, Disconnected, or Closing) with a × to close; "Open workspace…" lists the profiles and opens or focuses one. At four tabs it shows "Close a workspace before opening another. Four workspaces are already open."
 - Closing asks inline when something would be lost: "Close this workspace and disconnect <name> and discard its draft?" (either part only when it applies); a disconnected tab whose draft is unchanged closes at once.
 - With no tab open, the connection bar still opens a profile, edits profiles, and offers to move a broken profile file aside.
-- Every tab change is remembered in the saved settings (`SavedSettings.rememberTabs`, never the tour's sample tab), and written with the window size when the window closes.
+- Every tab change is remembered in the saved settings (`SavedSettings.rememberTabs`, never the tour's sample tab, which `WorkspaceRegistry.openSample` opens for a tour from the welcome card and which closes when that tour ends; see [First start and guided tour](../ui/first-start-and-tour.md)), and written with the window size when the window closes.
 - The profile dialog cannot delete a profile that a tab has open, and saving it updates every open tab's profile settings without reconnecting; edits to a connected tab apply after its next connect.
 
 Load runs drive the tabs without input automation: `-Dmqttdiscover.autoconnect` connects every restored tab, `-Dmqttdiscover.cycleTabs=<s>` rotates the selection (see [Load harness and release gates](../operations/load-harness-and-release-gates.md)).

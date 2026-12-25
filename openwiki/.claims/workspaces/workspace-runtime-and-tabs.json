@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c8551369e8d08b4633aeccd27313a028d18b86fdc79e856ccc57148c445554b7",
+  "pageVersion": "sha256:0e7adbf7709c562c5f77130dd1499705ac5c84a1762344dc19fff0621560af97",
   "claims": [
     {
       "id": "claim_f99222a3aa1f4d94a431658f37241608",
@@ -17,7 +17,7 @@
       "statement": "Restore reopens saved tabs whose profiles still exist, disconnected and up to four, restores the former selection, falls back to the last active profile for settings without saved tabs, and returns the skipped profile IDs for a startup notice.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L62-L62",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L63-L63",
           "version": "repo-lines-v1:sha256:898b13c4aa7d4d546911ff677b8e4dad99112f49a5647efafc34294351ec2c4d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODk4YjEzYzRhYTdkNGQ1NDY5MTFmZjY3N2I4ZTRkYWQ5OTExMmY0OWE1NjQ3ZWZhZmMzNDI5NDM1MWVjMmM0ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODk4YjEzYzRhYTdkNGQ1NDY5MTFmZjY3N2I4ZTRkYWQ5OTExMmY0OWE1NjQ3ZWZhZmMzNDI5NDM1MWVjMmM0ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODQzMGEwYjE3NDI5NzFiMDQ0OTAyNjU2ODg5ODRmMzRlMzg2YzY4NDBiNzAwYzk0OTE3MWNmYjFhNzIzYmE1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDdiYmY5M2JlYzRlZjczYzJiY2RlZTE4MDI3Mzk5NTU4ODQyNWUzZGZiOTQ0MWJkYTQyNTkxOTQyNzEzZjM5ZCJ9"
         },
         {
@@ -119,10 +119,20 @@
           "version": "repo-file-v1:sha256:52d45e311206c7ca770a1082eeb76c38899d38c4e09b92c1ab7d5dfdc21956ed"
         }
       ]
+    },
+    {
+      "id": "claim_20bf5a5a54624a5a8f28fb4a6dfc6208",
+      "statement": "WorkspaceRegistry.openSample opens the tour's sample workspace, or reselects it if it is already open.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRegistry.kt#L82-L91",
+          "version": "repo-lines-v1:sha256:0e2939aecfee214e749a4e9ce78dd7d4046b537067c95cf0e5a340b13e29644e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2YzNiMzA3MjUzNzhiMjgyMzUyMmQwNDQyOWU0ZWFjZjFjYzNlMzQwYTljNTQ5YzIxZmRkYWU3MjVjYmNkNWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjNTNjZjdiZWFkZmZlNTQ3YjI2YzIyNjg1ODAxOWY5YTZkZDAxYTUwM2FmMDUzNzBmZDYxNTA3YTIwYTRmZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjMzA4ZmJjMTFlZTQ4MTM3ZDRmOWM0NDc4NmFkMTc3MGE4ZjhlNzZiYWY5NGRjMGY2Y2IwYmNlMmI4N2I0YzYifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T13:24:43.946Z"
+    "at": "2026-12-25T13:53:10.625Z"
   }
 }

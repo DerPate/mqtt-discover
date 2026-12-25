@@ -5,7 +5,7 @@ description: How session history, the shared payload ledger and the memory gover
 tags: [memory, history, ledger, eviction, budget, jvm]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T15:08:58.181Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
   - id: openwiki-source-2a9daaac1604f238ef4c63fb
     resource: repo://build.gradle.kts
@@ -25,7 +25,7 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/runtime/StateOwner.kt
   - id: openwiki-source-eb27b383f9cec4f4f752745c
     resource: repo://src/main/kotlin/app/mqttdiscover/runtime/TopicIndex.kt
-generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
+generated: { by: "claude-code", at: "2026-12-25T13:53:10.625Z" }
 ---
 
 # History, payload ledger and memory governor
@@ -89,7 +89,7 @@ The spec's ceiling is 4,000,000,000 resident bytes for the whole process, not he
 
 `-XX:+ExitOnOutOfMemoryError` makes a heap exhaustion end the process instead of leaving it half-working. ZGC also uncommits heap that stays unused for 5 minutes, so a long-open client gives memory back.
 
-Native memory matters more than it looks. With Compose `Text` per payload row, every visible row held a Skia paragraph with one style span per JSON token, freed only when the GC collected its Java wrapper: hand-scrolling a 25 MB JSON payload raised resident memory to about 2.6 GB (1.4 GB again within 10 s after scrolling stopped, with the soft heap limit and native trim), and the faster off-screen probe reached 7.4 GB. Since iteration 4, `PaintedRowText` builds the paragraph per draw and closes it right after painting; the same probe peaks at about 1.25 GB and stays flat. Measured runs are in `docs/evidence/memory.md`; resident memory is read with OSHI (see [Diagnostics and logging](../operations/diagnostics-and-logging.md)).
+Native memory matters more than it looks. With Compose `Text` per payload row, every visible row held a Skia paragraph with one style span per JSON token, freed only when the GC collected its Java wrapper: hand-scrolling a 25 MB JSON payload raised resident memory to about 2.6 GB (1.4 GB again within 10 s after scrolling stopped, with the soft heap limit and native trim), and the faster off-screen probe reached 7.4 GB. Since iteration 4, `PaintedRowText` builds the paragraph per draw and closes it right after painting; the same probe peaks at about 1.25 GB and stays flat. The JSON folding (D49) and wrap-to-width (D50) runs added later stay in the same range: folding a 14.7 MB formatted payload peaks at 1,345 MB (see [JSON folding and wrap to width](../payload/json-folding-and-wrap.md)). Measured runs are in `docs/evidence/memory.md`; resident memory is read with OSHI once per second on a background thread, never on the state-owner thread (see [Diagnostics and logging](../operations/diagnostics-and-logging.md)).
 
 ## Tests
 

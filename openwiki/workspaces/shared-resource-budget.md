@@ -5,8 +5,10 @@ description: How up to four workspaces stay inside one process memory ceiling �
 tags: [workspaces, memory, budget, d34, concurrency]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T15:08:58.181Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
+  - id: openwiki-source-cf2af06ddc7111203975e174
+    resource: repo://src/main/kotlin/app/mqttdiscover/payload/PayloadJobs.kt
   - id: openwiki-source-ffb2acda79b0ca8c264e08f4
     resource: repo://src/main/kotlin/app/mqttdiscover/publisher/PublishRecall.kt
   - id: openwiki-source-ea56105ab331450dcb795e2e
@@ -19,7 +21,7 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/workspace/AppResourceBudget.kt
   - id: openwiki-source-47660a8dbbab4c7c5fa2e692
     resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspacePressureCoordinator.kt
-generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
+generated: { by: "claude-code", at: "2026-12-25T13:53:10.625Z" }
 ---
 
 # Shared resource budget across workspaces
@@ -53,7 +55,7 @@ Each workspace has its own ingress queue, payload ledger, history and topic inde
 
 `withHeavyWork` is a semaphore with two permits for the whole application: formatting for the viewer and the Changes diff of every workspace queue for it, so four workspaces never run eight large jobs at once. Waiting is cancellable, and only worker coroutines enter it. The extension `AppResourceBudget?.heavyWork` runs the block directly when there is no budget (tests).
 
-`withTransient(bytes) { … }` reserves transient bytes around a block and releases them however it ends; it returns null without running the block when the envelope is short. Formatting reserves four times the payload (at most the formatting budget), a diff four times both sides. `PayloadFiles` and `EditorReservation` resize their own transient reservation step by step as buffers grow or the draft changes.
+`withTransient(bytes) { … }` reserves transient bytes around a block and releases them however it ends; it returns null without running the block when the envelope is short. Formatting reserves four times the payload (at most the formatting budget), a diff four times both sides. The formatted copy kept for the viewer is held in the storage envelope through the payload ledger, together with the JSON block arrays recorded for folding (D49); when the blocks don't fit, the text is shown without folding (see [JSON folding and wrap to width](../payload/json-folding-and-wrap.md)). `PayloadFiles` and `EditorReservation` resize their own transient reservation step by step as buffers grow or the draft changes.
 
 ## Reclaim between workspaces
 

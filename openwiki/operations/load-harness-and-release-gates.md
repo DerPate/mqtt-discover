@@ -5,12 +5,14 @@ description: How the loadtest source set measures the spec §17 gates — scenar
 tags: [load-testing, release-gates, performance, memory, evidence]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T15:08:58.181Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
   - id: openwiki-source-2a9daaac1604f238ef4c63fb
     resource: repo://build.gradle.kts
   - id: openwiki-source-763f9bfa8ae576f897049e9b
     resource: repo://src/loadtest/kotlin/app/mqttdiscover/load/LoadGenerator.kt
+  - id: openwiki-source-c98438c96bb5e41ce98ee4a2
+    resource: repo://src/loadtest/kotlin/app/mqttdiscover/load/PackagedLauncher.kt
   - id: openwiki-source-681d94731f84b31331bd739d
     resource: repo://src/loadtest/kotlin/app/mqttdiscover/load/RunRecord.kt
   - id: openwiki-source-e57d0266444aa9f2fde436cb
@@ -21,7 +23,7 @@ sources:
     resource: repo://src/loadtest/kotlin/app/mqttdiscover/load/ViewerScrollProbe.kt
   - id: openwiki-source-43eec17d41d9d9e06fbb506d
     resource: repo://src/loadtest/kotlin/app/mqttdiscover/load/WorkspaceProbe.kt
-generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
+generated: { by: "claude-code", at: "2026-12-25T13:53:10.625Z" }
 ---
 
 # Load harness and release gates
@@ -55,7 +57,7 @@ The `loadtest` Gradle source set (`src/loadtest/kotlin/app/mqttdiscover/load`) c
 4. Start the app as a **child process**, with `-Dmqttdiscover.report=<run>/report.json` and `-Dmqttdiscover.autoconnect=true` (which connects every restored tab), plus `-Dmqttdiscover.cycleTabs=10` for workspace scenarios so the selected tab changes during the run without input automation: either a JVM on the runner's classpath with the shared `appJvmArgs`, or (with `-PappDir`) the packaged launcher, which takes the two properties through `JAVA_TOOL_OPTIONS`. `XDG_CONFIG_HOME`/`APPDATA` point at `<run>/config` and `XDG_STATE_HOME`/`LOCALAPPDATA` at `<run>/state`, so the run never reads or writes the user's own profiles or logs; app output goes to `<run>/app.log`. (A child process instead of `./gradlew run` so that SIGTERM reaches the app and its shutdown hook writes the final report.)
 5. Wait until the report shows the probe (and, for the burst, the whole retained set) as received: that means the app has subscribed. For workspace scenarios, every workspace in the report's `workspaces` list must have processed (or lost) its probe and, for the burst tab, the retained set.
 6. Drive the scenario, wait for all acknowledgments, then wait until the report's received count covers everything sent and processing has caught up — per workspace for workspace scenarios.
-7. Stop the app (SIGTERM; forced after 30 s), read the final `report.json`, and write `run.json` (`RunRecord`): fixture, broker, client version, subscription, JVM args (for a packaged run, read from the launcher's `lib/app/mqtt-discover.cfg`), the app directory, exit code, generator counts and achieved send rate, the per-workspace counters of a workspace run, and a summary.
+7. Stop the app (SIGTERM; forced after 30 s), read the final `report.json`, and write `run.json` (`RunRecord`): fixture, broker, client version, subscription, JVM args (for a packaged run, read from the launcher's `java-options=` lines by `readPackagedJvmArgs`: `lib/app/mqtt-discover.cfg` on Linux, `app/mqtt-discover.cfg` on Windows, so the evidence never records guessed arguments; `PackagedLauncherTest`), the app directory, exit code, generator counts and achieved send rate, the per-workspace counters of a workspace run, and a summary.
 
 The app window opens during a run; interaction checks in the release gates are done by hand in that window.
 
@@ -76,7 +78,7 @@ Exit code 143 in `run.json` is the expected SIGTERM on Linux. On Windows `Proces
 
 ## Viewer scroll probe
 
-`./gradlew viewerProbe [-Pvariant=styled|plain|hex|base64] [-Pframes=6000]` renders the real `PayloadRows` (or, for `hex` and `base64`, the `EncodedPayloadViewer` over `EncodedPayloadRows`) off-screen (`ImageComposeScene`, Skia raster, 1200×900 at density 1.5) over a 25,000,000-byte single-line minified JSON and scrolls it with in-scene wheel events, one per frame, with the shipped JVM settings. It samples resident memory (OSHI) and used heap every 250 frames and prints the peak. It uses no OS input injection, so it is safe on Wayland; it scrolls much faster than a hand and is a harsher stand-in for the manual large-payload scroll. Its numbers before and after `PaintedRowText` are in `docs/evidence/memory.md`.
+`./gradlew viewerProbe [-Pvariant=styled|plain|hex|base64|formatted|folding] [-Pframes=6000]` renders the real `PayloadRows` (or, for `hex` and `base64`, the `EncodedPayloadViewer` over `EncodedPayloadRows`) off-screen (`ImageComposeScene`, Skia raster, 1200×900 at density 1.5) over a 25,000,000-byte single-line minified JSON and scrolls it with in-scene wheel events, one per frame, with the shipped JVM settings. It samples resident memory (OSHI) and used heap every 250 frames and prints the peak. It uses no OS input injection, so it is safe on Wayland; it scrolls much faster than a hand and is a harsher stand-in for the manual large-payload scroll. Two variants were added with the JSON viewer features: `formatted` scrolls a formatted copy just below the 16 MB formatting budget through `PayloadViewer`, and `folding` does the same with the fold column and folds or opens every block every 100 frames (D49). The `styled` and `plain` variants also time ten rebuilds of the row index at different wrap widths (`rewrapMs first=… median=…`, D50) before scrolling. Its numbers before and after `PaintedRowText`, and the folding and rewrap measurements, are in `docs/evidence/memory.md` (see [JSON folding and wrap to width](../payload/json-folding-and-wrap.md)).
 
 ## Workspace probe
 
@@ -87,10 +89,11 @@ Exit code 143 in `run.json` is the expected SIGTERM on Linux. On Windows `Proces
 
 ## Evidence
 
-Per-slice evidence lives in `docs/evidence/slice-N.md` (slice 5's open item is a `loadBurst` comparison with the Changes view closed); slice 4 adds `docs/evidence/memory.md` (memory envelope runs) and `docs/evidence/release-gates.md` (the §17 table and the §9 acceptance list). Slice 6 (everyday tools and workspace tabs) has `docs/evidence/2026-12-05-binary-views/`, `2026-12-05-topic-search/` and `2026-12-05-workspaces/` (four-workspace runs, the 25 MB probe, 300 close/reopen cycles with NMT showing no native growth, and single-workspace reruns). Platform checks are in `docs/release/platform-smoke.md` (see [Packaging](packaging.md)). Evidence files are history: new runs get new sections, old numbers and the former `mqtt-explorer` names stay as recorded.
+Per-slice evidence lives in `docs/evidence/slice-N.md` (slice 5's open item is a `loadBurst` comparison with the Changes view closed); slice 4 adds `docs/evidence/memory.md` (memory envelope runs) and `docs/evidence/release-gates.md` (the §17 table and the §9 acceptance list). Slice 6 (everyday tools and workspace tabs) has `docs/evidence/2026-12-05-binary-views/`, `2026-12-05-topic-search/` and `2026-12-05-workspaces/` (four-workspace runs, the 25 MB probe, 300 close/reopen cycles with NMT showing no native growth, and single-workspace reruns). `2026-12-06-memory-sampling/` records why the resident-memory read moved off the state-owner thread (a 13–50 ms OSHI read on Windows stretched revision gaps past 300 ms in `TreeIT`). `release-gates.md` has one section per release (0.2.1 through 0.4.0 so far) with the `check`, `integrationTest` and site results on the release commit and what was not run; the 0.4.0 section also records the tour UI test hang on the CI agent and its fix. `mutation-testing-spike-2026-12-25.md` holds the PIT spike (see [Mutation testing](../testing/mutation-testing.md)). Platform checks are in `docs/release/platform-smoke.md` (see [Packaging](packaging.md)). Evidence files are history: new runs get new sections, old numbers and the former `mqtt-explorer` names stay as recorded.
 
 ## Related pages
 
 - [Diagnostics and logging](diagnostics-and-logging.md)
 - [Packaging](packaging.md)
 - [Testing and code quality](../testing/test-strategy.md)
+- [Mutation testing](../testing/mutation-testing.md)

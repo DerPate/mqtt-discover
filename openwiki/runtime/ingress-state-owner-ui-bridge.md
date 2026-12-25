@@ -5,7 +5,7 @@ description: The hot path from MQTT callback to screen — the non-blocking boun
 tags: [runtime, ingress, state-owner, ui-bridge, overload, threading]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T15:08:58.181Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
   - id: openwiki-source-ea56105ab331450dcb795e2e
     resource: repo://src/main/kotlin/app/mqttdiscover/runtime/IngressQueue.kt
@@ -15,11 +15,13 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt
   - id: openwiki-source-33f81815efe8810697e4b8e6
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreePane.kt
+  - id: openwiki-source-0a4e4936f784cfd1b4e21b1c
+    resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt
   - id: openwiki-source-730592baeea6cffb67f13815
     resource: repo://src/test/kotlin/app/mqttdiscover/runtime/OverloadOutcomesTest.kt
   - id: openwiki-source-ec06e37d4904f3215b35ef66
     resource: repo://src/test/kotlin/app/mqttdiscover/ui/status/OverloadUiTest.kt
-generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
+generated: { by: "claude-code", at: "2026-12-25T13:53:10.625Z" }
 ---
 
 # Ingress, state owner and UI bridge
@@ -40,7 +42,7 @@ This is the hot path of the app (spec §6, §15). Since D34 every open workspace
 
 ## State owner
 
-`StateOwner` runs one coroutine on its single-threaded context and registers with the `WorkspacePressureCoordinator`, so reclaim requests from other workspaces run on this same thread. It waits until the queue is non-empty, then drains up to 2,000 records per batch, applies them, and yields between batches so `withState` readers and the UI tick are never starved. For each record:
+`StateOwner` runs one coroutine on a single-threaded context that the caller creates and closes: `WorkspaceRuntime` builds it with `stateOwnerThread("state-owner-<id>")` (one named daemon thread on a scheduled pool, like `newSingleThreadContext` but without its delicate-API opt-in), and tests pass their own, so no state-owner thread is left behind. It registers with the `WorkspacePressureCoordinator`, so reclaim requests from other workspaces run on this same thread. It waits until the queue is non-empty, then drains up to 2,000 records per batch, applies them, and yields between batches so `withState` readers and the UI tick are never starved. For each record:
 
 1. Records of an old generation are ignored.
 2. Topology admission comes first: only if the topic is tracked (or would be) does the memory governor admit the payload, so an untracked delivery can never evict useful history (see [History, payload ledger and memory governor](history-ledger-memory-governor.md)).
@@ -55,7 +57,7 @@ UI commands (`setExpanded`, `collapseAll`, `setTopicQuery`, `select`, `pin`, `fo
 
 - the visible rows (expanded paths only, or, while a topic search is active, the matching topics with their ancestors and the match count; a `RowSummary` is rebuilt only for dirty nodes or rows whose expansion changed, otherwise the cached row is reused),
 - totals, `inventoryComplete`, whether the last rejection was the structural byte budget (`topicCapacityReached`), the selection snapshot (including the comparison base and `compareRevision` for the Changes view),
-- `StatusCounters`: smoothed receive rate, processed, queue, loss, rejected, untracked, history count/bytes/oldest, evicted, latest dropped, resident memory (the whole app, from the shared `ProcessMemorySampler`), display lag, and `countsIncompleteSince`.
+- `StatusCounters`: smoothed receive rate, processed, queue, loss, rejected, untracked, history count/bytes/oldest, evicted, latest dropped, resident memory (the whole app: the shared `ProcessMemorySampler`'s latest reading, which is read by its own background loop and never on this thread), display lag, and `countsIncompleteSince`.
 
 Because every revision is a complete snapshot, a revision the UI skips loses nothing, and a stale revision can never land last (builds are serialized on the owner thread). `refresh()` triggers an extra build after a user action such as expand or clear. The UI reports when a revision was displayed (`reportDisplayed`), which records `HANDOFF_TO_DISPLAY` and updates the display lag (see [Diagnostics and logging](../operations/diagnostics-and-logging.md)).
 
@@ -65,7 +67,7 @@ Spec §9 requires four distinct visible outcomes. Each moves only its own counte
 
 | Condition | Counter | Visible as |
 | --- | --- | --- |
-| Ingress loss | `ingressLoss`, `countsIncompleteSince` | Status "Ingress loss N" (amber) and tree header "Counts incomplete since HH:MM:SS: N messages were dropped before processing." |
+| Ingress loss | `ingressLoss`, `countsIncompleteSince` | Status "Ingress loss N" (amber) and tree header "Counts incomplete since HH:MM:SS: N messages were dropped before processing." ("1 message was" for one) |
 | Payload rejected (size or memory) | `payloadsRejected` (queue and governor combined) | Status "Payloads not kept N"; preview "not kept" |
 | History eviction | `evicted` | Status "Evicted N" (normal, not a warning) |
 | Topology limit | `untrackedDeliveries`, `inventoryComplete = false` | Tree header "Topic limit reached: N deliveries to new topics are not shown.", or "Topic capacity reached: …" when the 64 MiB structural budget (D25) was hit rather than the 100,000-topic cap |

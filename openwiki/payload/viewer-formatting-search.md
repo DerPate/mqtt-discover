@@ -5,7 +5,7 @@ description: How the Inspect pane shows a payload raw or formatted — PayloadJo
 tags: [payload, viewer, json, formatting, search, virtualization, inspect]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T10:35:09.282Z
+    at: 2026-12-25T13:53:10.625Z
 sources:
   - id: openwiki-source-19636d772482a34176ecfa51
     resource: repo://src/main/kotlin/app/mqttdiscover/payload/EncodedPayloadRows.kt
@@ -25,13 +25,15 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/inspect/PayloadViewer.kt
   - id: openwiki-source-1e20bde5969b8e4b9c969147
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/inspect/RowPainter.kt
+  - id: openwiki-source-ee6c4f2b21705885d2ae72e8
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/inspect/RowPan.kt
   - id: openwiki-source-7287e127290e708e810c9605
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/inspect/ViewerToolbar.kt
   - id: openwiki-source-aa3211525ccd60116317cc8c
     resource: repo://src/test/kotlin/app/mqttdiscover/payload/RowIndexTest.kt
   - id: openwiki-source-9df41a7f1754a4e84617fb22
     resource: repo://src/test/kotlin/app/mqttdiscover/ui/inspect/InspectControllerTest.kt
-generated: { by: "claude-code", at: "2026-12-25T10:35:09.282Z" }
+generated: { by: "claude-code", at: "2026-12-25T13:53:10.625Z" }
 ---
 
 # Payload viewer, formatting and search
@@ -59,7 +61,7 @@ PayloadJobs.find(query) ─► worker: PayloadSearch.find ─► SearchState.Don
 
 ## Row index
 
-`RowIndex.build` makes one linear pass over the bytes and records row starts: a row ends after a line break or after `wrapColumns` (100) UTF-8 code points, never inside a code point. It also records the line of each row and whether the row begins inside a JSON string (for highlighting). A single 25 MB minified line therefore costs one scan and becomes ~250,000 rows; the viewer decodes only rows that scroll into view (`rowText`). When the payload is one long line, the gutter shows byte offsets instead of line numbers, with an info notice above the edit limit.
+`RowIndex.build` makes one linear pass over the bytes and records row starts: a row ends after a line break or after `wrapColumns` UTF-8 code points, never inside a code point. Since D50 `wrapColumns` follows the pane width (at least 140 characters in a window wider than 1,080 dp, 40 otherwise; 100 until the pane is measured), and a resize rebuilds only the row index; see [JSON folding and wrap to width](json-folding-and-wrap.md). It also records the line of each row and whether the row begins inside a JSON string (for highlighting). A single 25 MB minified line therefore costs one scan and becomes about 25,000,000 ÷ `wrapColumns` rows (~250,000 at 100 columns); the viewer decodes only rows that scroll into view (`rowText`). When the payload is one long line, the gutter shows byte offsets instead of line numbers, with an info notice above the edit limit.
 
 ## Painted rows
 
@@ -95,6 +97,7 @@ Payload rows and their gutter are painted by `PaintedRowText` (`ui/inspect/RowPa
 
 ## Related pages
 
+- [JSON folding and wrap to width](json-folding-and-wrap.md)
 - [History, payload ledger and memory governor](../runtime/history-ledger-memory-governor.md)
 - [Changes view and message diff](../compare/changes-view-and-diff.md)
 - [Publisher and outcomes](../publisher/publishing-and-outcomes.md)

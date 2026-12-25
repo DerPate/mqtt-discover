@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f571e6c9b258d0f139d57f3eb9a4ddb112c38c543d9bfb15452ac8dcc20cfd6a",
+  "pageVersion": "sha256:050e26226d2d63fe8b80df453caff6368026006950de1b15380aaaa7ba585f17",
   "claims": [
     {
       "id": "claim_73eab9cf66494c2790027a3bc27d0c75",
@@ -55,7 +55,7 @@
       "statement": "Children are ordered case-insensitively with digit runs compared numerically and the exact string as tie-breaker.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt#L153-L183",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt#L145-L175",
           "version": "repo-lines-v1:sha256:395bb57d9478807980faf3e70fd97fd4b1b854ddf7e3343dbea110cd2648e436:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhY2QwZTFiM2I2MDZkNTA3OTg3MWQ1MmIzNzc0ODhjOGQ1MjIyYjI4NmZkOTc5ZjBhZWEwZGYyZjgzNGM0YTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3N2RjNjBmZDZiN2EwZTVmYTM5NjM0MmRhNmQ0Njg4ZjgxZmFlMTRkMDlhM2MwYjM3MGVjYWVlMjM2ZTI1ZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyOTlkZGQ2MTU5YTkwNjM1YzNjZjUxZTgzYjYwYTcyZTlhZTc4YmViZTNkZGIwNzQ5NTUxMzkwOGQ5OTc1MGEifQ"
         }
       ]
@@ -113,7 +113,7 @@
           "version": "repo-file-v1:sha256:32bd1dde3dff03dd1575bb2ebc201b0ca66449a32dc33e1fa7d3da4705837e8f"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt#L73-L85",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt#L71-L83",
           "version": "repo-lines-v1:sha256:09adab0debd6bb2846fe8834739d4f5579d038856e7ecaac4e8dd8f4d2630039:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4OWEyM2VlNjc1OGJiYmIzNWNjNGE1ZGRiYTkwYWQyZWU1MjE1NzU1MDYzZTZlN2FkMDhmNTI5ODVjN2VmOWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjYTZmNjdjNGNlMzQ0YWRlNGIzY2ZkNmIwNGRlNTM0MjA4ZDlmY2Y1OTFlZWI5NzVhNDk0MGRkOTY1ODIxYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzYmJkOTg0NjYzNGZjY2IxYjkxNWViMGZiYjI0ZjMyMzUwZjU5MDk3NDA0YThiN2ViNjA1NjY5MmJjMmYxOWUifQ"
         }
       ]
@@ -123,18 +123,60 @@
       "statement": "While a topic search is active the tree disables Collapse all and shows the match count once the state owner has applied the typed query, and Clear search restores the normal tree.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreePane.kt#L213-L227",
-          "version": "repo-lines-v1:sha256:dac3f26026a0b33be66f0055484d0ce7c949ba089bdd2f070fe82181824744e9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmMjU1MDUxZTI1NDcyMDkzNWZhOTYzNjhlMDFlZmI2YzMxM2E1NmJlNzNkMzllYTU4MDkzMWEyNzZiOTFjOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiZTg1ODRkMTMyYThmOGQ2M2FlMDk4OGIyM2VlOGFkMTk4NWY4MjZiYjkzMWJjOTY4YTJlODMzZTFkYTI2ZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVhNzkzOGE5YzE2MTFkNmYxYTMzMjAwZDhjMmYwNjZkYWQxMDFhZTAzMzI1ZDRmYzI2MGYyN2FjZGUyMzRlYjIifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreePane.kt#L165-L165",
+          "version": "repo-lines-v1:sha256:bc652c7abbc98071a9ee60004a2869c22f3fe47c8107e2c18b79185d082d63f9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmM2NTJjN2FiYmM5ODA3MWE5ZWU2MDAwNGEyODY5YzIyZjNmZTQ3YzgxMDdlMmMxOGI3OTE4NWQwODJkNjNmOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmM2NTJjN2FiYmM5ODA3MWE5ZWU2MDAwNGEyODY5YzIyZjNmZTQ3YzgxMDdlMmMxOGI3OTE4NWQwODJkNjNmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWQ0ODIzODZjNDUzOTBlYmIyNmZiZTc4NDM3MjdkYWJiMGI4NDMzNzMxZTBkMWQ1MTU3MDlkNjMwYjhhMWFjOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDE3MjFjNzEyODg2ODIxMGQwNDYxYzRhYTgyODM4OWM3NjllMDczYTRlOGJjNWE5NDUxMjQwMTBkMDNhYzk2ZiJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreePane.kt#L96-L141",
-          "version": "repo-lines-v1:sha256:f8f4c9cf4b4277e08704107116fac75d0af2529d5ea57f743cc62e9fee4a9c46:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlNzI0MDA5MjI0M2QxOTRhMDU0OGViYTk4NDFhN2Y1ODlmOWEzNmM2MTRmNzVkZjBmZTY4NWY1ODcwNzZmM2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlY2Q3NjAzYWY5YjY4ZDg3ZGIzOGRhOGYzMWIzODk3NzFhMDZkM2RiMGZjYzI5NDY1YjlkNTFkMDQ2Njk3MDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVkNTg5ZThiOGQ2M2ZmM2ZiYjczNmMxYzUwZWIxNDYwZDdiYzYwNmM1ZGI2ZGQ3MzkxNWViOThmNjU5ODBiN2YifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreePane.kt#L288-L322",
+          "version": "repo-lines-v1:sha256:a48a1994cdff8670feb1aa6af2246e2731b2e3a78f847f7ad7e1e95cb36b95fa:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1Y2U2MGI0NjMxYjA3ZDFlOGFmNTdhZDc4MDJmNmJiNzJmMWY2ODRkMzZhYzg3ODIyNjRjNDhlMzBmYTU1YWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjYTg0ZmE0NWYyMDhkNjY0NzEyMWQxOGM4MmM4NmYyM2MzNDUxZjY5M2ZlOGM1MmRkOTRkN2U0ZjNkNGRhNmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFlODE3NjBlMGYwZWY2NmVjMDdjYTZiMWNlYjEzMDAwODllNWRlZTM1NjRhNGQ2MDJkNjQ5MmM5M2Y5NzgwY2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjMWVjYzIwMTRiZDM2YzE4NTZjOGFkNjIzN2I3NjkxNzllYmZjNjExNjc5YTM0ZWU1NDBiODIxYzA4NDUzOGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f93bb7472f554ef7942462779281eeaf",
+      "statement": "Tree columns are laid out from the pane width: the preview, then Topics, then Messages give way when they don't fit next to the Topic column (170 dp automatic minimum, 120 dp for the preview), while Topic and Last stay unless switched off.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreeRow.kt#L62-L108",
+          "version": "repo-lines-v1:sha256:5dcfc4d75207f728024b8e4c471488ce0d24cc034c3e6e404ff12eac459c5e17:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0YzMzYjQwMmY1ZTc2MTI5ODc2OGJjZTNkZWUxMTFkN2I0ODc3YTU3ODViYzAyMTVlYzFmMzFiNGYyZjkwNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiNDAwNDY1ZDU1OTk0NzM0Mzc2MjdiMTc4YTE1ZjE3NzEyNDlhODU4ZjFiMDhmNjIzNTgzM2MxOTk2YWZkN2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU0N2Y0YmNjODBlZjQwNTRhNjhiNjRkZWJkZDM5M2UxNzAyOGM3NmY5NWY0MWNhM2U0NjUzYzc5OTY4N2I2NzcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9b7c43c8a271445f9f58032bb6ae2796",
+      "statement": "A Topic width set with the grip is at least 100 dp and capped so that Messages and Last keep their room.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreeRow.kt#L110-L117",
+          "version": "repo-lines-v1:sha256:acea2021c0a23d96090f422f30a62db486ab9b6e5958a01dbf9943af188db4fe:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTA4MmEzOTVkODZiZjk2YjNmYTA4NWI5Yjc1ZWVmMGE5MDE0ZDM3NDI3YWU5MzQxNWI3YTVkOGRiOTZjNTIwMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWMyYjAzY2RkNzQ1YTZiOGNiZjNkYTk2ZjdiMGNhOTk0YWZkODFhNDFjYWFmNzNkZDNlNjc3YWI5NGViNTIwYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzQzODJkNzJkMDgwMDAxOTg5ODk2ZTE3ZDZiZTE5YmQ1MWY0NGI2ZWI4YWZiMGNkZThjZGVkZjhkOTZlYWUwZiJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreeRow.kt#L72-L74",
+          "version": "repo-lines-v1:sha256:b5fcf54d80016500332f23c1a2aee48fbcb6d06558276fd2f0ae8f3a9489b17e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQzZDZiOGFkMDcyZDg2MGM5ODIxOTFkNmE5ZjNlZmEwMjI4YzdlMDExNTgyOGRjOTM3MzRhYjQzMDU4MGUwNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGIxNzgzZjAyNzA1ZWZhOTI0MTFiMDlmMGRhZWZlMWJiMDFlNzg0Y2U5Yjg2YThhNTI5MjQ3YzVkMDlhZmI3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2Y3M2JlNThhN2Y1NzBkYjQ1YzVlMmQ5MjgwZGExNDI5ZjMyMjFiNjJlNDZhZDhjMWRkMTI1Y2VkMDFkNmY2NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDlkNmQ3NzAyMTkyMjIyOTNiNmFlNjU4YmJjZWU1YzlmZGE1OGY5NGNkNWJiOGZjMjE5Y2U4NDg0MzFiNmU1MiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_35c8b4533795481cbea3f879edd17fab",
+      "statement": "With Keep this layout after restart on, every tree layout change is stored per profile through SavedSettings.keepTreeLayout as a TreeLayout of switched-off columns and Topic width; TreeColumnsState seeds the session layout once from the kept one.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/TreeLayout.kt#L1-L7",
+          "version": "repo-lines-v1:sha256:3bbeeb3795e4394435167c6353a1ac96b4b6e5d205b67051b82275eaecf5bad8:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhjOWJlZDNkZDU5MWI2YjQ4YzkxNTQ4OGUwMWIzOWEwYTVhMzliOGIzMTY0MTdkOTg0OWIyM2JmZGFkY2M0ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWVhMWRlZTFkMDE1MjNmODg4MWEzYmQ3N2RjZDkwNTY2YWVhYjE5YTU0OGJmYWZmMTM0MTdlMDMwY2I5MWRlYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/App.kt#L94-L94",
+          "version": "repo-lines-v1:sha256:a2e6266a2927ae0bc9091e194b2ad128f555b3f3943dadb06174aaef60b37cee:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTJlNjI2NmEyOTI3YWUwYmM5MDkxZTE5NGIyYWQxMjhmNTU1YjNmMzk0M2RhZGIwNjE3NGFhZWY2MGIzN2NlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTJlNjI2NmEyOTI3YWUwYmM5MDkxZTE5NGIyYWQxMjhmNTU1YjNmMzk0M2RhZGIwNjE3NGFhZWY2MGIzN2NlZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDRjZmE5Y2MzZTQyYzQ0MDRhZDQ1ZmExZThmNmE0OWQ2ZWIzZDM4MWJjYzBhZjg2NjY4NDkxMzVhMmIyZGU3NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTlhZTlhMGJiODE4MjM1ZDk3OTBjZWQzZmEyYzAzNjJmODczNWYxM2I0Njk4YmRjNjgzN2RmYzYwNTNmNGNjOCJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreeColumnsState.kt#L8-L38",
+          "version": "repo-lines-v1:sha256:caeb6ae438b28ed91c591a9389fe389d103c4f7e0d4f3a69ecaae6392e40473f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZjNzM4ZjdjY2RiMmFiYzhjNjdmMGNlNWIxOTUxNTEyMzM1ZDc0MGMzYzRjMzY4OTRmYjQzMmQzODEyMzQ5NWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T15:08:58.181Z"
+    "at": "2026-12-25T13:53:10.625Z"
   }
 }

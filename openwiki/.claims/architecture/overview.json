@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:48c14f5dc1d038c87938325f6e8d3f292ef5a4b11aafa0480e9f94d6c3a788a8",
+  "pageVersion": "sha256:7f47fb1af6bd6996336229bd7dc32a0c610a4fa0dc27656d47a01a14a36e66ea",
   "claims": [
     {
       "id": "claim_c7480fbc040f4d2f9b5666615f9f719c",
@@ -183,10 +183,48 @@
           "version": "repo-lines-v1:sha256:e57200d9e0106c0f655fd133aea8740bb77882693f5c1676962dbf060bd1bebe:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjZjA5ZWIwYzU3NDRmYjk3MzMxYjk4ZmYzZmJmMDVhNjAyYmEzZjdmNjdlNWRhNWJlOTA5NTAzM2Y2MjU4MjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhMzk5NTJjZDc3YTJlYjU5ODQ2MWRkNGNmZmFkZDkxNTg2ZTdlM2ZmNDdmNTIzYjQ0ODViYWFmOWYzNTYxY2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_07875b1ecb5a4ceeae66c1e38a926693",
+      "statement": "AppGraph.createWorkspace gives the tour sample profile (TourSample.PROFILE_ID) the in-process SampleBroker connection factory and every other profile the HiveMQ connection factory.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt#L100-L105",
+          "version": "repo-lines-v1:sha256:98f5e0da0f9ff9b393377f8ea567e9010569ce7516f931d5c40775cf77924179:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzEyYWU4OGMzN2IzMDAzZTM5MWU5MGExNjNlOTIxY2E5NjkxYmMwZTE5ODI5NzA3M2UxYjZlNGNjM2NhMzNhMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjY4MzgyNDZmMzRmNTIyNDdiYzUxNzI4YTQ0YWZjNTQzNjFlZTFmNjNjNzBjNjEyMWYyYzk1NmJmM2E3ZGIxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWZkYTQzYjRiMDBkODU3NzBkY2I0NWFkOTEyMTg5OWJiZDVhMmU1NmNjMDQyNzQ1NTA2ZTEwOWNiYTYyODNlYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzdiMDgyMTNkNWM0YjdmZWQ0ZTViYWYwMmQ3ZTRjZWFjNWNhYWVlMWFhYzg1ZDQzMGUwMzA5OWNlMjA5NDAwYyJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt#L48-L50",
+          "version": "repo-lines-v1:sha256:bf87992212f983354db0df4b86b561cf00fc1ec377f517ba1750847498c40031:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUzZDgyNTM2NzliMDc4YjllMDAyOTlmM2RjYTRkZWY0ZmEwODkyYjJiMTBkMjQ2MWY0YjNiZDUxMGE1ODc3YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTczZGIwOTcxNzY2MjE2MmY3NGYzODM2NmRjY2FkNmJmYmYyZjdiYTM1MjJlNjM3M2JjNjRlOGM3YmFhYmEzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTk5YWY5NWNhMjUyYTViYWZmMWMxZmJlZjcwZWVmMjViMGNjYzgyM2FlOGRjNzg4M2ViMDRhMWYyZjc1MWFkOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGE5YTgwOGNkYTdiN2ZmNmIwMWEwMGFmOGUxYWY5NWVhMmQ4MWQ2MGE3MzQ0MmY5OTk0NjVjMTdlYTk0ZTJiMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_39b6cb6661e04282882697e73da13640",
+      "statement": "Main applies the saved theme to Tokens.theme before opening the window, re-applies the Windows title bar when the theme changes, attaches the window geometry log, and wraps WorkspaceHost in AppTheme.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L59-L61",
+          "version": "repo-lines-v1:sha256:f6a3b9b21805d64bb7d52594e5f60c9266d1052a37dfcaa5950056df27ee5a65:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDU2NmQxNjdmMWZkMzUxMWMzZDU3NmVjNjY0MjJmM2M4ZjE0MTc4ZjAzMGJjMTQ3YmViOTM4NTEzZGNlOWVhNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTgyOGQ4ZWM1NmNkMWUzNzRiZTIxY2I4MTQ1OTkwNmE0ZGRkNDI0MGExNDUyNmNjNDM4MmFmM2VmMDkyNjgzNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2ZiYzA5NjU0NjBkMWM1MmI0YzE3NTdiNjIyZjUzYjE4MGZmM2NlYjg1ZmU4OWE3ZmQ2ZmU0NGNjNTViNDBlMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWM3OTUwNmJjYTQzYmE4NGZjODhjZjM3MTU1ZWU2NGI0MzUyZDJjMDhhNmU2ZmE4YWM4NTJhMDQ1MDg4YmU0YSJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L95-L98",
+          "version": "repo-lines-v1:sha256:fe37548497657cc9129a9f990bf349a55a93e297d7fdc42d3f8d92fb2302e47a:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmM5MGQ0ZGQxYWNkNjU5ZTgyM2I0MTIyNGUxZWUwZDRiYmMzZjZmODM3YWRmMWMxNGQwMzNjOGNhZTZjYzk1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDUzZjYzNzUzZGJhZWRlZTFkYWI2MzhjYmIyNWFhM2ZlODdlOTkyM2JmMTVkNDM0M2M2OGE3ZGNhZmVjNGIwZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjkzZTEzMjhmNmVhY2I3YWZiYjg2MDg4ODNlYjU2ZWIwZDk3ZDY2OGZlYmEzNzBkZTk1YzNhYTRkZTQ0YWYwOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjRhMzY1YTkwZWMxMWU5MDQzMjc1MmNmOTM3NmVjNWVkMzZiODBiYTVlOGU2ODU0ZmNmOTg5NzBkMzA0NDQ2OSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c9da817cbfdd4fcfaf325edebbb248cb",
+      "statement": "Closing the window saves the window size and tree split through SavedSettings.saveOnClose, then runs AppGraph.shutdown on Dispatchers.IO and exits the application afterwards.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L78-L90",
+          "version": "repo-lines-v1:sha256:e751b59d6212321c5dc13558f804a4751841a6e27dfbc1230431e5536899b530:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkOWQ4MjAxZDk5ZWY0NTc2NTM3MTg2MTM3YjJhMjA1ZGI4NGVhYzg5ZWFiM2NlYjlhY2U1ODJkN2U0Yjc3ZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwOTNkY2UwMmZhM2U1YzBiOGMxYzg2YWM2N2U4NzYzZTNhMjQ5YWFhZDAxZjlhOGVkZTJkNjcyNzE1MGJkNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNkODQzZTIyZDI3MjljZGNhZDYzYjc1NGNmMDFhMzBhMGQ3NzIzNTFjYWNiMjk1OGRiNjU3YWY2ZDFiMDE0M2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkMmYwYmJiOTY4ZDczYTk4MWE1ZGI3ODBmZWUyMDc3ZTVhNmM0OGE4ODU0ZGVkMDM2OGNmODU2MGU1ZDA4OTAifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T13:24:43.946Z"
+    "at": "2026-12-25T13:53:10.625Z"
   }
 }
