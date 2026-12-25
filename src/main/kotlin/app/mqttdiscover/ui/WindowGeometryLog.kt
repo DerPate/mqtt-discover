@@ -9,11 +9,13 @@ import java.awt.Dimension
 import java.awt.Frame
 import java.awt.GraphicsConfiguration
 import java.awt.GraphicsEnvironment
+import java.awt.Insets
 import java.awt.Rectangle
 import java.awt.Toolkit
 import java.awt.Window
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
+import javax.swing.RootPaneContainer
 
 /** One screen as AWT sees it, in user-space units: its bounds, the part without the taskbar, and its display scale. */
 data class ScreenGeometry(val id: String, val bounds: Rectangle, val workArea: Rectangle, val scale: Double)
@@ -39,10 +41,19 @@ object WindowGeometryLog {
     internal fun pastUsableArea(window: Rectangle, workArea: Rectangle, allWorkAreas: List<Rectangle>): Boolean =
         allWorkAreas.count { it.intersects(window) } <= 1 && exceedsWorkArea(window, workArea)
 
-    internal fun describe(window: Rectangle, maximized: Boolean, screen: ScreenGeometry, native: NativeWindowRect?): String =
-        "window ${size(window)}, ${if (maximized) "maximized" else "normal"}; screen ${screen.id} ${size(screen.bounds)}, " +
-            "usable ${size(screen.workArea)}, scale ${screen.scale}" +
-            native?.let { "; Windows ${size(it.bounds)}, dpi ${it.dpi}" }.orEmpty()
+    internal fun describe(
+        window: Rectangle,
+        maximized: Boolean,
+        screen: ScreenGeometry,
+        native: NativeWindowRect?,
+        content: Dimension? = null,
+        insets: Insets? = null,
+    ): String = "window ${size(window)}, ${if (maximized) "maximized" else "normal"}; " +
+        content?.let { "content ${it.width}x${it.height}, " }.orEmpty() +
+        insets?.let { "insets top ${it.top} left ${it.left} bottom ${it.bottom} right ${it.right}; " }.orEmpty() +
+        "screen ${screen.id} ${size(screen.bounds)}, " +
+        "usable ${size(screen.workArea)}, scale ${screen.scale}" +
+        native?.let { "; Windows ${size(it.bounds)}, dpi ${it.dpi}" }.orEmpty()
 
     private fun size(r: Rectangle) = "${r.width}x${r.height} at (${r.x},${r.y})"
 
@@ -76,6 +87,9 @@ object WindowGeometryLog {
         }.getOrNull()
     }
 
+    /** The area Compose lays the UI out in: the frame's content pane. */
+    private fun contentSize(window: Window): Dimension? = (window as? RootPaneContainer)?.contentPane?.size
+
     /** Starts logging [window]'s geometry; the first line records the screen it opens on. */
     fun attach(window: Window) {
         var lastScreen: ScreenGeometry? = null
@@ -103,7 +117,12 @@ object WindowGeometryLog {
                 lastPastEdge = pastEdge
                 if (reason != null) {
                     val past = if (pastEdge) " (past the usable area)" else ""
-                    LOG.infof("%s%s: %s", reason, past, describe(bounds, maximized, screen, nativeRect(window)))
+                    LOG.infof(
+                        "%s%s: %s",
+                        reason,
+                        past,
+                        describe(bounds, maximized, screen, nativeRect(window), contentSize(window), window.insets),
+                    )
                 }
             }.onFailure { LOG.debugf(it, "Could not read the window geometry") }
         }

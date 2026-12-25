@@ -1,5 +1,7 @@
 package app.mqttdiscover.ui
 
+import java.awt.Dimension
+import java.awt.Insets
 import java.awt.Rectangle
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,6 +51,22 @@ class WindowGeometryLogTest {
                 maximized = true,
                 external,
                 native = NativeWindowRect(Rectangle(1920, 0, 3840, 2100), dpi = 120),
+            ),
+        )
+    }
+
+    @Test
+    fun `the description adds the content area and the frame insets`() {
+        assertEquals(
+            "window 3086x1694 at (1913,-7), maximized; content 3072x1680, insets top 7 left 7 bottom 7 right 7; " +
+                "screen \\Display2 2560x1440 at (1536,0), usable 2560x1392 at (1536,0), scale 1.5",
+            WindowGeometryLog.describe(
+                Rectangle(1913, -7, 3086, 1694),
+                maximized = true,
+                external,
+                native = null,
+                content = Dimension(3072, 1680),
+                insets = Insets(7, 7, 7, 7),
             ),
         )
     }
