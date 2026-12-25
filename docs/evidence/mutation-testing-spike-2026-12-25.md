@@ -75,7 +75,21 @@ Some of these may be killed by tests in other packages (see limits). Of 90 survi
 - One run each. The plugin's author reports about 1 % flips between identical runs.
 - Gradle prints a deprecation warning that the research notes trace to gradle-pitest-plugin 1.19.0 ([#406](https://github.com/szpak/gradle-pitest-plugin/issues/406)).
 
+## Which tests count (D51 setup)
+
+After the user chose on-demand runs plus a scheduled OneDev job (D51), the `pitest` task counts tests from every package, not just the mutated one. Same machine, `-PpitestPackages=payload`, 4 test JVMs, RowIndex tests from above included:
+
+| Tests counted | Tests | Score | Test strength | No coverage | Minion memory errors | Time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `payload` only (spike setup) | 153 | 80 % (509/634) | 86 % | 42 | 0 | 4 min 4 s |
+| Every package, Compose UI tests included | 1,880 | 82 % (517/634) | 86 % | 32 | 12 | 15 min 50 s |
+| Every package except `ui` (D51 setup, test JVMs `-Xmx512m`) | 1,196 | 81 % (513/634) | 86 % | 36 | 0 | 6 min 40 s |
+
+The UI tests add 4 killed mutants for more than twice the time. Mutants that hang make PIT restart the test JVM, which restarts Compose too, and some of those runs ran out of memory. So D51 leaves them out. The 69 timeouts in the D51 run are mutants that hang a test, mostly in PayloadJobs (54); PIT counts them as killed.
+
+The scheduled job's memory use (two test JVMs at 512 MB, PIT's process at 256 MB, next to Gradle in a 2 GB container) has not been measured; its first OneDev run will show it.
+
 ## Open decisions (the user's)
 
-- Whether to adopt PIT, which Kotlin filter to use (free dan323 or Arcmutate's open-source licence), and the scope (packages, whether to include tests from all packages). Record the outcome in the master plan's decision log.
-- Whether `pitest` stays out of `check` (as in this spike) and runs on demand or nightly in OneDev.
+- Settled in D51 (2026-12-25): PIT on demand plus a scheduled OneDev job, out of `check`, with the free Kotlin filter.
+- Still open: Arcmutate's Kotlin plugin under an open-source licence, and a score threshold that fails the scheduled job when a package's score drops.
