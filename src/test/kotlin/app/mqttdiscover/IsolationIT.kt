@@ -163,7 +163,7 @@ class IsolationIT {
         val app = graph()
         val g = app.createWorkspace(a.id)
         val received = Collections.synchronizedList(mutableListOf<String>())
-        app.profileNames = mapOf("a" to "env-a", "b" to "env-b")
+        app.settings.saveProfiles(listOf(a.copy(name = "env-a"), b.copy(name = "env-b")), null)
         val spy: Mqtt5BlockingClient = brokerB.helperClient()
         try {
             spy.subscribeWith().topicFilter("#").send()

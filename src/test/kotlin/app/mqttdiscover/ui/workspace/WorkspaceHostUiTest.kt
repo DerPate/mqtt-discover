@@ -17,9 +17,10 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.AppGraph
 import app.mqttdiscover.mqtt.ConnectionState
-import app.mqttdiscover.profiles.ProfileLoadResult
-import app.mqttdiscover.profiles.ProfilesDocument
+import app.mqttdiscover.profiles.SavedSettings
 import app.mqttdiscover.profiles.SecurityMode
+import app.mqttdiscover.profiles.Settings
+import app.mqttdiscover.profiles.SettingsStore
 import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.testing.FakeBroker
 import app.mqttdiscover.testing.HangReport
@@ -28,7 +29,6 @@ import app.mqttdiscover.testing.SLOW_UI_TEST_TIMEOUT
 import app.mqttdiscover.testing.holdClock
 import app.mqttdiscover.testing.settle
 import app.mqttdiscover.tour.TourSample
-import app.mqttdiscover.ui.AppDocument
 import app.mqttdiscover.ui.theme.AppTheme
 import app.mqttdiscover.ui.tour.TOUR_KEYS_TAG
 import app.mqttdiscover.ui.tour.TourController
@@ -36,6 +36,7 @@ import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -55,12 +56,12 @@ class WorkspaceHostUiTest {
     @Test
     fun `tabs keep their own connection and draft, and only the selected one is acted on`() = runComposeUiTest {
         val broker = FakeBroker()
+        SettingsStore(dir.resolve("profiles.json")).save(Settings(profiles = listOf(plant, fleet), lastActiveProfileId = "a"))
         val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = broker)
         try {
-            graph.profileStore.save(ProfilesDocument(profiles = listOf(plant, fleet), lastActiveProfileId = "a"))
-            val document = AppDocument(graph.profileStore.load())
-            graph.workspaces.restore(document.doc)
-            setContent { AppTheme { Box(Modifier.size(1_400.dp, 900.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null) } } }
+            val document = graph.settings
+            graph.workspaces.restore(document.settings)
+            setContent { AppTheme { Box(Modifier.size(1_400.dp, 900.dp)) { WorkspaceHost(graph, 0.5f, {}, null) } } }
             val a = graph.workspaces.get(graph.workspaces.state.value.selected!!)!!
             a.connections.connect(plant)
             waitUntil(timeoutMillis = 5_000) { a.connections.state.value is ConnectionState.Connected }
@@ -95,7 +96,7 @@ class WorkspaceHostUiTest {
             onNodeWithText("Disconnect").performClick()
             waitUntil(timeoutMillis = 5_000) { a.connections.state.value == ConnectionState.Disconnected }
             assertTrue(b.connections.state.value is ConnectionState.Connected, "Disconnect acts on the selected tab only")
-            assertEquals(listOf(a.id, b.id), document.doc.workspaces!!.map { it.id }, "open tabs are kept for the next start")
+            assertEquals(listOf(a.id, b.id), document.settings.workspaces!!.map { it.id }, "open tabs are kept for the next start")
         } finally {
             graph.shutdown()
         }
@@ -105,14 +106,13 @@ class WorkspaceHostUiTest {
         graph: AppGraph,
         tour: TourController,
         requests: MutableList<ProfilesRequest>,
-        load: ProfileLoadResult = graph.profileStore.load(),
-    ): AppDocument {
-        val document = AppDocument(load)
-        graph.workspaces.restore(document.doc)
+    ): SavedSettings {
+        val document = graph.settings
+        graph.workspaces.restore(document.settings)
         setContent {
             AppTheme {
                 Box(Modifier.size(1_366.dp, 700.dp)) {
-                    WorkspaceHost(graph, document, 0.5f, {}, null, tour, profilesDialog = { r, _, _ -> requests += r })
+                    WorkspaceHost(graph, 0.5f, {}, null, tour, profilesDialog = { r, _, _ -> requests += r })
                 }
             }
         }
@@ -137,9 +137,11 @@ class WorkspaceHostUiTest {
 
     @Test
     fun `no welcome card once a profile exists`() = runComposeUiTest {
+        SettingsStore(
+            dir.resolve("profiles.json"),
+        ).save(Settings(profiles = listOf(plant), lastActiveProfileId = "a", workspaces = emptyList()))
         val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
         try {
-            graph.profileStore.save(ProfilesDocument(profiles = listOf(plant), lastActiveProfileId = "a", workspaces = emptyList()))
             firstStart(graph, TourController(), mutableListOf())
             onNodeWithText("Welcome to MQTT Discover").assertDoesNotExist()
         } finally {
@@ -149,9 +151,10 @@ class WorkspaceHostUiTest {
 
     @Test
     fun `no welcome card when the profile file is broken`() = runComposeUiTest {
+        dir.resolve("profiles.json").writeText("{ broken")
         val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
         try {
-            firstStart(graph, TourController(), mutableListOf(), ProfileLoadResult.Malformed("Line 1: unexpected end of file"))
+            firstStart(graph, TourController(), mutableListOf())
             onNodeWithText("Welcome to MQTT Discover").assertDoesNotExist()
             onNodeWithText("Move the broken file aside and start with no profiles").assertExists()
         } finally {
@@ -175,7 +178,12 @@ class WorkspaceHostUiTest {
             onNodeWithText("Step 1 of 8").assertExists()
             val sample = graph.workspaces.get(graph.workspaces.state.value.selected!!)!!
             waitUntil(timeoutMillis = 5_000) { sample.uiBridge.revisions.value.status.processed > 0 }
-            assertTrue(document.doc.workspaces.orEmpty().none { it.profileId == TourSample.PROFILE_ID }, "the sample tab is never stored")
+            assertTrue(
+                document.settings.workspaces.orEmpty().none {
+                    it.profileId == TourSample.PROFILE_ID
+                },
+                "the sample tab is never stored",
+            )
             repeat(4) {
                 onNodeWithText("Next").performClick()
                 settle()

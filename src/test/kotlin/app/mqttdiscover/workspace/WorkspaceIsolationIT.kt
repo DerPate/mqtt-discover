@@ -12,7 +12,6 @@ import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.mqtt.SubscriptionStatus
 import app.mqttdiscover.payload.PayloadEncoding
 import app.mqttdiscover.profiles.EnvironmentProfile
-import app.mqttdiscover.profiles.ProfilesDocument
 import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.publisher.ClearBatch
@@ -87,7 +86,7 @@ class WorkspaceIsolationIT {
             val b = profile("b", broker)
             val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, autoConnect = false)
             try {
-                graph.profileStore.save(ProfilesDocument(profiles = listOf(a, b), lastActiveProfileId = null))
+                graph.settings.saveProfiles(listOf(a, b), null)
                 graph.workspaces.updateProfiles(listOf("a", "b"))
                 val wa = graph.connected(a)
                 val wb = graph.connected(b)

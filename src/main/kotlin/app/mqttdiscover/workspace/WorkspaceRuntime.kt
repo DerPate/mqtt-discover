@@ -52,8 +52,7 @@ class WorkspaceRuntime internal constructor(
         scope,
         identity = WorkspaceIdentityGate(app.identities, id) { owner ->
             app.workspaces.get(owner)?.let {
-                app.profileNames[it.profileId]
-                    ?: it.profileId
+                app.settings.profileName(it.profileId) ?: it.profileId
             }
         },
     )
@@ -62,10 +61,11 @@ class WorkspaceRuntime internal constructor(
     private val stateThread = stateOwnerThread("state-owner-${id.value}")
     val stateOwner = StateOwner(app.limits, ingress, stateThread, app.latency, app.resourceBudget, app.pressure)
     val uiBridge = UiBridge(stateOwner, app.limits, app.latency, memory = { app.memory.latest })
+    val view = WorkspaceView(stateOwner, uiBridge)
     val payloadJobs = PayloadJobs(stateOwner, app.limits, parent = scope.coroutineContext.job, budget = app.resourceBudget)
     val compareJobs = CompareJobs(stateOwner, app.limits, parent = scope.coroutineContext.job, budget = app.resourceBudget)
     val exporter = JsonLinesExporter(stateOwner, scope)
-    val publishService = PublishService(connections, scope, profileName = { app.profileNames[it] })
+    val publishService = PublishService(connections, scope, profileName = { app.settings.profileName(it) })
     val recall = PublishRecall(app.recallPool, id)
     val publisher =
         PublisherController(
@@ -77,7 +77,7 @@ class WorkspaceRuntime internal constructor(
             recall = recall,
             budget = app.resourceBudget,
         )
-    val retainedClear = RetainedClearService(connections, scope, DraftFactory(app.limits), { app.profileNames[it] })
+    val retainedClear = RetainedClearService(connections, scope, DraftFactory(app.limits), { app.settings.profileName(it) })
     val payloadFiles = PayloadFiles(app.resourceBudget)
     val limits = app.limits
     val ui = WorkspaceUiState(this)

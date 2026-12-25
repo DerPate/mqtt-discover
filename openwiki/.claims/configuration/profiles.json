@@ -1,28 +1,28 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:71595290b2bde2fa928aa5dadb18ea66bd64f5b5b0c4310c36e0eb97d223cc0f",
+  "pageVersion": "sha256:432c0ac2478f5cef6e77ee25aa95a0068caf21e5a0d8915a6e8d3200cc38e0af",
   "claims": [
     {
       "id": "claim_bd3ef68a9973413b8eb585ee09b77be2",
-      "statement": "ProfileStore writes the profiles document atomically by writing a sibling .tmp file and moving it over the target with ATOMIC_MOVE and REPLACE_EXISTING, and refuses to save over a document whose schema version is newer than the app's.",
+      "statement": "SettingsStore writes the settings file atomically by writing a sibling .tmp file and moving it over the target with ATOMIC_MOVE and REPLACE_EXISTING, and refuses to save over a file whose schema version is newer than the app's.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/ProfileStore.kt#L62-L72",
-          "version": "repo-lines-v1:sha256:bcf53e620bb8dba7117a7bfecd3ad141be53b43cf7261fa8cd30e17eb10c0ae3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyODI0MWRjZTExMzMzMWIzYmUwOTY0ZDQ3NDJiZDE5ZjYzOTU2ODNhNDc0ZjY1MTkzYmEwMzcxN2MyYTI5YjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg3MTNiZjZhNGY0YTlmYzJkZWQ4OTNhY2M1MmQ0OTVjYWJhN2RhMmE2M2JhZDE1NjQ3NGZmMGVkNzkzMDI3ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmYTI2YmYxY2FiZmU0YTFmNjZhMDI3OTI0NzY0OWQ1ZTgxYTZiMDg3YTUxZTdmMDU0OTRlYTU2NjQwYjNjZWQifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/SettingsStore.kt#L61-L71",
+          "version": "repo-lines-v1:sha256:549e3d32e15962fd51879bbd36c2bf13b008c2b106537a96840090984d810ba8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3MGYxZGJiYjM2N2VlMWY3ZDYyMGRhY2U0OTU5NzliOTE1YTk0NzkwYTdmMmJkYWI2ODgyNDhmMWE2MWZkODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg3MTNiZjZhNGY0YTlmYzJkZWQ4OTNhY2M1MmQ0OTVjYWJhN2RhMmE2M2JhZDE1NjQ3NGZmMGVkNzkzMDI3ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmYTI2YmYxY2FiZmU0YTFmNjZhMDI3OTI0NzY0OWQ1ZTgxYTZiMDg3YTUxZTdmMDU0OTRlYTU2NjQwYjNjZWQifQ"
         }
       ]
     },
     {
       "id": "claim_2577005948fc450cbdd548f7e2a3cb36",
-      "statement": "A profiles document that fails to parse, or whose profile has invalid connection options, is reported as Malformed rather than replaced; it is only moved aside as profiles.json.broken-<timestamp> through an explicit quarantine, from the error banner or when the user saves new profiles.",
+      "statement": "A settings file that fails to parse, or whose profile has invalid connection options, is reported as Malformed rather than replaced; it is only moved aside as profiles.json.broken-<timestamp> through an explicit quarantine, from the error banner (startOver) or when the user saves new profiles.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/ProfileStore.kt#L39-L79",
-          "version": "repo-lines-v1:sha256:271838b30311bcafc9651e13765bf3595c0c6cc541c108555cb479df9da434e1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0MTUxOTVkN2NkMThiMzk1Y2JjMTliMjQ4NDgzZjBjNTU5YzljZDA2ODIwZjkwZWQzODIzM2JiODhlZjYxYzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0MWQ4YWQzMWRlOWNmMDFhYzI3ODlhMjg2NmIwMWQ1Zjk5NGNlYjY4MTZlMGExZGI3NGViNzdlMDNjNTI1NTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliZWM2ZDAwMzAwMzhhMWJlYmZkZmY2NDdjYmI4N2Q3ZDE5MDIyNDk1MTBjMzBkZTYyZmYwYWVlODBlZDQyOGIifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/SavedSettings.kt#L57-L109",
+          "version": "repo-lines-v1:sha256:d4bea126e10d5a774f20e2b0403aa9d0836e72857f01bc30c8601cdbf2cc49f7:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmMDUzYjc4YTdiYjUyYjU1YjY1YmVkNDhkNmZhYTViOWFmNmIxNTk4NzU1NzI5YjQxNzM0ZWFjOGQyYWQ4MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkOWRjMjg5OGQyNjY4YWRjOWU5YTExMDdkY2JiNWRiNTRlOGM5MzdmM2UzZTA0YTUxMTQyZWVjMzJiMmU2YzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2NThhOWU4MTAxMDYxNjc0NjljMzAxNmQ3NGNmYWFhMDMzY2M1OTA2MWVhYzljMjRhZjE2ODc3Mjg4OWU0YmEifQ"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/ProfilesEditing.kt#L55-L69",
-          "version": "repo-lines-v1:sha256:b4b2884f15fc20d0a25015b7fcbb83b37b8964bb5e4976bacb4ab14c6f1a48e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMzc0MmIzYzFkYjQwMzdkNjMzYTA1NWMyMDVhYzVjMmQ4ZWUyNDk2MjQxZTk0NmJhMGU1YTAxZDgxZTEwMjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlMmI0OGM2NGYyMGM1YmFlY2EwYWE5YmU5NDI4NWIyYzU1MTJjMjBmNzUyMWFhN2E4MjEyNzhhNjAyN2Y0OGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg3MmFkYzVkOTIzMGNiMTkxY2VmMGFjZjYzYjYzYmYyMDhhMmUyOTMwYzA2M2I4MzJkNzNiYmEyOWM0ZGQxY2YifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/SettingsStore.kt#L38-L78",
+          "version": "repo-lines-v1:sha256:00b7e030412051a494e73093f2f6ff810cf92df45a900f6d85d04b743bc583b6:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0MTUxOTVkN2NkMThiMzk1Y2JjMTliMjQ4NDgzZjBjNTU5YzljZDA2ODIwZjkwZWQzODIzM2JiODhlZjYxYzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhYzZhNjI2NzJjYjllY2M3NWYyNDg0OGE5M2ZkZjMxZGYyNzQwYWNjOTdlODNmNjQxZGQ4YmU0ZWZkNjBhZDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliZWM2ZDAwMzAwMzhhMWJlYmZkZmY2NDdjYmI4N2Q3ZDE5MDIyNDk1MTBjMzBkZTYyZmYwYWVlODBlZDQyOGIifQ"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/SecretIdentity.kt",
-          "version": "repo-file-v1:sha256:3190d88ce4460fadcacce2a87885ed42470e08b3b6b0f1984c7fbc051e05bc5e"
+          "version": "repo-file-v1:sha256:e058ad00c8e4446d5d484733ace27f3db41221abd969c23da5bb07c506ef9d44"
         },
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/SessionSecrets.kt",
@@ -46,7 +46,7 @@
       "evidence": [
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/ConfigLocation.kt",
-          "version": "repo-file-v1:sha256:e3d71c6818373a0369f0443c8daca6deab38d09a9b1efc28ccb4b83da7b16354"
+          "version": "repo-file-v1:sha256:bc40c742ab709d3879563ac0c1eb46477355da1c6d70b0fef4050e3a53c25253"
         }
       ]
     },
@@ -82,15 +82,15 @@
     },
     {
       "id": "claim_62cf96a631ae4e52bac278a9b4125e2a",
-      "statement": "The profiles document schema is version 3: version 2 added transport and security (version-1 documents read as TCP with mTLS through field defaults), version 3 added connection settings, and the document also stores the open workspace tabs and the selected one.",
+      "statement": "The settings file schema is version 3: version 2 added transport and security (version-1 files read as TCP with mTLS through field defaults), version 3 added connection settings, and the file also stores the open workspace tabs and the selected one, optional kept tree layouts and the theme.",
       "evidence": [
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/EnvironmentProfile.kt#L23-L27",
           "version": "repo-lines-v1:sha256:6f80329d89dc7c28b211dabd0c0ea92f3cb66f6b0fcf6ddac0f30a3ef51baca0:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDkwZjc1ODc2ZDU4M2Q4NjdjN2YwYTFiMDUyNmY4YTUyMWNlN2QwZDY1N2Y0ZTNhZTYwNDQ5MmE2ZmUxMzY1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjcwMDYyNjQzNzNiZTcyNTQ1MmFjMGNiYTEzNGQ5YTY2NmMwYzc3YTUyMDgyOGI4NGI2NzFiZThiOWQ5Mzk2ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmE0OTlkMjIzZTljNmE5NDk3YTRkNTRiN2IyMDVlN2JmZjMxODhjMjg1ZWFkOTkyZmQyZTk3ZTEyZjA2ZGNkYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTcwOTc3NDQwODczOGQxNGQwOTUyOTg5ZjM2YzgwZTFlMDkyYzgxYTc1YmJmZjIzZjBjY2IwMWQ1MDNiMzJlZiJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/ProfilesDocument.kt",
-          "version": "repo-file-v1:sha256:ab0847893456c497bee7271516691ca09a6b0e77a9ff91073652aa55acd9e54a"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/Settings.kt",
+          "version": "repo-file-v1:sha256:4566b673c7fc71098addc1bd12efccbf29de58c5d7f7edd7c9a5b2666061cb60"
         }
       ]
     },
@@ -99,11 +99,11 @@
       "statement": "On start the profiles of the former mqtt-explorer directory are copied once through a temporary file and atomic move when no mqtt-discover profiles file exists, leaving the old file untouched.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L39-L48",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L43-L52",
           "version": "repo-lines-v1:sha256:3705b6e4b2e3e14c1fe16a0e13a38c7a0d595ac9a127f4e55f838a3f18e139e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExZGY4N2E0NzMxNmM3MDhjNTUwMjA5OGU5YWY2YzQ0NTM0ZWI4MGJlYWRjZjYwNjMwMjhlZmNhODU5MzdhYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzYzBmMzQ5N2E0MGI4ZWQ1MjQwYWE1NWQ0MGZlMDM1MjFmNjE0NDNlYWFjOWNlMmRlNjU2ODM3ZWQ0YmNkNWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzNGI2ODBhYmJhM2NiYTIxOWNjY2MwODBhNzU0MTgyYmZlMzMwZTNiZjJlNzJiY2Q5MGMyZTU1NzdjYWZhOTcifQ"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/ConfigLocation.kt#L41-L57",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/ConfigLocation.kt#L44-L60",
           "version": "repo-lines-v1:sha256:10cd56fbef3cfd22e8161a08f2e8a83094db17967368a8ed41b08749d57aa12f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyMTdlYTAwNjlhYjU4YmYyZjE4NzRlNTk2ODlmNTZlNDc3NDE1MWFkZDg0YTU5YTMyYTk3NGNjY2IwMTQ5OWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1MzI5NzU1NmQ0YTFlMzI2OWIzMTY0MTYxNWNkNzdjOGFjYjgwZGI3ZDhkNzRhM2ExZmE4ZGJiODIxMjc0ZGUifQ"
         }
       ]
@@ -117,7 +117,7 @@
           "version": "repo-lines-v1:sha256:2cdba1177c7fe3f3a236464d1ad6602117a237ea37520b8fbf5136f1769f1db6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0ODRhZTg0YjUwMmNlYzZjZTU3Yzg0OGMzZDZlMTg1ZWJmY2Y1NmRlZjQ4MmM3NzBmY2RmNzczMmE4ODM1NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3MzY4MjIxMjgzYzRjZjQyZTBmZTc0ZGY2ZjIxMTFlMmY0ZDNhNzQ5MGYzNzg3YzIzYjIxNTczYzc3ZGY5ZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzNDk3Zjc3ZmM5MWQ0ZDIyZGMzYmEwZjZjMmM3MzVjZmFlYzY0ZDY2ZTJhNGExMTBkNWQ1ODZkMzgwNGYzM2QifQ"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/profiles/ProfilesDialogState.kt#L168-L170",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/profiles/ProfilesDialogState.kt#L199-L201",
           "version": "repo-lines-v1:sha256:7c6ec189febaa1e7c95f24861a420468462c804d637a433c1f21d72fce466dea:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2FkZjgyMWZhNzg4ZmY5MWFmZTYwYzJhOTZlODcxNmYzZjIwYmMxZWUxNjk1YTQ5Njg5MWY1ZmNjOTMzMTNmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2E4NWRlOGU1MTg4MTE0OTU3NzEzYTg3MTJmNGE3NjEyZThkM2E4YjA3MWM1MWNhMjA2NGIzYWJjN2FmZjdmMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTllNzYzNTVjZjExOTk0ODBjM2Y5OTgzNmIxNDg2Yzg0MWQ4OTFmYWFkOTA0YzYwOGUwOTMwMjJkMzc1N2FlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
@@ -141,10 +141,52 @@
           "version": "repo-lines-v1:sha256:3db6fea58e5b8f682653b40f4cf1f1f908c3449f488c9b70e0f0f0eeb7fcb284:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyNjZhYmIzZmQ0MzRhOTdhYTNkYTkxZGFjNTdjMTAwZmU5NTQ0ZGM1YjFhYjg5ZDRiZGJmOGM0ODkyZGY0OTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiNTI1NjYzMzFlZTQ4YjdlYjA1YmFiMDEwOWQyYzU0OWFjNTE4YzJhMGQ3ODZmMTljNzYyMzBkOGJkYmNlZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4NWIxMzliZTdhM2IxZGVmZDY1YTM3MTkzNjc4NTIxYWRjOGZkN2YxOTY5NWJjMzFlMzQwMmMyNmIzYmU1NjIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_1089fa77f32f44199476d1ab519f7535",
+      "statement": "SavedSettings is the only writer of the settings file: the theme is written at once, open tabs and kept tree layouts are written with the window on close, nothing is written over a file that failed to load, and only Save profiles moves a broken file aside first while a newer file is refused.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/SavedSettings.kt",
+          "version": "repo-file-v1:sha256:9cc095bba1348c6d3591d163a6b371d8f8f908280c2230a98a80b333110177b4"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/profiles/SavedSettingsTest.kt",
+          "version": "repo-file-v1:sha256:9699fab227f7bae5d882edd9058da27a3bdc706d7854dd542deeb9ad9c406622"
+        }
+      ]
+    },
+    {
+      "id": "claim_510c18fe091f48a0980c7792ca19269a",
+      "statement": "Profile display names are derived from the saved settings and kept in a volatile map, so workspaces can look them up off the UI thread through SavedSettings.profileName, which AppGraph.settings exposes.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/SavedSettings.kt#L27-L48",
+          "version": "repo-lines-v1:sha256:8446e1164a79201ffe374cc024ea296be1f2d5ef0e237ce82ee2096576e376e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5NGY2MGJlMmE2Y2MwZjQ3NGQyYTVkZTQ4ZjRlNDJlYmQ0MjM1ZTVmNDJjYjQ1MDM0YjNlMzZlMDA3NDY3NTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0NDJmZTI2NTU0ZmFhNjk3ZmIzNTQ1Y2YzOTViN2VjNzkyNWUwY2RiNzk1YjVjOTBjNWIxZmU5MTBhMGIzNmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEyZjQ5N2Q3ZGE4MGU1ZDA3OTk1NTkwYzkxODE1NjY4OGRlNjUyZjQzMzBiOGRkODY0NGJhYWI1MDI4Mjc3MDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0OTRmNDU4MzgzYzM1ZTE3NzdmNDIyYTg1NDcyYTY3OWJkMWZmNGZmN2JkZTNiODQ2YWRlYjQyODI2ZjMwMjYifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt#L49-L82",
+          "version": "repo-lines-v1:sha256:94c4dd9f0a64ec0ccaca27a05c2c622390a1d3482680fb63c7acb1c25789e680:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwNzM3NTQ3NmQ4NzlmMDgwMGYwODk1Mjk5YjNmNzdlNDc5NjMwNTE5YTJkNmY4MGFkMjRmZjc2ZWFlNjU3Y2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0Y2JjOWY5ZmJjMTYzNzYwMTgzNDYyZjlmNmM1MjU0YzcyYmVmMTYxMWFlYmRjNDQxMWM0MGYxYTVmYWI1ZjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwNWQwMmFkMmNlNjRhN2Q5MTdiYWY2OGU3YWY5NWZlMmEwNDAwNWEwMDE3ZmU0NDk0N2VhNGUxYzRhNjViZDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlNzBlMTc1N2FmY2I2NjllMTNhYTE3ODNiOGMwYzFmZTU4NmEyYWMzZmNiMWUzOTNiZWUxMTZmOTZhOGU5NzAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2c03cc65abec46b48b9d6d90e5588309",
+      "statement": "AppGraph reads the saved settings when it is built and keeps the settings store private, so later changes to the file by anything else do not change what the app works with, and SavedSettings is the only writer.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt#L54-L57",
+          "version": "repo-lines-v1:sha256:02f3a05be6450efdeb546c1c6df356021b06adf1a4b1aaae8f58076e3343fe28:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDc3ZjU2ZTg4NWRmMmM1N2EzYzUyMzYzZDU1YTNkNWEyNzJjYTJjMDA2ZmU5Y2I2NGM5MDMwMTBmMWZkM2IxMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg2NDQwMDU1MWYwMTVkNTE5ZDUwZTI0ZjA0OTNjOTA1MTgwOWY3OTQyMjk1ZDgwMmU1OGQ2MjI4NjQ5ZmRmNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGMxM2MzZGMxZTEwOTM0MDUzYzdlNmM4YTQxOGE3ZjcxZDdjYWU4ODM0YmFjM2VmOWMzYjc3ZTg4ZDhiOWU5NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTE2M2ZmNTk5NGFlMWRmNTYyOTJmMWE4NDE5YTg0ZWFjMWQ3ZDg0YjgzOWQ2NWU2NjMwMmExNTkwMzE3YzlkMyJ9"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/AppGraphTest.kt",
+          "version": "repo-file-v1:sha256:51c634c7c8e3c52710509bd97ef02c9cdb0219186ea66b85b436d467466fc708"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T15:08:58.181Z"
+    "at": "2026-12-25T10:35:09.282Z"
   }
 }

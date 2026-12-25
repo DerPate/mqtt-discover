@@ -18,8 +18,9 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.AppGraph
 import app.mqttdiscover.mqtt.ConnectionState
-import app.mqttdiscover.profiles.ProfilesDocument
 import app.mqttdiscover.profiles.SecurityMode
+import app.mqttdiscover.profiles.Settings
+import app.mqttdiscover.profiles.SettingsStore
 import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.testing.FakeBroker
 import app.mqttdiscover.testing.HangReport
@@ -27,7 +28,6 @@ import app.mqttdiscover.testing.SLOW_UI_JUNIT_TIMEOUT_SECONDS
 import app.mqttdiscover.testing.SLOW_UI_TEST_TIMEOUT
 import app.mqttdiscover.testing.holdClock
 import app.mqttdiscover.testing.settle
-import app.mqttdiscover.ui.AppDocument
 import app.mqttdiscover.ui.theme.AppTheme
 import app.mqttdiscover.ui.workspace.WorkspaceHost
 import org.junit.jupiter.api.Timeout
@@ -50,13 +50,13 @@ class TourInAppUiTest {
 
     @Test
     fun `tour from About visits Inspect and Publish and returns to the open tab`() = runComposeUiTest(testTimeout = SLOW_UI_TEST_TIMEOUT) {
+        SettingsStore(dir.resolve("profiles.json")).save(Settings(profiles = listOf(plant), lastActiveProfileId = "a"))
         val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
         val tour = TourController()
         try {
-            graph.profileStore.save(ProfilesDocument(profiles = listOf(plant), lastActiveProfileId = "a"))
-            val document = AppDocument(graph.profileStore.load())
-            graph.workspaces.restore(document.doc)
-            setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null, tour) } } }
+            val document = graph.settings
+            graph.workspaces.restore(document.settings)
+            setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, 0.5f, {}, null, tour) } } }
             val a = graph.workspaces.get(graph.workspaces.state.value.selected!!)!!
             a.connections.connect(plant)
             waitUntil(timeoutMillis = 5_000) { a.connections.state.value is ConnectionState.Connected }
@@ -101,13 +101,13 @@ class TourInAppUiTest {
 
     @Test
     fun `keys during the tour never reach the controls underneath`() = runComposeUiTest(testTimeout = SLOW_UI_TEST_TIMEOUT) {
+        SettingsStore(dir.resolve("profiles.json")).save(Settings(profiles = listOf(plant), lastActiveProfileId = "a"))
         val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
         val tour = TourController()
         try {
-            graph.profileStore.save(ProfilesDocument(profiles = listOf(plant), lastActiveProfileId = "a"))
-            val document = AppDocument(graph.profileStore.load())
-            graph.workspaces.restore(document.doc)
-            setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null, tour) } } }
+            val document = graph.settings
+            graph.workspaces.restore(document.settings)
+            setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, 0.5f, {}, null, tour) } } }
             val a = graph.workspaces.get(graph.workspaces.state.value.selected!!)!!
             a.connections.connect(plant)
             waitUntil(timeoutMillis = 5_000) { a.connections.state.value is ConnectionState.Connected }
@@ -146,13 +146,13 @@ class TourInAppUiTest {
     @Test
     fun `the columns stop leaves the keys with the tour and Esc closes tour and menu`() =
         runComposeUiTest(testTimeout = SLOW_UI_TEST_TIMEOUT) {
+            SettingsStore(dir.resolve("profiles.json")).save(Settings(profiles = listOf(plant), lastActiveProfileId = "a"))
             val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
             val tour = TourController()
             try {
-                graph.profileStore.save(ProfilesDocument(profiles = listOf(plant), lastActiveProfileId = "a"))
-                val document = AppDocument(graph.profileStore.load())
-                graph.workspaces.restore(document.doc)
-                setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null, tour) } } }
+                val document = graph.settings
+                graph.workspaces.restore(document.settings)
+                setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, 0.5f, {}, null, tour) } } }
                 holdClock()
                 runOnIdle { tour.start(TourOrigin.ABOUT) }
                 settle()
@@ -180,13 +180,13 @@ class TourInAppUiTest {
 
     @Test
     fun `every stop has a target in the main window`() = runComposeUiTest(testTimeout = SLOW_UI_TEST_TIMEOUT) {
+        SettingsStore(dir.resolve("profiles.json")).save(Settings(profiles = listOf(plant), lastActiveProfileId = "a"))
         val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
         val tour = TourController()
         try {
-            graph.profileStore.save(ProfilesDocument(profiles = listOf(plant), lastActiveProfileId = "a"))
-            val document = AppDocument(graph.profileStore.load())
-            graph.workspaces.restore(document.doc)
-            setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null, tour) } } }
+            val document = graph.settings
+            graph.workspaces.restore(document.settings)
+            setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, 0.5f, {}, null, tour) } } }
             holdClock()
             runOnIdle { tour.start(TourOrigin.ABOUT) }
             settle()

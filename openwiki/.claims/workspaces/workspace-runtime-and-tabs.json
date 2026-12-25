@@ -1,38 +1,38 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:979e60e8ef7780aaf5ea35b5fb6e7aa9f925cbd0de1e4fcde4c8657f3387a3d8",
+  "pageVersion": "sha256:fb40a6bee9c5b590956660977d9d5491cb6dd8b3a68b606edea3ba10d3740f00",
   "claims": [
     {
       "id": "claim_f99222a3aa1f4d94a431658f37241608",
       "statement": "WorkspaceRegistry opens at most one tab per profile and at most four tabs, returning AlreadyOpen (and selecting it), CapacityReached or MissingProfile otherwise, and closing marks a tab as closing until its runtime has closed before removing it and selecting the neighbour.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRegistry.kt#L58-L111",
-          "version": "repo-lines-v1:sha256:920d424154e6d7877325260e9884f8e96eced3040109b152d1db4eacbc35ea65:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMTg2Y2JkMGYyZTFlNzJhYzBjYjdiMDBmODJiYzhjMTk0ODdiYjRiZjgxZmFkMzJhMjQxZDQ3MTc2NzBlMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxYmRmMmY3MTlmYjg5MjZkODZkMzBlZmM3ODIzYTFkYjI0ODI5NjQ5NjdlMTAxMjgyMGZjMGM5ODI2ZDhiNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3YmNkZjcwZjllODg5MmFmMmM1OTcxYmYyZTZkNTMyMDJmZTljOTk1OTJkM2FmNzM3MDJjMzkyOWM4MTFlMGUifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRegistry.kt#L59-L125",
+          "version": "repo-lines-v1:sha256:5fb128efd25968afdf8c9ca6d8614b0d610bc0f9a1812b2a791b832ea2f19ab8:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMTg2Y2JkMGYyZTFlNzJhYzBjYjdiMDBmODJiYzhjMTk0ODdiYjRiZjgxZmFkMzJhMjQxZDQ3MTc2NzBlMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxYmRmMmY3MTlmYjg5MjZkODZkMzBlZmM3ODIzYTFkYjI0ODI5NjQ5NjdlMTAxMjgyMGZjMGM5ODI2ZDhiNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3YmNkZjcwZjllODg5MmFmMmM1OTcxYmYyZTZkNTMyMDJmZTljOTk1OTJkM2FmNzM3MDJjMzkyOWM4MTFlMGUifQ"
         }
       ]
     },
     {
       "id": "claim_3f3ded8fd9ca484293c4331156316755",
-      "statement": "Restore reopens saved tabs whose profiles still exist, disconnected and up to four, restores the former selection, falls back to the last active profile for documents without saved tabs, and returns the skipped profile IDs for a startup notice.",
+      "statement": "Restore reopens saved tabs whose profiles still exist, disconnected and up to four, restores the former selection, falls back to the last active profile for settings without saved tabs, and returns the skipped profile IDs for a startup notice.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L51-L53",
-          "version": "repo-lines-v1:sha256:5777afad587d9d2a2a1eabc8ca73b3d7770dd60406118896338103bac67f8a6d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2E5MTUzMDdmZWY1Y2NjZmExYmE0MTdlMjVmYjZkMTFiNDM1OWMxYWM0YjA3YTczNDI3NjBhMTI1ZGIzYjkwMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTRhMTZhMzg5MDQ1MWNkZGVhM2M1MmY3ZTRmYjRlMDJhODQxMTMxOTE3MTViZjVmYjNkYzgwYzFhODgzYjg2MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZThkMGYxMTc3NzFkNTgzODQ4YjE5YjI4YTIyOWU5ZTcxMDk1OTQ5ZGM5NDBlNzBhOGVkODJjMmE0NGQ3ZjMxYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDdiYmY5M2JlYzRlZjczYzJiY2RlZTE4MDI3Mzk5NTU4ODQyNWUzZGZiOTQ0MWJkYTQyNTkxOTQyNzEzZjM5ZCJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L58-L58",
+          "version": "repo-lines-v1:sha256:898b13c4aa7d4d546911ff677b8e4dad99112f49a5647efafc34294351ec2c4d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODk4YjEzYzRhYTdkNGQ1NDY5MTFmZjY3N2I4ZTRkYWQ5OTExMmY0OWE1NjQ3ZWZhZmMzNDI5NDM1MWVjMmM0ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODk4YjEzYzRhYTdkNGQ1NDY5MTFmZjY3N2I4ZTRkYWQ5OTExMmY0OWE1NjQ3ZWZhZmMzNDI5NDM1MWVjMmM0ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODQzMGEwYjE3NDI5NzFiMDQ0OTAyNjU2ODg5ODRmMzRlMzg2YzY4NDBiNzAwYzk0OTE3MWNmYjFhNzIzYmE1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDdiYmY5M2JlYzRlZjczYzJiY2RlZTE4MDI3Mzk5NTU4ODQyNWUzZGZiOTQ0MWJkYTQyNTkxOTQyNzEzZjM5ZCJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRegistry.kt#L32-L56",
-          "version": "repo-lines-v1:sha256:9207591b78265db6caf43a0dfec6a865829dcabd9a3b633c2f1c70a838d24b57:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2OTVhMWIyYjczY2RiOTc1ZmMyNGNlN2M2YWU0NDFjYWJmNTRlZDIxNzkzODY5NGRhZDdlOTcxYTIxY2I3MTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlMDgwMGY3ZmNlOWZkMjZiOGVjMjk4YjNjZjNkMjA4ODdjODg2YzM1ZTgxZDgyYTY1MDc0MDUxMTE2OTA3ZGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwOTUwNjQxNGQ4ZGU2YmIxMzUzYWNiZDU4ODk3OTY1ZTA0OTJkMjlhZjQ2MmIzZTdkMGM5YTNmMDk3NGNjYjIifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRegistry.kt#L32-L58",
+          "version": "repo-lines-v1:sha256:89879de84ce19e35e49cc28613365fcefc7f1c64a917e5a3c2c347a2cc5c1e80:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkMDYzNWM0YjZkZDIzYTZkNmQ0NzM3NmI3ZDY4OTY5MGQzMmNkZGM5NzJkZDVkMmMwYmEyNWMzYWU3NDFkNTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwNTQyYmUwY2U0NGRhZmM1ZDc1YTE0NDdmYTcyZTEzZTMwZTJlMDg0ZWU1NDVhMjE3ZjI4MGFmOTc1MjYwZTQifQ"
         }
       ]
     },
     {
       "id": "claim_cb6624a7578e4940b9c95a981659aa75",
-      "statement": "A WorkspaceRuntime owns one profile's connection manager, subscriptions, ingress queue, state-owner thread, UI bridge, payload and compare jobs, exporter, publish services, publisher and UI state, and closes once in a fixed order: connection, scope, held resources, recall, state thread, unregistration.",
+      "statement": "A WorkspaceRuntime owns one profile's connection manager, subscriptions, ingress queue, state-owner thread, UI bridge, workspace view, payload and compare jobs, exporter, publish services, publisher and UI state, and closes once in a fixed order: connection, scope, held resources, recall, state thread, unregistration.",
       "evidence": [
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt#L37-L179",
-          "version": "repo-lines-v1:sha256:507d74c4b009c91f170eac90ca8995c2aedb366f677542f827f8c29d6c6b6ef2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3NDgzODk4ODk4NjViNzUyYzIwMjhhYTM1OWJmMjMxZThiYmJkMDMxZTBmNTk1M2E5ZTA2NGEzNWM0YTRlODk2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIzM2UzMzFlOGQ2ZjA1NjgxMjM2NDNmOGQyZjQ3NzI3ZWZmZWQ5ZGUwNTRlMmNhYjNmNThlNWE5ZTk3N2I1NWYyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+          "version": "repo-lines-v1:sha256:af77ebaa1de76b1d25aacf5c4b4dd91687f4b4196ab093b2615c49b2e65fe038:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3NDgzODk4ODk4NjViNzUyYzIwMjhhYTM1OWJmMjMxZThiYmJkMDMxZTBmNTk1M2E5ZTA2NGEzNWM0YTRlODk2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIzM2UzMzFlOGQ2ZjA1NjgxMjM2NDNmOGQyZjQ3NzI3ZWZmZWQ5ZGUwNTRlMmNhYjNmNThlNWE5ZTk3N2I1NWYyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/ClientIdentityReservations.kt",
-          "version": "repo-file-v1:sha256:2f2a098df509f50087b6978ac4b3ecc6deab38f37c53b65307fe839d8f315342"
+          "version": "repo-file-v1:sha256:3ac8275baa602595299631ff7d0cbceea8fa550944cae57c9541bbe626722249"
         },
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceIdentityGate.kt",
@@ -55,12 +55,12 @@
       "statement": "Workspace tabs show the profile name with its connection state, offer an Open workspace picker, and closing asks for confirmation only when it would disconnect the tab or discard a changed draft.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHost.kt#L63-L83",
-          "version": "repo-lines-v1:sha256:439b3e08838bd8634c4448adac8fae61ece86b111b6662d200299faf4d2d5826:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxYTJhNjQ2YmMxYzhkMmQzNzE3Y2M2Mzk1ZjZmYjM0Yzg3MzRiNTE2M2Y5ZGRlYzNkMzY5ZjdkZDQxNDcwMzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkMzJlNTA1MDdiMWE0NTY1ZjhlZjc3ZGM0YWFmYjlhNjQ1NzRkNDc2ZmY3MGUwM2I5OGM1ZjEzNDc1OWU4MTUifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHost.kt#L97-L125",
+          "version": "repo-lines-v1:sha256:32fa9d74fca4d40326801346ac70a2c5e8f6d66a253168edd9ad87742392c643:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5ZWZlMzgxYThmOTE5ZTlkMTkyMWUxOGEwYmVmOTA4Y2FiZDYyOGI0MWJlNTE0OGE5YzRlZGRhNzA4OTc4MmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3OTgxNTZlODM1NDI3MDc2ODEzNDRmZjY0MjNlMmVmNWEyODI3OGRhMTU4ODI3YWUxZGNiZjdjNDIwYTQ0NjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllN2JhY2MzZTFhZjk0YmZkMThhYWU4NjAwMzQ1MTUwMjcyMzJmZDA3YzgwNGYzM2YxMTdkNTk3ODI1MGI4M2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJhZWY5ZjJhMTA4NmUyN2M3ODhjYzZjNWViOTk2Y2JlNTcxMDczMzZlZDdjMzhmOTRjMWIwZDU1MTY5OTlkMjcifQ"
         },
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceTabs.kt",
-          "version": "repo-file-v1:sha256:7a1db70252339ac140ed8b3c0ef68cd0504a5debe73b5a1634886252f752c671"
+          "version": "repo-file-v1:sha256:ed4a9da05d0a5689fb210ac21f789595eee82d754304f190db61c2a8586f1da2"
         }
       ]
     },
@@ -77,10 +77,28 @@
           "version": "repo-lines-v1:sha256:1d284410070e345057ab5664fc05b731cd51079fe36aa9b57163a27e060dcd84:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWQyODQ0MTAwNzBlMzQ1MDU3YWI1NjY0ZmMwNWI3MzFjZDUxMDc5ZmUzNmFhOWI1NzE2M2EyN2UwNjBkY2Q4NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWQyODQ0MTAwNzBlMzQ1MDU3YWI1NjY0ZmMwNWI3MzFjZDUxMDc5ZmUzNmFhOWI1NzE2M2EyN2UwNjBkY2Q4NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjZhZWQyNDY5NzZjYjkwYjcwNjYwZGNlZWUxZmFhNGE2ODQ3MTkzZjAyOTFkOTgxOGNkMDdjNjdjYTQ1ZTU3NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzI2N2Q4OWY2NTkzYmY5Y2EyOTc4N2UyYThiNmY4OGJkNGEwMjIyZDI4ZTQ4YTU3ZDI3Y2MyNzk3M2I0YWZhNCJ9"
         }
       ]
+    },
+    {
+      "id": "claim_eed7a6ead0704d3ea3b8868d56d2b457",
+      "statement": "Tab selection and open tabs are remembered in the saved settings through SavedSettings.rememberTabs on every tab change, excluding the tour's sample workspace, and written when the window closes.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/profiles/SavedSettings.kt#L89-L103",
+          "version": "repo-lines-v1:sha256:400556501155e5e2300ab84496e5d1b437423bd38ed392937a39a55b9332b0c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2NmNmOThhMTQ3MzFiYzFjNmY1YTRhNjNmODkyNTAzYzAzYWYwODQ1NmNmNWQ1NGEyY2U0ZjRkZDU1NWQ1MmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2YjQxYmQ2NjdhNWRhNDg0MTg4MzE1OTRiNWU1NzM3NWUzNmM0MDI2NTk4YjhiODgzZTFhOTI2M2IzZjI3NGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljZWQyZjUwMDQ4Mzk2NjM0ZWQ1MTcwNjNhODYxZjliNTczODA4OTdjYmU5MGZmMjc4ZjY1YTQzYWU0MmMzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFlNTQ2MjQ5MGE3ODI3YmVmOTk1MTE5ZjY4YjcxYThkODcwZWIzYTBjMzEyOWQ3ZDAzYWM0ODIzZWUyNDJmNTYifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHost.kt#L211-L214",
+          "version": "repo-lines-v1:sha256:32e50fda58f05232b225e036371c997786b59bb3f3907c1873a79bd9b978bb41:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWM2MmQxMzNjMWI3MjQ1MTAzNWU4YzgyN2NiNmIxMTU3MjQ3MTRmOTk0NDU4YjA3MDIyOTBiZTc0NDljOTE4OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDM1Y2I2MWM2Zjk4MzQ4MmI3OTg0ZjU1ZjRmZGJhOTM3NmVlNGVhY2RiNjVlZDRjZTgzYjAyZGIwYTg0MGRkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjY1ODk3MzMyYTJlMjc0MTBjMTYzY2ZiYzlkYTJmOTYzZGVmZDYyOGI5ZDhkMmZkZGUzZDEyMmQ3NzJhODUxOSJ9"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHost.kt#L75-L75",
+          "version": "repo-lines-v1:sha256:7533a297b6855e7afde6d226028668c85fe99876255b9398e77a16fb961d381a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUzM2EyOTdiNjg1NWU3YWZkZTZkMjI2MDI4NjY4Yzg1ZmU5OTg3NjI1NWI5Mzk4ZTc3YTE2ZmI5NjFkMzgxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUzM2EyOTdiNjg1NWU3YWZkZTZkMjI2MDI4NjY4Yzg1ZmU5OTg3NjI1NWI5Mzk4ZTc3YTE2ZmI5NjFkMzgxYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjA0NzU1MDM2MzFhOGU4Y2VhMTc4NTBiOWRkYTM2YTk1ZjA2NzdlYTUxMzNiMWUzMDg0NWUzNTZlODFjZmVhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzk1MTM0YTQ2ZjYwMDBmNDAyZTlmYzgzYWVkZDU2NzVlODU3ZGEyNjBkNWM1YjVjMWNjMzUwMWJiZGJmZWM3YyJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T15:08:58.181Z"
+    "at": "2026-12-25T10:12:17.607Z"
   }
 }

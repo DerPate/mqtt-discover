@@ -11,7 +11,8 @@ import app.mqttdiscover.mqtt.HiveMqConnectionFactory
 import app.mqttdiscover.mqtt.MqttConnectionFactory
 import app.mqttdiscover.mqtt.SessionSecrets
 import app.mqttdiscover.profiles.ConfigLocation
-import app.mqttdiscover.profiles.ProfileStore
+import app.mqttdiscover.profiles.SavedSettings
+import app.mqttdiscover.profiles.SettingsStore
 import app.mqttdiscover.publisher.RecallPool
 import app.mqttdiscover.publisher.SavedMessageStore
 import app.mqttdiscover.runtime.StatusCounters
@@ -50,7 +51,10 @@ class AppGraph(
 ) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val secrets = SessionSecrets()
-    val profileStore = ProfileStore(configFile, secrets::retainProfiles)
+    private val settingsStore = SettingsStore(configFile, secrets::retainProfiles)
+
+    /** The saved settings (GLOSSARY.md), read once here; the only writer of their file. */
+    val settings = SavedSettings(settingsStore)
     val savedMessages = SavedMessageStore(ConfigLocation.savedMessagesFile(configFile))
 
     /** One release check for the whole process, shared by all workspaces (D42); nothing is fetched until started. */
@@ -79,8 +83,6 @@ class AppGraph(
 
     private fun workspaceStatus() = runtimes.firstOrNull { it.id == workspaces.state.value.selected }?.uiBridge?.revisions?.value?.status
         ?: runtimes.firstOrNull()?.uiBridge?.revisions?.value?.status ?: StatusCounters.ZERO
-
-    @Volatile var profileNames: Map<String, String> = emptyMap()
 
     init {
         memory.start(appScope)

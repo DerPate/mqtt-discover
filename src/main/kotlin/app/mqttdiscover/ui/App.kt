@@ -24,22 +24,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.rememberDialogState
 import app.mqttdiscover.AppGraph
-import app.mqttdiscover.compare.CompareAgainst
-import app.mqttdiscover.compare.CompareView
-import app.mqttdiscover.compare.DiffText
-import app.mqttdiscover.core.MessageRecord
 import app.mqttdiscover.core.MqttVersion
-import app.mqttdiscover.core.grouped
 import app.mqttdiscover.export.ExportScope
 import app.mqttdiscover.export.ExportSource
 import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.mqtt.SecretKind
-import app.mqttdiscover.payload.RowWrap
-import app.mqttdiscover.payload.ViewMode
 import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.ProfileLoadResult
-import app.mqttdiscover.profiles.ProfilesDocument
+import app.mqttdiscover.profiles.SavedSettings
 import app.mqttdiscover.profiles.TreeLayout
 import app.mqttdiscover.publisher.ClearBatch
 import app.mqttdiscover.runtime.PreviewText
@@ -54,13 +47,10 @@ import app.mqttdiscover.ui.export.ExportDialogContent
 import app.mqttdiscover.ui.export.ExportStatusLine
 import app.mqttdiscover.ui.export.ExportUiState
 import app.mqttdiscover.ui.inspect.Clipboard
-import app.mqttdiscover.ui.inspect.InspectActions
 import app.mqttdiscover.ui.inspect.InspectPane
 import app.mqttdiscover.ui.profiles.ConfigErrorBanner
 import app.mqttdiscover.ui.profiles.FileField
 import app.mqttdiscover.ui.profiles.PasswordPromptContent
-import app.mqttdiscover.ui.profiles.ProfilesDialogContent
-import app.mqttdiscover.ui.profiles.ProfilesDialogState
 import app.mqttdiscover.ui.publish.LibraryMode
 import app.mqttdiscover.ui.publish.LibraryRow
 import app.mqttdiscover.ui.publish.MessageLibraryContent
@@ -101,64 +91,35 @@ import kotlin.time.Duration.Companion.seconds
 
 private val NOTICE_DURATION = 6.seconds
 
-/** Holds the profiles document and whether it may be written back (never over a file that failed to load). */
-class AppDocument(initial: ProfileLoadResult) {
-    var loadResult by mutableStateOf(initial)
-    var doc by mutableStateOf(
-        (initial as? ProfileLoadResult.Loaded)?.doc ?: ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null),
-    )
-    val writable: Boolean get() = loadResult is ProfileLoadResult.Loaded || loadResult == ProfileLoadResult.NotFound
-
-    /** Begins an empty document after a broken file was moved away; the theme picked meanwhile stays (D48). */
-    fun startOver() {
-        loadResult = ProfileLoadResult.NotFound
-        doc = ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null, theme = doc.theme)
-    }
-}
-
 /** The tour's sample workspace stores nothing (D45): its columns last for the tour and it offers no Keep. */
-private fun treeColumnsControl(
-    profileId: String,
-    state: TreeColumnsState,
-    document: AppDocument,
-    names: Map<String, String>,
-): TreeColumnsControl {
+private fun treeColumnsControl(profileId: String, state: TreeColumnsState, saved: SavedSettings): TreeColumnsControl {
     if (profileId == TourSample.PROFILE_ID) {
         return TreeColumnsControl(state.layout, { state.change(it) {} }, false, {}, TourSample.profile.name, canKeep = false)
     }
-    state.seed(document.savedTreeLayout(profileId))
-    val store: (TreeLayout?) -> Unit = { document.keepTreeLayout(profileId, it) }
+    state.seed(saved.savedTreeLayout(profileId))
+    val store: (TreeLayout?) -> Unit = { saved.keepTreeLayout(profileId, it) }
     return TreeColumnsControl(
         layout = state.layout,
         onLayoutChange = { state.change(it, store) },
         keep = state.keep,
         onKeepChange = { state.setKeep(it, store) },
-        profileName = names[profileId] ?: profileId,
+        profileName = saved.profileName(profileId) ?: profileId,
     )
-}
-
-/** The tree layout kept for [profileId] (D47), or null when its workspaces start fresh. */
-fun AppDocument.savedTreeLayout(profileId: String): TreeLayout? = doc.treeLayouts?.get(profileId)
-
-/** Keeps [layout] for [profileId], or forgets it when null; written with the window size when the app closes. */
-fun AppDocument.keepTreeLayout(profileId: String, layout: TreeLayout?) {
-    val next = (doc.treeLayouts.orEmpty() - profileId).let { if (layout == null) it else it + (profileId to layout) }
-    doc = doc.copy(treeLayouts = next.takeIf { it.isNotEmpty() })
 }
 
 @Composable
 fun App(
     graph: AppGraph,
     workspace: WorkspaceRuntime,
-    document: AppDocument,
     treeFraction: Float,
     onTreeFractionChange: (Float) -> Unit,
     /** Choosing a profile opens or focuses that profile's workspace (design §3.4, mockup). */
     onOpenProfile: (EnvironmentProfile) -> Unit,
 ) {
+    val saved = graph.settings
     val state by workspace.connections.state.collectAsState()
     val subs by workspace.subscriptions.subscriptions.collectAsState()
-    val revision by workspace.uiBridge.revisions.collectAsState()
+    val revision by workspace.view.revisions.collectAsState()
     val ui = workspace.ui
     val selection = ui.selection
     val nowNanos by produceState(System.nanoTime()) {
@@ -170,7 +131,7 @@ fun App(
     var flushed by remember { mutableStateOf(false) }
     LaunchedEffect(revision.revision) {
         withFrameNanos { }
-        workspace.uiBridge.reportDisplayed(revision.revision, System.nanoTime())
+        workspace.view.reportDisplayed(revision.revision, System.nanoTime())
         flushed = true
         withFrameNanos { }
         flushed = false
@@ -192,86 +153,12 @@ fun App(
     val openDownloads = { openDownloadsPage(graph.appScope) { browserFailed = true } }
     // Unknown while the menu's scope is still being computed; both entries stay disabled until it is known.
     val hasTopics = (treeActions.menuTopics ?: 0) > 0
-    LaunchedEffect(inspected?.path) {
-        ui.onInspectionPath(inspected?.path)
-        workspace.payloadJobs.find(ui.query)
-    }
-    LaunchedEffect(inspected?.path, inspected?.selectionRevision, ui.viewMode) {
-        workspace.payloadJobs.show(inspected?.shown, ui.viewMode, inspected?.selectionRevision ?: 0)
-    }
-    LaunchedEffect(inspected?.path, ui.viewMode) { if (ui.viewMode != ViewMode.CHANGES) workspace.compareJobs.stop() }
-    LaunchedEffect(inspected?.path, inspected?.compareRevision, ui.viewMode) {
-        if (ui.viewMode != ViewMode.CHANGES) return@LaunchedEffect
-        val s = inspected
-        val against = if (s?.base != null) CompareAgainst.BASE else CompareAgainst.PREVIOUS
-        workspace.compareJobs.show(s?.shown, s?.compareWith, against, s?.compareRevision ?: 0)
-    }
-    val inspectActions = remember(workspace) {
-        object : InspectActions {
-            override fun copyTopic() {
-                val path = workspace.uiBridge.revisions.value.selection?.path ?: return
-                Clipboard.setText(path)
-                ui.notice = "Topic copied."
-            }
-            override fun copyToPublisher(r: MessageRecord) {
-                workspace.publisher.copyFrom(r, editBinary = true)
-                ui.rightTab = RightTab.PUBLISH
-            }
-            override fun prepareRetainedClear(topic: String) {
-                workspace.publisher.prepareRetainedClear(topic)
-                ui.rightTab = RightTab.PUBLISH
-            }
-            override fun pin(id: Long) {
-                workspace.stateOwner.pin(id)
-                workspace.uiBridge.refresh()
-            }
-            override fun followLatest() {
-                workspace.stateOwner.followLatest()
-                workspace.uiBridge.refresh()
-            }
-            override fun setMode(m: ViewMode) {
-                ui.viewMode = m
-            }
-            override fun find(q: String) {
-                ui.query = q
-                workspace.payloadJobs.find(q)
-            }
-            override fun wrap(wrap: RowWrap) = workspace.payloadJobs.wrap(wrap)
-            override fun setBase(id: Long) {
-                workspace.stateOwner.setBase(id)
-                workspace.uiBridge.refresh()
-            }
-            override fun clearBase() {
-                workspace.stateOwner.clearBase()
-                workspace.uiBridge.refresh()
-            }
-            override fun export() {
-                val path = workspace.uiBridge.revisions.value.selection?.path ?: return
-                exports.open(ExportScope.Topic(path))
-            }
-            override fun copyDiff() {
-                val v = workspace.compareJobs.view.value as? CompareView.Ready ?: return
-                uiScope.launch {
-                    withContext(Dispatchers.IO) { Clipboard.setText(DiffText.render(v, java.time.ZoneId.systemDefault())) }
-                    ui.notice = "Diff copied."
-                }
-            }
-            override fun saveOriginal(r: MessageRecord) = ui.payloadFiles.saveOriginal(r)
-
-            override fun copyAll() {
-                val payload = workspace.uiBridge.revisions.value.selection?.shown?.payload ?: return
-                uiScope.launch {
-                    withContext(Dispatchers.IO) { Clipboard.setText(payload.copyBytes().decodeToString()) }
-                    ui.notice = "Copied ${payload.size.grouped()} bytes from the original payload."
-                }
-            }
-        }
-    }
+    LaunchedEffect(workspace) { ui.inspector.follow() }
     var editingProfiles by remember { mutableStateOf(false) }
     var aboutOpen by remember { mutableStateOf(false) }
     var aboutNote by remember { mutableStateOf<String?>(null) }
     var licensesOpen by remember { mutableStateOf(false) }
-    val doc = document.doc
+    val doc = saved.settings
     val active = doc.profiles.firstOrNull { it.id == workspace.profileId }
         ?: TourSample.profile.takeIf { workspace.profileId == TourSample.PROFILE_ID }
 
@@ -282,7 +169,6 @@ fun App(
         // The tour's sample workspace connects at once: its broker is in-process (D45).
         active?.let { workspace.initializeProfile(it, connect = graph.autoConnect || it.id == TourSample.PROFILE_ID) }
     }
-    LaunchedEffect(doc.profiles) { graph.profileNames = doc.profiles.associate { it.id to it.name } }
     val publishTarget = publishTarget(active, state)
     val tour = LocalTourController.current
     TourTabs(tour, ui)
@@ -296,13 +182,12 @@ fun App(
     }
 
     Column(Modifier.fillMaxSize()) {
-        (document.loadResult as? ProfileLoadResult.Unsupported)?.let { Text(it.message, color = Tokens.err) }
-        (document.loadResult as? ProfileLoadResult.Malformed)?.let { bad ->
+        (saved.loadResult as? ProfileLoadResult.Unsupported)?.let { Text(it.message, color = Tokens.err) }
+        (saved.loadResult as? ProfileLoadResult.Malformed)?.let { bad ->
             ConfigErrorBanner(bad.message) {
                 try {
-                    graph.profileStore.quarantineBrokenFile()
+                    saved.startOver()
                     workspace.associateProfile("")
-                    document.startOver()
                 } catch (e: IOException) {
                     ui.notice = "The file could not be moved: ${e.message}"
                 }
@@ -322,9 +207,9 @@ fun App(
                         }
                     },
                     onDisconnect = workspace.connections::disconnect,
-                    onEditProfiles = { editingProfiles = document.loadResult !is ProfileLoadResult.Unsupported },
+                    onEditProfiles = { editingProfiles = saved.loadResult !is ProfileLoadResult.Unsupported },
                     onAbout = { aboutOpen = true },
-                    onPickTheme = { document.chooseTheme(it, graph.profileStore) },
+                    onPickTheme = { saved.chooseTheme(it) },
                 )
             },
             subscriptions = { SubscriptionStrip(subs, workspace.subscriptions::add, workspace.subscriptions::remove) },
@@ -334,24 +219,20 @@ fun App(
                     selectedPath = selection.anchor,
                     onFold = { ui.treeFolded = true },
                     listState = ui.treeListState,
-                    columns = treeColumnsControl(workspace.profileId, ui.treeColumns, document, graph.profileNames),
+                    columns = treeColumnsControl(workspace.profileId, ui.treeColumns, saved),
                     columnsMenuOpen = LocalTourController.current?.step?.columnsMenu == true,
                     onQueryChange = {
-                        workspace.stateOwner.setTopicQuery(it)
-                        workspace.uiBridge.refresh()
+                        workspace.view.setTopicQuery(it)
                     },
                     nowNanos = nowNanos,
                     onToggle = { path, expand ->
-                        workspace.stateOwner.setExpanded(path, expand)
-                        workspace.uiBridge.refresh()
+                        workspace.view.setExpanded(path, expand)
                     },
                     onSelect = {
-                        workspace.stateOwner.select(it)
-                        workspace.uiBridge.refresh()
+                        workspace.view.select(it)
                     },
                     onCollapseAll = {
-                        workspace.stateOwner.collapseAll()
-                        workspace.uiBridge.refresh()
+                        workspace.view.collapseAll()
                     },
                     onClear = {
                         workspace.clearWorkspace()
@@ -383,15 +264,15 @@ fun App(
                             search = payloadSearch,
                             version = (state as? ConnectionState.Connected)?.version ?: active?.version ?: MqttVersion.V5,
                             connected = state is ConnectionState.Connected,
-                            actions = inspectActions,
+                            actions = ui.inspector,
                             compare = compareView,
-                            mode = ui.viewMode,
-                            query = ui.query,
+                            mode = ui.inspector.viewMode,
+                            query = ui.inspector.query,
                             historyFolded = ui.historyFolded,
                             onHistoryFold = { ui.historyFolded = it },
                             metadataOpen = ui.metadataOpen,
                             onMetadataOpen = { ui.metadataOpen = it },
-                            foldState = ui.jsonFolds,
+                            foldState = ui.inspector.folds,
                         )
                     },
                     publish = {
@@ -569,14 +450,14 @@ fun App(
                 d,
                 source,
                 fileName = { mode -> exports.fileName(mode, source).orEmpty() },
-                onSave = { mode -> exports.start(mode, source, workspace.uiBridge.revisions.value.status) },
+                onSave = { mode -> exports.start(mode, source, workspace.view.revisions.value.status) },
                 onCancel = exports::dismiss,
             )
         }
     }
 
     if (editingProfiles) {
-        ProfilesDialogWindow(graph, document, active?.id, onClose = { editingProfiles = false }, onNotice = { ui.notice = it })
+        ProfilesDialogWindow(graph, active?.id, onClose = { editingProfiles = false }, onNotice = { ui.notice = it })
     }
 
     if (aboutOpen) {
@@ -588,7 +469,7 @@ fun App(
             title = "About MQTT Discover",
             state = rememberDialogState(size = dialogSize(DpSize(580.dp, 720.dp))),
         ) {
-            val info = remember { AboutInfo.current(graph.profileStore.file.parent, ConfigLocation.logDirectory()) }
+            val info = remember { AboutInfo.current(saved.file.parent, ConfigLocation.logDirectory()) }
             AboutDialogContent(
                 info = info,
                 note = aboutNote,

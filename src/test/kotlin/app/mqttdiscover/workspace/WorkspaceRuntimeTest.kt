@@ -11,14 +11,17 @@ import app.mqttdiscover.payload.JsonFolds
 import app.mqttdiscover.payload.ViewMode
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.SecurityMode
+import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.testing.FakeBroker
 import app.mqttdiscover.testing.FakeMqttConnection
 import app.mqttdiscover.ui.RightTab
 import app.mqttdiscover.ui.export.ExportUiState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -159,6 +162,19 @@ class WorkspaceRuntimeTest {
     }
 
     @Test
+    fun `a renamed profile is known at once without composition`(): Unit = runBlocking {
+        val graph = graph()
+        try {
+            graph.settings.saveProfiles(listOf(sampleProfile(id = "a", name = "A")), "a")
+            graph.createWorkspace("a")
+            graph.settings.saveProfiles(listOf(sampleProfile(id = "a", name = "A2")), "a")
+            assertEquals("A2", withContext(Dispatchers.IO) { graph.settings.profileName("a") })
+        } finally {
+            graph.shutdown()
+        }
+    }
+
+    @Test
     fun `the shutdown hook retains the final process report after workspace disposal`(): Unit = runBlocking {
         val graph = graph()
         try {
@@ -177,28 +193,24 @@ class WorkspaceRuntimeTest {
         try {
             val a = graph.createWorkspace("a")
             val b = graph.createWorkspace("b")
-            a.ui.onInspectionPath("a/topic")
             a.ui.selection.rightClick("a/topic")
-            a.ui.query = "needle"
-            a.ui.viewMode = ViewMode.RAW
+            a.ui.inspector.find("needle")
+            a.ui.inspector.setMode(ViewMode.RAW)
             a.ui.rightTab = RightTab.PUBLISH
             a.ui.notice = "copied"
             a.ui.exports.open(ExportScope.Topic("a/topic"))
             withTimeout(5.seconds) { a.ui.exports.state.first { it is ExportUiState.Dialog } }
-            a.ui.jsonFolds.folds = JsonFolds.COLLAPSED
-            a.ui.onInspectionPath("a/topic")
-            assertEquals("needle", a.ui.query)
-            assertEquals(JsonFolds.COLLAPSED, a.ui.jsonFolds.folds)
-            assertEquals(JsonFolds(), b.ui.jsonFolds.folds)
-            assertEquals(ViewMode.RAW, a.ui.viewMode)
+            a.ui.inspector.folds.folds = JsonFolds.COLLAPSED
+            assertEquals("needle", a.ui.inspector.query)
+            assertEquals(JsonFolds.COLLAPSED, a.ui.inspector.folds.folds)
+            assertEquals(JsonFolds(), b.ui.inspector.folds.folds)
+            assertEquals(ViewMode.RAW, a.ui.inspector.viewMode)
             assertNull(b.ui.selection.anchor)
-            assertEquals("", b.ui.query)
-            assertEquals(ViewMode.FORMATTED, b.ui.viewMode)
+            assertEquals("", b.ui.inspector.query)
+            assertEquals(ViewMode.FORMATTED, b.ui.inspector.viewMode)
             assertEquals(RightTab.INSPECT, b.ui.rightTab)
             assertNull(b.ui.notice)
             assertEquals(ExportUiState.Idle, b.ui.exports.state.value)
-            a.ui.onInspectionPath("another/topic")
-            assertEquals(JsonFolds(), a.ui.jsonFolds.folds)
         } finally {
             graph.shutdown()
         }

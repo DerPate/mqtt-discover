@@ -22,7 +22,7 @@ import app.mqttdiscover.payload.EncodedPayloadRows
 import app.mqttdiscover.payload.PayloadEncoding
 import app.mqttdiscover.payload.PayloadView
 import app.mqttdiscover.profiles.EnvironmentProfile
-import app.mqttdiscover.profiles.ProfilesDocument
+import app.mqttdiscover.profiles.ProfilesSave
 import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.profiles.TrustConfig
 import app.mqttdiscover.testing.HiveMqTlsBroker
@@ -125,7 +125,7 @@ private suspend fun large(graph: AppGraph, broker: HiveMqTlsBroker, runDir: Path
     val small = 200
     val largeBytes = 25_000_000
     val profiles = (0 until n).map { profile(broker, it, "probe/ws-$it/#") }
-    graph.profileStore.save(ProfilesDocument(profiles = profiles, lastActiveProfileId = profiles.first().id))
+    check(graph.settings.saveProfiles(profiles, profiles.first().id) == ProfilesSave.Saved)
     graph.workspaces.updateProfiles(profiles.map { it.id })
     val ws = profiles.map { graph.connected(it) }
     for (i in 0 until n) {
@@ -234,7 +234,7 @@ private fun threadGroups(): Map<String, Int> =
 private suspend fun cycles(graph: AppGraph, broker: HiveMqTlsBroker, total: Int): CycleResult {
     val start = System.nanoTime()
     val p = profile(broker, 0, "cycle/#")
-    graph.profileStore.save(ProfilesDocument(profiles = listOf(p), lastActiveProfileId = p.id))
+    check(graph.settings.saveProfiles(listOf(p), p.id) == ProfilesSave.Saved)
     graph.workspaces.updateProfiles(listOf(p.id))
     val threads = ManagementFactory.getThreadMXBean()
     var baseline = 0

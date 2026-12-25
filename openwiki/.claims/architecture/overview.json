@@ -1,14 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2865f46342de52072cbe92892cf1f870d4c111e21eb1e37ea5b90c858d48e471",
+  "pageVersion": "sha256:e911c3f87dcc89ca6258e15ef7975f178f5d865de48773f5f844bd5bb5be45cb",
   "claims": [
     {
       "id": "claim_c7480fbc040f4d2f9b5666615f9f719c",
-      "statement": "AppGraph is the manual composition root for process-wide resources only (secrets, profile and saved-message stores, TLS loader, diagnostics recorders, AppResourceBudget, pressure coordinator, RecallPool, client identity reservations, memory sampler and WorkspaceRegistry); per-workspace runtimes are created through createWorkspace.",
+      "statement": "AppGraph is the manual composition root for process-wide resources only (secrets, a private settings store and the SavedSettings read from it when the graph is built, saved-message store, release update check, TLS loader, diagnostics recorders, AppResourceBudget, pressure coordinator, RecallPool, client identity reservations, memory sampler and WorkspaceRegistry); per-workspace runtimes are created through createWorkspace.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt#L31-L73",
-          "version": "repo-lines-v1:sha256:4487ead3bc9251870cc13051862a05e33774cd11a7f35fe397d30c853b9efb3e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzOTAzY2FjOWZiOTA4ZjY4MDJkMGJlMDQ1YTJhODU5ZjA2M2YzMjU0MTJiOGFlNGZkZGE3M2UwYzNjNWMyYTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwN2UxNDYyOTI4MDFlNzkyMmZlNGQwMzMzYWU0ZGQyOTBjZmNjZmI4NjZmZDYyMjM5YmIwMTQ4NzI5MjY1OGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjMzdmMTZjMTI2Y2E3ZjQ4YzBjNjYxOTkwYzA4ZjhjNzM0OTk4NTA0ZjFhNjI3ZmU3MmMyNzY1MjIzZjMyZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3YjA4MjEzZDVjNGI3ZmVkNGU1YmFmMDJkN2U0Y2VhYzVjYWFlZTFhYWM4NWQ0MzBlMDMwOTljZTIwOTQwMGMifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt#L38-L101",
+          "version": "repo-lines-v1:sha256:69e20283a3915f0b073829c60da4b196a148233a5ec5b17ca904f175042d016f:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzOTAzY2FjOWZiOTA4ZjY4MDJkMGJlMDQ1YTJhODU5ZjA2M2YzMjU0MTJiOGFlNGZkZGE3M2UwYzNjNWMyYTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkN2MzMmZhZWUxYWYxYzk5MTc0NGNiMjE0MGNlMWYzNTg3NzA3NmQ2ODZmNzM5ZDliMThkYjkzNmM2ZTQ2NjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkNWJmMWM5NTZiNTljNDA1YzI5OTlmYmM3MTdiNWM5NGFkMmE0MmExYWM1Yzc0NzVjZDMyMDhlZjNkNjE5ZmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY4MjdiZWFjMTZlNDE3MzhlNGEwYWUxNjRmNWRlMmE3MTNlNjM1ZmUwOTJjNmE1OThjYzFhODIyMDI0MTkxZTgifQ"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/AppGraphTest.kt",
+          "version": "repo-file-v1:sha256:51c634c7c8e3c52710509bd97ef02c9cdb0219186ea66b85b436d467466fc708"
         }
       ]
     },
@@ -17,11 +21,11 @@
       "statement": "All reads of runtime state go through StateOwner.withState, which runs the block on the single state-owner context, and the UI bridge builds each revision inside withState.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/StateOwner.kt#L98-L98",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/StateOwner.kt#L108-L108",
           "version": "repo-lines-v1:sha256:a3e37b7a6025d0e15dd547422fea3cf58795a6c78e2b40c19295305d1efc70db:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNlMzdiN2E2MDI1ZDBlMTVkZDU0NzQyMmZlYTNjZjU4Nzk1YTZjNzhlMmI0MGMxOTI5NTMwNWQxZWZjNzBkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNlMzdiN2E2MDI1ZDBlMTVkZDU0NzQyMmZlYTNjZjU4Nzk1YTZjNzhlMmI0MGMxOTI5NTMwNWQxZWZjNzBkYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGQ3MzkzY2U1OTM0YzgxZDM4ZmRiZGExYjFkNmY4NTU2MWZmYWYzMTFjMjdlZTFiZGQxYTA0ZTM1YjVhYjAwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGVhM2U2MzhkYWVlZDkzMWJiZGZkODcyZDRmYmVmMDdiZmY2YmRlZDgzNmM4ZDIxOWZkNDgzYzAwOTJkODdkNCJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt#L62-L65",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/UiBridge.kt#L60-L63",
           "version": "repo-lines-v1:sha256:561e65c2b31acec8c957715f12e84d4d7ba912bf53c7c2483811596be4910d3b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg4YzJkNDA5ZDlkYmJmZDcwZGQwZTk0ZDQ5MDRkMDljNTNlNzhkMDVhMDE4ZjNiZDllOWYwNDMwYzBkZTRmNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWYxNjgzNjRkN2M4NDI4YmRkMDY2YzExN2JkYzQzMGNhMmUxNTcwZjhlMDEzNmQyN2VhYWM1YzBhNmMyOTA1NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzIwOWU0NTFmOTRlNWFkOGNkMzA1NmJlMjA3OThkY2Y2YmNhYzUwMDdlMmYwYmFjNDEzMzY2Yzk2YmU4NmRjMSJ9"
         }
       ]
@@ -31,11 +35,11 @@
       "statement": "Isolation is enforced twice: the connection listener forwards a callback only if its transport is still the current attempt and the record's generation matches, and the state owner ignores records from any other generation.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L361-L363",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L363-L365",
           "version": "repo-lines-v1:sha256:ce37082f0f6b43f224230f42cc67880232c2a13d7140a7cea448940218d2ee83:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDY3MmIyMGYwZTExYTZjNWY1OGE1ZGIzMGJmZmVlYjI4MzQ2Yzg1NTkxMjMzODBjYWZlYjc2NTE3ZWE0N2QxZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzllMzExMjY2MTU4ZWNlNDAzNTllZjEwYWM5MDc3YWI5YzE5ZDE3YjNjMWRlYzVmYTliNzE1NmZiOTExZDYzMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjQ2YmE0NjQwYTRjYjhkZGJhNzIwYzM2ODUxODhiNDQ1Nzc5NGE0YmU5NmZlNjk3MDQ5MTBlNTU5NjI4MzBmYyJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/StateOwner.kt#L153-L156",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/runtime/StateOwner.kt#L163-L166",
           "version": "repo-lines-v1:sha256:35ae9bc99b3f413656896da8528df27b4c4f880671a36317dc6119c60d6e4332:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmM0M2IyMTEzYmQxYjRlZjRhNWQwNTcyZGNjN2ExOWRkYjU2NjkxZjMwOWEyNmRkNjZmZDhkODI2N2VkMjVjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzI5ZTJkYTc5YzAzOWE0OGUyZjA1NGQ4YTZmYzE4ZWYwNzQ2Yjk4OGYwN2E5Y2I0ZWFjYjRlYjJlYjRiODFkZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzg3YTI5NDM1OTBhYWYwZGUxNzA3M2E2MWNjZDdlOTk1Yjc1YzhmMGVjY2FmNjRlNDExMTc2NzkwMmUwMWY5ZiJ9"
         }
       ]
@@ -45,11 +49,11 @@
       "statement": "Connecting a different profile in the same workspace, or switchTo, increments the generation and emits a workspace reset before the new connection starts; the workspace runtime reacts by invalidating intents, resetting state owner and publisher and clearing the selection.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L106-L111",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L107-L112",
           "version": "repo-lines-v1:sha256:3ac6bda4b6400792af3d303282f041ef7b764111d2780b35456752aeca6b2e0e:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQ1YWU2ODI4MDI3OGE4ZDNiYzU4ZDk2MDQ2ZWZmNTUwNjVmYWMxZDg4NWFkNWMxNDM4NTIzMGFlMjg0MmE4YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDMzZmEwNzQ1YTc3OTEyZTZkZTk3Nzk1MjY0M2U3MTA3YjE5OWE1NjNhYTc3ZjlhYzQzNDlhYjIwNWFkZmQwMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTRiYzExYzE1MDczNzFlY2ZmMjNhM2I0ZTY0OGNhZmM2NjFlMDUwNWRiMzdhY2RiMTM0YmU4YzBlMWQwMDRiOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGZkN2Q1OGE1NDA1ZTk2Njg5NTgzYmI5NTRlZTJlODhhNzVmMDViZjUxNDAyOGZhNWY3ZDY0YThmMjk0YmExOCJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L152-L170",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/mqtt/ConnectionManager.kt#L153-L171",
           "version": "repo-lines-v1:sha256:5491e3cbd7b143e76ad495067f28d1b4d143ef494b20c65a539d5516837cfcce:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5ZjU4MDM0NzI3YjkyOGEyMjUwY2U2MzUzYjE2ZjRkY2E2NWQxYTVmNmZkMjk5NWQ1OGY0MDFmN2U2NTE2ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3NDc1ZTkzYzg1NjFhYmE4Mjc3MjdhMDhmMDY0ZDQ2ZjdhMzFjYWI0MDBlYjk4ZTZkZjE0ZjQ0ZDAwZTQyNDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxYzg3ZjRlZGM1NDYxMDQxOTdlZDMyMzBiYjFmYWU3MjM1ZjljOGYyNjQzOGE1MzBhNGNlM2E0ZWUyZDE2MmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlZWI0Yzk1ZjJlY2M5ZjI0Y2JmZWZkNzE0NjQ1NjdlNTEyODEwOGJlZDI3ZmM0ZmJkNWI3MGZiNzg2MGM2MjgifQ"
         },
         {
@@ -63,7 +67,7 @@
       "statement": "Payload jobs run on Dispatchers.Default limited to a parallelism of two.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/PayloadJobs.kt#L40-L40",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/PayloadJobs.kt#L41-L41",
           "version": "repo-lines-v1:sha256:402ff9601fc7705628f6ba107ba833ee925e656504caef0d81fae9edc53056b1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDAyZmY5NjAxZmM3NzA1NjI4ZjZiYTEwN2JhODMzZWU5MjVlNjU2NTA0Y2FlZjBkODFmYWU5ZWRjNTMwNTZiMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDAyZmY5NjAxZmM3NzA1NjI4ZjZiYTEwN2JhODMzZWU5MjVlNjU2NTA0Y2FlZjBkODFmYWU5ZWRjNTMwNTZiMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDIwZjBiOWUyMjA2MWY2ODMzZTExOWQ3ZjA0NzJhNDIzNmJjZjlmZWY2ZGZiYTY5YTM5MzNlM2U0YmFhZDBjYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGQ2NzA2NDU3NjYyYTg3NDg1ZjhlNzI0ZDA5YWYxMzJiZTMxOGQ3ZjFmY2M2MTQ3MTZlNjFlZmMwOWMyMjMzYyJ9"
         }
       ]
@@ -73,7 +77,7 @@
       "statement": "AppGraph.shutdown records the final status counters, writes the diagnostics report when enabled, then closes every workspace runtime, clears session secrets and cancels the application scope.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt#L75-L85",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt#L104-L114",
           "version": "repo-lines-v1:sha256:6b77f135c24e9d092454d3b6f3c6adb7797d93237451c92fe94579f53ae9c415:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NTYxOWM4OTI4NjhlYWRlNTRkY2UzM2I5MGFhODk4NTE3ODQwYWFhNDJmODM1Njc5OGY3MWFlMDVjNmMxYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiMmJhM2Q2NDY0ZWI2NTM1YTc4MzFlMzczNDY5NmI0MzU0ZTg4NThiZjFkNGRhNDQyMDBkNTk3N2VlZjlhYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         }
       ]
@@ -84,19 +88,19 @@
       "evidence": [
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/compare/CompareJobs.kt#L113-L115",
-          "version": "repo-lines-v1:sha256:23138de3723a50b560d6368b73056b98c85a9e61e0f28379455c2a9329cd1fb4:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzdhNTkwZTgwYzc0ZWE3ZjFmYzI3NzZhZWQ5Yjc1YTdlM2Q3ODhkNWQ5NzNhMTQ4ODI4YmQ2MzIwNmViZTdjZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjBlOGU0NGI1NzQxOGQxYmMyZDk5NTFjMzNiMzlhNzFhY2QyOThhZjE1YjE3YjY4MzcxYmI0MDJhZTAzOTBiMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjRhNmVkZGQ1YmI2MTBkNGI2M2Y4NmYxMDM0MTViMzcyMTE2NTZiZjFkZDMzZmNiYjNjMzg5ZjA5YThjMWU4MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWExMTNjOWM3MGQyMmFmZGI3Njg1YmRiMTNjMDdhYjA4MTQwNDIzOTU0YmRiYTU3OTkyMmM5YjYxMWExZTM2YSJ9"
+          "version": "repo-lines-v1:sha256:012bffbfe60c82479587b23e541a26562b292d57a45ccf525cdfe45f318cc360:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjNlZDZmNjQ4Y2JjNWY2OTViOGUzMWY5Njc0OWFmNjBmOGViNTU0MDhkMGJlYjc2YTljNzYyNGY3NTNhOTNhYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzdhNTkwZTgwYzc0ZWE3ZjFmYzI3NzZhZWQ5Yjc1YTdlM2Q3ODhkNWQ5NzNhMTQ4ODI4YmQ2MzIwNmViZTdjZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDRmZGZlMDE4NjQ0MGJjY2QwOTY0Y2IwNTQxMzc5NzQ1NTFiM2VmNWQ4NjY4YTM3YjZiN2ExNjA3NDc1MmNhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTE3MGE5MTA4MjdjOGMxMGViYjhiNDM0OTU3OTk1YWIzNmVkOWI5ZjNkNzA4ODQ4NDViODA2Mjc4ZDliYjBkYSJ9"
         },
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/compare/CompareJobs.kt#L46-L54",
-          "version": "repo-lines-v1:sha256:0bbd42115bf03ee5c1fa5eb60e460582889ec198540df2b052d61309241a2ae9:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDliMThiZThlZjhjZjY1YWQxOGZiYzRlZTA3ZWNmZTIzNTg2ZjE2YWJlOTI0ZGQ1ZTQ2ZmNiZGJlMGI0YjRmOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDlkOTIxZmYwODdjZmVjZDY2MTQ2M2ZkZTE3OWM2ZjQzNmI2ODBjNjUxNjc0NzJkMzk5NjFmOTI4OTI5MjRkMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjE5MTNjYmU4YWFlOWRkMzIyZGM5ZGVjNmEwYjg0MTkxMmEwYzk2ZWQ2NDVhNmVhNGY2ZjExNDg1ZDJkYWM2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWQ5YTc2OWQwYzlmMjIzNDk1YTYwNmNjOWYzZDJkNDJhMTY3Yzg4NzBkY2FjMjU1YjE2ZDY2ZjBiMmNmNTU4ZCJ9"
+          "version": "repo-lines-v1:sha256:6cfd1570fa589d37e24108a4be8fc3ec1657ffa1f3d483d09e798f1fbd612893:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2YxNjNmNzc4NmM0MmNhODg5MjcwZjc1M2E3ODA2MjY0MjZjMDNmOTczYTA1YWRlYWVkZDRmYTRkMjcwZjBkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDEzYTgwM2I3NDAyMGJlZjA1M2QwOGZlM2MwMjJkMzM5NjY4ZjY5NjgwMzZmZDc1ZTU5N2JlYWY5MzFmZDZmNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTU2MzI1OGJkZGEyNjA1OTE1OWNiZDUzZDQzNGUyYjFjMTNkZWYyYTA0ZjRmMmEwNzE4MTA0ODAyZjFiZGJiNSJ9"
         },
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/payload/PayloadJobs.kt#L37-L44",
-          "version": "repo-lines-v1:sha256:60f8e416da85845063cee26fb63c48cc18f306b62a168a8f0dd673439032c191:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzZhNmZiMDIwM2RkNmNmMGQzMWYwYjY3MTkwMGYyZTY3ZjU5YTBmOWJiYTFjNWMyYTYyZTM1OTg3Y2VmZGU3NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDlkOTIxZmYwODdjZmVjZDY2MTQ2M2ZkZTE3OWM2ZjQzNmI2ODBjNjUxNjc0NzJkMzk5NjFmOTI4OTI5MjRkMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTU2OGY2NzhhZmE5NzMzZmExZmRiZGU5ZjE2NjAzNWU5NzhmYmNkYWY5ZTlhMTM2ZjlhZmMxZDRmYjRmYjc3ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmFhODg2YTM0ZjIyMDZkZjJiM2RmM2RhOThlY2M0ZjM0ZTRkNjIwNzI5MTYwYWY0NWMwMzUxODA1ZGVmMDZmOCJ9"
+          "version": "repo-lines-v1:sha256:1d115b4dae0eb895db736c23c5de7d102eb3c7aae4a9449b6b96f418936e2726:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2YxNjNmNzc4NmM0MmNhODg5MjcwZjc1M2E3ODA2MjY0MjZjMDNmOTczYTA1YWRlYWVkZDRmYTRkMjcwZjBkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmM4NDZkZmNmZThiNzI4MjgyYzJhNWE2YzU3YWU2ZTI1ZDFiNjFiYzhmOWJjN2UyYTVjMTJhYzhhYjg2MzMyNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmY3NmI0ODYwZGZjN2U5ZTkyZTllOTZmMjYxNTM5YzdlNDY1ZjVlZGJlMTUxOWY4NzNiNGE2MmFmMTk5Mzk2MyJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt#L62-L64",
-          "version": "repo-lines-v1:sha256:6b90ae4c067dd209e36d7c36075e24a20d753a3e4f5f13b63c035e94ef40e228:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjdjZTNhNWFiMDVjMjhiYzVjN2FhM2JlMzIxZThlZDA0YjVmNzAyNGQwMDFlMTA5NDZiZDFmNWVjMTM3MjYzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTY4ZmRiMDdkODMwYTlmZGJkODRkMjBhYjFiYjBkMzQ2YjI4YzdhNDMyZjJhODMwM2M3NzdmZTM3OTVkZGQyMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOThiMTIxNDYyOGY2YmJmMGExMTYwZTUzMGRhNDA1NDE0OGUzZWFkOGUzOWU4NDg5NGFkYmNjYTE4NmJiYmQ1MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzUwZGZkMzI0YjFkY2Y1ZjgyNDA1MDZkZDBkM2QxYTdlYjFkOGFkMzUzYTA1OTczOTVkOTc5NTBiZjE1M2MwOSJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt#L65-L66",
+          "version": "repo-lines-v1:sha256:a6f3833a1c0d510c44623fd59d79e810f1171e40341f11fa4b874ed7f5e777dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTk1NWNhYThmY2ZhOGNkNzc2NTAzY2YwYWY1Y2M5YWVlZGEyMWRkMTMwY2IxYjBiNDRkMjdkY2JmOGVkMjg4OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWY1ZGY4Njg5YTcwODhhNjU5M2FhOTZiNGU1ODdjZDk4Mjk5ODgxYzdjNmE1MzI1ZjllZWFjYzYyMjM2NjdhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjlmN2U4ZmUwMDMwOWZmZmRmN2NiYjRjYjlhNjljNmQ4YmZkOTBlODI5ZTIyNWRjZDgyOWFhOGUxYmM5Y2IxNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjIxYTkwNzcwMTY1MTUzNjg0MzZiM2I5ODQzM2NlNGE2ZmRmMzMxY2I3MDNjODlkN2NlZGY4ZDZhY2M2MmFhYSJ9"
         }
       ]
     },
@@ -109,10 +113,42 @@
           "version": "repo-lines-v1:sha256:e52e06bc00064be0dfecc613ff5cf7c2d667a233db8ccd65e50abf8f6f5ba10d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMTg2Y2JkMGYyZTFlNzJhYzBjYjdiMDBmODJiYzhjMTk0ODdiYjRiZjgxZmFkMzJhMjQxZDQ3MTc2NzBlMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiZGFiNDZmNjBhMGZlYzU0ZjgxMGViNmYzY2EzMTliNjI1ZjRmODZkOTZhN2RmMDg4YjQ4MzFjN2YwZDk1NzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhODFhYTFhMDZjNTdhYjhkMjQyYjM2YTg1YzQ1OWM2NmMxOGNlNDc3YTVkYjBhMzljYzRkZWY2ZDAyNDIxNjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzMWQzZjg2OGM2MTdlM2M2YWY2ZmY0N2QyMDM2MTM3ZWU2YzhlZTYxOGRiZDQ2N2ViMmU2MGY3MjlmYzc5ZmYifQ"
         }
       ]
+    },
+    {
+      "id": "claim_ae5c65310a55434685fcb378b43f482d",
+      "statement": "WorkspaceView pairs every view command (select, expand, collapse, topic query, pin, follow latest, set and clear base) with an immediate UI bridge refresh after queueing it on the state owner.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceView.kt",
+          "version": "repo-file-v1:sha256:f2e1c33c86821bb3fc13cb864280cf38c9b06139050225b81b4a4ba1be689d38"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/workspace/WorkspaceViewTest.kt",
+          "version": "repo-file-v1:sha256:051dc0f790add002d72ac46d72f22d2a26b1ff00a80047b773c7c761a7fe0ac7"
+        }
+      ]
+    },
+    {
+      "id": "claim_15f3672c30164210af895f24d8cf51a4",
+      "statement": "InspectController drives the payload and compare jobs only while its follow() runs, which App starts in a LaunchedEffect, so a workspace that is not composed decodes nothing for its selection.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/App.kt#L160-L175",
+          "version": "repo-lines-v1:sha256:fb7f5f95f17e5ea52a6bd7dfb05a368de24e6f5ae6e4655e86c61dbd68d6e7a1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyZTA0ZDJmOWNiNDM3M2RiMjE2YjNiYjM2NTFmMGQzOWM2NDlhNzA0YWM4Mzg1MDI2ODRjNDFkYjM3ZTIwN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4OGZhNjUyMGU2YTFjZjQ2NjE3YjNhNTkwYmRmNDM2YzZhMGZmYTY3MmM2OTJmOGZiNGE1MTQ5NjM3YjNkMGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyYmU4M2ZhYmFlMWJkNTFjZGM5YjM2YmI1NTM3M2IxMzFiMGY3MWY2ZDI4ZDEzZGUyZThkMWZmNTViZmRiMTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2Njg0MmNhNTVkNTExOGJjMzhiZDViMTA5N2YzYjA4YzhmYjEzYzI4YmRkNGI0NGUwYmRhNTQyMGIxNmQ4YWUifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/inspect/InspectController.kt#L56-L81",
+          "version": "repo-lines-v1:sha256:4bd3bb2c7add9b8be604adc0bbb02f9ef6591d25572e601103b51d860ffbf4ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwN2M2MmViYmMwOTZlZGM3OWFhMzk1NjdhZjdkYmRiNDc3YWE0NGQzODcxNGEwMTBhMGUyZWZhNTgzODUzYjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4NzUxM2ZiNWI2YmQxNDQ3MTM4ZmQ0NDhkZGQ2NmFkMzU3ZGIwNzE5NzQwZjQ5N2E3MWM2MzdhYmJlYTFlYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgifQ"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/ui/inspect/InspectControllerTest.kt",
+          "version": "repo-file-v1:sha256:022615af10c6526dc85a0ac6715940cda35446c1856b19e2962b06f069b99b0b"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T15:08:58.181Z"
+    "at": "2026-12-25T10:35:09.282Z"
   }
 }

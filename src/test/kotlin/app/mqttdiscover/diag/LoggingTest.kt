@@ -5,7 +5,6 @@ import app.mqttdiscover.core.Payload
 import app.mqttdiscover.core.Qos
 import app.mqttdiscover.core.SubscriptionSpec
 import app.mqttdiscover.core.UserProperty
-import app.mqttdiscover.mqtt.BackoffPolicy
 import app.mqttdiscover.mqtt.ConnectError
 import app.mqttdiscover.mqtt.ConnectResult
 import app.mqttdiscover.mqtt.ConnectionManager
@@ -14,9 +13,9 @@ import app.mqttdiscover.mqtt.SessionSecrets
 import app.mqttdiscover.mqtt.SubscriptionManager
 import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.IdentityReference
-import app.mqttdiscover.profiles.ProfileStore
 import app.mqttdiscover.profiles.ProfileTransfer
-import app.mqttdiscover.profiles.ProfilesDocument
+import app.mqttdiscover.profiles.Settings
+import app.mqttdiscover.profiles.SettingsStore
 import app.mqttdiscover.profiles.TrustConfig
 import app.mqttdiscover.profiles.WillOptions
 import app.mqttdiscover.profiles.sampleProfile
@@ -146,7 +145,7 @@ class LoggingTest {
         val f = pki.writePem(pki.clientCert("explorer"), KeyFormat.PKCS8)
         val profile = sampleProfile(identity = IdentityReference.PemFiles(f.cert, f.key))
             .copy(trust = TrustConfig.CaFile(pki.caPem), username = "operator", version = MqttVersion.V5)
-        ProfileStore(dir.resolve("profiles.json")).save(ProfilesDocument(profiles = listOf(profile), lastActiveProfileId = profile.id))
+        SettingsStore(dir.resolve("profiles.json")).save(Settings(profiles = listOf(profile), lastActiveProfileId = profile.id))
 
         val d = StandardTestDispatcher(testScheduler)
         val secrets = SessionSecrets()

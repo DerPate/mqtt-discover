@@ -103,17 +103,17 @@ class ProfileMergeTest {
     @Test
     fun importReplacementDoesNotConnectOrReuseOldEndpointCredentials() {
         val broker = FakeBroker()
+        val withUser = prod.copy(username = "operator")
+        SettingsStore(dir.resolve("profiles.json")).save(Settings(profiles = listOf(withUser, staging), lastActiveProfileId = "1"))
         val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = broker)
         try {
-            val withUser = prod.copy(username = "operator")
-            graph.profileStore.save(ProfilesDocument(profiles = listOf(withUser, staging), lastActiveProfileId = "1"))
             graph.secrets.put(SecretIdentity.of(withUser), SecretKind.USERNAME_PASSWORD, "old-endpoint-password".toCharArray())
 
             val replacement = withUser.copy(host = "prod-v2.example.test")
             val p = ProfileMerge.preview(listOf(withUser, staging), listOf(replacement), 1)
             val result =
                 assertIs<MergeResult.Applied>(ProfileMerge.apply(listOf(withUser, staging), 1, p, mapOf("1" to ImportChoice.REPLACE)))
-            graph.profileStore.save(ProfilesDocument(profiles = result.profiles, lastActiveProfileId = "1"))
+            graph.settings.saveProfiles(result.profiles, "1")
 
             assertEquals(0, broker.connections.size)
             assertNull(graph.secrets.get(SecretIdentity.of(replacement), SecretKind.USERNAME_PASSWORD))
