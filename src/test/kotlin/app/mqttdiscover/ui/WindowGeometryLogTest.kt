@@ -34,8 +34,29 @@ class WindowGeometryLogTest {
     @Test
     fun `the description names the window, the screen, its usable area and scale`() {
         assertEquals(
-            "window 2560x1449 at (1536,0); screen \\Display2 2560x1440 at (1536,0), usable 2560x1392 at (1536,0), scale 1.5",
-            WindowGeometryLog.describe(Rectangle(1536, 0, 2560, 1449), external),
+            "window 2560x1449 at (1536,0), normal; screen \\Display2 2560x1440 at (1536,0), usable 2560x1392 at (1536,0), scale 1.5",
+            WindowGeometryLog.describe(Rectangle(1536, 0, 2560, 1449), maximized = false, external, native = null),
         )
+    }
+
+    @Test
+    fun `the description adds what Windows reports for the window in physical pixels`() {
+        assertEquals(
+            "window 1536x792 at (1920,151), maximized; screen \\Display2 2560x1440 at (1536,0), usable 2560x1392 at (1536,0), " +
+                "scale 1.5; Windows 3840x2100 at (1920,0), dpi 120",
+            WindowGeometryLog.describe(
+                Rectangle(1920, 151, 1536, 792),
+                maximized = true,
+                external,
+                native = NativeWindowRect(Rectangle(1920, 0, 3840, 2100), dpi = 120),
+            ),
+        )
+    }
+
+    @Test
+    fun `a window over two screens is checked only once it is on one`() {
+        val laptop = Rectangle(0, 0, 1536, 912)
+        assertFalse(WindowGeometryLog.pastUsableArea(Rectangle(1166, 151, 1536, 792), external.workArea, listOf(laptop, external.workArea)))
+        assertTrue(WindowGeometryLog.pastUsableArea(Rectangle(1920, 0, 3072, 1728), external.workArea, listOf(laptop, external.workArea)))
     }
 }
