@@ -7,6 +7,7 @@ import app.mqttdiscover.payload.PayloadEncoding
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.testing.FakeBroker
+import app.mqttdiscover.ui.workspace.WorkspaceUiState
 import app.mqttdiscover.workspace.WorkspaceRuntime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -134,6 +135,7 @@ class PublishingTest {
     @Test
     fun `notices reach the workspace's notice line`() = scene { graph ->
         val w = graph.connected("a")
+        val ui = WorkspaceUiState(w)
         broker.last.emit("a/topic", "x")
         val record = withTimeout(5.seconds) {
             while (w.stateOwner.withState { history.forTopic("a/topic") }.isEmpty()) delay(10)
@@ -141,6 +143,6 @@ class PublishingTest {
         }
         chooser.save = dir.resolve("out.bin")
         w.publishing.saveOriginal(record)
-        waitFor { w.ui.notice == "Saved 1 bytes to out.bin." }
+        waitFor { ui.notice == "Saved 1 bytes to out.bin." }
     }
 }

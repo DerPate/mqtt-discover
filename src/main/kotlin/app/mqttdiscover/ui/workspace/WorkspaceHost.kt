@@ -66,6 +66,8 @@ fun WorkspaceHost(
     val registry = graph.workspaces
     val saved = graph.settings
     val tabs by registry.state.collectAsState()
+    val screens = remember { WorkspaceScreens() }
+    LaunchedEffect(tabs.descriptors) { screens.retain(tabs.descriptors.map { it.id }.toSet()) }
     val profiles = saved.settings.profiles
     val scope = rememberCoroutineScope()
     var notice by remember { mutableStateOf(startupNotice) }
@@ -131,7 +133,7 @@ fun WorkspaceHost(
             notice?.let { Hint(it, Tokens.muted) }
             val workspace = tabs.selected?.let(registry::get)
             if (workspace != null && workspace.id !in tabs.closing) {
-                key(workspace.id) { App(graph, workspace, treeFraction, onTreeFractionChange, ::open) }
+                key(workspace.id) { App(graph, workspace, screens.of(workspace), treeFraction, onTreeFractionChange, ::open) }
             } else {
                 NoWorkspace(
                     saved,

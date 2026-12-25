@@ -18,6 +18,7 @@ import app.mqttdiscover.testing.FakeBroker
 import app.mqttdiscover.testing.FakeMqttConnection
 import app.mqttdiscover.ui.RightTab
 import app.mqttdiscover.ui.export.ExportUiState
+import app.mqttdiscover.ui.workspace.WorkspaceUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -334,26 +335,26 @@ class WorkspaceRuntimeTest {
     fun `inspection controls and export dialogs belong to their workspace`(): Unit = runBlocking {
         val graph = graph()
         try {
-            val a = graph.createWorkspace("a")
-            val b = graph.createWorkspace("b")
-            a.ui.selection.rightClick("a/topic")
-            a.ui.inspector.find("needle")
-            a.ui.inspector.setMode(ViewMode.RAW)
-            a.ui.rightTab = RightTab.PUBLISH
-            a.ui.notice = "copied"
-            a.ui.exports.open(ExportScope.Topic("a/topic"))
-            withTimeout(5.seconds) { a.ui.exports.state.first { it is ExportUiState.Dialog } }
-            a.ui.inspector.folds.folds = JsonFolds.COLLAPSED
-            assertEquals("needle", a.ui.inspector.query)
-            assertEquals(JsonFolds.COLLAPSED, a.ui.inspector.folds.folds)
-            assertEquals(JsonFolds(), b.ui.inspector.folds.folds)
-            assertEquals(ViewMode.RAW, a.ui.inspector.viewMode)
-            assertNull(b.ui.selection.anchor)
-            assertEquals("", b.ui.inspector.query)
-            assertEquals(ViewMode.FORMATTED, b.ui.inspector.viewMode)
-            assertEquals(RightTab.INSPECT, b.ui.rightTab)
-            assertNull(b.ui.notice)
-            assertEquals(ExportUiState.Idle, b.ui.exports.state.value)
+            val a = WorkspaceUiState(graph.createWorkspace("a"))
+            val b = WorkspaceUiState(graph.createWorkspace("b"))
+            a.selection.rightClick("a/topic")
+            a.inspector.find("needle")
+            a.inspector.setMode(ViewMode.RAW)
+            a.rightTab = RightTab.PUBLISH
+            a.notice = "copied"
+            a.exports.open(ExportScope.Topic("a/topic"))
+            withTimeout(5.seconds) { a.exports.state.first { it is ExportUiState.Dialog } }
+            a.inspector.folds.folds = JsonFolds.COLLAPSED
+            assertEquals("needle", a.inspector.query)
+            assertEquals(JsonFolds.COLLAPSED, a.inspector.folds.folds)
+            assertEquals(JsonFolds(), b.inspector.folds.folds)
+            assertEquals(ViewMode.RAW, a.inspector.viewMode)
+            assertNull(b.selection.anchor)
+            assertEquals("", b.inspector.query)
+            assertEquals(ViewMode.FORMATTED, b.inspector.viewMode)
+            assertEquals(RightTab.INSPECT, b.rightTab)
+            assertNull(b.notice)
+            assertEquals(ExportUiState.Idle, b.exports.state.value)
         } finally {
             graph.shutdown()
         }

@@ -69,9 +69,9 @@ import app.mqttdiscover.ui.tree.TreeColumnsState
 import app.mqttdiscover.ui.tree.TreeExportEntry
 import app.mqttdiscover.ui.tree.TreeMenu
 import app.mqttdiscover.ui.tree.TreePane
+import app.mqttdiscover.ui.workspace.WorkspaceUiState
 import app.mqttdiscover.update.DOWNLOADS_PAGE_URI
 import app.mqttdiscover.workspace.WorkspaceRuntime
-import app.mqttdiscover.workspace.WorkspaceUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -106,6 +106,8 @@ private fun treeColumnsControl(profileId: String, state: TreeColumnsState, saved
 fun App(
     graph: AppGraph,
     workspace: WorkspaceRuntime,
+    /** This workspace's screen state, kept while its tab is not composed. */
+    ui: WorkspaceUiState,
     treeFraction: Float,
     onTreeFractionChange: (Float) -> Unit,
     /** Choosing a profile opens or focuses that profile's workspace (design §3.4, mockup). */
@@ -115,7 +117,6 @@ fun App(
     val state by workspace.connections.state.collectAsState()
     val subs by workspace.subscriptions.subscriptions.collectAsState()
     val revision by workspace.view.revisions.collectAsState()
-    val ui = workspace.ui
     val selection = ui.selection
     val nowNanos by produceState(System.nanoTime()) {
         while (true) {
@@ -226,10 +227,7 @@ fun App(
                     onCollapseAll = {
                         workspace.view.collapseAll()
                     },
-                    onClear = {
-                        workspace.clearWorkspace()
-                        ui.notice = "Workspace cleared. Counters and history start from zero."
-                    },
+                    onClear = ui::clearWorkspace,
                     menu = TreeMenu(
                         selection = selection,
                         canClear = state is ConnectionState.Connected && clearBatch !is ClearBatch.Running && hasTopics,

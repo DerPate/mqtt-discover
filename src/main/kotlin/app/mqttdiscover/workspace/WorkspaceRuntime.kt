@@ -95,7 +95,6 @@ class WorkspaceRuntime internal constructor(
         chooser = app.payloadFileChooser,
         profile = { profileId to (app.settings.profileName(profileId) ?: profileId) },
     )
-    val ui = WorkspaceUiState(this)
 
     private val closeLock = Mutex()
     private var revision = 0L
@@ -119,7 +118,6 @@ class WorkspaceRuntime internal constructor(
                 invalidateIntents()
                 stateOwner.resetFor(it)
                 publisher.resetWorkspace()
-                ui.selection.clear()
             }
         }
     }
@@ -198,7 +196,6 @@ class WorkspaceRuntime internal constructor(
     fun clearWorkspace() {
         invalidateIntents()
         stateOwner.clearWorkspace()
-        ui.selection.clear()
         uiBridge.refresh()
     }
 

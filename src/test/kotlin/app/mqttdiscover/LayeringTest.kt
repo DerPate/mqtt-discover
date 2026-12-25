@@ -1,6 +1,5 @@
 package app.mqttdiscover
 
-import org.junit.jupiter.api.Disabled
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.extension
@@ -26,7 +25,6 @@ class LayeringTest {
     }
 
     @Test
-    @Disabled("until Task 4 of the workspace follow-ups plan")
     fun `workspace sources never import ui`() {
         assertEquals(emptyList(), importersOfUi("workspace"))
     }

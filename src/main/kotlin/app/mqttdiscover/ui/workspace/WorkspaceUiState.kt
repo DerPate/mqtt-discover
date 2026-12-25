@@ -1,4 +1,4 @@
-package app.mqttdiscover.workspace
+package app.mqttdiscover.ui.workspace
 
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
@@ -11,12 +11,14 @@ import app.mqttdiscover.ui.inspect.InspectController
 import app.mqttdiscover.ui.saveFile
 import app.mqttdiscover.ui.tree.TreeColumnsState
 import app.mqttdiscover.ui.tree.TreeSelection
+import app.mqttdiscover.workspace.WorkspaceRuntime
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Screen state retained while this workspace's composables are absent. */
-class WorkspaceUiState internal constructor(workspace: WorkspaceRuntime) {
+class WorkspaceUiState(workspace: WorkspaceRuntime) {
     val selection = TreeSelection()
     var rightTab by mutableStateOf(RightTab.INSPECT)
     var notice by mutableStateOf<String?>(null)
@@ -63,7 +65,18 @@ class WorkspaceUiState internal constructor(workspace: WorkspaceRuntime) {
         notify = { notice = it },
     )
 
+    private val runtime = workspace
+
+    /** The tree's Clear: empties the workspace's topics, history and selection. */
+    fun clearWorkspace() {
+        runtime.clearWorkspace()
+        selection.clear()
+        notice = "Workspace cleared. Counters and history start from zero."
+    }
+
     init {
+        // A new connection generation starts with nothing selected.
+        workspace.scope.launch(start = CoroutineStart.UNDISPATCHED) { workspace.connections.workspaceResets.collect { selection.clear() } }
         // Publishing keeps its notices until they are collected here, so one raised in a background tab still shows.
         workspace.scope.launch(Dispatchers.Main) { workspace.publishing.notices.collect { notice = it } }
     }
