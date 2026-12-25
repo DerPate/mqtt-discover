@@ -5,7 +5,7 @@ description: How the MQTT Discover desktop app is put together — one process, 
 tags: [architecture, threading, data-flow, composition-root, generation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T13:23:12.093Z
+    at: 2026-12-25T13:24:43.946Z
 sources:
   - id: openwiki-source-c31ce284213fe72c12c90347
     resource: repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt
@@ -43,7 +43,7 @@ sources:
     resource: repo://src/test/kotlin/app/mqttdiscover/ui/workspace/WorkspaceScreensTest.kt
   - id: openwiki-source-03b874addcf613a93bae569d
     resource: repo://src/test/kotlin/app/mqttdiscover/workspace/WorkspaceViewTest.kt
-generated: { by: "claude-code", at: "2026-12-25T13:23:12.093Z" }
+generated: { by: "claude-code", at: "2026-12-25T13:24:43.946Z" }
 ---
 
 # Architecture overview
@@ -80,7 +80,7 @@ See [Ingress, state owner and UI bridge](../runtime/ingress-state-owner-ui-bridg
 Since D51 the screen reaches a workspace through a few modules instead of wiring the runtime by hand in `App`:
 
 - **`WorkspaceView`** is the only way the tree and Inspect change view state (select, expand, collapse, topic query, pin, follow latest, base). Each command is queued on the state owner and then triggers an immediate UI refresh, so the screen never waits for the next 250 ms tick.
-- **`WorkspaceRuntime.connect`** is the only way to connect a workspace (D52). It applies subscription edits that were saved while the workspace was connected, then connects; an automatic reconnect keeps the session's subscriptions.
+- **`WorkspaceRuntime.connect`** is the only way to connect a workspace (D53). It applies subscription edits that were saved while the workspace was connected, then connects; an automatic reconnect keeps the session's subscriptions.
 - **`Publishing`** (package `publisher`, one per workspace) holds the draft, payload files, saved messages, Recent sends and which library dialog is open, and exposes them as one `PublishState` and one set of `PublishActions`. The Publish tab only renders it (see [Publisher and outcomes](../publisher/publishing-and-outcomes.md)).
 - **`WorkspaceUiState`** (package `ui.workspace`) is the screen state of one workspace: tree selection, right tab, notice line, export dialog, inspector and tree actions. `WorkspaceHost` keeps one per open workspace in `WorkspaceScreens` and drops it when the workspace closes, so it outlives the tab's composition but not the workspace.
 - **`InspectController`** (in `WorkspaceUiState`) owns the inspected topic's search, view mode and JSON folds and drives `PayloadJobs` and `CompareJobs` from the selection. `App` runs its `follow()` only while composed, so a workspace in a background tab decodes nothing; the search, mode and folds reset when another topic is inspected and stay when the same one comes back.

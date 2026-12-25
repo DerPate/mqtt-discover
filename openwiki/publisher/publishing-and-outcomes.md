@@ -5,7 +5,7 @@ description: How the Publish tab builds, validates and sends one draft — the d
 tags: [publisher, publish, mqtt5, properties, outcomes, retained, generation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T13:23:12.093Z
+    at: 2026-12-25T13:24:43.946Z
 sources:
   - id: openwiki-source-1bd9d82ca9044e942171ad82
     resource: repo://docs/superpowers/plans/2026-11-03-mqtt-discover-master.md
@@ -47,14 +47,14 @@ sources:
     resource: repo://src/test/kotlin/app/mqttdiscover/publisher/PublishingTest.kt
   - id: openwiki-source-0bcca9aadb6aba9e1a56295e
     resource: repo://src/test/kotlin/app/mqttdiscover/ui/workspace/WorkspaceScreensTest.kt
-generated: { by: "claude-code", at: "2026-12-25T13:23:12.093Z" }
+generated: { by: "claude-code", at: "2026-12-25T13:24:43.946Z" }
 ---
 
 # Publisher and outcomes
 
 ## The Publishing module
 
-Publishing in one workspace is one module, `publisher/Publishing.kt` (D52), built by `WorkspaceRuntime` as `publishing`. It owns the draft's `PublisherController`, the payload-file controller and the saved-messages controller, and presents them through a small interface:
+Publishing in one workspace is one module, `publisher/Publishing.kt` (D53), built by `WorkspaceRuntime` as `publishing`. It owns the draft's `PublisherController`, the payload-file controller and the saved-messages controller, and presents them through a small interface:
 
 - `state: StateFlow<PublishState>`: the draft, field errors, summary, whether Send is possible, result line, original bytes, edit limit, rejected edit, decoded size, conversion error, the pending payload-file question and which library dialog is open (`library: LibraryMode?`, Recent sends or Saved messages). The flow is updated without a dispatcher hop, so an edit is in the state before `edit` returns and the editor never reads a stale draft. The publish target is not part of the state: `App` computes it from the profile and connection state, hands it to `setTarget` for the controller and passes it straight to `PublishPane` for the environment banner, so the banner never shows a stale target for a frame.
 - `PublishActions` (edit, switch encoding, send, load payload file, confirm or cancel the file replacement, open a library, save draft as) plus `closeLibrary`, `loadRecent`, `loadSaved`, `renameSaved`, `deleteSaved`, `submitName`, `cancelName`, `setTarget`, `copyFrom`, `prepareRetainedClear` and `saveOriginal`.
@@ -65,7 +65,7 @@ The Publish tab (`ui/publish/PublishPane.kt`) only renders `publishing.state` an
 
 ## Draft model
 
-Each workspace's Publish tab owns exactly one `PublisherDraft` (its `PublisherController`, inside the workspace's `Publishing`, D34, D52): revision, profile id, topic, payload, QoS, retain and `DraftProperties` (user properties as an ordered list of pairs, content type, payload format indicator *omitted / 0 / 1*, message expiry, response topic, correlation data as UTF-8 or Base64).
+Each workspace's Publish tab owns exactly one `PublisherDraft` (its `PublisherController`, inside the workspace's `Publishing`, D34, D53): revision, profile id, topic, payload, QoS, retain and `DraftProperties` (user properties as an ordered list of pairs, content type, payload format indicator *omitted / 0 / 1*, message expiry, response topic, correlation data as UTF-8 or Base64).
 
 The payload is either:
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4c53ce80092e0f39b7fb97ecabe7a09d1a2174125a51db9e3d7d2b77103fb6db",
+  "pageVersion": "sha256:3195ad3a6dab75ef5d224499d9037ef1a27013d43a3bdd9938650f780509cc6a",
   "claims": [
     {
       "id": "claim_6ee2df504e87486fa86d99370f03183a",
@@ -162,7 +162,7 @@
         },
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/Publishing.kt",
-          "version": "repo-file-v1:sha256:37c668072d36d70535cec6a027057c85a9bd17e868bdcb844749bc9031a20e14"
+          "version": "repo-file-v1:sha256:c3f488c45d1a45f873916ae5bdc24b46db3a291c8b3b8cab3218af6a7644ed95"
         },
         {
           "resource": "repo://src/test/kotlin/app/mqttdiscover/publisher/PublishingTest.kt",
@@ -176,7 +176,7 @@
       "evidence": [
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/publisher/Publishing.kt",
-          "version": "repo-file-v1:sha256:37c668072d36d70535cec6a027057c85a9bd17e868bdcb844749bc9031a20e14"
+          "version": "repo-file-v1:sha256:c3f488c45d1a45f873916ae5bdc24b46db3a291c8b3b8cab3218af6a7644ed95"
         },
         {
           "resource": "repo://src/test/kotlin/app/mqttdiscover/ui/workspace/WorkspaceScreensTest.kt",
@@ -237,6 +237,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T13:23:12.093Z"
+    "at": "2026-12-25T13:24:43.946Z"
   }
 }

@@ -5,7 +5,7 @@ description: How the publisher reuses messages — session-only recent sends in 
 tags: [publisher, recall, saved-messages, files, memory]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T13:23:12.093Z
+    at: 2026-12-25T13:24:43.946Z
 sources:
   - id: openwiki-source-3207d52a3e879620fef9d372
     resource: repo://src/main/kotlin/app/mqttdiscover/payload/PayloadFiles.kt
@@ -25,7 +25,7 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/ProfilesEditing.kt
   - id: openwiki-source-389dd503b1b0bf2defc17801
     resource: repo://src/test/kotlin/app/mqttdiscover/publisher/PublishingTest.kt
-generated: { by: "claude-code", at: "2026-12-25T11:14:56.928Z" }
+generated: { by: "claude-code", at: "2026-12-25T13:24:43.946Z" }
 ---
 
 # Recent sends, saved messages and payload files
@@ -60,7 +60,7 @@ Content is bounded twice: an entry keeps its draft only if its payload is within
 - **Load** checks the announced file size against the limit (25 MiB, the maximum payload), reads into a buffer of exactly that size, and fails instead of truncating if the file grew meanwhile; it never allocates more than the limit plus one byte. Every buffer is reserved from the application's transient envelope first, so a load that does not fit fails with "There isn’t enough memory to load this file right now." Errors become user-facing `PayloadFileException` messages ("Payload files are limited to … bytes.", access denied, file missing).
 - **Save** writes in 64 KiB chunks to a `.part` sibling and moves it over the destination (atomically where supported); cancellation or failure deletes the part file.
 
-`PayloadFileController` (inside the workspace's `Publishing`, D52) connects this to the draft: the loaded bytes go into the draft as Hex text, or as view-only original bytes above the 1,000,000-byte edit limit (`replacePayload`). The file dialogs come through the `PayloadFileChooser` port that `AppGraph` hands to every workspace, so tests never open a native dialog. Notices about loads and saves go out through `Publishing.notices`.
+`PayloadFileController` (inside the workspace's `Publishing`, D53) connects this to the draft: the loaded bytes go into the draft as Hex text, or as view-only original bytes above the 1,000,000-byte edit limit (`replacePayload`). The file dialogs come through the `PayloadFileChooser` port that `AppGraph` hands to every workspace, so tests never open a native dialog. Notices about loads and saves go out through `Publishing.notices`.
 
 ## The library dialog
 
