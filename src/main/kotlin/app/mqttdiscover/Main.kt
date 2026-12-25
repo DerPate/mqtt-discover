@@ -18,8 +18,8 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import app.mqttdiscover.diag.Logging
 import app.mqttdiscover.profiles.ConfigLocation
+import app.mqttdiscover.profiles.SavedSettings
 import app.mqttdiscover.profiles.WindowSettings
-import app.mqttdiscover.ui.AppDocument
 import app.mqttdiscover.ui.DisplayScale
 import app.mqttdiscover.ui.WindowsTitleBar
 import app.mqttdiscover.ui.applyMinimumSize
@@ -53,17 +53,17 @@ fun main() {
     }
     val graph = AppGraph(loggingWarning = if (logFile == null) Logging.warning(logDir) else null)
     graph.startReleaseUpdateCheck()
-    val document = AppDocument(graph.settingsStore.load())
-    Tokens.theme = Theme.byId(document.doc.theme)
-    graph.profileNames = document.doc.profiles.associate { it.id to it.name }
+    val document = SavedSettings(graph.settingsStore)
+    Tokens.theme = Theme.byId(document.settings.theme)
+    graph.profileNames = document.settings.profiles.associate { it.id to it.name }
     // Saved tabs come back disconnected; an older document opens its last active profile (D34).
-    val startupNotice = missingWorkspacesNotice(graph.workspaces.restore(document.doc))
+    val startupNotice = missingWorkspacesNotice(graph.workspaces.restore(document.settings))
     graph.reportPath?.let { path ->
         // A load run ends the app with SIGTERM / taskkill, which skips the window close path.
         Runtime.getRuntime().addShutdownHook(Thread { graph.diagnostics.write(path) })
     }
     application {
-        val saved = document.doc.window
+        val saved = document.settings.window
         val windowState = rememberWindowState(
             position = WindowPosition(Alignment.Center),
             size = initialWindowSize(saved?.let { DpSize(it.width.dp, it.height.dp) }, primaryScreenArea()),
@@ -75,7 +75,8 @@ fun main() {
             onCloseRequest = {
                 if (closing) return@Window
                 closing = true
-                if (document.writable) saveWindow(graph, document, windowState.size, treeFraction)
+                val size = windowState.size
+                document.saveOnClose(WindowSettings(size.width.value.toInt(), size.height.value.toInt(), treeFraction))
                 scope.launch {
                     try {
                         withContext(Dispatchers.IO) { graph.shutdown() }
@@ -92,15 +93,6 @@ fun main() {
             LaunchedEffect(window) { window.applyMinimumSize() }
             AppTheme { WorkspaceHost(graph, document, treeFraction, { treeFraction = it }, startupNotice) }
         }
-    }
-}
-
-private fun saveWindow(graph: AppGraph, document: AppDocument, size: DpSize, treeFraction: Float) {
-    val window = WindowSettings(size.width.value.toInt(), size.height.value.toInt(), treeFraction)
-    try {
-        graph.settingsStore.save(document.doc.copy(window = window))
-    } catch (_: IOException) {
-        // Window size is a convenience; failing to store it must not block closing the app.
     }
 }
 

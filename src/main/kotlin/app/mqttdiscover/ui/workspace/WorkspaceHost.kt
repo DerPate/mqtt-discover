@@ -24,9 +24,9 @@ import app.mqttdiscover.AppGraph
 import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.ProfileLoadResult
+import app.mqttdiscover.profiles.SavedSettings
 import app.mqttdiscover.tour.TourSample
 import app.mqttdiscover.ui.App
-import app.mqttdiscover.ui.AppDocument
 import app.mqttdiscover.ui.Hint
 import app.mqttdiscover.ui.ProfilesDialogWindow
 import app.mqttdiscover.ui.ToolButton
@@ -55,7 +55,7 @@ import java.io.IOException
 @Composable
 fun WorkspaceHost(
     graph: AppGraph,
-    document: AppDocument,
+    document: SavedSettings,
     treeFraction: Float,
     onTreeFractionChange: (Float) -> Unit,
     startupNotice: String?,
@@ -66,7 +66,7 @@ fun WorkspaceHost(
 ) {
     val registry = graph.workspaces
     val tabs by registry.state.collectAsState()
-    val profiles = document.doc.profiles
+    val profiles = document.settings.profiles
     val scope = rememberCoroutineScope()
     var notice by remember { mutableStateOf(startupNotice) }
     var pendingClose by remember { mutableStateOf<Pair<WorkspaceId, String>?>(null) }
@@ -137,7 +137,6 @@ fun WorkspaceHost(
                 key(workspace.id) { App(graph, workspace, document, treeFraction, onTreeFractionChange, ::open) }
             } else {
                 NoWorkspace(
-                    graph,
                     document,
                     ::open,
                     onProfiles = { profilesRequest = it },
@@ -212,13 +211,9 @@ private suspend fun cycleTabs(graph: AppGraph, seconds: Long, store: () -> Unit)
 private const val MILLIS_PER_SECOND = 1_000L
 
 /** Remembers which tabs are open and selected, so they come back on the next start (D34). */
-private fun AppDocument.storeTabs(registry: WorkspaceRegistry) {
+private fun SavedSettings.storeTabs(registry: WorkspaceRegistry) {
     val state = registry.state.value
-    doc = doc.copy(
-        workspaces = state.descriptors.filterNot { it.profileId == TourSample.PROFILE_ID },
-        selectedWorkspaceId = state.selected,
-        lastActiveProfileId = state.selected?.let(registry::get)?.profileId ?: doc.lastActiveProfileId,
-    )
+    rememberTabs(state.descriptors, state.selected, state.selected?.let(registry::get)?.profileId)
 }
 
 @Composable
@@ -237,8 +232,7 @@ private fun tabOf(runtime: WorkspaceRuntime, name: String, closing: Boolean): Wo
 /** No tab open: the connection bar still opens a profile or edits profiles; a broken profile file is offered for repair. */
 @Composable
 private fun NoWorkspace(
-    graph: AppGraph,
-    document: AppDocument,
+    document: SavedSettings,
     onOpen: (EnvironmentProfile) -> Unit,
     onProfiles: (ProfilesRequest) -> Unit,
     onTakeTour: () -> Unit,
@@ -248,15 +242,14 @@ private fun NoWorkspace(
     (document.loadResult as? ProfileLoadResult.Malformed)?.let { bad ->
         ConfigErrorBanner(bad.message) {
             try {
-                graph.settingsStore.quarantineBrokenFile()
-                document.loadResult = ProfileLoadResult.NotFound
+                document.startOver()
             } catch (e: IOException) {
                 onNotice("The file could not be moved: ${e.message}")
             }
         }
     }
     ConnectionBar(
-        document.doc.profiles,
+        document.settings.profiles,
         null,
         ConnectionState.Disconnected,
         onOpen,
@@ -264,9 +257,9 @@ private fun NoWorkspace(
         {},
         { if (document.loadResult !is ProfileLoadResult.Unsupported) onProfiles(ProfilesRequest.EDIT) },
         onAbout = null,
-        onPickTheme = { document.chooseTheme(it, graph.settingsStore) },
+        onPickTheme = { document.chooseTheme(it) },
     )
-    val firstStart = document.doc.profiles.isEmpty() &&
+    val firstStart = document.settings.profiles.isEmpty() &&
         document.loadResult.let { it !is ProfileLoadResult.Malformed && it !is ProfileLoadResult.Unsupported }
     if (firstStart) {
         WelcomeCard(

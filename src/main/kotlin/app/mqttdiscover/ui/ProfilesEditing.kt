@@ -9,12 +9,12 @@ import androidx.compose.ui.window.rememberDialogState
 import app.mqttdiscover.AppGraph
 import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.profiles.EnvironmentProfile
-import app.mqttdiscover.profiles.ProfileLoadResult
+import app.mqttdiscover.profiles.ProfilesSave
+import app.mqttdiscover.profiles.SavedSettings
 import app.mqttdiscover.publisher.SavedMessageException
 import app.mqttdiscover.publisher.deleteProfile
 import app.mqttdiscover.ui.profiles.ProfilesDialogContent
 import app.mqttdiscover.ui.profiles.ProfilesDialogState
-import java.io.IOException
 
 /**
  * "Edit profiles…" for the selected workspace or, with no workspace open, for the window. Profiles that a workspace
@@ -23,7 +23,7 @@ import java.io.IOException
 @Composable
 internal fun ProfilesDialogWindow(
     graph: AppGraph,
-    document: AppDocument,
+    document: SavedSettings,
     activeId: String?,
     onClose: () -> Unit,
     onNotice: (String) -> Unit,
@@ -36,11 +36,11 @@ internal fun ProfilesDialogWindow(
     ) {
         val dialogState = remember {
             val open = graph.workspaces.state.value.descriptors.map { it.profileId }.toSet()
-            ProfilesDialogState(document.doc.profiles, activeId, graph.tlsLoader, openProfileIds = open)
+            ProfilesDialogState(document.settings.profiles, activeId, graph.tlsLoader, openProfileIds = open)
         }
         ProfilesDialogContent(
             dialogState,
-            graph.settingsStore.file,
+            document.file,
             ::pickFile,
             onCancel = onClose,
             onSave = { profiles ->
@@ -59,26 +59,22 @@ internal fun ProfilesDialogWindow(
 private const val NOT_SAVED = "Profiles could not be saved"
 
 /** Writes [profiles] and tells every open workspace; returns the notice to show, or null when nothing was written. */
-internal fun AppDocument.saveProfiles(graph: AppGraph, profiles: List<EnvironmentProfile>, activeId: String?): String? {
-    if (loadResult is ProfileLoadResult.Unsupported) return null
-    val before = doc.profiles.associateBy { it.id }
-    val selected = activeId?.takeIf { id -> profiles.any { it.id == id } } ?: profiles.firstOrNull()?.id
-    val kept = profiles.map { it.id }.toSet()
-    val next = doc.copy(
-        profiles = profiles,
-        lastActiveProfileId = selected,
-        treeLayouts = doc.treeLayouts?.filterKeys { it in kept }?.takeIf { it.isNotEmpty() },
-    )
-    try {
-        if (!writable) {
-            graph.settingsStore.quarantineBrokenFile()
-            loadResult = ProfileLoadResult.NotFound
-        }
-        graph.settingsStore.save(next)
-    } catch (e: IOException) {
-        return "$NOT_SAVED: ${e.message}"
+internal fun SavedSettings.saveProfiles(graph: AppGraph, profiles: List<EnvironmentProfile>, activeId: String?): String? {
+    val before = settings.profiles.associateBy { it.id }
+    return when (val result = saveProfiles(profiles, activeId)) {
+        ProfilesSave.Refused -> null
+        is ProfilesSave.Failed -> "$NOT_SAVED: ${result.message}"
+        ProfilesSave.Saved -> applySavedProfiles(graph, before, profiles, activeId)
     }
-    doc = next
+}
+
+/** After a save: removed profiles lose their saved messages, and every open workspace learns its profile's settings. */
+private fun applySavedProfiles(
+    graph: AppGraph,
+    before: Map<String, EnvironmentProfile>,
+    profiles: List<EnvironmentProfile>,
+    activeId: String?,
+): String {
     val messagesProblem = deleteRemovedMessages(graph, before.keys, profiles)
     graph.workspaces.updateProfiles(profiles.map { it.id })
     graph.profileNames = profiles.associate { it.id to it.name }

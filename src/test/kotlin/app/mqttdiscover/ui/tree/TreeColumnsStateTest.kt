@@ -1,28 +1,32 @@
 package app.mqttdiscover.ui.tree
 
-import app.mqttdiscover.profiles.ProfileLoadResult
+import app.mqttdiscover.profiles.SavedSettings
 import app.mqttdiscover.profiles.Settings
+import app.mqttdiscover.profiles.SettingsStore
 import app.mqttdiscover.profiles.TreeColumn
 import app.mqttdiscover.profiles.TreeLayout
 import app.mqttdiscover.profiles.sampleProfile
-import app.mqttdiscover.ui.AppDocument
-import app.mqttdiscover.ui.keepTreeLayout
-import app.mqttdiscover.ui.savedTreeLayout
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class TreeColumnsStateTest {
-    private val document = AppDocument(
-        ProfileLoadResult.Loaded(
+    @TempDir lateinit var dir: Path
+
+    private val document by lazy {
+        val store = SettingsStore(dir.resolve("profiles.json"))
+        store.save(
             Settings(
                 profiles = listOf(sampleProfile(id = "a"), sampleProfile(id = "b")),
                 lastActiveProfileId = "a",
                 treeLayouts = mapOf("b" to TreeLayout(setOf(TreeColumn.LAST), 140)),
             ),
-        ),
-    )
+        )
+        SavedSettings(store)
+    }
 
     @Test
     fun `without a saved layout a workspace starts fresh and changes stay in the session`() {
@@ -65,8 +69,8 @@ class TreeColumnsStateTest {
         state.seed(document.savedTreeLayout("b"))
         state.setKeep(false) { document.keepTreeLayout("b", it) }
         assertEquals(null, document.savedTreeLayout("b"))
-        assertEquals(mapOf("a" to TreeLayout(topicWidthDp = 150)), document.doc.treeLayouts)
+        assertEquals(mapOf("a" to TreeLayout(topicWidthDp = 150)), document.settings.treeLayouts)
         document.keepTreeLayout("a", null)
-        assertEquals(null, document.doc.treeLayouts)
+        assertEquals(null, document.settings.treeLayouts)
     }
 }

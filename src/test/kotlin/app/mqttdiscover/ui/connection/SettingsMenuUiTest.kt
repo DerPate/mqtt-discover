@@ -19,7 +19,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.AppGraph
 import app.mqttdiscover.mqtt.ConnectionState
-import app.mqttdiscover.ui.AppDocument
+import app.mqttdiscover.profiles.SavedSettings
 import app.mqttdiscover.ui.theme.AppTheme
 import app.mqttdiscover.ui.theme.Theme
 import app.mqttdiscover.ui.theme.Tokens
@@ -86,12 +86,12 @@ class SettingsMenuUiTest {
     fun `on first start the theme can be picked and is saved`() = runComposeUiTest {
         val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null)
         try {
-            val document = AppDocument(graph.settingsStore.load())
+            val document = SavedSettings(graph.settingsStore)
             setContent { AppTheme { Box(Modifier.size(1_200.dp, 800.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null) } } }
             onNodeWithContentDescription("Settings").performClick()
             onNodeWithText("Catppuccin Mocha").performClick()
             assertEquals(Theme.MOCHA, Tokens.theme)
-            assertEquals(Theme.MOCHA.id, AppDocument(graph.settingsStore.load()).doc.theme)
+            assertEquals(Theme.MOCHA.id, SavedSettings(graph.settingsStore).settings.theme)
             onNodeWithText("Welcome to MQTT Discover").assertExists()
         } finally {
             graph.shutdown()

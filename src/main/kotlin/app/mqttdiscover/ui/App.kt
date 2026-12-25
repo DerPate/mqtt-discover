@@ -32,7 +32,7 @@ import app.mqttdiscover.mqtt.SecretKind
 import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.ProfileLoadResult
-import app.mqttdiscover.profiles.Settings
+import app.mqttdiscover.profiles.SavedSettings
 import app.mqttdiscover.profiles.TreeLayout
 import app.mqttdiscover.publisher.ClearBatch
 import app.mqttdiscover.runtime.PreviewText
@@ -91,26 +91,11 @@ import kotlin.time.Duration.Companion.seconds
 
 private val NOTICE_DURATION = 6.seconds
 
-/** Holds the profiles document and whether it may be written back (never over a file that failed to load). */
-class AppDocument(initial: ProfileLoadResult) {
-    var loadResult by mutableStateOf(initial)
-    var doc by mutableStateOf(
-        (initial as? ProfileLoadResult.Loaded)?.settings ?: Settings(profiles = emptyList(), lastActiveProfileId = null),
-    )
-    val writable: Boolean get() = loadResult is ProfileLoadResult.Loaded || loadResult == ProfileLoadResult.NotFound
-
-    /** Begins an empty document after a broken file was moved away; the theme picked meanwhile stays (D48). */
-    fun startOver() {
-        loadResult = ProfileLoadResult.NotFound
-        doc = Settings(profiles = emptyList(), lastActiveProfileId = null, theme = doc.theme)
-    }
-}
-
 /** The tour's sample workspace stores nothing (D45): its columns last for the tour and it offers no Keep. */
 private fun treeColumnsControl(
     profileId: String,
     state: TreeColumnsState,
-    document: AppDocument,
+    document: SavedSettings,
     names: Map<String, String>,
 ): TreeColumnsControl {
     if (profileId == TourSample.PROFILE_ID) {
@@ -127,20 +112,11 @@ private fun treeColumnsControl(
     )
 }
 
-/** The tree layout kept for [profileId] (D47), or null when its workspaces start fresh. */
-fun AppDocument.savedTreeLayout(profileId: String): TreeLayout? = doc.treeLayouts?.get(profileId)
-
-/** Keeps [layout] for [profileId], or forgets it when null; written with the window size when the app closes. */
-fun AppDocument.keepTreeLayout(profileId: String, layout: TreeLayout?) {
-    val next = (doc.treeLayouts.orEmpty() - profileId).let { if (layout == null) it else it + (profileId to layout) }
-    doc = doc.copy(treeLayouts = next.takeIf { it.isNotEmpty() })
-}
-
 @Composable
 fun App(
     graph: AppGraph,
     workspace: WorkspaceRuntime,
-    document: AppDocument,
+    document: SavedSettings,
     treeFraction: Float,
     onTreeFractionChange: (Float) -> Unit,
     /** Choosing a profile opens or focuses that profile's workspace (design §3.4, mockup). */
@@ -187,7 +163,7 @@ fun App(
     var aboutOpen by remember { mutableStateOf(false) }
     var aboutNote by remember { mutableStateOf<String?>(null) }
     var licensesOpen by remember { mutableStateOf(false) }
-    val doc = document.doc
+    val doc = document.settings
     val active = doc.profiles.firstOrNull { it.id == workspace.profileId }
         ?: TourSample.profile.takeIf { workspace.profileId == TourSample.PROFILE_ID }
 
@@ -216,9 +192,8 @@ fun App(
         (document.loadResult as? ProfileLoadResult.Malformed)?.let { bad ->
             ConfigErrorBanner(bad.message) {
                 try {
-                    graph.settingsStore.quarantineBrokenFile()
-                    workspace.associateProfile("")
                     document.startOver()
+                    workspace.associateProfile("")
                 } catch (e: IOException) {
                     ui.notice = "The file could not be moved: ${e.message}"
                 }
@@ -240,7 +215,7 @@ fun App(
                     onDisconnect = workspace.connections::disconnect,
                     onEditProfiles = { editingProfiles = document.loadResult !is ProfileLoadResult.Unsupported },
                     onAbout = { aboutOpen = true },
-                    onPickTheme = { document.chooseTheme(it, graph.settingsStore) },
+                    onPickTheme = { document.chooseTheme(it) },
                 )
             },
             subscriptions = { SubscriptionStrip(subs, workspace.subscriptions::add, workspace.subscriptions::remove) },
@@ -500,7 +475,7 @@ fun App(
             title = "About MQTT Discover",
             state = rememberDialogState(size = dialogSize(DpSize(580.dp, 720.dp))),
         ) {
-            val info = remember { AboutInfo.current(graph.settingsStore.file.parent, ConfigLocation.logDirectory()) }
+            val info = remember { AboutInfo.current(document.file.parent, ConfigLocation.logDirectory()) }
             AboutDialogContent(
                 info = info,
                 note = aboutNote,
