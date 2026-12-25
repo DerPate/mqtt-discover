@@ -11,6 +11,7 @@ plugins {
     alias(libs.plugins.licensee)
     alias(libs.plugins.spotless)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.pitest)
 }
 
 group = "app.mqttdiscover"
@@ -127,6 +128,8 @@ dependencies {
     testImplementation(libs.coroutines.test)
     testImplementation(libs.testcontainers.junit)
     testImplementation(libs.testcontainers.hivemq)
+    // Filters mutants in code the Kotlin compiler generates (null checks, inline stdlib, coroutines, when tables).
+    pitest(libs.pitest.kotlin)
 }
 
 tasks.withType<Test>().configureEach {
@@ -160,6 +163,25 @@ tasks.register<Test>("integrationTest") {
     systemProperty("junit.jupiter.execution.timeout.default", "3m")
     systemProperty("junit.jupiter.execution.timeout.thread.mode.default", "SEPARATE_THREAD")
     timeout = Duration.ofMinutes(20)
+}
+
+// Mutation testing spike: `./gradlew pitest` mutates the payload package and runs its unit tests against each mutant.
+// Not part of `check`. Reports land in build/reports/pitest.
+pitest {
+    pitestVersion = libs.versions.pitest.core.get()
+    junit5PluginVersion = libs.versions.pitest.junit5.get()
+    targetClasses = listOf("app.mqttdiscover.payload.*")
+    targetTests = listOf("app.mqttdiscover.payload.*")
+    excludedTestClasses = listOf("*IntegrationTest")
+    threads = 4
+    outputFormats = listOf("HTML", "XML")
+    timestampedReports = false
+    // PIT runs tests in its own JVMs and doesn't inherit the `test` task's system properties.
+    // Mutation runs are slower, so wall-clock budgets (PerfBudget) get generous headroom.
+    jvmArgs = listOf(
+        "-Djava.util.logging.manager=org.jboss.logmanager.LogManager",
+        "-Dperf.budgetFactor=10",
+    )
 }
 
 val loadtest: SourceSet = sourceSets.create("loadtest") {

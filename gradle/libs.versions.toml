@@ -21,6 +21,11 @@ detekt = "2.0.0-alpha.6"
 java-diff-utils = "4.18"
 # Spotlight overlay for the feature tour (D45).
 reveal = "5.2.3"
+# Mutation testing spike (docs/research/2026-12-25-mutation-testing-tools.md).
+pitest-core = "1.31.1"
+pitest-junit5 = "1.2.3"
+pitest-kotlin = "0.4.0"
+pitest-gradle = "1.19.0"
 
 [libraries]
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-material3" }
@@ -36,6 +41,7 @@ bcpkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncycast
 jackson-kotlin = { module = "com.fasterxml.jackson.module:jackson-module-kotlin", version.ref = "jackson" }
 jackson-core = { module = "com.fasterxml.jackson.core:jackson-core", version.ref = "jackson" }
 reveal-core = { module = "com.svenjacobs.reveal:reveal-core", version.ref = "reveal" }
+pitest-kotlin = { module = "io.github.dan323:pitest-kotlin-plugin", version.ref = "pitest-kotlin" }
 java-diff-utils = { module = "io.github.java-diff-utils:java-diff-utils", version.ref = "java-diff-utils" }
 jboss-logging = { module = "org.jboss.logging:jboss-logging", version.ref = "jboss-logging" }
 jboss-logmanager = { module = "org.jboss.logmanager:jboss-logmanager", version.ref = "jboss-logmanager" }
@@ -57,3 +63,4 @@ compose = { id = "org.jetbrains.compose", version.ref = "compose" }
 licensee = { id = "app.cash.licensee", version.ref = "licensee" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
+pitest = { id = "info.solidsoft.pitest", version.ref = "pitest-gradle" }
