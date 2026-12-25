@@ -5,7 +5,7 @@ description: How the MQTT Discover desktop app is put together — one process, 
 tags: [architecture, threading, data-flow, composition-root, generation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T10:12:17.607Z
+    at: 2026-12-25T10:35:09.282Z
 sources:
   - id: openwiki-source-c31ce284213fe72c12c90347
     resource: repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt
@@ -27,11 +27,13 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt
   - id: openwiki-source-da25db2f7b45d7115345517d
     resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceView.kt
+  - id: openwiki-source-de1e12adbba076f168bac15a
+    resource: repo://src/test/kotlin/app/mqttdiscover/AppGraphTest.kt
   - id: openwiki-source-9df41a7f1754a4e84617fb22
     resource: repo://src/test/kotlin/app/mqttdiscover/ui/inspect/InspectControllerTest.kt
   - id: openwiki-source-03b874addcf613a93bae569d
     resource: repo://src/test/kotlin/app/mqttdiscover/workspace/WorkspaceViewTest.kt
-generated: { by: "claude-code", at: "2026-12-25T10:12:17.607Z" }
+generated: { by: "claude-code", at: "2026-12-25T10:35:09.282Z" }
 ---
 
 # Architecture overview
@@ -86,7 +88,7 @@ Since D51 the screen reaches a workspace through a few modules instead of wiring
 
 `Main.kt` initialises logging, builds an `AppGraph`, reads the saved settings through `AppGraph.settings`, restores the saved tabs (disconnected; an older document opens its last active profile) and opens the window with `WorkspaceHost`.
 
-`AppGraph` owns an application `CoroutineScope` (supervisor job on `Dispatchers.Default`) and the shared parts: the session secrets, the settings store and the `SavedSettings` loaded from it on first use (also the source of profile names for every workspace), the saved-message store, the release update check, the TLS loader, diagnostics recorders, the `AppResourceBudget` with its `WorkspacePressureCoordinator`, the recent-sends `RecallPool`, the `ClientIdentityReservations`, the process memory sampler and the `WorkspaceRegistry`. The registry creates runtimes through `createWorkspace`; each runtime registers itself so diagnostics can report per-workspace counters. Inside a runtime, `CompareJobs` and `PayloadJobs` are children of the workspace scope, and a workspace reset (a new generation) clears runtime state, resets the publisher draft and clears the selection.
+`AppGraph` owns an application `CoroutineScope` (supervisor job on `Dispatchers.Default`) and the shared parts: the session secrets, the saved settings (`SavedSettings`, read from its private settings store when the graph is built; also the source of profile names for every workspace), the saved-message store, the release update check, the TLS loader, diagnostics recorders, the `AppResourceBudget` with its `WorkspacePressureCoordinator`, the recent-sends `RecallPool`, the `ClientIdentityReservations`, the process memory sampler and the `WorkspaceRegistry`. The registry creates runtimes through `createWorkspace`; each runtime registers itself so diagnostics can report per-workspace counters. Inside a runtime, `CompareJobs` and `PayloadJobs` are children of the workspace scope, and a workspace reset (a new generation) clears runtime state, resets the publisher draft and clears the selection.
 
 `shutdown()` records the final status counters, writes the diagnostics report if enabled, then closes every workspace (connection first, then its jobs, holds and state thread), clears session secrets and cancels the application scope. The window's close handler runs it off the UI thread and exits when it returns.
 

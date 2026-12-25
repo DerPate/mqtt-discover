@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:36a5f2d77823aff0077cc2681f95dff97edf7a21ded730bc9625b62d4ffb7a9f",
+  "pageVersion": "sha256:1a521cf44db1a648b0e1d2cacdb1af7e71bf9a82b1d7e16f2c6ae8a0ec20d0fc",
   "claims": [
     {
       "id": "claim_a2d11ef3f3434a33a09d75f220740e6e",
@@ -83,12 +83,12 @@
           "version": "repo-lines-v1:sha256:47031cae0889428b6918187b702b5199705ea9d7592cddf548504cc008c14b1a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDcwMzFjYWUwODg5NDI4YjY5MTgxODdiNzAyYjUxOTk3MDVlYTlkNzU5MmNkZGY1NDg1MDRjYzAwOGMxNGIxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDcwMzFjYWUwODg5NDI4YjY5MTgxODdiNzAyYjUxOTk3MDVlYTlkNzU5MmNkZGY1NDg1MDRjYzAwOGMxNGIxYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjM1NTAxZmRlYmMzMjM1ZjkzYTJiYTdiZDM1MzczZTM4MzQzOWJlNjc1YzU4MGZmYjE5ZTgxOTNlOWMyNGQ5NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTgyNTcyNjk1NzQ4ODhiM2NiNDI2YmY4YzMxMGNjYTVhNjAwMTk1MDlkNzE0MWVhNWU1MmJkMTlhMTIyZWEwMCJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/inspect/InspectController.kt#L60-L101",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/inspect/InspectController.kt#L61-L102",
           "version": "repo-lines-v1:sha256:68027f8bb780c3b3e0b2d30533aa78eac2c3fe0a0b12349c17dc834f376c5572:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1ZTcxNGVkODU5NDhjMWE0NjI4NmY0Mzc4MGM0YzhmMmYzMzc0MTFjODk0NDZhODUxZGM1NmEyMDc0MzlmOWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNkZTgwZDZlNjg0OTU5NzJjNTYwNGIwMjU1ZmQwZTk4ZDViNmFjOGU3ODFiMDMwNTI4ZTgzMTAzNGU1NmQ0ZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3Mjg5ZWRmMTJlZDMwNjljOTc3NjY2MmE5ZmIwNjE2ZjhhMDFlZmE0NzFmZGMzODgxYTdlY2VmYjM2Nzg0NjEifQ"
         },
         {
           "resource": "repo://src/test/kotlin/app/mqttdiscover/ui/inspect/InspectControllerTest.kt",
-          "version": "repo-file-v1:sha256:054828c45eeac0ecbb92578d0c1072f159e3eb3b360b3c23c46b8e95f7b61dc9"
+          "version": "repo-file-v1:sha256:022615af10c6526dc85a0ac6715940cda35446c1856b19e2962b06f069b99b0b"
         }
       ]
     },
@@ -119,6 +119,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T10:12:17.607Z"
+    "at": "2026-12-25T10:35:09.282Z"
   }
 }

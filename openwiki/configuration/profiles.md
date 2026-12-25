@@ -5,8 +5,10 @@ description: Environment profiles (host, protocol, TCP or WebSocket transport, N
 tags: [configuration, profiles, tls, websocket, secrets, limits]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T10:12:17.607Z
+    at: 2026-12-25T10:35:09.282Z
 sources:
+  - id: openwiki-source-c31ce284213fe72c12c90347
+    resource: repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt
   - id: openwiki-source-69ff905a7b0ea3cdda47a207
     resource: repo://src/main/kotlin/app/mqttdiscover/core/RuntimeLimits.kt
   - id: openwiki-source-65497717aa7f8739a2644e65
@@ -35,9 +37,11 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/profiles/ProfilesDialogState.kt
   - id: openwiki-source-0a4e4936f784cfd1b4e21b1c
     resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt
+  - id: openwiki-source-de1e12adbba076f168bac15a
+    resource: repo://src/test/kotlin/app/mqttdiscover/AppGraphTest.kt
   - id: openwiki-source-478486eb1ae610f4f753adac
     resource: repo://src/test/kotlin/app/mqttdiscover/profiles/SavedSettingsTest.kt
-generated: { by: "claude-code", at: "2026-12-25T10:12:17.607Z" }
+generated: { by: "claude-code", at: "2026-12-25T10:35:09.282Z" }
 ---
 
 # Profiles, saved settings and configuration
@@ -68,7 +72,7 @@ The **saved settings** (see `GLOSSARY.md`) are everything the app keeps between 
 
 ### `SavedSettings`: the only writer
 
-`SavedSettings` (package `profiles`, D51) loads the file once, holds the settings as Compose snapshot state, and is the only code that writes the file. `AppGraph.settings` creates it on first use. Its write policy is the same for every writer:
+`SavedSettings` (package `profiles`, D51) loads the file once, holds the settings as Compose snapshot state, and is the only code that writes the file. `AppGraph` reads it when the graph is built and keeps the `SettingsStore` private, so nothing else in the app, the tests or the load probes writes the file behind its back; tests seed a file before building the graph, and probes save through `saveProfiles`. Its write policy is the same for every writer:
 
 | Change | When it is written |
 | --- | --- |
@@ -82,7 +86,7 @@ The **saved settings** (see `GLOSSARY.md`) are everything the app keeps between 
 
 `SavedSettings.profileName(id)` gives a profile's display name and is safe to call from any thread: the publisher, retained clear and client-identity gate of every workspace use it off the UI thread. It replaced a hand-synced `AppGraph.profileNames` map.
 
-- **Saving from the dialog** (`ui/ProfilesEditing.kt`) calls `saveProfiles`, then deletes the saved messages of profiles that were removed (D37; a failure there is reported in the notice, never thrown after the profiles are written), and tells every open workspace about its profile's new settings without reconnecting it. A profile that a workspace has open cannot be deleted.
+- **Saving from the dialog** (`ui/ProfilesEditing.kt`, `saveAndApplyProfiles`) calls `saveProfiles`, then deletes the saved messages of profiles that were removed (D37; a failure there is reported in the notice, never thrown after the profiles are written), and tells every open workspace about its profile's new settings without reconnecting it. A profile that a workspace has open cannot be deleted.
 
 ### Locations (`ConfigLocation`)
 

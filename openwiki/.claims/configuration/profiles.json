@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4a76e6f0049b5b0d1ac633232e6e2b2254eb1ceff5e4d7fb061e2b76e76589dc",
+  "pageVersion": "sha256:432c0ac2478f5cef6e77ee25aa95a0068caf21e5a0d8915a6e8d3200cc38e0af",
   "claims": [
     {
       "id": "claim_bd3ef68a9973413b8eb585ee09b77be2",
@@ -169,10 +169,24 @@
           "version": "repo-lines-v1:sha256:94c4dd9f0a64ec0ccaca27a05c2c622390a1d3482680fb63c7acb1c25789e680:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwNzM3NTQ3NmQ4NzlmMDgwMGYwODk1Mjk5YjNmNzdlNDc5NjMwNTE5YTJkNmY4MGFkMjRmZjc2ZWFlNjU3Y2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0Y2JjOWY5ZmJjMTYzNzYwMTgzNDYyZjlmNmM1MjU0YzcyYmVmMTYxMWFlYmRjNDQxMWM0MGYxYTVmYWI1ZjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwNWQwMmFkMmNlNjRhN2Q5MTdiYWY2OGU3YWY5NWZlMmEwNDAwNWEwMDE3ZmU0NDk0N2VhNGUxYzRhNjViZDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlNzBlMTc1N2FmY2I2NjllMTNhYTE3ODNiOGMwYzFmZTU4NmEyYWMzZmNiMWUzOTNiZWUxMTZmOTZhOGU5NzAifQ"
         }
       ]
+    },
+    {
+      "id": "claim_2c03cc65abec46b48b9d6d90e5588309",
+      "statement": "AppGraph reads the saved settings when it is built and keeps the settings store private, so later changes to the file by anything else do not change what the app works with, and SavedSettings is the only writer.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt#L54-L57",
+          "version": "repo-lines-v1:sha256:02f3a05be6450efdeb546c1c6df356021b06adf1a4b1aaae8f58076e3343fe28:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDc3ZjU2ZTg4NWRmMmM1N2EzYzUyMzYzZDU1YTNkNWEyNzJjYTJjMDA2ZmU5Y2I2NGM5MDMwMTBmMWZkM2IxMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg2NDQwMDU1MWYwMTVkNTE5ZDUwZTI0ZjA0OTNjOTA1MTgwOWY3OTQyMjk1ZDgwMmU1OGQ2MjI4NjQ5ZmRmNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGMxM2MzZGMxZTEwOTM0MDUzYzdlNmM4YTQxOGE3ZjcxZDdjYWU4ODM0YmFjM2VmOWMzYjc3ZTg4ZDhiOWU5NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTE2M2ZmNTk5NGFlMWRmNTYyOTJmMWE4NDE5YTg0ZWFjMWQ3ZDg0YjgzOWQ2NWU2NjMwMmExNTkwMzE3YzlkMyJ9"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/AppGraphTest.kt",
+          "version": "repo-file-v1:sha256:51c634c7c8e3c52710509bd97ef02c9cdb0219186ea66b85b436d467466fc708"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T10:12:17.607Z"
+    "at": "2026-12-25T10:35:09.282Z"
   }
 }

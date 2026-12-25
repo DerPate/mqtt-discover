@@ -5,7 +5,7 @@ description: How the Inspect pane's Changes view compares the shown message with
 tags: [compare, diff, changes-view, inspect, ledger, cancellation, slice-5]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T10:12:17.607Z
+    at: 2026-12-25T10:35:09.282Z
 sources:
   - id: openwiki-source-2cc3486bb0acf7feb537c94b
     resource: repo://src/main/kotlin/app/mqttdiscover/compare/CompareJobs.kt

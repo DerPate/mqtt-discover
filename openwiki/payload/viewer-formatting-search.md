@@ -5,7 +5,7 @@ description: How the Inspect pane shows a payload raw or formatted — PayloadJo
 tags: [payload, viewer, json, formatting, search, virtualization, inspect]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T10:12:17.607Z
+    at: 2026-12-25T10:35:09.282Z
 sources:
   - id: openwiki-source-19636d772482a34176ecfa51
     resource: repo://src/main/kotlin/app/mqttdiscover/payload/EncodedPayloadRows.kt
@@ -31,7 +31,7 @@ sources:
     resource: repo://src/test/kotlin/app/mqttdiscover/payload/RowIndexTest.kt
   - id: openwiki-source-9df41a7f1754a4e84617fb22
     resource: repo://src/test/kotlin/app/mqttdiscover/ui/inspect/InspectControllerTest.kt
-generated: { by: "claude-code", at: "2026-12-25T10:12:17.607Z" }
+generated: { by: "claude-code", at: "2026-12-25T10:35:09.282Z" }
 ---
 
 # Payload viewer, formatting and search
@@ -91,7 +91,7 @@ Payload rows and their gutter are painted by `PaintedRowText` (`ui/inspect/RowPa
 
 ## Inspect pane
 
-`InspectPane` shows the exact topic with Copy topic, Copy to publisher, Clear retained message… and Export… (topic export, see [JSON Lines export](../export/json-lines-export.md)), the metadata grid (receive time, size, QoS, retain, MQTT 5 properties and User Properties in received order), the history column, and the `PayloadViewer` (Raw/Formatted/Hex/Base64/Changes toggle, find, size/row summary, Save original payload…, Copy all). Save original payload… writes the record's exact bytes to a file chosen by the user through `PayloadFiles.saveRaw` (a `.part` file moved into place; see [Recent sends, saved messages and payload files](../publisher/recent-sends-and-saved-messages.md)). In Changes the history column marks the predecessor and offers "Compare with…", and the toolbar has Copy diff. Copy all copies the original payload on the IO dispatcher. Selecting a history entry pins it; see [History, payload ledger and memory governor](../runtime/history-ledger-memory-governor.md).
+`InspectPane` shows the exact topic with Copy topic, Copy to publisher, Clear retained message… and Export… (topic export, see [JSON Lines export](../export/json-lines-export.md)), the metadata grid (receive time, size, QoS, retain, MQTT 5 properties and User Properties in received order), the history column, and the `PayloadViewer` (Raw/Formatted/Hex/Base64/Changes toggle, find, size/row summary, Save original payload…, Copy all). Save original payload… writes the record's exact bytes to a file chosen by the user through `PayloadFiles.saveRaw` (a `.part` file moved into place; see [Recent sends, saved messages and payload files](../publisher/recent-sends-and-saved-messages.md)). In Changes the history column marks the predecessor and offers "Compare with…", and the toolbar has Copy diff. Copy all copies the original payload on the IO dispatcher and then reports it on the UI thread. Selecting a history entry pins it; see [History, payload ledger and memory governor](../runtime/history-ledger-memory-governor.md).
 
 ## Related pages
 

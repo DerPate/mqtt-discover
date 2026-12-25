@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b992db6781b1661b881d2e549bbde3e2efd35670195826a77582af27ff2cabf7",
+  "pageVersion": "sha256:55e4c8a9385d0b48bf0734f6614962808a968a51bb5b2489f18724885428d1f7",
   "claims": [
     {
       "id": "claim_ef5326f3bdb94c4194d8e0f73a25637c",
@@ -76,11 +76,15 @@
     },
     {
       "id": "claim_9291738ac48c4479af140892d01de69b",
-      "statement": "Copy all copies the original payload bytes (not the formatted copy) on the IO dispatcher.",
+      "statement": "Copy all copies the original payload bytes (not the formatted copy) on the IO dispatcher and reports the notice on the UI thread.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/inspect/InspectController.kt#L149-L155",
-          "version": "repo-lines-v1:sha256:4c1f9801157252afa218f56785e41311eefdab851440bc0a38fd7484ec8d1a2a:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjEzZDc4YTFjZjRhZGZjMTQ3ZGQ4NzgwNWQ5ZTk0ZjRlYzJhYThiMGU0NDExNmQ1MGZjMDAyYzI3N2I1YzZkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDJmY2JkYWYxMzQyNGMxMTI4NWZkZmRkYWE4OTVkMmMwMTM3MTMyNjlhMjFiYzYzODNmNTQwNjkzYjRkZjU4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/inspect/InspectController.kt#L150-L156",
+          "version": "repo-lines-v1:sha256:6782efee5238175fdc68a952febf34696b9a57a20349a27255805031924610e6:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjEzZDc4YTFjZjRhZGZjMTQ3ZGQ4NzgwNWQ5ZTk0ZjRlYzJhYThiMGU0NDExNmQ1MGZjMDAyYzI3N2I1YzZkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDJmY2JkYWYxMzQyNGMxMTI4NWZkZmRkYWE4OTVkMmMwMTM3MTMyNjlhMjFiYzYzODNmNTQwNjkzYjRkZjU4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/ui/inspect/InspectControllerTest.kt",
+          "version": "repo-file-v1:sha256:022615af10c6526dc85a0ac6715940cda35446c1856b19e2962b06f069b99b0b"
         }
       ]
     },
@@ -135,18 +139,18 @@
       "statement": "The workspace's InspectController calls PayloadJobs.show when the inspected topic, its selection revision or the view mode changes, resets search, mode and folds only when another topic is inspected, and does so only while App follows it.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/inspect/InspectController.kt#L55-L106",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/inspect/InspectController.kt#L56-L107",
           "version": "repo-lines-v1:sha256:ed4fafd80be8a33becab096c8dcc7cef232813c77e49af40cbddcc5e64e10c72:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4NzUxM2ZiNWI2YmQxNDQ3MTM4ZmQ0NDhkZGQ2NmFkMzU3ZGIwNzE5NzQwZjQ5N2E3MWM2MzdhYmJlYTFlYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4YTIzYmJiMjA0YmUyYjE0MmU3ZDNmODQ2NzAyYTFmM2E0M2M0Yjg5ZDBhOGQ0MDRiNTJlNWFjNWVmOWM4YWIifQ"
         },
         {
           "resource": "repo://src/test/kotlin/app/mqttdiscover/ui/inspect/InspectControllerTest.kt",
-          "version": "repo-file-v1:sha256:054828c45eeac0ecbb92578d0c1072f159e3eb3b360b3c23c46b8e95f7b61dc9"
+          "version": "repo-file-v1:sha256:022615af10c6526dc85a0ac6715940cda35446c1856b19e2962b06f069b99b0b"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T10:12:17.607Z"
+    "at": "2026-12-25T10:35:09.282Z"
   }
 }

@@ -1,14 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5c5049fdf32396fa599e1fb94e5b27a64eb9281c76b4205e58e38a8ea5b464d1",
+  "pageVersion": "sha256:e911c3f87dcc89ca6258e15ef7975f178f5d865de48773f5f844bd5bb5be45cb",
   "claims": [
     {
       "id": "claim_c7480fbc040f4d2f9b5666615f9f719c",
-      "statement": "AppGraph is the manual composition root for process-wide resources only (secrets, settings store and the SavedSettings loaded from it on first use, saved-message store, release update check, TLS loader, diagnostics recorders, AppResourceBudget, pressure coordinator, RecallPool, client identity reservations, memory sampler and WorkspaceRegistry); per-workspace runtimes are created through createWorkspace.",
+      "statement": "AppGraph is the manual composition root for process-wide resources only (secrets, a private settings store and the SavedSettings read from it when the graph is built, saved-message store, release update check, TLS loader, diagnostics recorders, AppResourceBudget, pressure coordinator, RecallPool, client identity reservations, memory sampler and WorkspaceRegistry); per-workspace runtimes are created through createWorkspace.",
       "evidence": [
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt#L38-L101",
-          "version": "repo-lines-v1:sha256:a5657134eac5a55cd10964af02e8c35b45567b86b58cc33d5d714d5149ed5cfd:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzOTAzY2FjOWZiOTA4ZjY4MDJkMGJlMDQ1YTJhODU5ZjA2M2YzMjU0MTJiOGFlNGZkZGE3M2UwYzNjNWMyYTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkN2MzMmZhZWUxYWYxYzk5MTc0NGNiMjE0MGNlMWYzNTg3NzA3NmQ2ODZmNzM5ZDliMThkYjkzNmM2ZTQ2NjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkNWJmMWM5NTZiNTljNDA1YzI5OTlmYmM3MTdiNWM5NGFkMmE0MmExYWM1Yzc0NzVjZDMyMDhlZjNkNjE5ZmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY4MjdiZWFjMTZlNDE3MzhlNGEwYWUxNjRmNWRlMmE3MTNlNjM1ZmUwOTJjNmE1OThjYzFhODIyMDI0MTkxZTgifQ"
+          "version": "repo-lines-v1:sha256:69e20283a3915f0b073829c60da4b196a148233a5ec5b17ca904f175042d016f:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzOTAzY2FjOWZiOTA4ZjY4MDJkMGJlMDQ1YTJhODU5ZjA2M2YzMjU0MTJiOGFlNGZkZGE3M2UwYzNjNWMyYTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkN2MzMmZhZWUxYWYxYzk5MTc0NGNiMjE0MGNlMWYzNTg3NzA3NmQ2ODZmNzM5ZDliMThkYjkzNmM2ZTQ2NjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkNWJmMWM5NTZiNTljNDA1YzI5OTlmYmM3MTdiNWM5NGFkMmE0MmExYWM1Yzc0NzVjZDMyMDhlZjNkNjE5ZmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY4MjdiZWFjMTZlNDE3MzhlNGEwYWUxNjRmNWRlMmE3MTNlNjM1ZmUwOTJjNmE1OThjYzFhODIyMDI0MTkxZTgifQ"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/AppGraphTest.kt",
+          "version": "repo-file-v1:sha256:51c634c7c8e3c52710509bd97ef02c9cdb0219186ea66b85b436d467466fc708"
         }
       ]
     },
@@ -133,18 +137,18 @@
           "version": "repo-lines-v1:sha256:fb7f5f95f17e5ea52a6bd7dfb05a368de24e6f5ae6e4655e86c61dbd68d6e7a1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyZTA0ZDJmOWNiNDM3M2RiMjE2YjNiYjM2NTFmMGQzOWM2NDlhNzA0YWM4Mzg1MDI2ODRjNDFkYjM3ZTIwN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4OGZhNjUyMGU2YTFjZjQ2NjE3YjNhNTkwYmRmNDM2YzZhMGZmYTY3MmM2OTJmOGZiNGE1MTQ5NjM3YjNkMGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyYmU4M2ZhYmFlMWJkNTFjZGM5YjM2YmI1NTM3M2IxMzFiMGY3MWY2ZDI4ZDEzZGUyZThkMWZmNTViZmRiMTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2Njg0MmNhNTVkNTExOGJjMzhiZDViMTA5N2YzYjA4YzhmYjEzYzI4YmRkNGI0NGUwYmRhNTQyMGIxNmQ4YWUifQ"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/inspect/InspectController.kt#L55-L80",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/inspect/InspectController.kt#L56-L81",
           "version": "repo-lines-v1:sha256:4bd3bb2c7add9b8be604adc0bbb02f9ef6591d25572e601103b51d860ffbf4ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwN2M2MmViYmMwOTZlZGM3OWFhMzk1NjdhZjdkYmRiNDc3YWE0NGQzODcxNGEwMTBhMGUyZWZhNTgzODUzYjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4NzUxM2ZiNWI2YmQxNDQ3MTM4ZmQ0NDhkZGQ2NmFkMzU3ZGIwNzE5NzQwZjQ5N2E3MWM2MzdhYmJlYTFlYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgifQ"
         },
         {
           "resource": "repo://src/test/kotlin/app/mqttdiscover/ui/inspect/InspectControllerTest.kt",
-          "version": "repo-file-v1:sha256:054828c45eeac0ecbb92578d0c1072f159e3eb3b360b3c23c46b8e95f7b61dc9"
+          "version": "repo-file-v1:sha256:022615af10c6526dc85a0ac6715940cda35446c1856b19e2962b06f069b99b0b"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T10:12:17.607Z"
+    "at": "2026-12-25T10:35:09.282Z"
   }
 }

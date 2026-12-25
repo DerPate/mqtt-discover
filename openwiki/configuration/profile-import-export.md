@@ -5,15 +5,17 @@ description: How selected profiles are exported to a versioned MQTT Discover JSO
 tags: [profiles, import, export, configuration]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T15:08:58.181Z
+    at: 2026-12-25T10:35:09.282Z
 sources:
   - id: openwiki-source-4e65272ad035f0436568add0
     resource: repo://src/main/kotlin/app/mqttdiscover/profiles/ProfileMerge.kt
   - id: openwiki-source-2edffcdb09969f90ac969289
     resource: repo://src/main/kotlin/app/mqttdiscover/profiles/ProfileTransfer.kt
+  - id: openwiki-source-d6f008fc33787d6dcba24dc7
+    resource: repo://src/main/kotlin/app/mqttdiscover/profiles/SettingsStore.kt
   - id: openwiki-source-49953009c781f209f554bdc5
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/profiles/ProfileImportDialog.kt
-generated: { by: "claude-code", at: "2026-12-05T15:08:58.181Z" }
+generated: { by: "claude-code", at: "2026-12-25T10:35:09.282Z" }
 ---
 
 # Profile import and export
@@ -22,7 +24,7 @@ Profiles can be moved between machines from the profile dialog ("Import…" and 
 
 ## The envelope
 
-An export is a pretty-printed JSON object `{ "format": "mqtt-discover-profiles", "formatVersion": 1, "profiles": [...] }`, written with the same Jackson mapper as the profile document (`ProfileStore.mapper`), so every profile field round-trips: transport, security, trust and identity references, username, subscriptions, connection options and Last Will settings. It holds configuration only: never passwords, key contents, history, recent sends or saved messages. Certificate and key paths are written as strings exactly as entered, so a Windows path stays readable on Linux.
+An export is a pretty-printed JSON object `{ "format": "mqtt-discover-profiles", "formatVersion": 1, "profiles": [...] }`, written with the same Jackson mapper as the saved settings (`SettingsStore.mapper`), so every profile field round-trips: transport, security, trust and identity references, username, subscriptions, connection options and Last Will settings. It holds configuration only: never passwords, key contents, history, recent sends or saved messages. Certificate and key paths are written as strings exactly as entered, so a Windows path stays readable on Linux.
 
 Reading and writing keep the same bounds, so every export can be imported: at most 100 profiles and 16 MiB. Writing goes to a `.part` sibling first and moves it over the destination (atomically where the file system allows); on an I/O failure the part file is removed on a best-effort basis and the user sees "The profiles could not be exported: …".
 
