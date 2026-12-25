@@ -248,7 +248,7 @@ private fun NoWorkspace(
     (document.loadResult as? ProfileLoadResult.Malformed)?.let { bad ->
         ConfigErrorBanner(bad.message) {
             try {
-                graph.profileStore.quarantineBrokenFile()
+                graph.settingsStore.quarantineBrokenFile()
                 document.loadResult = ProfileLoadResult.NotFound
             } catch (e: IOException) {
                 onNotice("The file could not be moved: ${e.message}")
@@ -264,7 +264,7 @@ private fun NoWorkspace(
         {},
         { if (document.loadResult !is ProfileLoadResult.Unsupported) onProfiles(ProfilesRequest.EDIT) },
         onAbout = null,
-        onPickTheme = { document.chooseTheme(it, graph.profileStore) },
+        onPickTheme = { document.chooseTheme(it, graph.settingsStore) },
     )
     val firstStart = document.doc.profiles.isEmpty() &&
         document.loadResult.let { it !is ProfileLoadResult.Malformed && it !is ProfileLoadResult.Unsupported }

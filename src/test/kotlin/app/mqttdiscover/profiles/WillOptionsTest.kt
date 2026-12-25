@@ -98,9 +98,9 @@ class WillOptionsTest {
 
     @Test
     fun `the Will is saved with the profile`() {
-        val store = ProfileStore(dir.resolve("profiles.json"))
+        val store = SettingsStore(dir.resolve("profiles.json"))
         val p = sampleProfile().copy(will = will.copy(properties = WillProperties(delaySeconds = 9)))
-        store.save(ProfilesDocument(profiles = listOf(p), lastActiveProfileId = p.id))
-        assertEquals(p.will, assertIs<ProfileLoadResult.Loaded>(store.load()).doc.profiles.single().will)
+        store.save(Settings(profiles = listOf(p), lastActiveProfileId = p.id))
+        assertEquals(p.will, assertIs<ProfileLoadResult.Loaded>(store.load()).settings.profiles.single().will)
     }
 }

@@ -18,8 +18,8 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.AppGraph
 import app.mqttdiscover.mqtt.ConnectionState
-import app.mqttdiscover.profiles.ProfilesDocument
 import app.mqttdiscover.profiles.SecurityMode
+import app.mqttdiscover.profiles.Settings
 import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.testing.FakeBroker
 import app.mqttdiscover.testing.HangReport
@@ -53,8 +53,8 @@ class TourInAppUiTest {
         val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
         val tour = TourController()
         try {
-            graph.profileStore.save(ProfilesDocument(profiles = listOf(plant), lastActiveProfileId = "a"))
-            val document = AppDocument(graph.profileStore.load())
+            graph.settingsStore.save(Settings(profiles = listOf(plant), lastActiveProfileId = "a"))
+            val document = AppDocument(graph.settingsStore.load())
             graph.workspaces.restore(document.doc)
             setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null, tour) } } }
             val a = graph.workspaces.get(graph.workspaces.state.value.selected!!)!!
@@ -104,8 +104,8 @@ class TourInAppUiTest {
         val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
         val tour = TourController()
         try {
-            graph.profileStore.save(ProfilesDocument(profiles = listOf(plant), lastActiveProfileId = "a"))
-            val document = AppDocument(graph.profileStore.load())
+            graph.settingsStore.save(Settings(profiles = listOf(plant), lastActiveProfileId = "a"))
+            val document = AppDocument(graph.settingsStore.load())
             graph.workspaces.restore(document.doc)
             setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null, tour) } } }
             val a = graph.workspaces.get(graph.workspaces.state.value.selected!!)!!
@@ -149,8 +149,8 @@ class TourInAppUiTest {
             val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
             val tour = TourController()
             try {
-                graph.profileStore.save(ProfilesDocument(profiles = listOf(plant), lastActiveProfileId = "a"))
-                val document = AppDocument(graph.profileStore.load())
+                graph.settingsStore.save(Settings(profiles = listOf(plant), lastActiveProfileId = "a"))
+                val document = AppDocument(graph.settingsStore.load())
                 graph.workspaces.restore(document.doc)
                 setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null, tour) } } }
                 holdClock()
@@ -183,8 +183,8 @@ class TourInAppUiTest {
         val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = FakeBroker())
         val tour = TourController()
         try {
-            graph.profileStore.save(ProfilesDocument(profiles = listOf(plant), lastActiveProfileId = "a"))
-            val document = AppDocument(graph.profileStore.load())
+            graph.settingsStore.save(Settings(profiles = listOf(plant), lastActiveProfileId = "a"))
+            val document = AppDocument(graph.settingsStore.load())
             graph.workspaces.restore(document.doc)
             setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null, tour) } } }
             holdClock()

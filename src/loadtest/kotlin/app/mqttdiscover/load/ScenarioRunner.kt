@@ -7,8 +7,8 @@ import app.mqttdiscover.diag.ReportDocument
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.IdentityReference
 import app.mqttdiscover.profiles.ProfileLoadResult
-import app.mqttdiscover.profiles.ProfileStore
-import app.mqttdiscover.profiles.ProfilesDocument
+import app.mqttdiscover.profiles.Settings
+import app.mqttdiscover.profiles.SettingsStore
 import app.mqttdiscover.profiles.TrustConfig
 import app.mqttdiscover.testing.HiveMqTlsBroker
 import app.mqttdiscover.testing.TestPki
@@ -71,7 +71,8 @@ private fun localTarget(dir: Path): Target {
 }
 
 private fun externalTarget(broker: String, profiles: Path): Target {
-    val doc = (ProfileStore(profiles).load() as? ProfileLoadResult.Loaded)?.doc ?: error("$profiles is not a readable profiles document")
+    val doc =
+        (SettingsStore(profiles).load() as? ProfileLoadResult.Loaded)?.settings ?: error("$profiles is not a readable profiles document")
     val p = doc.profiles.firstOrNull { it.id == doc.lastActiveProfileId } ?: doc.profiles.first()
     require(p.username == null && (p.identity as? IdentityReference.Pkcs12) == null) {
         "load runs need an identity without a password prompt (PEM key, unencrypted) and no username"
@@ -186,8 +187,8 @@ fun main(argv: Array<String>) = runBlocking {
             listOf(target.profile.copy(subscriptions = listOf(SubscriptionSpec(FILTER, Qos.AT_LEAST_ONCE))))
         }
         val tabs = profiles.takeIf { multi }?.map { WorkspaceDescriptor(WorkspaceId("tab-${it.id}"), it.id) }
-        ProfileStore(runDir.resolve("config/mqtt-discover/profiles.json")).save(
-            ProfilesDocument(
+        SettingsStore(runDir.resolve("config/mqtt-discover/profiles.json")).save(
+            Settings(
                 profiles = profiles,
                 lastActiveProfileId = profiles.first().id,
                 workspaces = tabs,

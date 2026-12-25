@@ -53,7 +53,7 @@ fun main() {
     }
     val graph = AppGraph(loggingWarning = if (logFile == null) Logging.warning(logDir) else null)
     graph.startReleaseUpdateCheck()
-    val document = AppDocument(graph.profileStore.load())
+    val document = AppDocument(graph.settingsStore.load())
     Tokens.theme = Theme.byId(document.doc.theme)
     graph.profileNames = document.doc.profiles.associate { it.id to it.name }
     // Saved tabs come back disconnected; an older document opens its last active profile (D34).
@@ -98,7 +98,7 @@ fun main() {
 private fun saveWindow(graph: AppGraph, document: AppDocument, size: DpSize, treeFraction: Float) {
     val window = WindowSettings(size.width.value.toInt(), size.height.value.toInt(), treeFraction)
     try {
-        graph.profileStore.save(document.doc.copy(window = window))
+        graph.settingsStore.save(document.doc.copy(window = window))
     } catch (_: IOException) {
         // Window size is a convenience; failing to store it must not block closing the app.
     }

@@ -5,8 +5,8 @@ import app.mqttdiscover.core.MqttVersion
 import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.ProfileLoadResult
-import app.mqttdiscover.profiles.ProfilesDocument
 import app.mqttdiscover.profiles.SecurityMode
+import app.mqttdiscover.profiles.Settings
 import app.mqttdiscover.testing.FakeBroker
 import app.mqttdiscover.tour.TourSample
 import kotlinx.coroutines.flow.first
@@ -30,7 +30,7 @@ class WorkspaceRegistryTest {
     private fun profile(id: String) =
         EnvironmentProfile(id, id, "localhost", 1883, id, MqttVersion.V5, null, null, null, emptyList(), security = SecurityMode.NONE)
 
-    private fun document(vararg ids: String) = ProfilesDocument(profiles = ids.map(::profile), lastActiveProfileId = null)
+    private fun document(vararg ids: String) = Settings(profiles = ids.map(::profile), lastActiveProfileId = null)
 
     @Test
     fun `the sample workspace opens with no saved profiles and is focused when opened again`(): Unit = runBlocking {
@@ -105,8 +105,8 @@ class WorkspaceRegistryTest {
             val previous = WorkspaceDescriptor(WorkspaceId("previous-run"), "b")
             val missing = WorkspaceDescriptor(WorkspaceId("missing-tab"), "missing")
             val written = document("a", "b").copy(workspaces = listOf(missing, previous), lastActiveProfileId = "b")
-            graph.profileStore.save(written)
-            val read = assertIs<ProfileLoadResult.Loaded>(graph.profileStore.load()).doc
+            graph.settingsStore.save(written)
+            val read = assertIs<ProfileLoadResult.Loaded>(graph.settingsStore.load()).settings
             assertEquals(written.workspaces, read.workspaces)
             assertEquals(listOf("missing"), graph.workspaces.restore(read))
             val selected = graph.workspaces.state.value

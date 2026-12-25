@@ -1,7 +1,7 @@
 package app.mqttdiscover.tour
 
 import app.mqttdiscover.AppGraph
-import app.mqttdiscover.profiles.ProfilesDocument
+import app.mqttdiscover.profiles.Settings
 import app.mqttdiscover.testing.FakeBroker
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -19,7 +19,7 @@ class TourWorkspaceTest {
         val broker = FakeBroker()
         val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = broker)
         try {
-            graph.workspaces.restore(ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null))
+            graph.workspaces.restore(Settings(profiles = emptyList(), lastActiveProfileId = null))
             val sample = graph.workspaces.openSample()
             sample.initializeProfile(TourSample.profile, connect = true)
             withTimeout(5_000) { while (sample.uiBridge.revisions.value.status.processed == 0L) delay(20) }

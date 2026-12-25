@@ -38,7 +38,7 @@ object ProfileTransfer {
     private data class Envelope(val format: String, val formatVersion: Int, val profiles: List<EnvironmentProfile>)
 
     fun write(path: Path, profiles: List<EnvironmentProfile>) {
-        val bytes = ProfileStore.mapper.writerWithDefaultPrettyPrinter().writeValueAsBytes(Envelope(FORMAT, FORMAT_VERSION, profiles))
+        val bytes = SettingsStore.mapper.writerWithDefaultPrettyPrinter().writeValueAsBytes(Envelope(FORMAT, FORMAT_VERSION, profiles))
         val limit = when {
             profiles.size > MAX_PROFILES -> "Exports are limited to $MAX_PROFILES profiles."
             bytes.size > MAX_BYTES -> "Profile exports are limited to ${MAX_BYTES.grouped()} bytes."
@@ -65,7 +65,7 @@ object ProfileTransfer {
         if (path.fileSize() > MAX_BYTES) {
             ImportRead.Failed("Profile exports are limited to ${MAX_BYTES.grouped()} bytes.")
         } else {
-            parse(ProfileStore.mapper.readTree(path.readBytes()))
+            parse(SettingsStore.mapper.readTree(path.readBytes()))
         }
     } catch (e: IOException) {
         LOG.warnf("Profile import from %s can't be read", path.name)
@@ -74,7 +74,7 @@ object ProfileTransfer {
 
     private fun parse(root: JsonNode): ImportRead {
         envelopeProblem(root)?.let { return ImportRead.Failed(it) }
-        val profiles = ProfileStore.mapper.treeToValue(root, Envelope::class.java).profiles
+        val profiles = SettingsStore.mapper.treeToValue(root, Envelope::class.java).profiles
         val problem = contentProblem(profiles)
         return if (problem != null) {
             ImportRead.Failed(problem)

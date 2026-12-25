@@ -32,7 +32,7 @@ import app.mqttdiscover.mqtt.SecretKind
 import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.ProfileLoadResult
-import app.mqttdiscover.profiles.ProfilesDocument
+import app.mqttdiscover.profiles.Settings
 import app.mqttdiscover.profiles.TreeLayout
 import app.mqttdiscover.publisher.ClearBatch
 import app.mqttdiscover.runtime.PreviewText
@@ -51,8 +51,6 @@ import app.mqttdiscover.ui.inspect.InspectPane
 import app.mqttdiscover.ui.profiles.ConfigErrorBanner
 import app.mqttdiscover.ui.profiles.FileField
 import app.mqttdiscover.ui.profiles.PasswordPromptContent
-import app.mqttdiscover.ui.profiles.ProfilesDialogContent
-import app.mqttdiscover.ui.profiles.ProfilesDialogState
 import app.mqttdiscover.ui.publish.LibraryMode
 import app.mqttdiscover.ui.publish.LibraryRow
 import app.mqttdiscover.ui.publish.MessageLibraryContent
@@ -97,14 +95,14 @@ private val NOTICE_DURATION = 6.seconds
 class AppDocument(initial: ProfileLoadResult) {
     var loadResult by mutableStateOf(initial)
     var doc by mutableStateOf(
-        (initial as? ProfileLoadResult.Loaded)?.doc ?: ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null),
+        (initial as? ProfileLoadResult.Loaded)?.settings ?: Settings(profiles = emptyList(), lastActiveProfileId = null),
     )
     val writable: Boolean get() = loadResult is ProfileLoadResult.Loaded || loadResult == ProfileLoadResult.NotFound
 
     /** Begins an empty document after a broken file was moved away; the theme picked meanwhile stays (D48). */
     fun startOver() {
         loadResult = ProfileLoadResult.NotFound
-        doc = ProfilesDocument(profiles = emptyList(), lastActiveProfileId = null, theme = doc.theme)
+        doc = Settings(profiles = emptyList(), lastActiveProfileId = null, theme = doc.theme)
     }
 }
 
@@ -218,7 +216,7 @@ fun App(
         (document.loadResult as? ProfileLoadResult.Malformed)?.let { bad ->
             ConfigErrorBanner(bad.message) {
                 try {
-                    graph.profileStore.quarantineBrokenFile()
+                    graph.settingsStore.quarantineBrokenFile()
                     workspace.associateProfile("")
                     document.startOver()
                 } catch (e: IOException) {
@@ -242,7 +240,7 @@ fun App(
                     onDisconnect = workspace.connections::disconnect,
                     onEditProfiles = { editingProfiles = document.loadResult !is ProfileLoadResult.Unsupported },
                     onAbout = { aboutOpen = true },
-                    onPickTheme = { document.chooseTheme(it, graph.profileStore) },
+                    onPickTheme = { document.chooseTheme(it, graph.settingsStore) },
                 )
             },
             subscriptions = { SubscriptionStrip(subs, workspace.subscriptions::add, workspace.subscriptions::remove) },
@@ -502,7 +500,7 @@ fun App(
             title = "About MQTT Discover",
             state = rememberDialogState(size = dialogSize(DpSize(580.dp, 720.dp))),
         ) {
-            val info = remember { AboutInfo.current(graph.profileStore.file.parent, ConfigLocation.logDirectory()) }
+            val info = remember { AboutInfo.current(graph.settingsStore.file.parent, ConfigLocation.logDirectory()) }
             AboutDialogContent(
                 info = info,
                 note = aboutNote,

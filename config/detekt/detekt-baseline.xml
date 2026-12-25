@@ -82,7 +82,7 @@
     <ID>TooGenericExceptionCaught:ConnectionManager.kt:ConnectionManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:HiveMq3Connection.kt:HiveMq3Connection$e: Exception</ID>
     <ID>TooGenericExceptionCaught:HiveMq5Connection.kt:HiveMq5Connection$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ProfileStore.kt:ProfileStore$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SettingsStore.kt:SettingsStore$e: Exception</ID>
     <ID>TooGenericExceptionCaught:PublishService.kt:PublishService$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SubscriptionManager.kt:SubscriptionManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:TlsMaterialLoader.kt:TlsMaterialLoader$e: Exception</ID>

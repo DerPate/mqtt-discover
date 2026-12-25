@@ -7,8 +7,8 @@ import app.mqttdiscover.mqtt.BrokerCapabilities
 import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.payload.PayloadEncoding
 import app.mqttdiscover.profiles.EnvironmentProfile
-import app.mqttdiscover.profiles.ProfilesDocument
 import app.mqttdiscover.profiles.SecurityMode
+import app.mqttdiscover.profiles.Settings
 import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.publisher.DraftPayload
 import app.mqttdiscover.testing.FakeBroker
@@ -38,8 +38,8 @@ class WorkspaceIntentTest {
     private val fleet = sampleProfile(id = "b", name = "Fleet").copy(security = SecurityMode.NONE, clientId = "fleet")
 
     private fun graph() = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = broker).also {
-        it.profileStore.save(ProfilesDocument(profiles = listOf(plant, fleet), lastActiveProfileId = null))
-        it.workspaces.restore(ProfilesDocument(profiles = listOf(plant, fleet), lastActiveProfileId = null, workspaces = emptyList()))
+        it.settingsStore.save(Settings(profiles = listOf(plant, fleet), lastActiveProfileId = null))
+        it.workspaces.restore(Settings(profiles = listOf(plant, fleet), lastActiveProfileId = null, workspaces = emptyList()))
     }
 
     private suspend fun AppGraph.connected(p: EnvironmentProfile): Pair<WorkspaceRuntime, FakeMqttConnection> {

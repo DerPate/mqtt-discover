@@ -5,7 +5,7 @@ import app.mqttdiscover.core.Payload
 import app.mqttdiscover.core.Qos
 import app.mqttdiscover.payload.PayloadEncoding
 import app.mqttdiscover.profiles.ProfileLoadResult
-import app.mqttdiscover.profiles.ProfilesDocument
+import app.mqttdiscover.profiles.Settings
 import app.mqttdiscover.profiles.TreeColumn
 import app.mqttdiscover.profiles.TreeLayout
 import app.mqttdiscover.profiles.sampleProfile
@@ -31,8 +31,8 @@ class ProfilesEditingTest {
         try {
             val a = sampleProfile(id = "a", name = "A")
             val b = sampleProfile(id = "b", name = "B")
-            graph.profileStore.save(ProfilesDocument(profiles = listOf(a, b), lastActiveProfileId = "b"))
-            val document = AppDocument(graph.profileStore.load())
+            graph.settingsStore.save(Settings(profiles = listOf(a, b), lastActiveProfileId = "b"))
+            val document = AppDocument(graph.settingsStore.load())
             graph.savedMessages.save(message("a"))
             val kept = graph.savedMessages.save(message("b"))
 
@@ -51,8 +51,8 @@ class ProfilesEditingTest {
             val a = sampleProfile(id = "a", name = "A")
             val b = sampleProfile(id = "b", name = "B")
             val layouts = mapOf("a" to TreeLayout(topicWidthDp = 150), "b" to TreeLayout(setOf(TreeColumn.LAST)))
-            graph.profileStore.save(ProfilesDocument(profiles = listOf(a, b), lastActiveProfileId = "b", treeLayouts = layouts))
-            val document = AppDocument(graph.profileStore.load())
+            graph.settingsStore.save(Settings(profiles = listOf(a, b), lastActiveProfileId = "b", treeLayouts = layouts))
+            val document = AppDocument(graph.settingsStore.load())
 
             document.saveProfiles(graph, listOf(b), "b")
             assertEquals(mapOf("b" to TreeLayout(setOf(TreeColumn.LAST))), document.doc.treeLayouts)
@@ -69,8 +69,8 @@ class ProfilesEditingTest {
         try {
             val a = sampleProfile(id = "a", name = "A")
             val b = sampleProfile(id = "b", name = "B")
-            graph.profileStore.save(ProfilesDocument(profiles = listOf(a, b), lastActiveProfileId = "b"))
-            val document = AppDocument(graph.profileStore.load())
+            graph.settingsStore.save(Settings(profiles = listOf(a, b), lastActiveProfileId = "b"))
+            val document = AppDocument(graph.settingsStore.load())
             graph.savedMessages.save(message("a"))
             // A non-empty directory where the temporary file goes makes the library write fail.
             val tmp = graph.savedMessages.file.resolveSibling("${graph.savedMessages.file.fileName}.tmp")
@@ -78,7 +78,12 @@ class ProfilesEditingTest {
 
             val notice = document.saveProfiles(graph, listOf(b), "b")
             assertTrue(notice!!.startsWith("Profiles saved. Saved messages of removed profiles could not be deleted"), notice)
-            assertEquals(listOf("b"), graph.profileStore.load().let { (it as ProfileLoadResult.Loaded).doc.profiles.map { p -> p.id } })
+            assertEquals(
+                listOf("b"),
+                graph.settingsStore.load().let {
+                    (it as ProfileLoadResult.Loaded).settings.profiles.map { p -> p.id }
+                },
+            )
         } finally {
             graph.shutdown()
         }

@@ -86,12 +86,12 @@ class SettingsMenuUiTest {
     fun `on first start the theme can be picked and is saved`() = runComposeUiTest {
         val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null)
         try {
-            val document = AppDocument(graph.profileStore.load())
+            val document = AppDocument(graph.settingsStore.load())
             setContent { AppTheme { Box(Modifier.size(1_200.dp, 800.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null) } } }
             onNodeWithContentDescription("Settings").performClick()
             onNodeWithText("Catppuccin Mocha").performClick()
             assertEquals(Theme.MOCHA, Tokens.theme)
-            assertEquals(Theme.MOCHA.id, AppDocument(graph.profileStore.load()).doc.theme)
+            assertEquals(Theme.MOCHA.id, AppDocument(graph.settingsStore.load()).doc.theme)
             onNodeWithText("Welcome to MQTT Discover").assertExists()
         } finally {
             graph.shutdown()

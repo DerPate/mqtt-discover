@@ -11,7 +11,7 @@ import app.mqttdiscover.mqtt.HiveMqConnectionFactory
 import app.mqttdiscover.mqtt.MqttConnectionFactory
 import app.mqttdiscover.mqtt.SessionSecrets
 import app.mqttdiscover.profiles.ConfigLocation
-import app.mqttdiscover.profiles.ProfileStore
+import app.mqttdiscover.profiles.SettingsStore
 import app.mqttdiscover.publisher.RecallPool
 import app.mqttdiscover.publisher.SavedMessageStore
 import app.mqttdiscover.runtime.StatusCounters
@@ -50,7 +50,7 @@ class AppGraph(
 ) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val secrets = SessionSecrets()
-    val profileStore = ProfileStore(configFile, secrets::retainProfiles)
+    val settingsStore = SettingsStore(configFile, secrets::retainProfiles)
     val savedMessages = SavedMessageStore(ConfigLocation.savedMessagesFile(configFile))
 
     /** One release check for the whole process, shared by all workspaces (D42); nothing is fetched until started. */

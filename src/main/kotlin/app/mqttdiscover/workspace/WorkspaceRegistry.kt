@@ -1,6 +1,6 @@
 package app.mqttdiscover.workspace
 
-import app.mqttdiscover.profiles.ProfilesDocument
+import app.mqttdiscover.profiles.Settings
 import app.mqttdiscover.tour.TourSample
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,7 +32,7 @@ class WorkspaceRegistry internal constructor(private val create: (String) -> Wor
 
     /** Returns the IDs of saved tabs whose profiles are missing. */
     @Synchronized
-    fun restore(document: ProfilesDocument): List<String> {
+    fun restore(document: Settings): List<String> {
         check(runtimes.isEmpty())
         updateProfiles(document.profiles.map { it.id })
         val saved = document.workspaces

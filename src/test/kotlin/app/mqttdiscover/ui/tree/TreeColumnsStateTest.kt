@@ -1,7 +1,7 @@
 package app.mqttdiscover.ui.tree
 
 import app.mqttdiscover.profiles.ProfileLoadResult
-import app.mqttdiscover.profiles.ProfilesDocument
+import app.mqttdiscover.profiles.Settings
 import app.mqttdiscover.profiles.TreeColumn
 import app.mqttdiscover.profiles.TreeLayout
 import app.mqttdiscover.profiles.sampleProfile
@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 class TreeColumnsStateTest {
     private val document = AppDocument(
         ProfileLoadResult.Loaded(
-            ProfilesDocument(
+            Settings(
                 profiles = listOf(sampleProfile(id = "a"), sampleProfile(id = "b")),
                 lastActiveProfileId = "a",
                 treeLayouts = mapOf("b" to TreeLayout(setOf(TreeColumn.LAST), 140)),

@@ -40,7 +40,7 @@ internal fun ProfilesDialogWindow(
         }
         ProfilesDialogContent(
             dialogState,
-            graph.profileStore.file,
+            graph.settingsStore.file,
             ::pickFile,
             onCancel = onClose,
             onSave = { profiles ->
@@ -71,10 +71,10 @@ internal fun AppDocument.saveProfiles(graph: AppGraph, profiles: List<Environmen
     )
     try {
         if (!writable) {
-            graph.profileStore.quarantineBrokenFile()
+            graph.settingsStore.quarantineBrokenFile()
             loadResult = ProfileLoadResult.NotFound
         }
-        graph.profileStore.save(next)
+        graph.settingsStore.save(next)
     } catch (e: IOException) {
         return "$NOT_SAVED: ${e.message}"
     }

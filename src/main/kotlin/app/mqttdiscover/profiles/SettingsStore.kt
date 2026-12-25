@@ -12,7 +12,6 @@ import com.fasterxml.jackson.databind.module.SimpleModule
 import com.fasterxml.jackson.module.kotlin.KotlinFeature
 import com.fasterxml.jackson.module.kotlin.KotlinModule
 import com.fasterxml.jackson.module.kotlin.jacksonMapperBuilder
-import com.fasterxml.jackson.module.kotlin.readValue
 import org.jboss.logging.Logger
 import java.nio.file.Files
 import java.nio.file.Path
@@ -26,7 +25,7 @@ import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 sealed interface ProfileLoadResult {
-    data class Loaded(val doc: ProfilesDocument) : ProfileLoadResult
+    data class Loaded(val settings: Settings) : ProfileLoadResult
     data object NotFound : ProfileLoadResult
     data class Unsupported(val version: Int) : ProfileLoadResult {
         val message get() = "Profile schema $version requires a newer MQTT Discover. The file is read-only."
@@ -35,12 +34,12 @@ sealed interface ProfileLoadResult {
 }
 
 /** One schema-versioned JSON document, written atomically (spec §16). */
-class ProfileStore(val file: Path, private val onSaved: (List<EnvironmentProfile>) -> Unit = {}) {
+class SettingsStore(val file: Path, private val onSaved: (List<EnvironmentProfile>) -> Unit = {}) {
     fun load(): ProfileLoadResult {
         if (!file.exists()) return ProfileLoadResult.NotFound
         return try {
             parse(file.readText()).also {
-                if (it is ProfileLoadResult.Loaded) LOG.infof("Loaded %d profiles from %s", it.doc.profiles.size, file)
+                if (it is ProfileLoadResult.Loaded) LOG.infof("Loaded %d profiles from %s", it.settings.profiles.size, file)
             }
         } catch (e: Exception) {
             LOG.warnf("Profiles document %s can't be read", file)
@@ -53,13 +52,13 @@ class ProfileStore(val file: Path, private val onSaved: (List<EnvironmentProfile
         val root = mapper.readTree(text)
         val version = root.path("schemaVersion").asInt(1)
         if (version > CURRENT_SCHEMA_VERSION) return ProfileLoadResult.Unsupported(version)
-        val doc = mapper.treeToValue(root, ProfilesDocument::class.java)
+        val doc = mapper.treeToValue(root, Settings::class.java)
         val invalid = doc.profiles.firstNotNullOfOrNull { it.options.validationErrors().firstOrNull() }
         return invalid?.let { ProfileLoadResult.Malformed(it.message) }
             ?: ProfileLoadResult.Loaded(doc.copy(schemaVersion = CURRENT_SCHEMA_VERSION))
     }
 
-    fun save(doc: ProfilesDocument) {
+    fun save(doc: Settings) {
         if (doc.schemaVersion > CURRENT_SCHEMA_VERSION) throw java.io.IOException(ProfileLoadResult.Unsupported(doc.schemaVersion).message)
         val current = if (file.exists()) mapper.readTree(file.readText()).path("schemaVersion").asInt(1) else CURRENT_SCHEMA_VERSION
         if (current > CURRENT_SCHEMA_VERSION) throw java.io.IOException(ProfileLoadResult.Unsupported(current).message)
@@ -104,4 +103,4 @@ class ProfileStore(val file: Path, private val onSaved: (List<EnvironmentProfile
     }
 }
 
-private val LOG: Logger = Logger.getLogger(ProfileStore::class.java)
+private val LOG: Logger = Logger.getLogger(SettingsStore::class.java)
