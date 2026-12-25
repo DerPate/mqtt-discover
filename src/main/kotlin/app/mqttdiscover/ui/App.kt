@@ -92,23 +92,18 @@ import kotlin.time.Duration.Companion.seconds
 private val NOTICE_DURATION = 6.seconds
 
 /** The tour's sample workspace stores nothing (D45): its columns last for the tour and it offers no Keep. */
-private fun treeColumnsControl(
-    profileId: String,
-    state: TreeColumnsState,
-    document: SavedSettings,
-    names: Map<String, String>,
-): TreeColumnsControl {
+private fun treeColumnsControl(profileId: String, state: TreeColumnsState, saved: SavedSettings): TreeColumnsControl {
     if (profileId == TourSample.PROFILE_ID) {
         return TreeColumnsControl(state.layout, { state.change(it) {} }, false, {}, TourSample.profile.name, canKeep = false)
     }
-    state.seed(document.savedTreeLayout(profileId))
-    val store: (TreeLayout?) -> Unit = { document.keepTreeLayout(profileId, it) }
+    state.seed(saved.savedTreeLayout(profileId))
+    val store: (TreeLayout?) -> Unit = { saved.keepTreeLayout(profileId, it) }
     return TreeColumnsControl(
         layout = state.layout,
         onLayoutChange = { state.change(it, store) },
         keep = state.keep,
         onKeepChange = { state.setKeep(it, store) },
-        profileName = names[profileId] ?: profileId,
+        profileName = saved.profileName(profileId) ?: profileId,
     )
 }
 
@@ -116,12 +111,12 @@ private fun treeColumnsControl(
 fun App(
     graph: AppGraph,
     workspace: WorkspaceRuntime,
-    document: SavedSettings,
     treeFraction: Float,
     onTreeFractionChange: (Float) -> Unit,
     /** Choosing a profile opens or focuses that profile's workspace (design §3.4, mockup). */
     onOpenProfile: (EnvironmentProfile) -> Unit,
 ) {
+    val saved = graph.settings
     val state by workspace.connections.state.collectAsState()
     val subs by workspace.subscriptions.subscriptions.collectAsState()
     val revision by workspace.view.revisions.collectAsState()
@@ -163,7 +158,7 @@ fun App(
     var aboutOpen by remember { mutableStateOf(false) }
     var aboutNote by remember { mutableStateOf<String?>(null) }
     var licensesOpen by remember { mutableStateOf(false) }
-    val doc = document.settings
+    val doc = saved.settings
     val active = doc.profiles.firstOrNull { it.id == workspace.profileId }
         ?: TourSample.profile.takeIf { workspace.profileId == TourSample.PROFILE_ID }
 
@@ -174,7 +169,6 @@ fun App(
         // The tour's sample workspace connects at once: its broker is in-process (D45).
         active?.let { workspace.initializeProfile(it, connect = graph.autoConnect || it.id == TourSample.PROFILE_ID) }
     }
-    LaunchedEffect(doc.profiles) { graph.profileNames = doc.profiles.associate { it.id to it.name } }
     val publishTarget = publishTarget(active, state)
     val tour = LocalTourController.current
     TourTabs(tour, ui)
@@ -188,11 +182,11 @@ fun App(
     }
 
     Column(Modifier.fillMaxSize()) {
-        (document.loadResult as? ProfileLoadResult.Unsupported)?.let { Text(it.message, color = Tokens.err) }
-        (document.loadResult as? ProfileLoadResult.Malformed)?.let { bad ->
+        (saved.loadResult as? ProfileLoadResult.Unsupported)?.let { Text(it.message, color = Tokens.err) }
+        (saved.loadResult as? ProfileLoadResult.Malformed)?.let { bad ->
             ConfigErrorBanner(bad.message) {
                 try {
-                    document.startOver()
+                    saved.startOver()
                     workspace.associateProfile("")
                 } catch (e: IOException) {
                     ui.notice = "The file could not be moved: ${e.message}"
@@ -213,9 +207,9 @@ fun App(
                         }
                     },
                     onDisconnect = workspace.connections::disconnect,
-                    onEditProfiles = { editingProfiles = document.loadResult !is ProfileLoadResult.Unsupported },
+                    onEditProfiles = { editingProfiles = saved.loadResult !is ProfileLoadResult.Unsupported },
                     onAbout = { aboutOpen = true },
-                    onPickTheme = { document.chooseTheme(it) },
+                    onPickTheme = { saved.chooseTheme(it) },
                 )
             },
             subscriptions = { SubscriptionStrip(subs, workspace.subscriptions::add, workspace.subscriptions::remove) },
@@ -225,7 +219,7 @@ fun App(
                     selectedPath = selection.anchor,
                     onFold = { ui.treeFolded = true },
                     listState = ui.treeListState,
-                    columns = treeColumnsControl(workspace.profileId, ui.treeColumns, document, graph.profileNames),
+                    columns = treeColumnsControl(workspace.profileId, ui.treeColumns, saved),
                     columnsMenuOpen = LocalTourController.current?.step?.columnsMenu == true,
                     onQueryChange = {
                         workspace.view.setTopicQuery(it)
@@ -463,7 +457,7 @@ fun App(
     }
 
     if (editingProfiles) {
-        ProfilesDialogWindow(graph, document, active?.id, onClose = { editingProfiles = false }, onNotice = { ui.notice = it })
+        ProfilesDialogWindow(graph, active?.id, onClose = { editingProfiles = false }, onNotice = { ui.notice = it })
     }
 
     if (aboutOpen) {
@@ -475,7 +469,7 @@ fun App(
             title = "About MQTT Discover",
             state = rememberDialogState(size = dialogSize(DpSize(580.dp, 720.dp))),
         ) {
-            val info = remember { AboutInfo.current(document.file.parent, ConfigLocation.logDirectory()) }
+            val info = remember { AboutInfo.current(saved.file.parent, ConfigLocation.logDirectory()) }
             AboutDialogContent(
                 info = info,
                 note = aboutNote,

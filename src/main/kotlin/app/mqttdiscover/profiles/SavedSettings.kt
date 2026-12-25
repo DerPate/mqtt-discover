@@ -27,13 +27,25 @@ sealed interface ProfilesSave {
 class SavedSettings(private val store: SettingsStore) {
     var loadResult by mutableStateOf(store.load())
         private set
-    var settings by mutableStateOf(
+    private var current by mutableStateOf(
         (loadResult as? ProfileLoadResult.Loaded)?.settings ?: Settings(profiles = emptyList(), lastActiveProfileId = null),
     )
-        private set
+
+    /** Read by workspaces off the UI thread (publish, retained clear, client identity), so kept outside snapshot state. */
+    @Volatile private var names: Map<String, String> = namesOf(current)
+
+    var settings: Settings
+        get() = current
+        private set(value) {
+            current = value
+            names = namesOf(value)
+        }
 
     val writable: Boolean get() = loadResult is ProfileLoadResult.Loaded || loadResult == ProfileLoadResult.NotFound
     val file: Path get() = store.file
+
+    /** The display name of profile [id], or null when no such profile is saved. Safe from any thread. */
+    fun profileName(id: String): String? = names[id]
 
     /** Applies at once; written now when the file is writable, otherwise kept for the session (D48). */
     fun setTheme(id: String) {
@@ -105,6 +117,8 @@ class SavedSettings(private val store: SettingsStore) {
     }
 
     private companion object {
+        fun namesOf(settings: Settings) = settings.profiles.associate { it.id to it.name }
+
         val LOG: Logger = Logger.getLogger(SavedSettings::class.java)
     }
 }

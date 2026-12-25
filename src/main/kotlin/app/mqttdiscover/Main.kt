@@ -18,7 +18,6 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import app.mqttdiscover.diag.Logging
 import app.mqttdiscover.profiles.ConfigLocation
-import app.mqttdiscover.profiles.SavedSettings
 import app.mqttdiscover.profiles.WindowSettings
 import app.mqttdiscover.ui.DisplayScale
 import app.mqttdiscover.ui.WindowsTitleBar
@@ -53,17 +52,16 @@ fun main() {
     }
     val graph = AppGraph(loggingWarning = if (logFile == null) Logging.warning(logDir) else null)
     graph.startReleaseUpdateCheck()
-    val document = SavedSettings(graph.settingsStore)
-    Tokens.theme = Theme.byId(document.settings.theme)
-    graph.profileNames = document.settings.profiles.associate { it.id to it.name }
+    val savedSettings = graph.settings
+    Tokens.theme = Theme.byId(savedSettings.settings.theme)
     // Saved tabs come back disconnected; an older document opens its last active profile (D34).
-    val startupNotice = missingWorkspacesNotice(graph.workspaces.restore(document.settings))
+    val startupNotice = missingWorkspacesNotice(graph.workspaces.restore(savedSettings.settings))
     graph.reportPath?.let { path ->
         // A load run ends the app with SIGTERM / taskkill, which skips the window close path.
         Runtime.getRuntime().addShutdownHook(Thread { graph.diagnostics.write(path) })
     }
     application {
-        val saved = document.settings.window
+        val saved = savedSettings.settings.window
         val windowState = rememberWindowState(
             position = WindowPosition(Alignment.Center),
             size = initialWindowSize(saved?.let { DpSize(it.width.dp, it.height.dp) }, primaryScreenArea()),
@@ -76,7 +74,7 @@ fun main() {
                 if (closing) return@Window
                 closing = true
                 val size = windowState.size
-                document.saveOnClose(WindowSettings(size.width.value.toInt(), size.height.value.toInt(), treeFraction))
+                savedSettings.saveOnClose(WindowSettings(size.width.value.toInt(), size.height.value.toInt(), treeFraction))
                 scope.launch {
                     try {
                         withContext(Dispatchers.IO) { graph.shutdown() }
@@ -91,7 +89,7 @@ fun main() {
         ) {
             LaunchedEffect(window, Tokens.theme) { WindowsTitleBar.apply(window) }
             LaunchedEffect(window) { window.applyMinimumSize() }
-            AppTheme { WorkspaceHost(graph, document, treeFraction, { treeFraction = it }, startupNotice) }
+            AppTheme { WorkspaceHost(graph, treeFraction, { treeFraction = it }, startupNotice) }
         }
     }
 }

@@ -18,7 +18,6 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.mqttdiscover.AppGraph
 import app.mqttdiscover.mqtt.ConnectionState
-import app.mqttdiscover.profiles.SavedSettings
 import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.profiles.Settings
 import app.mqttdiscover.profiles.sampleProfile
@@ -54,9 +53,9 @@ class TourInAppUiTest {
         val tour = TourController()
         try {
             graph.settingsStore.save(Settings(profiles = listOf(plant), lastActiveProfileId = "a"))
-            val document = SavedSettings(graph.settingsStore)
+            val document = graph.settings
             graph.workspaces.restore(document.settings)
-            setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null, tour) } } }
+            setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, 0.5f, {}, null, tour) } } }
             val a = graph.workspaces.get(graph.workspaces.state.value.selected!!)!!
             a.connections.connect(plant)
             waitUntil(timeoutMillis = 5_000) { a.connections.state.value is ConnectionState.Connected }
@@ -105,9 +104,9 @@ class TourInAppUiTest {
         val tour = TourController()
         try {
             graph.settingsStore.save(Settings(profiles = listOf(plant), lastActiveProfileId = "a"))
-            val document = SavedSettings(graph.settingsStore)
+            val document = graph.settings
             graph.workspaces.restore(document.settings)
-            setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null, tour) } } }
+            setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, 0.5f, {}, null, tour) } } }
             val a = graph.workspaces.get(graph.workspaces.state.value.selected!!)!!
             a.connections.connect(plant)
             waitUntil(timeoutMillis = 5_000) { a.connections.state.value is ConnectionState.Connected }
@@ -150,9 +149,9 @@ class TourInAppUiTest {
             val tour = TourController()
             try {
                 graph.settingsStore.save(Settings(profiles = listOf(plant), lastActiveProfileId = "a"))
-                val document = SavedSettings(graph.settingsStore)
+                val document = graph.settings
                 graph.workspaces.restore(document.settings)
-                setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null, tour) } } }
+                setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, 0.5f, {}, null, tour) } } }
                 holdClock()
                 runOnIdle { tour.start(TourOrigin.ABOUT) }
                 settle()
@@ -184,9 +183,9 @@ class TourInAppUiTest {
         val tour = TourController()
         try {
             graph.settingsStore.save(Settings(profiles = listOf(plant), lastActiveProfileId = "a"))
-            val document = SavedSettings(graph.settingsStore)
+            val document = graph.settings
             graph.workspaces.restore(document.settings)
-            setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null, tour) } } }
+            setContent { AppTheme { Box(Modifier.size(1_366.dp, 700.dp)) { WorkspaceHost(graph, 0.5f, {}, null, tour) } } }
             holdClock()
             runOnIdle { tour.start(TourOrigin.ABOUT) }
             settle()

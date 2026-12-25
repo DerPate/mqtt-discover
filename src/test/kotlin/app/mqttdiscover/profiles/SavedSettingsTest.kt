@@ -127,6 +127,18 @@ class SavedSettingsTest {
     }
 
     @Test
+    fun `profile names follow the saved settings`() {
+        val store = store()
+        store.save(Settings(profiles = listOf(sampleProfile(id = "a", name = "A")), lastActiveProfileId = "a"))
+        val settings = SavedSettings(store)
+        assertEquals("A", settings.profileName("a"))
+        settings.saveProfiles(listOf(sampleProfile(id = "a", name = "A2")), "a")
+        assertEquals("A2", settings.profileName("a"))
+        settings.saveProfiles(emptyList(), null)
+        assertNull(settings.profileName("a"))
+    }
+
+    @Test
     fun `a failing write is reported, not thrown`() {
         val store = store()
         dir.resolve("profiles.json.tmp").createDirectory()

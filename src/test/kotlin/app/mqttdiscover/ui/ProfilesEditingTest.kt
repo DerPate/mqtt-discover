@@ -5,7 +5,6 @@ import app.mqttdiscover.core.Payload
 import app.mqttdiscover.core.Qos
 import app.mqttdiscover.payload.PayloadEncoding
 import app.mqttdiscover.profiles.ProfileLoadResult
-import app.mqttdiscover.profiles.SavedSettings
 import app.mqttdiscover.profiles.Settings
 import app.mqttdiscover.profiles.TreeColumn
 import app.mqttdiscover.profiles.TreeLayout
@@ -33,7 +32,7 @@ class ProfilesEditingTest {
             val a = sampleProfile(id = "a", name = "A")
             val b = sampleProfile(id = "b", name = "B")
             graph.settingsStore.save(Settings(profiles = listOf(a, b), lastActiveProfileId = "b"))
-            val document = SavedSettings(graph.settingsStore)
+            val document = graph.settings
             graph.savedMessages.save(message("a"))
             val kept = graph.savedMessages.save(message("b"))
 
@@ -53,7 +52,7 @@ class ProfilesEditingTest {
             val b = sampleProfile(id = "b", name = "B")
             val layouts = mapOf("a" to TreeLayout(topicWidthDp = 150), "b" to TreeLayout(setOf(TreeColumn.LAST)))
             graph.settingsStore.save(Settings(profiles = listOf(a, b), lastActiveProfileId = "b", treeLayouts = layouts))
-            val document = SavedSettings(graph.settingsStore)
+            val document = graph.settings
 
             document.saveProfiles(graph, listOf(b), "b")
             assertEquals(mapOf("b" to TreeLayout(setOf(TreeColumn.LAST))), document.settings.treeLayouts)
@@ -71,7 +70,7 @@ class ProfilesEditingTest {
             val a = sampleProfile(id = "a", name = "A")
             val b = sampleProfile(id = "b", name = "B")
             graph.settingsStore.save(Settings(profiles = listOf(a, b), lastActiveProfileId = "b"))
-            val document = SavedSettings(graph.settingsStore)
+            val document = graph.settings
             graph.savedMessages.save(message("a"))
             // A non-empty directory where the temporary file goes makes the library write fail.
             val tmp = graph.savedMessages.file.resolveSibling("${graph.savedMessages.file.fileName}.tmp")

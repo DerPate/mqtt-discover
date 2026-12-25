@@ -71,7 +71,7 @@ class WorkspaceUiState internal constructor(workspace: WorkspaceRuntime) {
         store = workspace.graph.savedMessages,
         publisher = workspace.publisher,
         scope = workspace.scope,
-        profile = { workspace.profileId to (workspace.graph.profileNames[workspace.profileId] ?: workspace.profileId) },
+        profile = { workspace.profileId to (workspace.graph.settings.profileName(workspace.profileId) ?: workspace.profileId) },
         notify = { notice = it },
     )
 

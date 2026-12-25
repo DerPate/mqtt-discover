@@ -23,12 +23,12 @@ import app.mqttdiscover.ui.profiles.ProfilesDialogState
 @Composable
 internal fun ProfilesDialogWindow(
     graph: AppGraph,
-    document: SavedSettings,
     activeId: String?,
     onClose: () -> Unit,
     onNotice: (String) -> Unit,
     startWithImport: Boolean = false,
 ) {
+    val saved = graph.settings
     DialogWindow(
         onCloseRequest = onClose,
         title = "Environment profiles",
@@ -36,15 +36,15 @@ internal fun ProfilesDialogWindow(
     ) {
         val dialogState = remember {
             val open = graph.workspaces.state.value.descriptors.map { it.profileId }.toSet()
-            ProfilesDialogState(document.settings.profiles, activeId, graph.tlsLoader, openProfileIds = open)
+            ProfilesDialogState(saved.settings.profiles, activeId, graph.tlsLoader, openProfileIds = open)
         }
         ProfilesDialogContent(
             dialogState,
-            document.file,
+            saved.file,
             ::pickFile,
             onCancel = onClose,
             onSave = { profiles ->
-                document.saveProfiles(graph, profiles, activeId)?.let {
+                saved.saveProfiles(graph, profiles, activeId)?.let {
                     onNotice(it)
                     if (!it.startsWith(NOT_SAVED)) onClose()
                 }
@@ -77,7 +77,6 @@ private fun applySavedProfiles(
 ): String {
     val messagesProblem = deleteRemovedMessages(graph, before.keys, profiles)
     graph.workspaces.updateProfiles(profiles.map { it.id })
-    graph.profileNames = profiles.associate { it.id to it.name }
     val changedWhileConnected = notifyWorkspaces(graph, before, profiles, activeId)
     val notice = changedWhileConnected?.let { "Profiles saved. Changes to ${it.name} apply after you reconnect." } ?: "Profiles saved."
     return messagesProblem?.let { "Profiles saved. Saved messages of removed profiles could not be deleted: $it" } ?: notice

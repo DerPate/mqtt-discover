@@ -58,9 +58,9 @@ class WorkspaceHostUiTest {
         val graph = AppGraph(configFile = dir.resolve("profiles.json"), reportPath = null, connectionFactory = broker)
         try {
             graph.settingsStore.save(Settings(profiles = listOf(plant, fleet), lastActiveProfileId = "a"))
-            val document = SavedSettings(graph.settingsStore)
+            val document = graph.settings
             graph.workspaces.restore(document.settings)
-            setContent { AppTheme { Box(Modifier.size(1_400.dp, 900.dp)) { WorkspaceHost(graph, document, 0.5f, {}, null) } } }
+            setContent { AppTheme { Box(Modifier.size(1_400.dp, 900.dp)) { WorkspaceHost(graph, 0.5f, {}, null) } } }
             val a = graph.workspaces.get(graph.workspaces.state.value.selected!!)!!
             a.connections.connect(plant)
             waitUntil(timeoutMillis = 5_000) { a.connections.state.value is ConnectionState.Connected }
@@ -108,12 +108,12 @@ class WorkspaceHostUiTest {
         brokenFile: String? = null,
     ): SavedSettings {
         brokenFile?.let { graph.settingsStore.file.writeText(it) }
-        val document = SavedSettings(graph.settingsStore)
+        val document = graph.settings
         graph.workspaces.restore(document.settings)
         setContent {
             AppTheme {
                 Box(Modifier.size(1_366.dp, 700.dp)) {
-                    WorkspaceHost(graph, document, 0.5f, {}, null, tour, profilesDialog = { r, _, _ -> requests += r })
+                    WorkspaceHost(graph, 0.5f, {}, null, tour, profilesDialog = { r, _, _ -> requests += r })
                 }
             }
         }

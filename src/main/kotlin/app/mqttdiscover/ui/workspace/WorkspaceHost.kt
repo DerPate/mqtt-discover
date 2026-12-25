@@ -50,29 +50,29 @@ import java.io.IOException
 /**
  * Workspace tabs (D34, design §3.4, mockup): one tab per open profile, each with its own connection, tree and
  * draft. Only the selected workspace is composed; the others keep receiving. Which tabs are open is kept in the
- * profile document, so they come back disconnected on the next start.
+ * profile saved, so they come back disconnected on the next start.
  */
 @Composable
 fun WorkspaceHost(
     graph: AppGraph,
-    document: SavedSettings,
     treeFraction: Float,
     onTreeFractionChange: (Float) -> Unit,
     startupNotice: String?,
     tour: TourController = remember { TourController() },
     profilesDialog: @Composable (ProfilesRequest, onClose: () -> Unit, onNotice: (String) -> Unit) -> Unit = { request, close, notice ->
-        ProfilesDialogWindow(graph, document, null, close, notice, startWithImport = request == ProfilesRequest.IMPORT)
+        ProfilesDialogWindow(graph, null, close, notice, startWithImport = request == ProfilesRequest.IMPORT)
     },
 ) {
     val registry = graph.workspaces
+    val saved = graph.settings
     val tabs by registry.state.collectAsState()
-    val profiles = document.settings.profiles
+    val profiles = saved.settings.profiles
     val scope = rememberCoroutineScope()
     var notice by remember { mutableStateOf(startupNotice) }
     var pendingClose by remember { mutableStateOf<Pair<WorkspaceId, String>?>(null) }
     var profilesRequest by remember { mutableStateOf<ProfilesRequest?>(null) }
 
-    fun store() = document.storeTabs(registry)
+    fun store() = saved.storeTabs(registry)
 
     fun open(p: EnvironmentProfile) {
         val full = registry.open(p.id) == OpenResult.CapacityReached
@@ -100,10 +100,7 @@ fun WorkspaceHost(
         if (message == null) close(tab.id) else pendingClose = tab.id to message
     }
 
-    LaunchedEffect(profiles) {
-        registry.updateProfiles(profiles.map { it.id })
-        graph.profileNames = profiles.associate { it.id to it.name }
-    }
+    LaunchedEffect(profiles) { registry.updateProfiles(profiles.map { it.id }) }
     LaunchedEffect(Unit) { store() }
     LoadRunEffects(graph, profiles, ::store)
     LaunchedEffect(notice) {
@@ -134,10 +131,10 @@ fun WorkspaceHost(
             notice?.let { Hint(it, Tokens.muted) }
             val workspace = tabs.selected?.let(registry::get)
             if (workspace != null && workspace.id !in tabs.closing) {
-                key(workspace.id) { App(graph, workspace, document, treeFraction, onTreeFractionChange, ::open) }
+                key(workspace.id) { App(graph, workspace, treeFraction, onTreeFractionChange, ::open) }
             } else {
                 NoWorkspace(
-                    document,
+                    saved,
                     ::open,
                     onProfiles = { profilesRequest = it },
                     onTakeTour = ::takeTour,
@@ -232,35 +229,35 @@ private fun tabOf(runtime: WorkspaceRuntime, name: String, closing: Boolean): Wo
 /** No tab open: the connection bar still opens a profile or edits profiles; a broken profile file is offered for repair. */
 @Composable
 private fun NoWorkspace(
-    document: SavedSettings,
+    saved: SavedSettings,
     onOpen: (EnvironmentProfile) -> Unit,
     onProfiles: (ProfilesRequest) -> Unit,
     onTakeTour: () -> Unit,
     onNotice: (String) -> Unit,
 ) {
-    (document.loadResult as? ProfileLoadResult.Unsupported)?.let { Text(it.message, color = Tokens.err) }
-    (document.loadResult as? ProfileLoadResult.Malformed)?.let { bad ->
+    (saved.loadResult as? ProfileLoadResult.Unsupported)?.let { Text(it.message, color = Tokens.err) }
+    (saved.loadResult as? ProfileLoadResult.Malformed)?.let { bad ->
         ConfigErrorBanner(bad.message) {
             try {
-                document.startOver()
+                saved.startOver()
             } catch (e: IOException) {
                 onNotice("The file could not be moved: ${e.message}")
             }
         }
     }
     ConnectionBar(
-        document.settings.profiles,
+        saved.settings.profiles,
         null,
         ConnectionState.Disconnected,
         onOpen,
         {},
         {},
-        { if (document.loadResult !is ProfileLoadResult.Unsupported) onProfiles(ProfilesRequest.EDIT) },
+        { if (saved.loadResult !is ProfileLoadResult.Unsupported) onProfiles(ProfilesRequest.EDIT) },
         onAbout = null,
-        onPickTheme = { document.chooseTheme(it) },
+        onPickTheme = { saved.chooseTheme(it) },
     )
-    val firstStart = document.settings.profiles.isEmpty() &&
-        document.loadResult.let { it !is ProfileLoadResult.Malformed && it !is ProfileLoadResult.Unsupported }
+    val firstStart = saved.settings.profiles.isEmpty() &&
+        saved.loadResult.let { it !is ProfileLoadResult.Malformed && it !is ProfileLoadResult.Unsupported }
     if (firstStart) {
         WelcomeCard(
             onCreateProfile = { onProfiles(ProfilesRequest.EDIT) },
