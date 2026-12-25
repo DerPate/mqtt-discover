@@ -58,7 +58,7 @@ class InspectControllerTest {
                 view = w.view,
                 payloadJobs = w.payloadJobs,
                 compareJobs = w.compareJobs,
-                publisher = w.publisher,
+                publishing = w.publishing,
                 scope = w.scope,
                 showPublish = { publishShown++ },
                 openExport = { exports += it },

@@ -20,6 +20,7 @@ import app.mqttdiscover.diag.Logging
 import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.WindowSettings
 import app.mqttdiscover.ui.DisplayScale
+import app.mqttdiscover.ui.SwingPayloadFileChooser
 import app.mqttdiscover.ui.WindowsTitleBar
 import app.mqttdiscover.ui.applyMinimumSize
 import app.mqttdiscover.ui.initialWindowSize
@@ -50,7 +51,10 @@ fun main() {
     } catch (e: IOException) {
         LOG.warnf("Could not copy profiles of the former mqtt-explorer from %s: %s", ConfigLocation.legacyProfilesFile(), e.message)
     }
-    val graph = AppGraph(loggingWarning = if (logFile == null) Logging.warning(logDir) else null)
+    val graph = AppGraph(
+        loggingWarning = if (logFile == null) Logging.warning(logDir) else null,
+        payloadFileChooser = SwingPayloadFileChooser,
+    )
     graph.startReleaseUpdateCheck()
     val savedSettings = graph.settings
     Tokens.theme = Theme.byId(savedSettings.settings.theme)

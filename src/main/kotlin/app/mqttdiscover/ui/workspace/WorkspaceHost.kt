@@ -96,7 +96,7 @@ fun WorkspaceHost(
 
     fun requestClose(tab: WorkspaceTab) {
         val runtime = registry.get(tab.id) ?: return
-        val message = closeWorkspaceMessage(tab, runtime.publisher.isDirty)
+        val message = closeWorkspaceMessage(tab, runtime.publishing.isDirty)
         if (message == null) close(tab.id) else pendingClose = tab.id to message
     }
 

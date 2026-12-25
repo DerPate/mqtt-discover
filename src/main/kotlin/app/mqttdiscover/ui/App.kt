@@ -36,11 +36,6 @@ import app.mqttdiscover.profiles.SavedSettings
 import app.mqttdiscover.profiles.TreeLayout
 import app.mqttdiscover.publisher.ClearBatch
 import app.mqttdiscover.publisher.LibraryMode
-import app.mqttdiscover.publisher.LibraryRow
-import app.mqttdiscover.publisher.PublishActions
-import app.mqttdiscover.publisher.PublishState
-import app.mqttdiscover.publisher.loadDraft
-import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.tour.TourSample
 import app.mqttdiscover.ui.about.AboutDialogContent
 import app.mqttdiscover.ui.about.AboutInfo
@@ -170,7 +165,7 @@ fun App(
     val publishTarget = publishTarget(active, state)
     val tour = LocalTourController.current
     TourTabs(tour, ui)
-    LaunchedEffect(publishTarget) { workspace.publisher.setTarget(publishTarget) }
+    LaunchedEffect(publishTarget) { workspace.publishing.setTarget(publishTarget) }
 
     LaunchedEffect(ui.notice) {
         if (ui.notice != null) {
@@ -273,35 +268,11 @@ fun App(
                         )
                     },
                     publish = {
-                        val p = workspace.publisher
+                        val publishing = workspace.publishing
                         PublishPane(
-                            PublishState(
-                                draft = p.draft.collectAsState().value,
-                                errors = p.errors.collectAsState().value,
-                                summary = p.summary.collectAsState().value,
-                                canSend = p.canSend.collectAsState().value,
-                                result = p.result.collectAsState().value,
-                                target = publishTarget,
-                                original = p.original.collectAsState().value,
-                                editLimitBytes = graph.limits.editLimitBytes,
-                                editRejected = p.editRejected.collectAsState().value,
-                                decodedBytes = p.decodedBytes.collectAsState().value,
-                                conversionError = p.conversionError.collectAsState().value,
-                                pendingFile = ui.payloadFiles.pendingReplace.collectAsState().value,
-                            ),
-                            remember(workspace) {
-                                object : PublishActions by p {
-                                    override fun loadPayloadFile() = ui.payloadFiles.load()
-                                    override fun confirmPayloadFile() = ui.payloadFiles.confirmReplace()
-                                    override fun cancelPayloadFile() = ui.payloadFiles.cancelReplace()
-                                    override fun openLibrary(mode: LibraryMode) {
-                                        if (mode == LibraryMode.SAVED) ui.savedMessages.refresh()
-                                        ui.library = mode
-                                    }
-                                    override fun saveDraftAs() = ui.savedMessages.openSave()
-                                }
-                            },
-                            onOriginalWrap = p.originalRows::wrap,
+                            publishing.state.collectAsState().value,
+                            publishing,
+                            onOriginalWrap = publishing.controller.originalRows::wrap,
                         )
                     },
                 )
@@ -372,67 +343,53 @@ fun App(
         )
     }
 
-    if (ui.library == LibraryMode.RECENT) {
-        val entries = graph.recallPool.all.collectAsState().value.filter { it.workspaceId == workspace.id }
-        DialogWindow(onCloseRequest = {
-            ui.library = null
-        }, title = "Recent sends", state = rememberDialogState(size = dialogSize(DpSize(640.dp, 520.dp)))) {
+    val publishing = workspace.publishing
+    when (publishing.state.collectAsState().value.library) {
+        LibraryMode.RECENT -> DialogWindow(
+            onCloseRequest = publishing::closeLibrary,
+            title = "Recent sends",
+            state = rememberDialogState(size = dialogSize(DpSize(640.dp, 520.dp))),
+        ) {
             MessageLibraryContent(
                 title = "Recent sends · ${active?.name.orEmpty()}",
                 empty = "Messages accepted by Send appear here during this workspace session.",
-                rows = entries.map { e ->
-                    val content = if (e.draft != null) "QoS ${e.qos.code}" else "Content exceeds recall limit"
-                    LibraryRow(
-                        e.id.toString(),
-                        e.topic,
-                        "${e.outcome} · ${PreviewText.sizeLabel(e.bytes.toLong())} · $content",
-                        e.draft != null,
-                    )
-                },
-                dirty = workspace.publisher.isDirty,
-                onLoad = { id ->
-                    val draft = workspace.recall.get(id.toLong())?.draft
-                    if (draft != null &&
-                        workspace.publisher.loadDraft(draft, workspace.publisher.payloadTicket)
-                    ) {
-                        ui.rightTab = RightTab.PUBLISH
-                    }
-                    ui.library = null
-                },
-                onClose = { ui.library = null },
+                rows = publishing.recentSends.collectAsState().value,
+                dirty = publishing.isDirty,
+                onLoad = { id -> if (publishing.loadRecent(id)) ui.rightTab = RightTab.PUBLISH },
+                onClose = publishing::closeLibrary,
             )
         }
-    }
 
-    if (ui.library == LibraryMode.SAVED) {
-        val saved = ui.savedMessages
-        DialogWindow(onCloseRequest = {
-            ui.library = null
-        }, title = "Saved messages", state = rememberDialogState(size = dialogSize(DpSize(640.dp, 520.dp)))) {
+        LibraryMode.SAVED -> DialogWindow(
+            onCloseRequest = publishing::closeLibrary,
+            title = "Saved messages",
+            state = rememberDialogState(size = dialogSize(DpSize(640.dp, 520.dp))),
+        ) {
             MessageLibraryContent(
                 title = "Saved messages · ${active?.name.orEmpty()}",
                 empty = "Use “Save draft as…” to keep a named message for this profile.",
-                rows = saved.messages.collectAsState().value,
-                dirty = workspace.publisher.isDirty,
+                rows = publishing.savedMessages.collectAsState().value,
+                dirty = publishing.isDirty,
                 onLoad = { id ->
-                    saved.load(id)
-                    ui.library = null
+                    publishing.loadSaved(id)
                     ui.rightTab = RightTab.PUBLISH
                 },
-                onClose = { ui.library = null },
-                onRename = { id -> saved.openRename(id, saved.messages.value.firstOrNull { it.id == id }?.title.orEmpty()) },
-                onDelete = saved::delete,
+                onClose = publishing::closeLibrary,
+                onRename = publishing::renameSaved,
+                onDelete = publishing::deleteSaved,
             )
         }
+
+        null -> Unit
     }
 
-    ui.savedMessages.prompt.collectAsState().value?.let { prompt ->
+    publishing.namePrompt.collectAsState().value?.let { prompt ->
         DialogWindow(
-            onCloseRequest = ui.savedMessages::cancel,
+            onCloseRequest = publishing::cancelName,
             title = prompt.title,
             state = rememberDialogState(size = dialogSize(DpSize(420.dp, 200.dp))),
         ) {
-            NamePromptContent(prompt, onSubmit = ui.savedMessages::submit, onCancel = ui.savedMessages::cancel)
+            NamePromptContent(prompt, onSubmit = publishing::submitName, onCancel = publishing::cancelName)
         }
     }
 

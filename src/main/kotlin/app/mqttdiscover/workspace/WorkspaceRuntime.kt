@@ -17,6 +17,7 @@ import app.mqttdiscover.publisher.DraftFactory
 import app.mqttdiscover.publisher.PublishRecall
 import app.mqttdiscover.publisher.PublishService
 import app.mqttdiscover.publisher.PublisherController
+import app.mqttdiscover.publisher.Publishing
 import app.mqttdiscover.publisher.RetainedClearService
 import app.mqttdiscover.publisher.text
 import app.mqttdiscover.runtime.IngressQueue
@@ -81,6 +82,19 @@ class WorkspaceRuntime internal constructor(
     val retainedClear = RetainedClearService(connections, scope, DraftFactory(app.limits), { app.settings.profileName(it) })
     val payloadFiles = PayloadFiles(app.resourceBudget)
     val limits = app.limits
+    val publishing = Publishing(
+        controller = publisher,
+        recall = recall,
+        recallPool = app.recallPool,
+        files = payloadFiles,
+        savedStore = app.savedMessages,
+        scope = scope,
+        maxPayloadBytes = app.limits.maxPayloadBytes,
+        localIntent = ::localIntent,
+        isCurrent = ::isCurrent,
+        chooser = app.payloadFileChooser,
+        profile = { profileId to (app.settings.profileName(profileId) ?: profileId) },
+    )
     val ui = WorkspaceUiState(this)
 
     private val closeLock = Mutex()

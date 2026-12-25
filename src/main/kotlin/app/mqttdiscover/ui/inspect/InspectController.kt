@@ -13,7 +13,7 @@ import app.mqttdiscover.export.ExportScope
 import app.mqttdiscover.payload.PayloadJobs
 import app.mqttdiscover.payload.RowWrap
 import app.mqttdiscover.payload.ViewMode
-import app.mqttdiscover.publisher.PublisherController
+import app.mqttdiscover.publisher.Publishing
 import app.mqttdiscover.runtime.SelectionSnapshot
 import app.mqttdiscover.workspace.WorkspaceView
 import kotlinx.coroutines.CoroutineScope
@@ -36,7 +36,7 @@ class InspectController(
     private val view: WorkspaceView,
     private val payloadJobs: PayloadJobs,
     private val compareJobs: CompareJobs,
-    private val publisher: PublisherController,
+    private val publishing: Publishing,
     private val scope: CoroutineScope,
     private val showPublish: () -> Unit,
     private val openExport: (ExportScope) -> Unit,
@@ -123,12 +123,12 @@ class InspectController(
     }
 
     override fun copyToPublisher(r: MessageRecord) {
-        publisher.copyFrom(r, editBinary = true)
+        publishing.copyFrom(r, editBinary = true)
         showPublish()
     }
 
     override fun prepareRetainedClear(topic: String) {
-        publisher.prepareRetainedClear(topic)
+        publishing.prepareRetainedClear(topic)
         showPublish()
     }
 

@@ -39,12 +39,10 @@ import app.mqttdiscover.payload.PayloadEncoding
 import app.mqttdiscover.payload.RowWrap
 import app.mqttdiscover.publisher.DraftField
 import app.mqttdiscover.publisher.DraftPayload
-import app.mqttdiscover.publisher.DraftValidator
 import app.mqttdiscover.publisher.LibraryMode
 import app.mqttdiscover.publisher.PublishActions
 import app.mqttdiscover.publisher.PublishState
 import app.mqttdiscover.publisher.PublishTarget
-import app.mqttdiscover.publisher.PublisherDraft
 import app.mqttdiscover.publisher.ResultKind
 import app.mqttdiscover.publisher.TextFormat
 import app.mqttdiscover.ui.Check
