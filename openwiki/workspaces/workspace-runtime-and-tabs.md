@@ -5,7 +5,7 @@ description: How MQTT Discover runs up to four profiles side by side (D34) — t
 tags: [workspaces, tabs, d34, lifecycle, ui]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T10:12:17.607Z
+    at: 2026-12-25T13:24:43.946Z
 sources:
   - id: openwiki-source-65497717aa7f8739a2644e65
     resource: repo://src/main/kotlin/app/mqttdiscover/Main.kt
@@ -15,6 +15,8 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHost.kt
   - id: openwiki-source-1cfd366f06507644a49865a4
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceTabs.kt
+  - id: openwiki-source-65673941638fadedff2d8000
+    resource: repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceUiState.kt
   - id: openwiki-source-4a82e45214525c4f2bbed0fa
     resource: repo://src/main/kotlin/app/mqttdiscover/workspace/ClientIdentityReservations.kt
   - id: openwiki-source-2527bf2efdb566e1449364c7
@@ -25,7 +27,9 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRegistry.kt
   - id: openwiki-source-0a4e4936f784cfd1b4e21b1c
     resource: repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt
-generated: { by: "claude-code", at: "2026-12-25T10:12:17.607Z" }
+  - id: openwiki-source-a88b70b282a6c121c5bb6bfd
+    resource: repo://src/test/kotlin/app/mqttdiscover/workspace/WorkspaceRuntimeTest.kt
+generated: { by: "claude-code", at: "2026-12-25T13:24:43.946Z" }
 ---
 
 # Workspaces and tabs
@@ -46,13 +50,21 @@ Tabs are persisted as `WorkspaceDescriptor(id, profileId)` plus `selectedWorkspa
 
 ## WorkspaceRuntime: one investigation
 
-A `WorkspaceRuntime` builds, for one profile: a `CoroutineScope` that is a child of the application scope, a `ConnectionManager` with a `WorkspaceIdentityGate`, a `SubscriptionManager`, its `IngressQueue`, a `StateOwner` on its own thread `state-owner-<id>`, a `UiBridge`, a `WorkspaceView`, `PayloadJobs`, `CompareJobs`, a `JsonLinesExporter`, `PublishService`, `PublisherController`, `RetainedClearService`, a `PublishRecall` view of the shared recent-sends pool, `PayloadFiles`, and `WorkspaceUiState` (the screen state kept while the tab is not composed: tree selection, right-hand tab, notices, open dialogs, the `InspectController` with the inspected topic's search text, view mode and JSON folds, and the export, payload-file and saved-message controllers). All of them charge the shared [resource budget](shared-resource-budget.md).
+A `WorkspaceRuntime` builds, for one profile: a `CoroutineScope` that is a child of the application scope, a `ConnectionManager` with a `WorkspaceIdentityGate`, a `SubscriptionManager`, its `IngressQueue`, a `StateOwner` on its own thread `state-owner-<id>`, a `UiBridge`, a `WorkspaceView`, `PayloadJobs`, `CompareJobs`, a `JsonLinesExporter`, `PublishService`, `PublisherController`, `RetainedClearService`, a `PublishRecall` view of the shared recent-sends pool, `PayloadFiles`, and `Publishing`, which joins the draft, payload files, saved messages and Recent sends into one state (see [Publisher and outcomes](../publisher/publishing-and-outcomes.md)). All of them charge the shared [resource budget](shared-resource-budget.md). The runtime holds no screen state and imports nothing from `ui` (`LayeringTest`, D53).
 
 `WorkspaceView` is the screen's only way to change view state on the state owner: `select`, `setExpanded`, `collapseAll`, `setTopicQuery`, `pin`, `followLatest`, `setBase` and `clearBase` each queue the change and then refresh the UI bridge at once, so a click shows without waiting for the next flush. It also exposes `revisions` and `reportDisplayed` (frame diagnostics). Before D51 `App` paired each owner call with a refresh by hand.
 
-On start it wires the connection's message sink into its ingress queue (counting each delivery for diagnostics), keeps recall outcomes up to date from the publish operations, and reacts to each workspace reset (a new generation) by invalidating intents, resetting the state owner and the publisher draft and clearing the tree selection. `initializeProfile` loads the profile's subscriptions once per lifetime (and connects only for load runs).
+On start it wires the connection's message sink into its ingress queue (counting each delivery for diagnostics), keeps recall outcomes up to date from the publish operations, and reacts to each workspace reset (a new generation) by invalidating intents and resetting the state owner and the publisher draft. `initializeProfile` loads the profile's subscriptions once per lifetime (and connects only for load runs, through `connect`).
+
+**Connecting and saved subscriptions** (D53). `connect(profile)` is the only way to connect a workspace; the connection bar, the startup connect of load runs and any later entry point call it. When profiles are saved, `profileSaved(before, after, idle)` tells the runtime about its own profile: an idle workspace (disconnected or failed) loads the saved subscriptions at once; a connected one keeps its session's subscriptions and holds the saved ones as pending, and the next `connect` applies them before connecting. An automatic reconnect does not go through `connect`, so it keeps the session's subscriptions (D27). The last save wins, a save that did not change the subscriptions keeps edits made in the session, and deleting the profile drops anything pending. `WorkspaceRuntimeTest` covers each of these.
 
 **Closing** runs once, non-cancellably and under a lock, in a fixed order: close the connection manager (no further operations; any pending attempt is stopped and joined, the identity lease released), cancel and join the workspace scope, then release what jobs, publisher and state owner still hold (`releaseAfterClose`: formatted copies, compare holds, the draft's original payload and editor reservation, queued records and all state), publish a last revision, and finally clear the recent sends, close the state thread and unregister from `AppGraph`. After close, every shared counter is back to what the other workspaces use.
+
+## Screen state
+
+`WorkspaceUiState` (package `ui.workspace`) is a workspace's screen state, kept while its tab is not composed: tree selection, tree columns and rail, right-hand tab, the notice line, the `InspectController` (inspected topic's search text, view mode, JSON folds), the export dialog and the tree actions with their Clear retained dialog. It clears the selection on each workspace reset and offers `clearWorkspace()` for the tree's Clear (runtime state, selection and a notice). It collects `Publishing.notices` into the notice line on the UI thread.
+
+`WorkspaceHost` keeps one `WorkspaceUiState` per open workspace in `WorkspaceScreens` (`of(runtime)` returns the same instance per workspace id) and calls `retain(openIds)` whenever the tab list changes, so a closed workspace leaves no screen state behind. `App` receives the workspace and its screen state as parameters. `WorkspaceScreensTest` checks identity per workspace, that 20 open/close cycles keep nothing, and that a notice raised before the screen state existed is still shown.
 
 ## Intents: results land in their own tab
 
@@ -79,9 +91,10 @@ Load runs drive the tabs without input automation: `-Dmqttdiscover.autoconnect` 
 - `WorkspaceRegistryTest`: opening and selecting a second tab leaves the first connected; restore skips missing profiles and tells an older document from a deliberately empty tab list.
 - `WorkspaceViewTest`: every view command is visible in the next revision without waiting for the flush interval.
 - `InspectControllerTest`: search, mode and folds reset on another topic and stay on the same one; Changes starts and stops comparisons.
-- `WorkspaceRuntimeTest`, `WorkspaceIntentTest`: a late send completes in its own tab after the selection changed; opening a second tab never resets the first; closing returns storage, identity and recall.
+- `WorkspaceRuntimeTest`, `WorkspaceIntentTest`: a late send completes in its own tab after the selection changed; opening a second tab never resets the first; closing returns storage, identity and recall; saved subscriptions wait for the next Connect, apply at once when idle, and survive an automatic reconnect as pending.
+- `WorkspaceScreensTest`: one screen state per workspace, dropped on close; Clear empties the selection.
 - `ClientIdentityReservationsTest`, `WorkspaceIdentityGateTest`: conflicts, equivalent host forms, the conflict message.
-- `WorkspaceTabsUiTest`, `WorkspaceHostUiTest`: labels, close confirmation, picker, capacity notice.
+- `WorkspaceTabsUiTest`, `WorkspaceHostUiTest`: labels, close confirmation, picker, capacity notice, an open Clear retained dialog across a tab switch.
 - `WorkspaceIsolationIT`: two tabs on one broker and the same topics through sends, retained clears, exports and a broker restart.
 
 ## Related pages

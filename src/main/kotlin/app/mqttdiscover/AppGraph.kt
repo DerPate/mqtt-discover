@@ -13,6 +13,7 @@ import app.mqttdiscover.mqtt.SessionSecrets
 import app.mqttdiscover.profiles.ConfigLocation
 import app.mqttdiscover.profiles.SavedSettings
 import app.mqttdiscover.profiles.SettingsStore
+import app.mqttdiscover.publisher.PayloadFileChooser
 import app.mqttdiscover.publisher.RecallPool
 import app.mqttdiscover.publisher.SavedMessageStore
 import app.mqttdiscover.runtime.StatusCounters
@@ -48,6 +49,8 @@ class AppGraph(
     /** Serves the tour's sample workspace only (D45). */
     private val sampleFactory: MqttConnectionFactory = SampleBroker(),
     val memory: ProcessMemorySampler = ProcessMemorySampler(),
+    /** The native file dialogs in the app; tests and load runs never open one. */
+    val payloadFileChooser: PayloadFileChooser = PayloadFileChooser.NONE,
 ) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val secrets = SessionSecrets()

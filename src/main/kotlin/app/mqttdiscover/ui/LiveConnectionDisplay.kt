@@ -3,7 +3,7 @@ package app.mqttdiscover.ui
 import app.mqttdiscover.mqtt.ConnectionState
 import app.mqttdiscover.mqtt.LiveConnectionInfo
 import app.mqttdiscover.profiles.EnvironmentProfile
-import app.mqttdiscover.ui.publish.PublishTarget
+import app.mqttdiscover.publisher.PublishTarget
 
 /** The established connection of [active], or `null` when [state] is not connected for that profile. */
 fun liveConnectionOf(active: EnvironmentProfile?, state: ConnectionState): LiveConnectionInfo? =

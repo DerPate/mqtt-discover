@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.mqttdiscover.AppGraph
 import app.mqttdiscover.compare.CompareJobs
+import app.mqttdiscover.core.SubscriptionSpec
 import app.mqttdiscover.export.JsonLinesExporter
 import app.mqttdiscover.mqtt.ConnectionManager
 import app.mqttdiscover.mqtt.MqttConnectionFactory
@@ -15,13 +16,14 @@ import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.publisher.DraftFactory
 import app.mqttdiscover.publisher.PublishRecall
 import app.mqttdiscover.publisher.PublishService
+import app.mqttdiscover.publisher.PublisherController
+import app.mqttdiscover.publisher.Publishing
 import app.mqttdiscover.publisher.RetainedClearService
 import app.mqttdiscover.publisher.text
 import app.mqttdiscover.runtime.IngressQueue
 import app.mqttdiscover.runtime.StateOwner
 import app.mqttdiscover.runtime.UiBridge
 import app.mqttdiscover.runtime.stateOwnerThread
-import app.mqttdiscover.ui.publish.PublisherController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
@@ -80,7 +82,19 @@ class WorkspaceRuntime internal constructor(
     val retainedClear = RetainedClearService(connections, scope, DraftFactory(app.limits), { app.settings.profileName(it) })
     val payloadFiles = PayloadFiles(app.resourceBudget)
     val limits = app.limits
-    val ui = WorkspaceUiState(this)
+    val publishing = Publishing(
+        controller = publisher,
+        recall = recall,
+        recallPool = app.recallPool,
+        files = payloadFiles,
+        savedStore = app.savedMessages,
+        scope = scope,
+        maxPayloadBytes = app.limits.maxPayloadBytes,
+        localIntent = ::localIntent,
+        isCurrent = ::isCurrent,
+        chooser = app.payloadFileChooser,
+        profile = { profileId to (app.settings.profileName(profileId) ?: profileId) },
+    )
 
     private val closeLock = Mutex()
     private var revision = 0L
@@ -88,6 +102,7 @@ class WorkspaceRuntime internal constructor(
 
     @Volatile private var closing = false
     private var profileInitialized = false
+    private var pendingSubscriptions: List<SubscriptionSpec>? = null
 
     init {
         stateOwner.start(scope)
@@ -103,7 +118,6 @@ class WorkspaceRuntime internal constructor(
                 invalidateIntents()
                 stateOwner.resetFor(it)
                 publisher.resetWorkspace()
-                ui.selection.clear()
             }
         }
     }
@@ -123,7 +137,36 @@ class WorkspaceRuntime internal constructor(
         if (profileInitialized || profile.id != profileId || closing) return
         profileInitialized = true
         subscriptions.load(profile.subscriptions)
-        if (connect) connections.connect(profile)
+        if (connect) connect(profile)
+    }
+
+    /**
+     * The only way to connect this workspace: subscriptions saved while it was connected apply now, then it connects.
+     * Automatic reconnects keep the subscriptions of the session (D27).
+     */
+    @Synchronized
+    fun connect(profile: EnvironmentProfile) {
+        pendingSubscriptions?.takeIf { profile.id == profileId }?.let(subscriptions::load)
+        pendingSubscriptions = null
+        connections.connect(profile)
+    }
+
+    /**
+     * After profiles were saved: [before] and [after] are this workspace's profile, [after] null when it was deleted.
+     * Saved subscriptions apply at once when [idle], otherwise at the next [connect].
+     */
+    @Synchronized
+    fun profileSaved(before: EnvironmentProfile?, after: EnvironmentProfile?, idle: Boolean) {
+        when {
+            after == null -> pendingSubscriptions = null
+
+            idle -> {
+                pendingSubscriptions = null
+                subscriptions.load(after.subscriptions)
+            }
+
+            before?.subscriptions != after.subscriptions -> pendingSubscriptions = after.subscriptions
+        }
     }
 
     @Synchronized
@@ -153,7 +196,6 @@ class WorkspaceRuntime internal constructor(
     fun clearWorkspace() {
         invalidateIntents()
         stateOwner.clearWorkspace()
-        ui.selection.clear()
         uiBridge.refresh()
     }
 

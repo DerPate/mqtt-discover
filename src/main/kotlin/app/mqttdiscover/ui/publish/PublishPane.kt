@@ -39,8 +39,11 @@ import app.mqttdiscover.payload.PayloadEncoding
 import app.mqttdiscover.payload.RowWrap
 import app.mqttdiscover.publisher.DraftField
 import app.mqttdiscover.publisher.DraftPayload
-import app.mqttdiscover.publisher.DraftValidator
-import app.mqttdiscover.publisher.PublisherDraft
+import app.mqttdiscover.publisher.LibraryMode
+import app.mqttdiscover.publisher.PublishActions
+import app.mqttdiscover.publisher.PublishState
+import app.mqttdiscover.publisher.PublishTarget
+import app.mqttdiscover.publisher.ResultKind
 import app.mqttdiscover.publisher.TextFormat
 import app.mqttdiscover.ui.Check
 import app.mqttdiscover.ui.Hint
@@ -48,38 +51,11 @@ import app.mqttdiscover.ui.TextInput
 import app.mqttdiscover.ui.ToolButton
 import app.mqttdiscover.ui.theme.Tokens
 
-data class PublishUiState(
-    val draft: PublisherDraft,
-    val errors: Map<DraftField, String>,
-    val summary: String,
-    val canSend: Boolean,
-    val result: ResultLine?,
-    val target: PublishTarget?,
-    val original: ReadOnlyPayload?,
-    val editLimitBytes: Int,
-    val editRejected: Boolean = false,
-    val decodedBytes: Int? = DraftValidator.decodedPayloadBytes(draft),
-    val conversionError: String? = null,
-    /** File waiting for the replace confirmation (design §3.5), or null. */
-    val pendingFile: String? = null,
-)
-
-interface PublishActions {
-    fun edit(transform: (PublisherDraft) -> PublisherDraft)
-    fun switchEncoding(encoding: PayloadEncoding)
-    fun send()
-    fun loadPayloadFile() {}
-    fun openLibrary(mode: LibraryMode) {}
-    fun saveDraftAs() {}
-    fun confirmPayloadFile() {}
-    fun cancelPayloadFile() {}
-}
-
 /** Publish tab (spec §5, §14): environment banner, form, MQTT 5 properties and the pinned send bar. */
 @Composable
-fun PublishPane(state: PublishUiState, actions: PublishActions, onOriginalWrap: (RowWrap) -> Unit = {}) {
+fun PublishPane(state: PublishState, target: PublishTarget?, actions: PublishActions, onOriginalWrap: (RowWrap) -> Unit = {}) {
     val d = state.draft
-    val t = state.target
+    val t = target
     Column(Modifier.fillMaxSize()) {
         EnvironmentBanner(t)
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

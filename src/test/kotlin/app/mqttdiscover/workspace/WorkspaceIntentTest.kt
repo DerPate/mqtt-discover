@@ -11,10 +11,10 @@ import app.mqttdiscover.profiles.SecurityMode
 import app.mqttdiscover.profiles.Settings
 import app.mqttdiscover.profiles.sampleProfile
 import app.mqttdiscover.publisher.DraftPayload
+import app.mqttdiscover.publisher.PublishTarget
+import app.mqttdiscover.publisher.ResultKind
 import app.mqttdiscover.testing.FakeBroker
 import app.mqttdiscover.testing.FakeMqttConnection
-import app.mqttdiscover.ui.publish.PublishTarget
-import app.mqttdiscover.ui.publish.ResultKind
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

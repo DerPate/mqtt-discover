@@ -35,7 +35,7 @@ import app.mqttdiscover.profiles.ProfileLoadResult
 import app.mqttdiscover.profiles.SavedSettings
 import app.mqttdiscover.profiles.TreeLayout
 import app.mqttdiscover.publisher.ClearBatch
-import app.mqttdiscover.runtime.PreviewText
+import app.mqttdiscover.publisher.LibraryMode
 import app.mqttdiscover.tour.TourSample
 import app.mqttdiscover.ui.about.AboutDialogContent
 import app.mqttdiscover.ui.about.AboutInfo
@@ -51,14 +51,9 @@ import app.mqttdiscover.ui.inspect.InspectPane
 import app.mqttdiscover.ui.profiles.ConfigErrorBanner
 import app.mqttdiscover.ui.profiles.FileField
 import app.mqttdiscover.ui.profiles.PasswordPromptContent
-import app.mqttdiscover.ui.publish.LibraryMode
-import app.mqttdiscover.ui.publish.LibraryRow
 import app.mqttdiscover.ui.publish.MessageLibraryContent
 import app.mqttdiscover.ui.publish.NamePromptContent
-import app.mqttdiscover.ui.publish.PublishActions
 import app.mqttdiscover.ui.publish.PublishPane
-import app.mqttdiscover.ui.publish.PublishUiState
-import app.mqttdiscover.ui.publish.loadDraft
 import app.mqttdiscover.ui.status.BatchSegment
 import app.mqttdiscover.ui.status.LinkNotice
 import app.mqttdiscover.ui.status.StatusStrip
@@ -68,15 +63,14 @@ import app.mqttdiscover.ui.tour.LocalTourController
 import app.mqttdiscover.ui.tour.TourController
 import app.mqttdiscover.ui.tour.TourOrigin
 import app.mqttdiscover.ui.tree.ClearRetainedDialogContent
-import app.mqttdiscover.ui.tree.TreeActions
 import app.mqttdiscover.ui.tree.TreeColumnsControl
 import app.mqttdiscover.ui.tree.TreeColumnsState
 import app.mqttdiscover.ui.tree.TreeExportEntry
 import app.mqttdiscover.ui.tree.TreeMenu
 import app.mqttdiscover.ui.tree.TreePane
+import app.mqttdiscover.ui.workspace.WorkspaceUiState
 import app.mqttdiscover.update.DOWNLOADS_PAGE_URI
 import app.mqttdiscover.workspace.WorkspaceRuntime
-import app.mqttdiscover.workspace.WorkspaceUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -111,6 +105,8 @@ private fun treeColumnsControl(profileId: String, state: TreeColumnsState, saved
 fun App(
     graph: AppGraph,
     workspace: WorkspaceRuntime,
+    /** This workspace's screen state, kept while its tab is not composed. */
+    ui: WorkspaceUiState,
     treeFraction: Float,
     onTreeFractionChange: (Float) -> Unit,
     /** Choosing a profile opens or focuses that profile's workspace (design §3.4, mockup). */
@@ -120,7 +116,6 @@ fun App(
     val state by workspace.connections.state.collectAsState()
     val subs by workspace.subscriptions.subscriptions.collectAsState()
     val revision by workspace.view.revisions.collectAsState()
-    val ui = workspace.ui
     val selection = ui.selection
     val nowNanos by produceState(System.nanoTime()) {
         while (true) {
@@ -144,7 +139,6 @@ fun App(
     val compareView by workspace.compareJobs.view.collectAsState()
     val inspected = revision.selection
     val uiScope = rememberCoroutineScope()
-    val treeActions = remember(workspace) { TreeActions(workspace.stateOwner, workspace.retainedClear, uiScope) { ui.notice = it } }
     val clearBatch by workspace.retainedClear.batch.collectAsState()
     val exports = ui.exports
     val exportState by exports.state.collectAsState()
@@ -152,7 +146,7 @@ fun App(
     var browserFailed by remember { mutableStateOf(false) }
     val openDownloads = { openDownloadsPage(graph.appScope) { browserFailed = true } }
     // Unknown while the menu's scope is still being computed; both entries stay disabled until it is known.
-    val hasTopics = (treeActions.menuTopics ?: 0) > 0
+    val hasTopics = (ui.tree.menuTopics ?: 0) > 0
     LaunchedEffect(workspace) { ui.inspector.follow() }
     var editingProfiles by remember { mutableStateOf(false) }
     var aboutOpen by remember { mutableStateOf(false) }
@@ -162,9 +156,7 @@ fun App(
     val active = doc.profiles.firstOrNull { it.id == workspace.profileId }
         ?: TourSample.profile.takeIf { workspace.profileId == TourSample.PROFILE_ID }
 
-    val session = ui.session
     LaunchedEffect(active?.id) {
-        session.onActiveProfileChanged(active?.id)
         // Once per workspace: coming back to its tab must not reload subscriptions or connect again.
         // The tour's sample workspace connects at once: its broker is in-process (D45).
         active?.let { workspace.initializeProfile(it, connect = graph.autoConnect || it.id == TourSample.PROFILE_ID) }
@@ -172,7 +164,7 @@ fun App(
     val publishTarget = publishTarget(active, state)
     val tour = LocalTourController.current
     TourTabs(tour, ui)
-    LaunchedEffect(publishTarget) { workspace.publisher.setTarget(publishTarget) }
+    LaunchedEffect(publishTarget) { workspace.publishing.setTarget(publishTarget) }
 
     LaunchedEffect(ui.notice) {
         if (ui.notice != null) {
@@ -202,8 +194,7 @@ fun App(
                     onSelectProfile = onOpenProfile,
                     onConnect = {
                         active?.let {
-                            session.beforeExplicitConnect(it)
-                            workspace.connections.connect(it)
+                            workspace.connect(it)
                         }
                     },
                     onDisconnect = workspace.connections::disconnect,
@@ -234,22 +225,19 @@ fun App(
                     onCollapseAll = {
                         workspace.view.collapseAll()
                     },
-                    onClear = {
-                        workspace.clearWorkspace()
-                        ui.notice = "Workspace cleared. Counters and history start from zero."
-                    },
+                    onClear = ui::clearWorkspace,
                     menu = TreeMenu(
                         selection = selection,
                         canClear = state is ConnectionState.Connected && clearBatch !is ClearBatch.Running && hasTopics,
-                        onClearRetained = { treeActions.clearRetained(selection.selected) },
-                        onCopyLatest = { treeActions.copyLatest(selection.selected) },
-                        hint = treeActions.hint,
-                        onOpen = { treeActions.openMenu(selection.selected) },
+                        onClearRetained = { ui.tree.clearRetained(selection.selected) },
+                        onCopyLatest = { ui.tree.copyLatest(selection.selected) },
+                        hint = ui.tree.hint,
+                        onOpen = { ui.tree.openMenu(selection.selected) },
                         canCopy = hasTopics,
                         export = TreeExportEntry(
-                            if (treeActions.menuExport is ExportScope.Topic) "Export messages…" else "Export subtree…",
-                            enabled = treeActions.menuExport != null && hasTopics,
-                        ) { treeActions.menuExport?.let(exports::open) },
+                            if (ui.tree.menuExport is ExportScope.Topic) "Export messages…" else "Export subtree…",
+                            enabled = ui.tree.menuExport != null && hasTopics,
+                        ) { ui.tree.menuExport?.let(exports::open) },
                     ),
                 )
             },
@@ -276,35 +264,12 @@ fun App(
                         )
                     },
                     publish = {
-                        val p = workspace.publisher
+                        val publishing = workspace.publishing
                         PublishPane(
-                            PublishUiState(
-                                draft = p.draft.collectAsState().value,
-                                errors = p.errors.collectAsState().value,
-                                summary = p.summary.collectAsState().value,
-                                canSend = p.canSend.collectAsState().value,
-                                result = p.result.collectAsState().value,
-                                target = publishTarget,
-                                original = p.original.collectAsState().value,
-                                editLimitBytes = graph.limits.editLimitBytes,
-                                editRejected = p.editRejected.collectAsState().value,
-                                decodedBytes = p.decodedBytes.collectAsState().value,
-                                conversionError = p.conversionError.collectAsState().value,
-                                pendingFile = ui.payloadFiles.pendingReplace.collectAsState().value,
-                            ),
-                            remember(workspace) {
-                                object : PublishActions by p {
-                                    override fun loadPayloadFile() = ui.payloadFiles.load()
-                                    override fun confirmPayloadFile() = ui.payloadFiles.confirmReplace()
-                                    override fun cancelPayloadFile() = ui.payloadFiles.cancelReplace()
-                                    override fun openLibrary(mode: LibraryMode) {
-                                        if (mode == LibraryMode.SAVED) ui.savedMessages.refresh()
-                                        ui.library = mode
-                                    }
-                                    override fun saveDraftAs() = ui.savedMessages.openSave()
-                                }
-                            },
-                            onOriginalWrap = p.originalRows::wrap,
+                            publishing.state.collectAsState().value,
+                            publishTarget,
+                            publishing,
+                            onOriginalWrap = publishing.controller.originalRows::wrap,
                         )
                     },
                 )
@@ -337,7 +302,7 @@ fun App(
                             b,
                             workspace.retainedClear::stop,
                             retry?.let { f ->
-                                { treeActions.retry(f) }
+                                { ui.tree.retry(f) }
                             },
                             workspace.retainedClear::dismiss,
                         )
@@ -375,67 +340,53 @@ fun App(
         )
     }
 
-    if (ui.library == LibraryMode.RECENT) {
-        val entries = graph.recallPool.all.collectAsState().value.filter { it.workspaceId == workspace.id }
-        DialogWindow(onCloseRequest = {
-            ui.library = null
-        }, title = "Recent sends", state = rememberDialogState(size = dialogSize(DpSize(640.dp, 520.dp)))) {
+    val publishing = workspace.publishing
+    when (publishing.state.collectAsState().value.library) {
+        LibraryMode.RECENT -> DialogWindow(
+            onCloseRequest = publishing::closeLibrary,
+            title = "Recent sends",
+            state = rememberDialogState(size = dialogSize(DpSize(640.dp, 520.dp))),
+        ) {
             MessageLibraryContent(
                 title = "Recent sends · ${active?.name.orEmpty()}",
                 empty = "Messages accepted by Send appear here during this workspace session.",
-                rows = entries.map { e ->
-                    val content = if (e.draft != null) "QoS ${e.qos.code}" else "Content exceeds recall limit"
-                    LibraryRow(
-                        e.id.toString(),
-                        e.topic,
-                        "${e.outcome} · ${PreviewText.sizeLabel(e.bytes.toLong())} · $content",
-                        e.draft != null,
-                    )
-                },
-                dirty = workspace.publisher.isDirty,
-                onLoad = { id ->
-                    val draft = workspace.recall.get(id.toLong())?.draft
-                    if (draft != null &&
-                        workspace.publisher.loadDraft(draft, workspace.publisher.payloadTicket)
-                    ) {
-                        ui.rightTab = RightTab.PUBLISH
-                    }
-                    ui.library = null
-                },
-                onClose = { ui.library = null },
+                rows = publishing.recentSends.collectAsState().value,
+                dirty = publishing.isDirty,
+                onLoad = { id -> if (publishing.loadRecent(id)) ui.rightTab = RightTab.PUBLISH },
+                onClose = publishing::closeLibrary,
             )
         }
-    }
 
-    if (ui.library == LibraryMode.SAVED) {
-        val saved = ui.savedMessages
-        DialogWindow(onCloseRequest = {
-            ui.library = null
-        }, title = "Saved messages", state = rememberDialogState(size = dialogSize(DpSize(640.dp, 520.dp)))) {
+        LibraryMode.SAVED -> DialogWindow(
+            onCloseRequest = publishing::closeLibrary,
+            title = "Saved messages",
+            state = rememberDialogState(size = dialogSize(DpSize(640.dp, 520.dp))),
+        ) {
             MessageLibraryContent(
                 title = "Saved messages · ${active?.name.orEmpty()}",
                 empty = "Use “Save draft as…” to keep a named message for this profile.",
-                rows = saved.messages.collectAsState().value,
-                dirty = workspace.publisher.isDirty,
+                rows = publishing.savedMessages.collectAsState().value,
+                dirty = publishing.isDirty,
                 onLoad = { id ->
-                    saved.load(id)
-                    ui.library = null
+                    publishing.loadSaved(id)
                     ui.rightTab = RightTab.PUBLISH
                 },
-                onClose = { ui.library = null },
-                onRename = { id -> saved.openRename(id, saved.messages.value.firstOrNull { it.id == id }?.title.orEmpty()) },
-                onDelete = saved::delete,
+                onClose = publishing::closeLibrary,
+                onRename = publishing::renameSaved,
+                onDelete = publishing::deleteSaved,
             )
         }
+
+        null -> Unit
     }
 
-    ui.savedMessages.prompt.collectAsState().value?.let { prompt ->
+    publishing.namePrompt.collectAsState().value?.let { prompt ->
         DialogWindow(
-            onCloseRequest = ui.savedMessages::cancel,
+            onCloseRequest = publishing::cancelName,
             title = prompt.title,
             state = rememberDialogState(size = dialogSize(DpSize(420.dp, 200.dp))),
         ) {
-            NamePromptContent(prompt, onSubmit = ui.savedMessages::submit, onCancel = ui.savedMessages::cancel)
+            NamePromptContent(prompt, onSubmit = publishing::submitName, onCancel = publishing::cancelName)
         }
     }
 
@@ -506,15 +457,15 @@ fun App(
         }
     }
 
-    treeActions.dialog?.let { d ->
+    ui.tree.dialog?.let { d ->
         DialogWindow(
-            onCloseRequest = treeActions::cancel,
+            onCloseRequest = ui.tree::cancel,
             title = "Clear retained messages",
             state = rememberDialogState(size = dialogSize(DpSize(560.dp, 480.dp))),
         ) {
             // Reads `state`, so the dialog re-evaluates when the connection changes while it is open.
             val current = state is ConnectionState.Connected && workspace.retainedClear.isCurrent(d.target)
-            ClearRetainedDialogContent(d.topics, d.belowSelected, d.target.profileName, current, treeActions::confirm, treeActions::cancel)
+            ClearRetainedDialogContent(d.topics, d.belowSelected, d.target.profileName, current, ui.tree::confirm, ui.tree::cancel)
         }
     }
 

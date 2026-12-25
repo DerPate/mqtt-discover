@@ -9,11 +9,11 @@ import app.mqttdiscover.mqtt.SubscriptionStatus
 import app.mqttdiscover.profiles.EnvironmentProfile
 import app.mqttdiscover.profiles.IdentityReference
 import app.mqttdiscover.profiles.TrustConfig
+import app.mqttdiscover.publisher.PublishTarget
 import app.mqttdiscover.publisher.SendResult
 import app.mqttdiscover.testing.HiveMqTlsBroker
 import app.mqttdiscover.testing.TestPki
 import app.mqttdiscover.testing.use
-import app.mqttdiscover.ui.publish.PublishTarget
 import app.mqttdiscover.workspace.WorkspaceRuntime
 import com.hivemq.client.mqtt.datatypes.MqttQos
 import com.hivemq.client.mqtt.mqtt5.Mqtt5BlockingClient

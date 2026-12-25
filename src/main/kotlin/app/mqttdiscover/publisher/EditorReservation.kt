@@ -1,7 +1,5 @@
-package app.mqttdiscover.ui.publish
+package app.mqttdiscover.publisher
 
-import app.mqttdiscover.publisher.DraftPayload
-import app.mqttdiscover.publisher.PublisherDraft
 import app.mqttdiscover.workspace.AppResourceBudget
 import app.mqttdiscover.workspace.ResourceKind
 

@@ -110,7 +110,7 @@ private fun notifyWorkspaces(
         val new = profiles.firstOrNull { it.id == descriptor.profileId }
         val state = runtime.connections.state.value
         val idle = state == ConnectionState.Disconnected || state is ConnectionState.Error
-        runtime.ui.session.onSaved(old, new, idle = idle)
+        runtime.profileSaved(old, new, idle = idle)
         val editedWhileConnected = old != null && new != old && !idle
         if (descriptor.profileId == activeId && editedWhileConnected) changed = new
     }

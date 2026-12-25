@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:432c0ac2478f5cef6e77ee25aa95a0068caf21e5a0d8915a6e8d3200cc38e0af",
+  "pageVersion": "sha256:41584fe270d7de95429e4d7c3764bccb623b0b8d96ea190bdae59c9b83e3d345",
   "claims": [
     {
       "id": "claim_bd3ef68a9973413b8eb585ee09b77be2",
@@ -99,7 +99,7 @@
       "statement": "On start the profiles of the former mqtt-explorer directory are copied once through a temporary file and atomic move when no mqtt-discover profiles file exists, leaving the old file untouched.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L43-L52",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L44-L53",
           "version": "repo-lines-v1:sha256:3705b6e4b2e3e14c1fe16a0e13a38c7a0d595ac9a127f4e55f838a3f18e139e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExZGY4N2E0NzMxNmM3MDhjNTUwMjA5OGU5YWY2YzQ0NTM0ZWI4MGJlYWRjZjYwNjMwMjhlZmNhODU5MzdhYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzYzBmMzQ5N2E0MGI4ZWQ1MjQwYWE1NWQ0MGZlMDM1MjFmNjE0NDNlYWFjOWNlMmRlNjU2ODM3ZWQ0YmNkNWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzNGI2ODBhYmJhM2NiYTIxOWNjY2MwODBhNzU0MTgyYmZlMzMwZTNiZjJlNzJiY2Q5MGMyZTU1NzdjYWZhOTcifQ"
         },
         {
@@ -165,7 +165,7 @@
           "version": "repo-lines-v1:sha256:8446e1164a79201ffe374cc024ea296be1f2d5ef0e237ce82ee2096576e376e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5NGY2MGJlMmE2Y2MwZjQ3NGQyYTVkZTQ4ZjRlNDJlYmQ0MjM1ZTVmNDJjYjQ1MDM0YjNlMzZlMDA3NDY3NTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0NDJmZTI2NTU0ZmFhNjk3ZmIzNTQ1Y2YzOTViN2VjNzkyNWUwY2RiNzk1YjVjOTBjNWIxZmU5MTBhMGIzNmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEyZjQ5N2Q3ZGE4MGU1ZDA3OTk1NTkwYzkxODE1NjY4OGRlNjUyZjQzMzBiOGRkODY0NGJhYWI1MDI4Mjc3MDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0OTRmNDU4MzgzYzM1ZTE3NzdmNDIyYTg1NDcyYTY3OWJkMWZmNGZmN2JkZTNiODQ2YWRlYjQyODI2ZjMwMjYifQ"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt#L49-L82",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt#L51-L84",
           "version": "repo-lines-v1:sha256:94c4dd9f0a64ec0ccaca27a05c2c622390a1d3482680fb63c7acb1c25789e680:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwNzM3NTQ3NmQ4NzlmMDgwMGYwODk1Mjk5YjNmNzdlNDc5NjMwNTE5YTJkNmY4MGFkMjRmZjc2ZWFlNjU3Y2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0Y2JjOWY5ZmJjMTYzNzYwMTgzNDYyZjlmNmM1MjU0YzcyYmVmMTYxMWFlYmRjNDQxMWM0MGYxYTVmYWI1ZjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwNWQwMmFkMmNlNjRhN2Q5MTdiYWY2OGU3YWY5NWZlMmEwNDAwNWEwMDE3ZmU0NDk0N2VhNGUxYzRhNjViZDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlNzBlMTc1N2FmY2I2NjllMTNhYTE3ODNiOGMwYzFmZTU4NmEyYWMzZmNiMWUzOTNiZWUxMTZmOTZhOGU5NzAifQ"
         }
       ]
@@ -175,7 +175,7 @@
       "statement": "AppGraph reads the saved settings when it is built and keeps the settings store private, so later changes to the file by anything else do not change what the app works with, and SavedSettings is the only writer.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt#L54-L57",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/AppGraph.kt#L57-L60",
           "version": "repo-lines-v1:sha256:02f3a05be6450efdeb546c1c6df356021b06adf1a4b1aaae8f58076e3343fe28:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDc3ZjU2ZTg4NWRmMmM1N2EzYzUyMzYzZDU1YTNkNWEyNzJjYTJjMDA2ZmU5Y2I2NGM5MDMwMTBmMWZkM2IxMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg2NDQwMDU1MWYwMTVkNTE5ZDUwZTI0ZjA0OTNjOTA1MTgwOWY3OTQyMjk1ZDgwMmU1OGQ2MjI4NjQ5ZmRmNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGMxM2MzZGMxZTEwOTM0MDUzYzdlNmM4YTQxOGE3ZjcxZDdjYWU4ODM0YmFjM2VmOWMzYjc3ZTg4ZDhiOWU5NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTE2M2ZmNTk5NGFlMWRmNTYyOTJmMWE4NDE5YTg0ZWFjMWQ3ZDg0YjgzOWQ2NWU2NjMwMmExNTkwMzE3YzlkMyJ9"
         },
         {
@@ -183,10 +183,28 @@
           "version": "repo-file-v1:sha256:51c634c7c8e3c52710509bd97ef02c9cdb0219186ea66b85b436d467466fc708"
         }
       ]
+    },
+    {
+      "id": "claim_f5c003883c9b4ca1b79bbd422925194e",
+      "statement": "After profiles are saved, each open workspace gets WorkspaceRuntime.profileSaved for its own profile: an idle (disconnected or failed) workspace loads the saved subscriptions at once, a connected one keeps them pending until the next WorkspaceRuntime.connect, and deleting the profile drops anything pending.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/ProfilesEditing.kt#L100-L118",
+          "version": "repo-lines-v1:sha256:15dd039fd9dd2f5b0b97c59f430be366527c04360a66185b17caee2af1806e61:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0Yjc5NTgyNGUwMWNkNDcxZGQ4NDQ3Y2ZiYTYxZjJjMDEwZWFiZjMyZjg4N2ViNTI1MTMzYzYxMDZhMDljOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlN2JlNWFjMGE0ZGU3ZTYwOWJlNzhmOTM2YjVhNDM1NDA5YmUwNDZiNDI5ZWYwMTJlZGUxZTQzMjUyZTVkMDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt#L143-L171",
+          "version": "repo-lines-v1:sha256:3624490d35514486278c895255c3c5346a7456ae8497cdce60d8e0848141f1d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1ZWEzZjRhZTU3NjJlMTI0Y2JmN2E0ZjExOWU1Nzk2OGI5NzRkNGVkYzgzYzI3NmQ3NmM5MzEzYjgxMDBlMDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU0ODNkYTJlMzE1ZDUzNjMzYjVjNWM3M2IyYzYxYmI3Y2MxNTNmOTkwOGExMjA2OWU4NDU3NDg2ZjEwMjIyNDYifQ"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/workspace/WorkspaceRuntimeTest.kt",
+          "version": "repo-file-v1:sha256:74de50a363d7760dd925224664483b62d12d767506eea79aee2f158bac97fd4e"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T10:35:09.282Z"
+    "at": "2026-12-25T13:24:43.946Z"
   }
 }

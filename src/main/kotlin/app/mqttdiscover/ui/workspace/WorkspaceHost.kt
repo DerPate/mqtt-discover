@@ -59,6 +59,8 @@ fun WorkspaceHost(
     onTreeFractionChange: (Float) -> Unit,
     startupNotice: String?,
     tour: TourController = remember { TourController() },
+    /** Screen state of the open workspaces; tests pass their own to look at it. */
+    screens: WorkspaceScreens = remember { WorkspaceScreens() },
     profilesDialog: @Composable (ProfilesRequest, onClose: () -> Unit, onNotice: (String) -> Unit) -> Unit = { request, close, notice ->
         ProfilesDialogWindow(graph, null, close, notice, startWithImport = request == ProfilesRequest.IMPORT)
     },
@@ -66,6 +68,7 @@ fun WorkspaceHost(
     val registry = graph.workspaces
     val saved = graph.settings
     val tabs by registry.state.collectAsState()
+    LaunchedEffect(tabs.descriptors) { screens.retain(tabs.descriptors.map { it.id }.toSet()) }
     val profiles = saved.settings.profiles
     val scope = rememberCoroutineScope()
     var notice by remember { mutableStateOf(startupNotice) }
@@ -96,7 +99,7 @@ fun WorkspaceHost(
 
     fun requestClose(tab: WorkspaceTab) {
         val runtime = registry.get(tab.id) ?: return
-        val message = closeWorkspaceMessage(tab, runtime.publisher.isDirty)
+        val message = closeWorkspaceMessage(tab, runtime.publishing.isDirty)
         if (message == null) close(tab.id) else pendingClose = tab.id to message
     }
 
@@ -131,7 +134,7 @@ fun WorkspaceHost(
             notice?.let { Hint(it, Tokens.muted) }
             val workspace = tabs.selected?.let(registry::get)
             if (workspace != null && workspace.id !in tabs.closing) {
-                key(workspace.id) { App(graph, workspace, treeFraction, onTreeFractionChange, ::open) }
+                key(workspace.id) { App(graph, workspace, screens.of(workspace), treeFraction, onTreeFractionChange, ::open) }
             } else {
                 NoWorkspace(
                     saved,

@@ -1,9 +1,5 @@
-package app.mqttdiscover.ui.publish
+package app.mqttdiscover.publisher
 
-import app.mqttdiscover.publisher.OperationStatus
-import app.mqttdiscover.publisher.PublishSink
-import app.mqttdiscover.publisher.SendResult
-import app.mqttdiscover.publisher.text
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

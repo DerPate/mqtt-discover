@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import app.mqttdiscover.core.ByteSource
 import app.mqttdiscover.payload.RowWrap
 import app.mqttdiscover.publisher.OriginalReason
+import app.mqttdiscover.publisher.ReadOnlyPayload
 import app.mqttdiscover.runtime.PreviewText
 import app.mqttdiscover.ui.inspect.PayloadRows
 import app.mqttdiscover.ui.inspect.measureRows

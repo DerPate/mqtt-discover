@@ -31,9 +31,16 @@ import app.mqttdiscover.publisher.DraftPayload
 import app.mqttdiscover.publisher.DraftProperties
 import app.mqttdiscover.publisher.DraftValidator
 import app.mqttdiscover.publisher.OriginalReason
+import app.mqttdiscover.publisher.PublishActions
 import app.mqttdiscover.publisher.PublishOperation
 import app.mqttdiscover.publisher.PublishSink
+import app.mqttdiscover.publisher.PublishState
+import app.mqttdiscover.publisher.PublishTarget
+import app.mqttdiscover.publisher.PublisherController
 import app.mqttdiscover.publisher.PublisherDraft
+import app.mqttdiscover.publisher.ReadOnlyPayload
+import app.mqttdiscover.publisher.ResultKind
+import app.mqttdiscover.publisher.ResultLine
 import app.mqttdiscover.publisher.SendResult
 import app.mqttdiscover.publisher.TextFormat
 import app.mqttdiscover.runtime.IngressQueue
@@ -84,21 +91,21 @@ class PublishPaneUiTest {
 
     private fun state(
         d: PublisherDraft = draft(),
-        target: PublishTarget? = prod,
         errors: Map<DraftField, String> = emptyMap(),
         canSend: Boolean = true,
         original: ReadOnlyPayload? = null,
         result: ResultLine? = null,
         editRejected: Boolean = false,
-    ) = PublishUiState(d, errors, "2 bytes · UTF-8 · QoS 1 → prod-eu", canSend, result, target, original, 1_000_000, editRejected)
+    ) = PublishState(d, errors, "2 bytes · UTF-8 · QoS 1 → prod-eu", canSend, result, original, 1_000_000, editRejected)
 
     private fun androidx.compose.ui.test.ComposeUiTest.pane(
-        s: PublishUiState,
+        s: PublishState,
         actions: PublishActions = Recorder().also {
             it.current =
                 s.draft
         },
-    ) = setContent { AppTheme { Box(Modifier.size(900.dp, 1_200.dp)) { PublishPane(s, actions) } } }
+        target: PublishTarget? = prod,
+    ) = setContent { AppTheme { Box(Modifier.size(900.dp, 1_200.dp)) { PublishPane(s, target, actions) } } }
 
     @Test
     fun `loading a file asks before replacing a payload`() = runComposeUiTest {
@@ -116,7 +123,7 @@ class PublishPaneUiTest {
     @Test
     fun `retain hint copy`() = runComposeUiTest {
         var s by mutableStateOf(state(draft(text = "", retain = true)))
-        setContent { AppTheme { Box(Modifier.size(900.dp, 1_200.dp)) { PublishPane(s, Recorder()) } } }
+        setContent { AppTheme { Box(Modifier.size(900.dp, 1_200.dp)) { PublishPane(s, prod, Recorder()) } } }
         onNodeWithText(
             "Empty retained message: clears the retained value on this exact topic. Child topics and local history are not affected.",
         ).assertExists()
@@ -138,7 +145,7 @@ class PublishPaneUiTest {
 
     @Test
     fun `mqtt 3 replaces properties with explanation`() = runComposeUiTest {
-        pane(state(target = prod.copy(version = MqttVersion.V3_1_1)))
+        pane(state(), target = prod.copy(version = MqttVersion.V3_1_1))
         onNodeWithText(
             "MQTT 5 properties are unavailable on an MQTT 3.1.1 connection. Topic, payload, QoS and retain still work, including clearing a retained message.",
         ).assertExists()
@@ -186,7 +193,7 @@ class PublishPaneUiTest {
                 val canSend by controller.canSend.collectAsState()
                 AppTheme {
                     Box(Modifier.size(900.dp, 1_200.dp)) {
-                        PublishPane(state(d = d, errors = errors, canSend = canSend), controller)
+                        PublishPane(state(d = d, errors = errors, canSend = canSend), prod, controller)
                     }
                 }
             }
@@ -218,7 +225,7 @@ class PublishPaneUiTest {
         val actions = Recorder()
         var s by mutableStateOf(state(errors = mapOf(DraftField.TOPIC to "Enter a topic."), canSend = false))
         actions.current = s.draft
-        setContent { AppTheme { Box(Modifier.size(900.dp, 1_200.dp)) { PublishPane(s, actions) } } }
+        setContent { AppTheme { Box(Modifier.size(900.dp, 1_200.dp)) { PublishPane(s, prod, actions) } } }
         onNodeWithText("Enter a topic.").assertExists()
         onNodeWithText("Send").performClick()
         assertEquals(0, actions.sends)

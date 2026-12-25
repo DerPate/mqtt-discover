@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fb40a6bee9c5b590956660977d9d5491cb6dd8b3a68b606edea3ba10d3740f00",
+  "pageVersion": "sha256:c8551369e8d08b4633aeccd27313a028d18b86fdc79e856ccc57148c445554b7",
   "claims": [
     {
       "id": "claim_f99222a3aa1f4d94a431658f37241608",
@@ -17,7 +17,7 @@
       "statement": "Restore reopens saved tabs whose profiles still exist, disconnected and up to four, restores the former selection, falls back to the last active profile for settings without saved tabs, and returns the skipped profile IDs for a startup notice.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L58-L58",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/Main.kt#L62-L62",
           "version": "repo-lines-v1:sha256:898b13c4aa7d4d546911ff677b8e4dad99112f49a5647efafc34294351ec2c4d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODk4YjEzYzRhYTdkNGQ1NDY5MTFmZjY3N2I4ZTRkYWQ5OTExMmY0OWE1NjQ3ZWZhZmMzNDI5NDM1MWVjMmM0ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODk4YjEzYzRhYTdkNGQ1NDY5MTFmZjY3N2I4ZTRkYWQ5OTExMmY0OWE1NjQ3ZWZhZmMzNDI5NDM1MWVjMmM0ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODQzMGEwYjE3NDI5NzFiMDQ0OTAyNjU2ODg5ODRmMzRlMzg2YzY4NDBiNzAwYzk0OTE3MWNmYjFhNzIzYmE1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDdiYmY5M2JlYzRlZjczYzJiY2RlZTE4MDI3Mzk5NTU4ODQyNWUzZGZiOTQ0MWJkYTQyNTkxOTQyNzEzZjM5ZCJ9"
         },
         {
@@ -28,11 +28,11 @@
     },
     {
       "id": "claim_cb6624a7578e4940b9c95a981659aa75",
-      "statement": "A WorkspaceRuntime owns one profile's connection manager, subscriptions, ingress queue, state-owner thread, UI bridge, workspace view, payload and compare jobs, exporter, publish services, publisher and UI state, and closes once in a fixed order: connection, scope, held resources, recall, state thread, unregistration.",
+      "statement": "A WorkspaceRuntime owns one profile's connection manager, subscriptions, ingress queue, state-owner thread, UI bridge, workspace view, payload and compare jobs, exporter, publish services, publisher and Publishing module, holds no screen state, and closes once in a fixed order: connection, scope, held resources, recall, state thread, unregistration.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt#L37-L179",
-          "version": "repo-lines-v1:sha256:af77ebaa1de76b1d25aacf5c4b4dd91687f4b4196ab093b2615c49b2e65fe038:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3NDgzODk4ODk4NjViNzUyYzIwMjhhYTM1OWJmMjMxZThiYmJkMDMxZTBmNTk1M2E5ZTA2NGEzNWM0YTRlODk2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIzM2UzMzFlOGQ2ZjA1NjgxMjM2NDNmOGQyZjQ3NzI3ZWZmZWQ5ZGUwNTRlMmNhYjNmNThlNWE5ZTk3N2I1NWYyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt#L37-L221",
+          "version": "repo-lines-v1:sha256:54f0a04731c09582ec50f9d44e05b825ae48f82f48b783593166cff8a9d6235b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTg1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkYjdiMjdiZWQzZDgzM2IwNDE3OGFjZTkyN2FhMTQzMTI5Zjc4Y2EwYjBlYjhiYTQ4MDA4OWU4ZTQ2ZDQwZmM4IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
@@ -55,8 +55,8 @@
       "statement": "Workspace tabs show the profile name with its connection state, offer an Open workspace picker, and closing asks for confirmation only when it would disconnect the tab or discard a changed draft.",
       "evidence": [
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHost.kt#L97-L125",
-          "version": "repo-lines-v1:sha256:32fa9d74fca4d40326801346ac70a2c5e8f6d66a253168edd9ad87742392c643:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5ZWZlMzgxYThmOTE5ZTlkMTkyMWUxOGEwYmVmOTA4Y2FiZDYyOGI0MWJlNTE0OGE5YzRlZGRhNzA4OTc4MmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3OTgxNTZlODM1NDI3MDc2ODEzNDRmZjY0MjNlMmVmNWEyODI3OGRhMTU4ODI3YWUxZGNiZjdjNDIwYTQ0NjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllN2JhY2MzZTFhZjk0YmZkMThhYWU4NjAwMzQ1MTUwMjcyMzJmZDA3YzgwNGYzM2YxMTdkNTk3ODI1MGI4M2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJhZWY5ZjJhMTA4NmUyN2M3ODhjYzZjNWViOTk2Y2JlNTcxMDczMzZlZDdjMzhmOTRjMWIwZDU1MTY5OTlkMjcifQ"
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHost.kt#L75-L135",
+          "version": "repo-lines-v1:sha256:1fd340ea2927b2c79fbdfd6d13599db9b1949a670c3d1ef779457c086e3807d3:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlOTUyZWMyNmJmNDZlYWJmNmY0ZmFjZDBjY2YxODEyY2ZkZmY1NGVlZGFkYmY4ZmQwMTRhMDI3YjRiYmI5ZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlZGY3MDAyNGFhOGFmMDA3MmVkMmMxOGU3ODE3NDExNjFlNGJhOWVhYTBmMjI0ZDNhMjRjNDZiYjdhYzkwOGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZkZGMyMGFiYzRkNWQzN2U3YjQ3NTc4MDRjN2JhOGUwNzkwYjEyY2ZlYTM3MDFmMTJlZmRhZGFmN2U3YTYyNWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyOTAxY2NlMjE1MTIzNjI3YTU1MmMwODExN2YzMjY5OTU0YTRmMTczZTVjZWQxOGM3NTVkMDQzNWZiOWYzZTIifQ"
         },
         {
           "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceTabs.kt",
@@ -73,7 +73,7 @@
           "version": "repo-file-v1:sha256:7901391fcab35b0b135653fd4705b8e6426ccb2dfa416f3b74f13159782823fe"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt#L44-L44",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt#L46-L46",
           "version": "repo-lines-v1:sha256:1d284410070e345057ab5664fc05b731cd51079fe36aa9b57163a27e060dcd84:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWQyODQ0MTAwNzBlMzQ1MDU3YWI1NjY0ZmMwNWI3MzFjZDUxMDc5ZmUzNmFhOWI1NzE2M2EyN2UwNjBkY2Q4NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWQyODQ0MTAwNzBlMzQ1MDU3YWI1NjY0ZmMwNWI3MzFjZDUxMDc5ZmUzNmFhOWI1NzE2M2EyN2UwNjBkY2Q4NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjZhZWQyNDY5NzZjYjkwYjcwNjYwZGNlZWUxZmFhNGE2ODQ3MTkzZjAyOTFkOTgxOGNkMDdjNjdjYTQ1ZTU3NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzI2N2Q4OWY2NTkzYmY5Y2EyOTc4N2UyYThiNmY4OGJkNGEwMjIyZDI4ZTQ4YTU3ZDI3Y2MyNzk3M2I0YWZhNCJ9"
         }
       ]
@@ -87,18 +87,42 @@
           "version": "repo-lines-v1:sha256:400556501155e5e2300ab84496e5d1b437423bd38ed392937a39a55b9332b0c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2NmNmOThhMTQ3MzFiYzFjNmY1YTRhNjNmODkyNTAzYzAzYWYwODQ1NmNmNWQ1NGEyY2U0ZjRkZDU1NWQ1MmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2YjQxYmQ2NjdhNWRhNDg0MTg4MzE1OTRiNWU1NzM3NWUzNmM0MDI2NTk4YjhiODgzZTFhOTI2M2IzZjI3NGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljZWQyZjUwMDQ4Mzk2NjM0ZWQ1MTcwNjNhODYxZjliNTczODA4OTdjYmU5MGZmMjc4ZjY1YTQzYWU0MmMzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFlNTQ2MjQ5MGE3ODI3YmVmOTk1MTE5ZjY4YjcxYThkODcwZWIzYTBjMzEyOWQ3ZDAzYWM0ODIzZWUyNDJmNTYifQ"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHost.kt#L211-L214",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHost.kt#L214-L217",
           "version": "repo-lines-v1:sha256:32e50fda58f05232b225e036371c997786b59bb3f3907c1873a79bd9b978bb41:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWM2MmQxMzNjMWI3MjQ1MTAzNWU4YzgyN2NiNmIxMTU3MjQ3MTRmOTk0NDU4YjA3MDIyOTBiZTc0NDljOTE4OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDM1Y2I2MWM2Zjk4MzQ4MmI3OTg0ZjU1ZjRmZGJhOTM3NmVlNGVhY2RiNjVlZDRjZTgzYjAyZGIwYTg0MGRkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjY1ODk3MzMyYTJlMjc0MTBjMTYzY2ZiYzlkYTJmOTYzZGVmZDYyOGI5ZDhkMmZkZGUzZDEyMmQ3NzJhODUxOSJ9"
         },
         {
-          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHost.kt#L75-L75",
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHost.kt#L78-L78",
           "version": "repo-lines-v1:sha256:7533a297b6855e7afde6d226028668c85fe99876255b9398e77a16fb961d381a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUzM2EyOTdiNjg1NWU3YWZkZTZkMjI2MDI4NjY4Yzg1ZmU5OTg3NjI1NWI5Mzk4ZTc3YTE2ZmI5NjFkMzgxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUzM2EyOTdiNjg1NWU3YWZkZTZkMjI2MDI4NjY4Yzg1ZmU5OTg3NjI1NWI5Mzk4ZTc3YTE2ZmI5NjFkMzgxYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjA0NzU1MDM2MzFhOGU4Y2VhMTc4NTBiOWRkYTM2YTk1ZjA2NzdlYTUxMzNiMWUzMDg0NWUzNTZlODFjZmVhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzk1MTM0YTQ2ZjYwMDBmNDAyZTlmYzgzYWVkZDU2NzVlODU3ZGEyNjBkNWM1YjVjMWNjMzUwMWJiZGJmZWM3YyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d53a9deaa704478b92a0236ea8da919f",
+      "statement": "WorkspaceRuntime.connect applies subscriptions saved while the workspace was connected and then connects; an automatic reconnect does not apply them, and an idle workspace loads saved subscriptions at once.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/workspace/WorkspaceRuntime.kt#L143-L171",
+          "version": "repo-lines-v1:sha256:3624490d35514486278c895255c3c5346a7456ae8497cdce60d8e0848141f1d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1ZWEzZjRhZTU3NjJlMTI0Y2JmN2E0ZjExOWU1Nzk2OGI5NzRkNGVkYzgzYzI3NmQ3NmM5MzEzYjgxMDBlMDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU0ODNkYTJlMzE1ZDUzNjMzYjVjNWM3M2IyYzYxYmI3Y2MxNTNmOTkwOGExMjA2OWU4NDU3NDg2ZjEwMjIyNDYifQ"
+        },
+        {
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/workspace/WorkspaceRuntimeTest.kt",
+          "version": "repo-file-v1:sha256:74de50a363d7760dd925224664483b62d12d767506eea79aee2f158bac97fd4e"
+        }
+      ]
+    },
+    {
+      "id": "claim_20dc7269ac3a40178a78f9953a2d1849",
+      "statement": "WorkspaceUiState clears the tree selection on each workspace reset and collects Publishing notices into the notice line on the UI thread.",
+      "evidence": [
+        {
+          "resource": "repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceUiState.kt",
+          "version": "repo-file-v1:sha256:52d45e311206c7ca770a1082eeb76c38899d38c4e09b92c1ab7d5dfdc21956ed"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T10:12:17.607Z"
+    "at": "2026-12-25T13:24:43.946Z"
   }
 }

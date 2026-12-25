@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import app.mqttdiscover.publisher.LibraryRow
+import app.mqttdiscover.publisher.NamePrompt
 import app.mqttdiscover.ui.theme.AppTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
