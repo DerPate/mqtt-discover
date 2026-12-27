@@ -17,6 +17,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -72,6 +73,35 @@ class WorkspaceScreensTest {
         assertNotSame(firstState, screens.of(graph.workspaces.get(graph.openIds().single())!!))
         assertEquals(1, screens.size)
     }
+
+    // Headless on purpose: composing WorkspaceHost would open the Clear retained DialogWindow, which needs a display.
+    @Test
+    fun `an open Clear retained dialog survives switching tabs`() = scene { graph ->
+        graph.workspaces.updateProfiles(listOf("a", "b"))
+        val screens = WorkspaceScreens()
+        val a = graph.open()
+        a.connect(profile("a"))
+        withTimeout(5.seconds) { a.connections.state.first { it is ConnectionState.Connected } }
+        broker.last.emit("a/topic", "x")
+        withTimeout(5.seconds) { while (a.stateOwner.withState { history.forTopic("a/topic") }.isEmpty()) delay(10) }
+        val tree = screens.of(a).tree
+        tree.clearRetained(setOf("a/topic"))
+        withTimeout(5.seconds) { while (tree.dialog == null) delay(10) }
+
+        val b = (graph.workspaces.open("b") as OpenResult.Opened).runtime
+        screens.retain(graph.openIds())
+        screens.of(b)
+        graph.workspaces.select(a.id)
+        screens.retain(graph.openIds())
+
+        assertSame(tree, screens.of(a).tree, "the tab keeps its tree actions")
+        assertNotNull(screens.of(a).tree.dialog, "the dialog is still open after coming back to the tab")
+    }
+
+    private fun profile(id: String) = EnvironmentProfile(
+        id, id, "localhost", 1883, id, MqttVersion.V5, null, null, null, emptyList(),
+        security = SecurityMode.NONE,
+    )
 
     @Test
     fun `notices raised before the screen state exists are delivered`() = scene { graph ->
