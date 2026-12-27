@@ -1,10 +1,11 @@
 version: 54
 # CI for mqtt-discover on OneDev (BUILDING.md, "CI"). Jobs run in the images from packaging/ci, which hold every tool
-# and a warm Gradle home, so a job downloads nothing. Each job fits 2 GB and 4 CPUs: the Gradle commands run in phases,
-# and the Kotlin compile daemon (about 0.9 GB, it stays alive otherwise) is stopped after compiling, so the later phases
-# share the memory only with the test JVM, jlink or mksquashfs. Not here: integrationTest and the load runs (they start
-# HiveMQ through Testcontainers) and Windows artifacts (Compose cannot cross-build; they are built on the GitHub mirror
-# by .github/workflows/release-windows.yml, D31). The GitHub jobs need the job secret github-mirror-token.
+# and a warm Gradle home, so a job downloads nothing. Each job fits 2 GB (the executor allows 3 GB, on a 2-core server:
+# BUILDING.md "Memory and CPU per job"): the Gradle commands run in phases, and the Kotlin compile daemon (about 0.9 GB,
+# it stays alive otherwise) is stopped after compiling, so the later phases share the memory only with the test JVM,
+# jlink or mksquashfs. Not here: integrationTest and the load runs (they start HiveMQ through Testcontainers), PIT
+# (local only, D54) and Windows artifacts (Compose cannot cross-build; they are built on the GitHub mirror by
+# .github/workflows/release-windows.yml, D31). The GitHub jobs need the job secret github-mirror-token.
 jobs:
 - name: CI
   steps:

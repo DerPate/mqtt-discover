@@ -158,7 +158,9 @@ Images (`packaging/ci/`, build context is the repository root):
 
 The jobs download nothing: the full CI sequence and the Arch package were checked with networking off (`docker run --network none`). After a dependency change the CI image job refreshes the warm Gradle home; until a job runs on the new image, Gradle downloads only what is missing. Bump an image tag in the build spec when its Dockerfile changes.
 
-### Memory: 2 GB per job
+### Memory and CPU per job
+
+The jobs are built to fit 2 GB; the measurements below gave the container 4 CPUs, twice what the server has. The OneDev executor that runs them (Exec-1) gives a job 3 GB (memory limit 3072 MB) and sets no CPU limit, on a server with 2 cores and 7.8 GB RAM that it shares with OneDev itself, and it runs one job at a time. A job that keeps more than 2 cores busy slows the whole server down (D54).
 
 Measured on 2026-11-07 in containers with `--memory=2g --cpus=4`:
 
@@ -171,7 +173,7 @@ The largest process is the Kotlin compile daemon (about 0.9 GB), and it stays al
 
 Not helpful, tried: compiling Kotlin inside the Gradle daemon (`kotlin.compiler.execution.strategy=in-process`) makes the Gradle daemon grow to about 1 GB and get killed; capping the Kotlin daemon's heap barely lowers its footprint; the `out-of-process` strategy no longer exists in Kotlin 2.4. mksquashfs sizes its cache limit from the host's RAM, not the container's (3.9 GB inside a 2 GB container); the build caps it with `-mem 256M`.
 
-A job's memory requirement in OneDev only steers scheduling; set the actual limit in the job executor's Docker options (for example `--memory=2g --cpus=4`), otherwise the JVMs size their heaps from the host's RAM.
+A job's memory requirement in OneDev only steers scheduling; the actual limit is the job executor's memory limit (Exec-1: 3072 MB), otherwise the JVMs size their heaps from the host's RAM. Exec-1 has no CPU limit, so a JVM sizes its thread pools from the server's 2 cores.
 
 Not in CI: `integrationTest` and the load runs (HiveMQ through Testcontainers, so the executor would need the Docker socket, and the broker's memory comes on top). Windows artifacts are built on the GitHub mirror (above).
 
