@@ -6,6 +6,19 @@ and versions follow [Semantic Versioning](https://semver.org/) (D17). The versio
 
 ## Unreleased
 
+## [0.4.1] - 2026-12-27
+
+### Changed
+
+- When the window moves to another screen or runs past the screen's usable area, the log records its
+  position, size, screen and display scale (geometry only), to track down a window that once grew behind the Windows
+  taskbar.
+
+### Fixed
+
+- An open **Clear retained messages** dialog stays open when you switch to another workspace tab and back; before, the
+  tab switch closed it.
+
 ## [0.4.0] - 2026-12-16
 
 ### Added
@@ -131,6 +144,9 @@ First release, for Linux (AppImage, tar.gz, DEB, RPM, Arch package) and Windows 
 - A publisher that can start from any received message, with MQTT 5 properties, zero-byte payloads and clearing
   of retained messages.
 
+[0.4.1]: https://github.com/DerPate/mqtt-discover/releases/tag/v0.4.1
+[0.4.0]: https://github.com/DerPate/mqtt-discover/releases/tag/v0.4.0
+[0.3.0]: https://github.com/DerPate/mqtt-discover/releases/tag/v0.3.0
 [0.2.2]: https://github.com/DerPate/mqtt-discover/releases/tag/v0.2.2
 [0.2.1]: https://github.com/DerPate/mqtt-discover/releases/tag/v0.2.1
 [0.2.0]: https://github.com/DerPate/mqtt-discover/releases/tag/v0.2.0
