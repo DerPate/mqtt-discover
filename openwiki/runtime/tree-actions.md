@@ -5,7 +5,7 @@ description: How the topic tree's multi-selection and context menu work (D28) �
 tags: [tree, multi-select, retained, clipboard, batch, context-menu]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T13:53:10.625Z
+    at: 2026-12-27T15:25:49.617Z
 sources:
   - id: openwiki-source-9e40c461229919f2795af29c
     resource: repo://src/main/kotlin/app/mqttdiscover/publisher/RetainedClearService.kt
@@ -19,16 +19,16 @@ sources:
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/tree/TreeSelection.kt
   - id: openwiki-source-65673941638fadedff2d8000
     resource: repo://src/main/kotlin/app/mqttdiscover/ui/workspace/WorkspaceUiState.kt
-  - id: openwiki-source-32d985400562dfd5534b17b8
-    resource: repo://src/test/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHostUiTest.kt
-generated: { by: "claude-code", at: "2026-12-25T13:24:43.946Z" }
+  - id: openwiki-source-0bcca9aadb6aba9e1a56295e
+    resource: repo://src/test/kotlin/app/mqttdiscover/ui/workspace/WorkspaceScreensTest.kt
+generated: { by: "claude-code", at: "2026-12-27T15:25:49.617Z" }
 ---
 
 # Tree multi-select and actions
 
 Decision D28 (design `docs/superpowers/specs/2026-11-12-tree-multi-select-actions-design.md`) gives the tree a multi-selection and a context menu with **Clear retained…** and **Copy latest message**; slice 5 added **Export messages…** / **Export subtree…** (D33). The code is `ui/tree/TreeSelection.kt`, `TreeActions.kt`, `ClearRetainedDialog.kt`, `LatestCopy.kt`, `runtime/TopicScope.kt` and `publisher/RetainedClearService.kt`.
 
-Each workspace has one `TreeActions`, held in its screen state (`ui.workspace.WorkspaceUiState.tree`, D53) and run on the workspace's scope on the UI dispatcher. The menu hint, the export scope and an open Clear retained dialog therefore survive switching to another tab and back; they go away only when the workspace closes. The selection lives next to it in `WorkspaceUiState` and is cleared on a workspace reset and on Clear. `WorkspaceHostUiTest` "an open Clear retained dialog survives switching tabs" checks this.
+Each workspace has one `TreeActions`, held in its screen state (`ui.workspace.WorkspaceUiState.tree`, D53) and run on the workspace's scope on the UI dispatcher. The menu hint, the export scope and an open Clear retained dialog therefore survive switching to another tab and back; they go away only when the workspace closes. The selection lives next to it in `WorkspaceUiState` and is cleared on a workspace reset and on Clear. `WorkspaceScreensTest` "an open Clear retained dialog survives switching tabs" checks this on the screen state without composing `WorkspaceHost`, because composing it would open the dialog as a real window, which the headless CI container can't do.
 
 ## Selection
 
@@ -59,7 +59,7 @@ With a single node selected, the menu offers **Export messages…** for a node w
 
 ## Tests
 
-`TreeSelectionTest`, `TopicScopeTest` (descendants once, tree order, structural nodes), `TreeActionsTest` and `TreeActionsFlowTest` (dialog, confirm, retry target), `TreeMenuUiTest` (menu entries, hints, export entries), `WorkspaceHostUiTest` (the dialog across a tab switch), `ClearRetainedDialogUiTest`, `LatestCopyTest` (placeholders, cap), `RetainedClearServiceTest` (window of 8, stop, connection change mid-batch, leftovers) and `RetainedClearIT` against HiveMQ CE.
+`TreeSelectionTest`, `TopicScopeTest` (descendants once, tree order, structural nodes), `TreeActionsTest` and `TreeActionsFlowTest` (dialog, confirm, retry target), `TreeMenuUiTest` (menu entries, hints, export entries), `WorkspaceScreensTest` (the dialog across a tab switch), `ClearRetainedDialogUiTest`, `LatestCopyTest` (placeholders, cap), `RetainedClearServiceTest` (window of 8, stop, connection change mid-batch, leftovers) and `RetainedClearIT` against HiveMQ CE.
 
 ## Related pages
 

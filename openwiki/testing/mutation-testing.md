@@ -1,19 +1,21 @@
 ---
 type: testing
 title: Mutation testing (PIT)
-description: How PIT mutation testing is set up (D52) — the pitest Gradle task run on demand per package and weekly in OneDev, which tests count, the Kotlin filter, memory settings, and what the payload spike found.
+description: How PIT mutation testing is set up (D52, D54) — the pitest Gradle task run only locally for the packages a change touches (no CI job), which tests count, the Kotlin filter, memory settings, full-run measurements and what the payload spike found.
 tags: [testing, mutation-testing, pitest, ci, quality]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T13:53:10.625Z
+    at: 2026-12-27T15:25:49.617Z
 sources:
-  - id: openwiki-source-c3d51c963bfe14d8abbc6545
-    resource: repo://.onedev-buildspec.yml
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
   - id: openwiki-source-2a9daaac1604f238ef4c63fb
     resource: repo://build.gradle.kts
   - id: openwiki-source-390617a9176b4ae2e443932e
     resource: repo://docs/evidence/mutation-testing-spike-2026-12-25.md
-generated: { by: "claude-code", at: "2026-12-25T13:53:10.625Z" }
+  - id: openwiki-source-1bd9d82ca9044e942171ad82
+    resource: repo://docs/superpowers/plans/2026-11-03-mqtt-discover-master.md
+generated: { by: "claude-code", at: "2026-12-27T15:25:49.617Z" }
 ---
 
 # Mutation testing (PIT)
@@ -29,7 +31,7 @@ Decision D52 (2026-12-25) adds mutation testing with PIT to check how much the u
 | `targetClasses` | `app.mqttdiscover.<pkg>.*` for every package without Compose UI code (`compare`, `core`, `diag`, `export`, `mqtt`, `payload`, `profiles`, `publisher`, `runtime`, `tls`, `tour`, `update`, `workspace`), or `-PpitestPackages=a,b` | Mutating Compose UI code isn't useful |
 | `targetTests` | `app.mqttdiscover.*`, excluding `app.mqttdiscover.ui.*` and the `integration` tag | Tests from other packages count, so code tested from elsewhere isn't reported as untested; UI tests made a payload run take 16 min instead of about 7 and caused memory errors when hanging mutants restarted Compose |
 | `threads` | 4, or `-PpitestThreads=N` | — |
-| Heaps | PIT's main process `-Xmx256m`, each test JVM `-Xmx512m` | Fits the OneDev job's 2 GB container next to Gradle with two threads |
+| Heaps | PIT's main process `-Xmx256m`, each test JVM `-Xmx512m` | Fixed, so memory grows with `-PpitestThreads` (one test JVM each), not with the machine |
 | Test JVM properties | the LogManager property, `perf.budgetFactor=10`, the expected app and HiveMQ versions | PIT's JVMs don't inherit the `test` task's system properties; mutants run slower, so wall-clock budgets get headroom |
 | Reports | HTML and XML in `build/reports/pitest` (not timestamped) | — |
 
@@ -37,8 +39,15 @@ Decision D52 (2026-12-25) adds mutation testing with PIT to check how much the u
 
 ## How it runs
 
-- **On demand.** `./gradlew pitest -PpitestPackages=payload` for the packages being worked on; open `build/reports/pitest/index.html`.
-- **Weekly in OneDev.** The "Mutation testing" job runs `pitest -PpitestThreads=2` over all default packages on Sunday at 02:00 (the schedule was Claude's pick and can change) and publishes the HTML report as a job report (see [Release and CI](../operations/release-and-ci.md)). Its memory use in the container had not been measured when it was added.
+**Only locally (D54).** When code in a package changes, run `./gradlew pitest -PpitestPackages=<those packages>` and look at the survivors in the changed code; open `build/reports/pitest/index.html`. `AGENTS.md` makes this part of the verification for agents.
+
+Nothing runs PIT on CI. D52 had added a weekly OneDev job; its one run (2026-12-27) drove the OneDev server (2 cores, 7.8 GB RAM, already swapping with no job running) to a load of 15–25 and was stopped from outside after 55 minutes, so D54 removed it (see [Release and CI](../operations/release-and-ci.md)). Moving the scheduled run to GitHub Actions was offered and not chosen.
+
+## Full-run measurements
+
+Every default package with 4 test JVMs on the desktop took 36 min 34 s and 40 min 15 s in two runs: 4,368 mutants, score 75 %, test strength 84 %, 188 and 200 timeouts. Coverage took 121 s on the OneDev server against 38 s locally, so a full run there would take an estimated 3.5–4.5 hours with its 2 test JVMs.
+
+About half of the timeouts are in the coroutine job classes `PayloadJobs` (55) and `CompareJobs` (39); each timeout restarts a test JVM. `mqtt` has 207 of its 545 mutants without coverage, because most of it is covered only by integration tests, which PIT leaves out. The per-package table is in the evidence file's section "Full run and the OneDev job (2026-12-27)".
 
 ## What the spike found
 
@@ -50,7 +59,7 @@ The spike's evidence file triages the remaining survivors by category. One of th
 
 ## Open
 
-Left to the user (D52): Arcmutate's Kotlin plugin under an open-source licence, and a score threshold that fails the scheduled job when a package's score drops.
+Left to the user (D52): Arcmutate's Kotlin plugin under an open-source licence. D52's other open item, a score threshold for the scheduled job, lapsed with the job (D54).
 
 ## Related pages
 

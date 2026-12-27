@@ -5,23 +5,27 @@ description: How MQTT Discover is versioned and released — the single version 
 tags: [release, ci, onedev, github, versioning, windows, website]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T13:53:10.625Z
+    at: 2026-12-27T15:25:49.617Z
 sources:
   - id: openwiki-source-f6c01bc0451972b24ce76bf5
     resource: repo://.github/workflows/release-windows.yml
   - id: openwiki-source-c3d51c963bfe14d8abbc6545
     resource: repo://.onedev-buildspec.yml
+  - id: openwiki-source-8dadd527bf687785be1aa213
+    resource: repo://BUILDING.md
   - id: openwiki-source-ca6cb4b1a14fd7969dfae3ec
     resource: repo://CHANGELOG.md
   - id: openwiki-source-61778266a72ab4ca2bdddd6a
     resource: repo://docs/release/README.md
+  - id: openwiki-source-1bd9d82ca9044e942171ad82
+    resource: repo://docs/superpowers/plans/2026-11-03-mqtt-discover-master.md
   - id: openwiki-source-b68c69ba290f0fee793ec69b
     resource: repo://gradle.properties
   - id: openwiki-source-3fd3a92843e8eb6580edb1b8
     resource: repo://packaging/ci/github-mirror.sh
   - id: openwiki-source-ea7f3a3a293eef388cf0880a
     resource: repo://packaging/ci/release-tag.sh
-generated: { by: "claude-code", at: "2026-12-25T13:53:10.625Z" }
+generated: { by: "claude-code", at: "2026-12-27T15:25:49.617Z" }
 ---
 
 # Versioning, release and CI
@@ -45,14 +49,13 @@ OneDev (`git.dominikbreu.dev`) is the primary repository and CI. GitHub (`DerPat
 
 ## OneDev jobs (`.onedev-buildspec.yml`)
 
-Jobs run in images built from `packaging/ci/` (`jdk`, `arch`, `site`) that hold every tool and a warm Gradle home, so a job downloads nothing. Each job fits 2 GB and 4 CPUs: Gradle runs in phases with `--max-workers=2`, and the Kotlin compile daemon is killed after compiling. Shared agents are slow, so wall-clock test budgets are scaled with `-PperfBudgetFactor=10`. `integrationTest`, load runs and Windows builds do not run on OneDev.
+Jobs run in images built from `packaging/ci/` (`jdk`, `arch`, `site`) that hold every tool and a warm Gradle home, so a job downloads nothing. Each job fits 2 GB and 4 CPUs: Gradle runs in phases with `--max-workers=2`, and the Kotlin compile daemon is killed after compiling. Shared agents are slow, so wall-clock test budgets are scaled with `-PperfBudgetFactor=10`. `integrationTest`, load runs, Windows builds and mutation testing do not run on OneDev; PIT runs only locally (D54: the weekly PIT job drove the 2-core server to a load of 15–25 and was removed, see [Mutation testing](../testing/mutation-testing.md)).
 
 | Job | Trigger | Steps |
 | --- | --- | --- |
 | **CI** | any branch update | `classes testClasses`, `test`, `detekt spotlessCheck`; publishes the JUnit report |
 | **Release** | a `v*` tag | tag check → `appDirArchive appImage linuxPackages` (no unit tests, D43) → Arch package → checksums → publish artifacts and the downloads page → push the tag to the mirror and attach the Linux files to the GitHub release → website build → website deploy |
 | **CI image** | `main` updates | rebuilds the `jdk`, `arch` and `site` images into the OneDev registry (currently tagged `jdk25-4`, `arch-2`, `site-2`) |
-| **Mutation testing** | weekly (Sunday 02:00) or by hand | `pitest -PpitestThreads=2`; publishes the PIT HTML report (D52, see [Mutation testing](../testing/mutation-testing.md)) |
 | **GitHub mirror** | `main` updates | pushes `main` to the mirror, never with force |
 
 Details of the Release job:

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:696c2887d3bf859925b0063f6ad86a3858033556948484281b866c4836c1abe5",
+  "pageVersion": "sha256:c6827e5915779fc2fed5f3848398832d2e503d2a0874a41b332a214684aba096",
   "claims": [
     {
       "id": "claim_c1af35959e024be387d1ac8523628dea",
@@ -87,14 +87,14 @@
           "version": "repo-file-v1:sha256:52d45e311206c7ca770a1082eeb76c38899d38c4e09b92c1ab7d5dfdc21956ed"
         },
         {
-          "resource": "repo://src/test/kotlin/app/mqttdiscover/ui/workspace/WorkspaceHostUiTest.kt",
-          "version": "repo-file-v1:sha256:835f51e9f89a881b950325d14a1a0ab46243adc75655e68b67f3cd9a09c7d070"
+          "resource": "repo://src/test/kotlin/app/mqttdiscover/ui/workspace/WorkspaceScreensTest.kt#L77-L99",
+          "version": "repo-lines-v1:sha256:407faf73a7cb2a432af7e9ba09fd453c483ac611ad187396090fa9056f573329:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxNTJiZTdkZjI2MDViZjBmZTA4YjU2MzlmMmIwZDM2OWM3Nzc0YjRjYzdlNTIwOWRjZjYyMWQyMjI1Y2I5ZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgyMjkzOWM5M2FiYzgxZGM2Yjc1NmI5MzhhNjc1YmZlNzhiNjc4YTJhMDgxY2RiOTdmNGQ5MDA3ODY4ODI2ZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwN2E4NDZiOWVkNjE2NGQyNmU1NmVhYjUzZTJiYzBmMTVmMmMxMmJkNzI0ZmIxNGUwMTA2ZGE1Y2ExYjQ1MWUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T13:53:10.625Z"
+    "at": "2026-12-27T15:25:49.617Z"
   }
 }
