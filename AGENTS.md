@@ -32,6 +32,7 @@ MQTT Discover (`mqtt-discover`, package `app.mqttdiscover`) is a Kotlin/Compose 
 
 - `./gradlew check` runs `spotlessCheck` (ktlint), `detekt` and the unit tests; it must pass before a commit. Fix formatting with `./gradlew spotlessApply`. Don't add detekt findings or grow the baseline to hide them (`CODING_STANDARDS.md`).
 - `./gradlew test` covers unit and Compose UI tests (no Docker). `./gradlew integrationTest` needs Docker (HiveMQ CE through Testcontainers). Run the full `test` suite before calling a change done, and the integration suite when broker, connection, logging or ingress code changed.
+- Mutation testing runs only locally (D54): when code in a package changes, run `./gradlew pitest -PpitestPackages=<those packages>` and look at the survivors in the changed code (`BUILDING.md`). Nothing runs PIT on CI; don't add it back, the OneDev server can't carry it.
 - With `-q`, Gradle prints little; count results from `build/test-results/test/*.xml` and quote failures in full.
 - `UiBridgeTest` "20_000 new top-level topics … under 50 ms" is timing-sensitive and can fail on a busy machine. Rerun it before treating it as a regression, and report it if it fails.
 - Performance and memory claims need a measurement: load runs (`./gradlew loadBurst`, `loadNormal`, …; add `-PappDir` for the packaged app) or `./gradlew viewerProbe`. Record numbers with run directories in `docs/evidence/`.
