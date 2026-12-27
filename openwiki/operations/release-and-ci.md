@@ -5,7 +5,7 @@ description: How MQTT Discover is versioned and released — the single version 
 tags: [release, ci, onedev, github, versioning, windows, website]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-27T15:25:49.617Z
+    at: 2026-12-27T15:56:27.689Z
 sources:
   - id: openwiki-source-f6c01bc0451972b24ce76bf5
     resource: repo://.github/workflows/release-windows.yml
@@ -25,7 +25,7 @@ sources:
     resource: repo://packaging/ci/github-mirror.sh
   - id: openwiki-source-ea7f3a3a293eef388cf0880a
     resource: repo://packaging/ci/release-tag.sh
-generated: { by: "claude-code", at: "2026-12-27T15:25:49.617Z" }
+generated: { by: "claude-code", at: "2026-12-27T15:56:27.689Z" }
 ---
 
 # Versioning, release and CI
@@ -49,7 +49,7 @@ OneDev (`git.dominikbreu.dev`) is the primary repository and CI. GitHub (`DerPat
 
 ## OneDev jobs (`.onedev-buildspec.yml`)
 
-Jobs run in images built from `packaging/ci/` (`jdk`, `arch`, `site`) that hold every tool and a warm Gradle home, so a job downloads nothing. Each job fits 2 GB and 4 CPUs: Gradle runs in phases with `--max-workers=2`, and the Kotlin compile daemon is killed after compiling. Shared agents are slow, so wall-clock test budgets are scaled with `-PperfBudgetFactor=10`. `integrationTest`, load runs, Windows builds and mutation testing do not run on OneDev; PIT runs only locally (D54: the weekly PIT job drove the 2-core server to a load of 15–25 and was removed, see [Mutation testing](../testing/mutation-testing.md)).
+Jobs run in images built from `packaging/ci/` (`jdk`, `arch`, `site`) that hold every tool and a warm Gradle home, so a job downloads nothing. Each job fits 2 GB: Gradle runs in phases with `--max-workers=2`, and the Kotlin compile daemon is killed after compiling. The executor (Exec-1) allows 3 GB, sets no CPU limit and runs one job at a time, on a server with 2 cores and 7.8 GB RAM shared with OneDev itself (`BUILDING.md` "Memory and CPU per job"). Shared agents are slow, so wall-clock test budgets are scaled with `-PperfBudgetFactor=10`. `integrationTest`, load runs, Windows builds and mutation testing do not run on OneDev; PIT runs only locally (D54: the weekly PIT job drove the 2-core server to a load of 15–25 and was removed, see [Mutation testing](../testing/mutation-testing.md)).
 
 | Job | Trigger | Steps |
 | --- | --- | --- |
