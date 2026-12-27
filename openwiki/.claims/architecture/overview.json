@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7f47fb1af6bd6996336229bd7dc32a0c610a4fa0dc27656d47a01a14a36e66ea",
+  "pageVersion": "sha256:872631fffd13a978a875fbb8ccae73c5ac37cfc17547dc367a8641e048ccc0c7",
   "claims": [
     {
       "id": "claim_c7480fbc040f4d2f9b5666615f9f719c",
@@ -170,7 +170,7 @@
         },
         {
           "resource": "repo://src/test/kotlin/app/mqttdiscover/ui/workspace/WorkspaceScreensTest.kt",
-          "version": "repo-file-v1:sha256:103aa263622b7dcc77fc47d27c0543e0714dbc329cef29048006c88f1e137808"
+          "version": "repo-file-v1:sha256:ce582be590ab5fc1fe60bd62e26764e81f1f8ad2f4e12a014dd9cffc03c2a443"
         }
       ]
     },
@@ -225,6 +225,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T13:53:10.625Z"
+    "at": "2026-12-27T15:25:49.617Z"
   }
 }

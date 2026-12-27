@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f69d82701dd428c0c5e25b6e6aa1223814f6d11889c53c7c51de076eab339392",
+  "pageVersion": "sha256:52d58441025fed0bf3e81726bc0888f4a3f6b1aaa566020306f026b449e7a73b",
   "claims": [
     {
       "id": "claim_11aae4d22ae5445f973ecbeb02eac920",
@@ -55,7 +55,7 @@
       "statement": "The GitHub mirror is fed by OneDev without force pushes, and the mirror token is sent in an HTTP header rather than the URL.",
       "evidence": [
         {
-          "resource": "repo://.onedev-buildspec.yml#L360-L395",
+          "resource": "repo://.onedev-buildspec.yml#L309-L344",
           "version": "repo-lines-v1:sha256:6444453a4376cce174928bcf56079fc016924c16a01daf48b6d88a094fface9b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmMDU4OTI3NThmMGMxNDg3NTRlYTE2YjAwN2YxYmFiOWZmMjBjYjRkYzE4YTlkODE1NjQ5OWRhNTUzMmUzMjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzZTZlZjYxZTkxOWFmNDMzYzJmODAwMDFkODViZWI0ZGU1NmVlOTc3NGZhMmQ0ZmViMzExMGI4NGMxMjdlODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwMDlhN2ZlODk5M2RiY2NkNzdjMWFiYzQwZGI1NTlmNDgxNzMxYWYzOGRmNmIxOTVlYTczMmNjYzAxOTUzYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliOGI2YTEyYTEwNDUzNDljNzY4ODU2ZDY4NWRjNDU3NWJlYmE5OTliY2QzNDFiZTAxNTI5ZjdiNmY2MWIyM2QifQ"
         },
         {
@@ -141,16 +141,6 @@
       ]
     },
     {
-      "id": "claim_a3d0769dbb2b457eb4f924c3bcea9d87",
-      "statement": "A OneDev Mutation testing job runs pitest with two threads on a weekly Sunday 02:00 schedule and publishes the PIT HTML report.",
-      "evidence": [
-        {
-          "resource": "repo://.onedev-buildspec.yml#L309-L358",
-          "version": "repo-lines-v1:sha256:4c732e0476bd999e71e96c9d81c62eb1057e4f00347cd335744d8221e878aeda:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2YTExYjQxMGFkZDQ1NDA4NWY3ZWNiNTRlM2VlMmNiOTNmY2M2YTU5ZjA3ZWZkZThhM2EzMGVjOWUyMGEyMDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjODlhNTUwMGM1YzVjOTc4ZDQxYjVjM2I1MmIxYjMwZjc1M2NlNWNiM2Y1YzVlMmZkZjQyYTA3YmMwODYwMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjMmU1ZDFjOWYyMDk4YzhlMzA4YmZkOWUwMDUyNzdjZWNkM2RhOTU2ODNmMTdlMzQyMjI4N2ExYzViZTZmMTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2NjI2MmRhYzMzNTVlZTYxYzZkNDhlYTE3NjU2MDdlMGNmYTQ1MGI4MjVkMTJmYmI1NmM5M2YyY2NiZGI3ZmQifQ"
-        }
-      ]
-    },
-    {
       "id": "claim_ce90b4e95aac4569ad20609b6d5845ba",
       "statement": "Setting security: true in a release note's frontmatter makes the app's update hint say Security update.",
       "evidence": [
@@ -159,10 +149,28 @@
           "version": "repo-lines-v1:sha256:5b7946fb5bbd3979265438f2db2fc06c2eb5d476d7aeb0dd8c7bf037e6d770c0:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTkzNWRhNjRmZGI1OWZjOWJmOGE4NDZmYjdmMjJjMTQxNTZlOGFiZDc4NDIxMjQxNDk4NjljNTEzNWU3NTU0ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGZmOGQ4NDQ0YTlhZWJlMzU2ZTYyNmFjMzdiMTRlNjExNmI4NDM4Y2MzNTg0M2I2N2M4YjU4Zjg4OTYwZDM0MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmE5MmM4YzllODYwMDhkNWRhMWQyN2EwMzA2NWMxZTBmMjc5YjE5Mjc0NWYzZTkyZWM0NTQzMzk5ZjdjYTE2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGQ3MjI0OWZjMmFhNDI1NGU2ZTczMGVmOTY3MjFhYzBkY2RkYmU3ZDA3Nzc0MDQ5ZWViMjkzZGFjYzg2YTBmMyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_f72d4b37967b4a8dbb9d6729dc79a548",
+      "statement": "OneDev has four jobs (CI, Release, CI image, GitHub mirror) and none of them runs PIT; mutation testing runs only locally (D54).",
+      "evidence": [
+        {
+          "resource": "repo://.onedev-buildspec.yml",
+          "version": "repo-file-v1:sha256:680097527904becb5e0125b3da3f0e61396640337cf5b429b0bebb383384fd5d"
+        },
+        {
+          "resource": "repo://BUILDING.md#L133-L142",
+          "version": "repo-lines-v1:sha256:d81aa5aed59792addfa545f54d8c9b4a6f681861d1d50b7b5105348343083d9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhOTY0MzJhNGM1YTc4YjMxMTNmYmM3ZDlkNWIwZGQxYzE5ZGI0OTQ2ZjA3N2VjOTlhYWJkNTJkMGQwMzYwMzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxODEwMzM5YmQ3MzdlNDExMjZmMzhhNjkzZGYwZTZmODE1Mjg2ZWJiZDBkMTk5Y2Y4YjIxZDM2MmQ4OTQxZDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0MDNhMTFmN2MwNmMxMzYwNzBkZGRjNjY1NDFlZDMxNzVjOTEzN2IzZTI4NDk2OWZkZWU1OGI3MWVlOGIxYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ5MzYwYTNmNzViMjUzYTYyNmE1N2Y1YTQwMmZjZWJlNDk3MjI3ODNmMjQ5ZGQ1YTZlYTU3YWI3NzcwZDA1NGQifQ"
+        },
+        {
+          "resource": "repo://docs/superpowers/plans/2026-11-03-mqtt-discover-master.md#L192-L192",
+          "version": "repo-lines-v1:sha256:cd09bb326d64f617d95a63e67ffa5893c7de8179d41e227a2ea3fb68dc4c9273:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2QwOWJiMzI2ZDY0ZjYxN2Q5NWE2M2U2N2ZmYTU4OTNjN2RlODE3OWQ0MWUyMjdhMmVhM2ZiNjhkYzRjOTI3MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2QwOWJiMzI2ZDY0ZjYxN2Q5NWE2M2U2N2ZmYTU4OTNjN2RlODE3OWQ0MWUyMjdhMmVhM2ZiNjhkYzRjOTI3MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmI4ODIwOGQxY2RlNjM0MGU1MGQwODJhMTcwY2QzOWExNTM1ZTIzMWEyNDdlNWE2NjNmYzM1YzRhZTQ3MzA1NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTBhZTU4MjViNjE2OTI1ODFmZjNkYjYyMWE0YThiY2Q1YjVjZjkxOTQ4YjdhNTczMzVjZWRlNWVmMDhlNTAwMyJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T13:53:10.625Z"
+    "at": "2026-12-27T15:25:49.617Z"
   }
 }
