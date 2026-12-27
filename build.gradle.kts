@@ -166,7 +166,7 @@ tasks.register<Test>("integrationTest") {
 }
 
 // Mutation testing (D52): `./gradlew pitest` mutates production classes and runs the unit tests against each mutant.
-// Not part of `check`: run it on demand for the packages you are working on, the scheduled OneDev job runs all of them.
+// Not part of `check` and not run on CI (D54): run it locally for the packages a change touches.
 // -PpitestPackages=payload,profiles picks packages; the default is every package without Compose UI code.
 // Reports land in build/reports/pitest (index.html, mutations.xml).
 val pitestPackages = providers.gradleProperty("pitestPackages").map { it.split(',').map(String::trim) }.getOrElse(
@@ -190,7 +190,7 @@ pitest {
     timestampedReports = false
     // PIT runs tests in its own JVMs and doesn't inherit the `test` task's system properties.
     // Mutation runs are slower, so wall-clock budgets (PerfBudget) get generous headroom.
-    // Heaps are fixed so the scheduled OneDev job fits its 2 GB next to Gradle (two test JVMs, -PpitestThreads=2).
+    // Heaps are fixed, so memory grows with -PpitestThreads (one test JVM each), not with the machine.
     mainProcessJvmArgs = listOf("-Xmx256m")
     jvmArgs = listOf(
         "-Xmx512m",

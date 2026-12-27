@@ -93,3 +93,38 @@ The scheduled job's memory use (two test JVMs at 512 MB, PIT's process at 256 MB
 
 - Settled in D52 (2026-12-25): PIT on demand plus a scheduled OneDev job, out of `check`, with the free Kotlin filter.
 - Still open: Arcmutate's Kotlin plugin under an open-source licence, and a score threshold that fails the scheduled job when a package's score drops.
+
+## Full run and the OneDev job (2026-12-27)
+
+The scheduled OneDev job (D52) ran once, on `92c3b57`. On the server (2 cores, 7.8 GB RAM, 4 GB in use and 2.1 GB in swap with no job running) it drove the load to 15–25. Computing coverage took 121 s there; the step was then stopped from outside after 55 minutes, still running mutants, with 58 test JVMs restarted after timeouts. The build spec allowed 4 hours; the cause of the stop was not found.
+
+Two full runs on the desktop (Windows 11, `./gradlew pitest`, defaults: every package without Compose UI code, 4 test JVMs):
+
+| Run | Mutants | Killed | Timed out | Survived | No coverage | Score | Test strength | Coverage | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 4,368 | 3,101 | 188 | 630 | 449 | 75 % | 84 % | 38 s | 36 min 34 s |
+| 2 | 4,368 | | 200 | | | 75 % | | | 40 min 15 s |
+
+Coverage took 121 s on the server against 38 s here, about 3.2× as long, and the job ran 2 test JVMs instead of 4, so a full run there would take an estimated 3.5–4.5 hours. A verbose run that would have split the time by package and measured the timeouts' share was stopped after one minute for lack of memory on the desktop; those numbers are missing.
+
+Run 1 by package:
+
+| Package | Mutants | Killed | Timed out | Survived | No coverage |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| publisher | 831 | 589 | 27 | 137 | 78 |
+| runtime | 798 | 625 | 18 | 108 | 47 |
+| payload | 634 | 445 | 70 | 85 | 34 |
+| mqtt | 545 | 277 | 0 | 61 | 207 |
+| profiles | 346 | 307 | 3 | 32 | 4 |
+| export | 265 | 215 | 3 | 29 | 18 |
+| workspace | 224 | 143 | 23 | 30 | 28 |
+| compare | 213 | 123 | 40 | 46 | 4 |
+| diag | 150 | 96 | 3 | 46 | 5 |
+| core | 129 | 109 | 1 | 14 | 5 |
+| tls | 112 | 83 | 0 | 16 | 13 |
+| update | 92 | 72 | 0 | 15 | 5 |
+| tour | 29 | 17 | 0 | 11 | 1 |
+
+Half of the timeouts are in the coroutine job classes: `PayloadJobs` 55 (`compute`, the rewrap and search coroutines) and `CompareJobs` 39 (`compute`, `diff`). Each timeout restarts a test JVM. Most of `mqtt` is covered only by integration tests, which PIT leaves out (207 mutants without coverage).
+
+Outcome (D54): PIT runs only locally, for the packages a change touches; the OneDev job was removed.
