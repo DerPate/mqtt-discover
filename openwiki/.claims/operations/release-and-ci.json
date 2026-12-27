@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:52d58441025fed0bf3e81726bc0888f4a3f6b1aaa566020306f026b449e7a73b",
+  "pageVersion": "sha256:28aec166b3401b684febc41d98d9418575725e0be60569848e5c7d852e080da1",
   "claims": [
     {
       "id": "claim_11aae4d22ae5445f973ecbeb02eac920",
@@ -21,7 +21,7 @@
       "statement": "The Release job's first step fails unless the job runs for a v* tag equal to v plus the version in gradle.properties.",
       "evidence": [
         {
-          "resource": "repo://.onedev-buildspec.yml#L69-L85",
+          "resource": "repo://.onedev-buildspec.yml#L70-L86",
           "version": "repo-lines-v1:sha256:335f381bef40e68655882cf350e5d1da1ce7b998613cd2fcca6cac8ce72047c6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2ZWI5YmMzOGEzMGYwYTkyYjdiNWY0OTVmNzEzNmI2MTVhZjI4MDVkMDJkN2Y2NzkxODQ3ZTAwMTU0ODU5NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxNjZmZjJiYzNiMDRiNTMzNWQ2ZDZmMDUwY2IzM2I1ZmQ5MWYyNTQwYjQ4YzM1Y2MyYzA4NDgxMjgyODVkZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlNjAzZmVlYTg1ZmVkYzljYzJkZDI0NjQ2ZTJhYTE4MmVmZTYwYmMzMWQ4MzFiNjBmNjgzMjE4Yjc0YmU0YzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxNWY5ODE1NWZlMTczYjUwN2YyNTUyNDdlNDA4NzJlNzhlMTc1YjJmMzJjYjM3ZDZhOTJiNWFjYzkxOTk3ZjQifQ"
         },
         {
@@ -35,7 +35,7 @@
       "statement": "The OneDev CI job runs on every branch update and runs test with a scaled perf budget, then detekt and spotlessCheck, and publishes the JUnit report.",
       "evidence": [
         {
-          "resource": "repo://.onedev-buildspec.yml#L9-L56",
+          "resource": "repo://.onedev-buildspec.yml#L10-L57",
           "version": "repo-lines-v1:sha256:94b8ac9eb68604e002675e495e8ea8ff26a124454d20a415d18c467570078060:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4OTRhYTc3ZWI2YmU1Y2YyZGJjZjVmZjZjNzBkYTQ5Y2YzYmQxYTY1NTA2ZTk4NDdjMWNjODE5MzFmNjI1NTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1N2YzZjc1MTU0NzljM2EyYmU4MmFkZjA3MGZmZDY3YzdjYzc5YjcxODNmZDAyYzMzZjgyNjY3MGUxNjlhYjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4NTg3MThhMmIyOGFjMDczY2NhZTIwYTQ0NDNhZTJhMDA3OWFmM2FkMWVkZjQ0NjRmN2Q4NmU1ZjIxZmVlYTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhZjMyMjNkZTliZWRmMDk2NmFlMWYyNThiMTI0OTU2NzliNDlkMTE3Mjg3NzhjNGQ4Mzg1ZWNlZGE2NmZlN2UifQ"
         }
       ]
@@ -45,7 +45,7 @@
       "statement": "The Release job builds the Linux archive, AppImage, DEB, RPM and Arch package, writes SHA256SUMS and a downloads page, and pushes the tag to the GitHub mirror only after the Linux artifacts exist, then attaches them to the GitHub release.",
       "evidence": [
         {
-          "resource": "repo://.onedev-buildspec.yml#L86-L175",
+          "resource": "repo://.onedev-buildspec.yml#L87-L176",
           "version": "repo-lines-v1:sha256:ff8326aceaa6890da4858d10fa4a32079c41ffca2dbee865fc3a360f282420a4:eyJzZWxlY3RlZExpbmVDb3VudCI6OTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2ZWI5YmMzOGEzMGYwYTkyYjdiNWY0OTVmNzEzNmI2MTVhZjI4MDVkMDJkN2Y2NzkxODQ3ZTAwMTU0ODU5NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwOWJhODBjMTNkYzY5MDkwZmUxMjE5OTliODM1MjY3MmU0ODI5ZTIwZThmYjM3ZDQ2YzdhZTZiYmRkOTQzMWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1MGI1ZTJiOTI4MmRkMGFkZTIyZGJjODAzZTY2ZGFkNzI3OTM2ZGY4ZTE3NjJhODhmZTU2NjJkZjJmMjJlYjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1ZDhmMzliMTIzNmUzNGY5YTVjNWNlZjBjMDg1Njg0YzQxYzdiNGMwMzBhMDBmZTQ2NTBiMTI0ZjM5MDgxNWUifQ"
         }
       ]
@@ -55,7 +55,7 @@
       "statement": "The GitHub mirror is fed by OneDev without force pushes, and the mirror token is sent in an HTTP header rather than the URL.",
       "evidence": [
         {
-          "resource": "repo://.onedev-buildspec.yml#L309-L344",
+          "resource": "repo://.onedev-buildspec.yml#L310-L345",
           "version": "repo-lines-v1:sha256:6444453a4376cce174928bcf56079fc016924c16a01daf48b6d88a094fface9b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmMDU4OTI3NThmMGMxNDg3NTRlYTE2YjAwN2YxYmFiOWZmMjBjYjRkYzE4YTlkODE1NjQ5OWRhNTUzMmUzMjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzZTZlZjYxZTkxOWFmNDMzYzJmODAwMDFkODViZWI0ZGU1NmVlOTc3NGZhMmQ0ZmViMzExMGI4NGMxMjdlODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwMDlhN2ZlODk5M2RiY2NkNzdjMWFiYzQwZGI1NTlmNDgxNzMxYWYzOGRmNmIxOTVlYTczMmNjYzAxOTUzYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliOGI2YTEyYTEwNDUzNDljNzY4ODU2ZDY4NWRjNDU3NWJlYmE5OTliY2QzNDFiZTAxNTI5ZjdiNmY2MWIyM2QifQ"
         },
         {
@@ -79,7 +79,7 @@
       "statement": "The website is rebuilt in a release by a step that runs npm without secrets, and deployed by a separate step that holds the deploy key and only runs site/deploy.sh --no-build.",
       "evidence": [
         {
-          "resource": "repo://.onedev-buildspec.yml#L178-L234",
+          "resource": "repo://.onedev-buildspec.yml#L179-L235",
           "version": "repo-lines-v1:sha256:02a4b372999e6ed7cfb76e01bc124c88c3cc6b1803494fde82c695fa042d74b7:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3ZWZhYTM0ZDRmOGFhYTk0ZWUyZGIyZmQwZjU4ZDYyNDM5YTQxZTU2NzY5OWY5ZTNkNWU4MzJjZGI2Y2E0ZDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkZDVhOWNmMDEzZDIxNWFjN2U3ZDBjMTg0ODRkMzNhMmZhYmMxMzBhZjJlMmIxNjdiODA2Yjk3MWIzZjM1YzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1MGI1ZTJiOTI4MmRkMGFkZTIyZGJjODAzZTY2ZGFkNzI3OTM2ZGY4ZTE3NjJhODhmZTU2NjJkZjJmMjJlYjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwNDM5Mzk3MjExYmFjY2U4M2U2MWE4N2VmMDI3NjAwODc2MjE5YTRlMTUwN2Q0NjJjZDgxYjM4ZWJjMDNlYjkifQ"
         }
       ]
@@ -89,11 +89,11 @@
       "statement": "OneDev jobs run in prebuilt images from packaging/ci and do not run integration tests, load runs or Windows builds.",
       "evidence": [
         {
-          "resource": "repo://.onedev-buildspec.yml#L1-L7",
-          "version": "repo-lines-v1:sha256:b16c32b601aa6d286ec841b9cd3937dc307ab4cca9cfb116dcefe0527ec3ef15:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWY3Mzc1YjJiNDVlOWQ1NjkxZjI5NTE5ZDExZTY3ZmUzOWQ4N2E2MDAyZTVhOTlhY2ZlMTdmNDI0NDgwOGJkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTBhMWE3NjAzM2QwMWMyY2VmMzdkMmViYmQ1ZmJhMGI1NThiMTIzOTc0NTRlMGMzYWU4MmU3NWJlMjM2ZDJjNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjM2NDg5MzU5YTZlYTZjMzMzNTRjYjVmYzRiZTEzYTcxMWMzNjgwOTFjOTY3Mjc0NTBkMzQwZGYwNDFkMTBkNCJ9"
+          "resource": "repo://.onedev-buildspec.yml#L1-L8",
+          "version": "repo-lines-v1:sha256:bb95fed88600af47e181b05933b2dee5a4dab7f9090ae6e65b4f453eb26d6938:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWY3Mzc1YjJiNDVlOWQ1NjkxZjI5NTE5ZDExZTY3ZmUzOWQ4N2E2MDAyZTVhOTlhY2ZlMTdmNDI0NDgwOGJkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTE1ZGYyYTQxOTM3NDlhMmY0NGFkMjdhZjhhZGYxOThmNGRkYjkwZGI4OGYxOGFjMGVkZGJhM2IxOTYwN2UwNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjM2NDg5MzU5YTZlYTZjMzMzNTRjYjVmYzRiZTEzYTcxMWMzNjgwOTFjOTY3Mjc0NTBkMzQwZGYwNDFkMTBkNCJ9"
         },
         {
-          "resource": "repo://.onedev-buildspec.yml#L243-L301",
+          "resource": "repo://.onedev-buildspec.yml#L244-L302",
           "version": "repo-lines-v1:sha256:86b3a334efd7ac58523a3cd89cbdcd014a32555c442cc938ffd4e99c4a50dfe0:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4NWY4YWZjOGI2YTJiMzIyYzhlN2JjM2Y0MGMzZmM0ZmQ3YzZmY2JmNmU2YTk2MTMwNGNlYzhjMTIyOWQwOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwMGY3ZmE3NDg5ODc0Y2JmMGJlNDk0ODk5MmM5ODYyNTliMzM4OTA1MmFmMmE2OTYxYmRlZTA2N2U1OWI4ZDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjMmU1ZDFjOWYyMDk4YzhlMzA4YmZkOWUwMDUyNzdjZWNkM2RhOTU2ODNmMTdlMzQyMjI4N2ExYzViZTZmMTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiMTBhNThmY2E3MTljNDE5MzZkNGUzZDM2NjI3NjU0MjQ4ZWQ5ZjFkMzZhMTQ4YmNmZWI0MjUzNWNlNTYzOGQifQ"
         }
       ]
@@ -131,7 +131,7 @@
       "statement": "The OneDev Release job compiles but does not rerun the unit tests (D43), so the CI job must have passed on the commit before it is tagged.",
       "evidence": [
         {
-          "resource": "repo://.onedev-buildspec.yml#L86-L101",
+          "resource": "repo://.onedev-buildspec.yml#L87-L102",
           "version": "repo-lines-v1:sha256:a356a559ccea960346d76c38158d68f53062d33f30f4ad4e0d3e225c21e639cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2ZWI5YmMzOGEzMGYwYTkyYjdiNWY0OTVmNzEzNmI2MTVhZjI4MDVkMDJkN2Y2NzkxODQ3ZTAwMTU0ODU5NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1ZWM5M2RkMjAzYzdjZDdmODRhYjkzYjQ5NzgxYjlhNjA3Mzg2YTAxZWI5ZmY5OTJjMDQ1NTNjZjU3ZThhZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1MGI1ZTJiOTI4MmRkMGFkZTIyZGJjODAzZTY2ZGFkNzI3OTM2ZGY4ZTE3NjJhODhmZTU2NjJkZjJmMjJlYjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmMjQyNzdjM2Q5ZGFmZTVhNjAxN2Y1MWQzZTlmY2FjZTgxMjRhZTBmM2Q4NTlmYjFkNGM3ZGI1MjU4YWFmY2YifQ"
         },
         {
@@ -156,7 +156,7 @@
       "evidence": [
         {
           "resource": "repo://.onedev-buildspec.yml",
-          "version": "repo-file-v1:sha256:680097527904becb5e0125b3da3f0e61396640337cf5b429b0bebb383384fd5d"
+          "version": "repo-file-v1:sha256:39d869e2d70baabc3707c4a2c6b01a0c7ad95be06718796db2dca4dedee341cf"
         },
         {
           "resource": "repo://BUILDING.md#L133-L142",
@@ -167,10 +167,24 @@
           "version": "repo-lines-v1:sha256:cd09bb326d64f617d95a63e67ffa5893c7de8179d41e227a2ea3fb68dc4c9273:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2QwOWJiMzI2ZDY0ZjYxN2Q5NWE2M2U2N2ZmYTU4OTNjN2RlODE3OWQ0MWUyMjdhMmVhM2ZiNjhkYzRjOTI3MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2QwOWJiMzI2ZDY0ZjYxN2Q5NWE2M2U2N2ZmYTU4OTNjN2RlODE3OWQ0MWUyMjdhMmVhM2ZiNjhkYzRjOTI3MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmI4ODIwOGQxY2RlNjM0MGU1MGQwODJhMTcwY2QzOWExNTM1ZTIzMWEyNDdlNWE2NjNmYzM1YzRhZTQ3MzA1NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTBhZTU4MjViNjE2OTI1ODFmZjNkYjYyMWE0YThiY2Q1YjVjZjkxOTQ4YjdhNTczMzVjZWRlNWVmMDhlNTAwMyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_7b0e895bad904533b03f1f043fbbef29",
+      "statement": "OneDev jobs are built to fit 2 GB, while the executor allows 3 GB with no CPU limit on a 2-core server shared with OneDev.",
+      "evidence": [
+        {
+          "resource": "repo://.onedev-buildspec.yml#L1-L8",
+          "version": "repo-lines-v1:sha256:bb95fed88600af47e181b05933b2dee5a4dab7f9090ae6e65b4f453eb26d6938:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWY3Mzc1YjJiNDVlOWQ1NjkxZjI5NTE5ZDExZTY3ZmUzOWQ4N2E2MDAyZTVhOTlhY2ZlMTdmNDI0NDgwOGJkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTE1ZGYyYTQxOTM3NDlhMmY0NGFkMjdhZjhhZGYxOThmNGRkYjkwZGI4OGYxOGFjMGVkZGJhM2IxOTYwN2UwNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjM2NDg5MzU5YTZlYTZjMzMzNTRjYjVmYzRiZTEzYTcxMWMzNjgwOTFjOTY3Mjc0NTBkMzQwZGYwNDFkMTBkNCJ9"
+        },
+        {
+          "resource": "repo://BUILDING.md#L161-L164",
+          "version": "repo-lines-v1:sha256:fbd6a6fb070c759cb0cedbce812941d7ebedaf8b8cf86327866393316f712d6c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmNjN2RjZjIwMmEyM2U4YWFmZDc5MTAyMWRkZGQ5ZWI3MzM4OWY4NjJkNTkyNWY3NTg3OGFjOTEwNjgzNzNiYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDZjNjQzZWE1NmRjMTZkMmRmYTg5ZjhkMTUwYTg3MGJhMjY3NTE5MGJmNGQ3Mjk0ODc2MTZlNzY1N2ExOTczYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGY4OWZkMmJhZDFiMDQzZjMzYzhlYjc5NWQxNTUyYzNjYTdlNDFmMjZkYTY5ZmFlNzA2OTk0MDI4YjgwMTJmNyJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-27T15:25:49.617Z"
+    "at": "2026-12-27T15:56:27.689Z"
   }
 }
