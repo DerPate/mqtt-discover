@@ -91,6 +91,16 @@ Arch Linux, on `main` at `be71f84` (the release commit; the next commit only add
 
 CI on `13804a0` failed: six tour UI tests hung until the 60 s test timeout on the CI agent (two workers, little CPU). Cause: the status strip's activity dot restarts a fade on every 250 ms real-time UI flush, while the fade runs on the virtual test clock, so on a slow agent the UI never became idle during the tour. The app is unchanged; the six tour tests now hold the test clock once the tour starts and advance it after each step (`fix/tour-columns-hang`, `76a5058`), with a 150 s timeout and a stack report on a hang. Reproduced in the CI image at 0.3 CPU before the fix; all six pass there after it. `check` on `76a5058`: pass, 867 unit tests, 0 failures, 1 skipped; the OneDev CI job on the branch passed. Merged into `main` as `7425ac9`.
 
+## 0.4.1 (2026-12-27)
+
+Windows 11 Pro, on `main` at `9ee9a44` (the release commit; the next commit only adds this section):
+
+- `check`: pass, 972 unit tests, 0 failures, 13 skipped.
+- `integrationTest`: pass, 45 of 45 (HiveMQ CE through Testcontainers).
+- Site: `npm run build` and `npm test` 38 of 38 after `npm ci` (the old `site/node_modules` lacked the Windows rolldown binding); the 0.4.1 release page is generated.
+- CI on `138cbbe` (same code; the release commit changes only the version and release notes) passed, including the Clear retained dialog test that now runs without a window.
+- Load runs and platform smoke: not run for this release. The changes since 0.4.0 are the tab-switch fix for the Clear retained dialog (covered by `WorkspaceScreensTest`), window-geometry log lines and internal restructuring (D53).
+
 ## Platform smoke
 
 [platform-smoke.md](../release/platform-smoke.md): Linux row 1 (packaged launch without Java on the path) passed; rows 2–10 are manual and open on both OSes.
