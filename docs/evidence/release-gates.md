@@ -101,6 +101,8 @@ Windows 11 Pro, on `main` at `9ee9a44` (the release commit; the next commit only
 - CI on `138cbbe` (same code; the release commit changes only the version and release notes) passed, including the Clear retained dialog test that now runs without a window.
 - Load runs and platform smoke: not run for this release. The changes since 0.4.0 are the tab-switch fix for the Clear retained dialog (covered by `WorkspaceScreensTest`), window-geometry log lines and internal restructuring (D53).
 
+The first run of the GitHub Windows release workflow for `v0.4.1` (run 52145956635) failed in `StateOwnerThreadTest`: it read the state-owner thread's name from the test thread while a coroutine was running on it, and coroutine debug mode (on with `-ea` in tests) renames a thread to "<name> @coroutine#N" for that time. The app is unchanged; the test now reads the name on the thread itself from a plain task (`fix/state-owner-thread-name-race`, `2ca1f39`). Reproduced 5 times in 3000 repetitions locally before the fix, 0 in 3000 after it. `check` on `2ca1f39`: pass, 972 unit tests, 0 failures. Merged into `main` as `3c227eb`. The rerun of the failed job on the tagged commit passed, and the release has the Windows zip, the MSI and `SHA256SUMS-windows` next to the Linux files.
+
 ## Platform smoke
 
 [platform-smoke.md](../release/platform-smoke.md): Linux row 1 (packaged launch without Java on the path) passed; rows 2–10 are manual and open on both OSes.
